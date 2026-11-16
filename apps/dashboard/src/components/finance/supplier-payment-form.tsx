@@ -8,6 +8,7 @@ import {
 } from "@/components/forms/form-controls"
 import { FormFeedback } from "@/components/forms/form-feedback"
 import { useFinanceCommand } from "@/hooks/use-finance-command"
+import type { AssistantFinancePayoutDraft } from "@/hooks/use-assistant-payout-draft"
 import { useFinanceParams } from "@/hooks/use-finance-params"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { useTRPC } from "@/trpc/client"
@@ -75,10 +76,12 @@ export function FinanceSupplierPaymentForm({
   book,
   supplierId,
   billId,
+  assistantDraft,
 }: {
   book: FinanceBook
   supplierId: string
   billId?: string | null
+  assistantDraft?: AssistantFinancePayoutDraft
 }) {
   const trpc = useTRPC()
   const currency = book.currencyCode
@@ -156,12 +159,14 @@ export function FinanceSupplierPaymentForm({
   )
   const command = chosen?.id === OPENING ? openingCommand : billCommand
   const { close } = useFinanceParams()
-  const accounts = moneyAccounts(book.accounts)
+  const accounts = moneyAccounts(book.accounts).filter(
+    (account) => !assistantDraft || account.id === assistantDraft.accountId,
+  )
   const form = useZodForm<Values>(schema, {
     defaultValues: {
       billId: billId ?? "",
-      amount: "",
-      accountId: "",
+      amount: assistantDraft ? amountInput(assistantDraft.amountMinor) : "",
+      accountId: assistantDraft?.accountId ?? "",
       date: todayIn(book.timezone),
       reference: "",
     },
@@ -169,7 +174,12 @@ export function FinanceSupplierPaymentForm({
   const selectedId = form.watch("billId")
   const selected = open.find((bill) => bill.id === selectedId)
   const selectedAccountId = form.watch("accountId")
-  const payout = useConnectedFinancePayout(book.id, selectedAccountId)
+  const payout = useConnectedFinancePayout(
+    book.id,
+    selectedAccountId,
+    true,
+    assistantDraft,
+  )
   const linkedConnectionId = payout.linked?.connectionId
   useEffect(() => {
     if (linkedConnectionId) form.resetField("date")
@@ -180,9 +190,9 @@ export function FinanceSupplierPaymentForm({
       form.setValue("billId", open[0].id)
   }, [open, form])
   useEffect(() => {
-    if (selected)
+    if (selected && !assistantDraft)
       form.setValue("amount", amountInput(selected.outstandingMinor))
-  }, [selected, form])
+  }, [selected, form, assistantDraft])
 
   if (bills.isPending || opening.isPending)
     return <output>Loading what you owe…</output>
@@ -202,7 +212,7 @@ export function FinanceSupplierPaymentForm({
     )
 
   function submit(values: Values) {
-    if (payout.linked || !payout.ready) return
+    if (assistantDraft || payout.linked || !payout.ready) return
     const bill = open.find((item) => item.id === values.billId)
     // A payment today is timed now; a past day is timed at its end.
     const effectiveAt =
@@ -254,7 +264,7 @@ export function FinanceSupplierPaymentForm({
         onBack={payout.onBack}
       />
     )
-  } else if (review && chosen && !payout.linked) {
+  } else if (!assistantDraft && review && chosen && !payout.linked) {
     const before = BigInt(chosen.outstandingMinor)
     reviewDialog = (
       <FinanceReview
@@ -352,7 +362,7 @@ export function FinanceSupplierPaymentForm({
             })
             return
           }
-          setReview(values)
+          if (!assistantDraft) setReview(values)
         })}
       >
         <fieldset disabled={payout.pending || payout.review !== null}>
@@ -387,7 +397,11 @@ export function FinanceSupplierPaymentForm({
             </FinanceField>
             <FinanceField
               label="Amount"
-              description="The full amount still to pay. Change it to pay part."
+              description={
+                assistantDraft
+                  ? undefined
+                  : "The full amount still to pay. Change it to pay part."
+              }
               error={errors.amount?.message}
             >
               <MoneyInput

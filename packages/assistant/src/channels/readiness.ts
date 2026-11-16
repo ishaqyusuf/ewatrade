@@ -200,12 +200,17 @@ export function assistantWhatsAppReadiness(input: {
         (capability) => capability.rollout === "planned",
       ).length,
       declaredChannel: declared.length,
-      nativeEnabled: declared.filter((capability) =>
-        whatsAppCapabilityEnabled(capability, env),
+      nativeEnabled: declared.filter(
+        (capability) =>
+          capability.mode !== "draft" &&
+          whatsAppCapabilityEnabled(capability, env),
       ).length,
       appReviewWrites: input.capabilities.filter(
         (capability) =>
-          classifyCapabilityAction(capability, env).kind === "app_review",
+          classifyCapabilityAction(capability, env).kind === "app_review" ||
+          (capability.mode === "draft" &&
+            env.CONNECTED_BANKING_ASSISTANT_DRAFTS_ENABLED === "true" &&
+            whatsAppCapabilityEnabled(capability, env)),
       ).length,
     },
     externalEvidence: {

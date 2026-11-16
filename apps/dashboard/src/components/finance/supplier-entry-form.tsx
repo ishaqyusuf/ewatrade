@@ -20,6 +20,7 @@ import {
   FormSelectControl,
 } from "@/components/forms/form-controls"
 import { useFinanceCommand } from "@/hooks/use-finance-command"
+import type { AssistantFinancePayoutDraft } from "@/hooks/use-assistant-payout-draft"
 import { useFinanceParams } from "@/hooks/use-finance-params"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { useTRPC } from "@/trpc/client"
@@ -32,6 +33,7 @@ import {
   FinanceReview,
 } from "./form-fields"
 import {
+  amountInput,
   balanceChange,
   changes,
   dayIn,
@@ -93,10 +95,12 @@ export function FinanceSupplierEntryForm({
   book,
   supplierId,
   mode,
+  assistantDraft,
 }: {
   book: FinanceBook
   supplierId: string
   mode: EntryMode
+  assistantDraft?: AssistantFinancePayoutDraft
 }) {
   const trpc = useTRPC()
   const client = useQueryClient()
@@ -119,7 +123,8 @@ export function FinanceSupplierEntryForm({
           (account) =>
             account.kind === "ASSET" &&
             moneyPurposes.includes(account.purpose) &&
-            !account.archivedAt,
+            !account.archivedAt &&
+            (!assistantDraft || account.id === assistantDraft.accountId),
         ) ?? [])
       : []
   const opening = mode === "opening"
@@ -153,14 +158,19 @@ export function FinanceSupplierEntryForm({
   const form = useZodForm<Values>(schema, {
     defaultValues: {
       kind: "PAYABLE",
-      moneyAccountId: "",
-      amount: "",
-      description: "",
+      moneyAccountId: assistantDraft?.accountId ?? "",
+      amount: assistantDraft ? amountInput(assistantDraft.amountMinor) : "",
+      description: assistantDraft?.purpose ?? "",
       date: opening ? startsAt : today,
     },
   })
   const sourceId = form.watch("moneyAccountId")
-  const payout = useConnectedFinancePayout(book.id, sourceId, !opening)
+  const payout = useConnectedFinancePayout(
+    book.id,
+    sourceId,
+    !opening,
+    assistantDraft,
+  )
   const linkedConnectionId = payout.linked?.connectionId
   useEffect(() => {
     if (linkedConnectionId) form.resetField("date")
@@ -244,6 +254,7 @@ export function FinanceSupplierEntryForm({
         return
       }
 
+      if (assistantDraft) return
       if (opening && startsAt !== values.date) {
         throw new Error("A starting balance must use your Finance start date.")
       }
@@ -285,6 +296,7 @@ export function FinanceSupplierEntryForm({
   }
 
   function submit(value: Review) {
+    if (assistantDraft) return
     const shared = {
       bookId: book.id,
       supplierId,
@@ -400,7 +412,7 @@ export function FinanceSupplierEntryForm({
       />
     )
 
-  if (review && (opening || !payout.linked)) {
+  if (!assistantDraft && review && (opening || !payout.linked)) {
     const amount = moneyText(review.amountMinor, currency)
     const owed = opening && review.kind === "PAYABLE"
     const paidFrom = accounts.find(

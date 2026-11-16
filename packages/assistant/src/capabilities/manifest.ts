@@ -29,6 +29,23 @@ const proposalTests = [
  */
 export const capabilityManifest = [
   {
+    id: "finance.connected_payout.draft",
+    version: 1,
+    mode: "draft",
+    title: "Draft a linked bank payout for EwaTrade review",
+    domain: "finance",
+    tool: "prepareConnectedPayoutDraft",
+    policy: { roles: ["OWNER", "ADMIN"] },
+    scope: "store",
+    clients: ["dashboard", "mobile", "whatsapp"],
+    whatsapp: { mode: "app_review", rollout: "source" },
+    rollout: "source",
+    procedures: ["connectedBanking.payout.assistantDraft"],
+    examples: ["Send ₦8,000 to Chioma for delivery"],
+    tests: [],
+    brain: ".brain/features/connected-business-banking.md",
+  },
+  {
     id: "sales.payment_links.read",
     version: 1,
     mode: "read",

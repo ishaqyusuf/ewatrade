@@ -8,6 +8,11 @@ export function generalCapabilityEnabled(
   channel?: "whatsapp" | "telegram",
 ) {
   if (
+    capability.id === "finance.connected_payout.draft" &&
+    process.env.CONNECTED_BANKING_ASSISTANT_DRAFTS_ENABLED !== "true"
+  )
+    return false
+  if (
     !commercePreparationEnabled() &&
     [
       "catalog.categories.suggest",

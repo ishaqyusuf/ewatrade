@@ -380,6 +380,7 @@ export type GlobalSheetAccess = {
   catalogReadAccessKey?: string
   scopedStaff?: boolean
   finance: boolean
+  assistantPayoutDraft?: boolean
   prescriptions: boolean
   managePrescriptionSetup: boolean
 }
@@ -793,7 +794,8 @@ export function GlobalSheets({
           <PurchaseBillDetailsSheet />
         </ActivatedSheet>
       ) : null}
-      {access.finance ? (
+      {access.finance ||
+      (access.assistantPayoutDraft && intent.AssistantPayoutDraftSheet) ? (
         <ActivatedSheet
           key={`FinanceSheet:${objectScope}`}
           active={intent.FinanceSheet}

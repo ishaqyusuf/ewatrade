@@ -57,6 +57,8 @@ type CapabilityBase = {
   brain: string
 }
 export type ReadCapability = CapabilityBase & { mode: "read" }
+/** Saves input for a protected app form. It cannot enter the proposal executor. */
+export type DraftCapability = CapabilityBase & { mode: "draft" }
 export type WriteCapability = CapabilityBase & {
   mode: "write"
   /** Proposal `action` discriminator. */
@@ -65,7 +67,7 @@ export type WriteCapability = CapabilityBase & {
   effect: Exclude<CapabilityEffect, "none">
   receipt: string
 }
-export type Capability = ReadCapability | WriteCapability
+export type Capability = ReadCapability | DraftCapability | WriteCapability
 
 export type CoverageOwner =
   | CapabilityDomain

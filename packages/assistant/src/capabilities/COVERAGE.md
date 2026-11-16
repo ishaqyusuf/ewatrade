@@ -6,17 +6,18 @@ Tickets refer to the Brain plan `.brain/plans/2026-10-09-assistant-business-oper
 
 ## Summary
 
-- Router procedures: 884 (682 merchant, 202 public/account/internal)
-- Merchant supported by a capability: 188
+- Router procedures: 886 (684 merchant, 202 public/account/internal)
+- Merchant supported by a capability: 189
 - Merchant planned: 144
 - Merchant form-only: 243
-- Merchant excluded: 107
-- Capabilities: 171 (89 read, 82 write)
+- Merchant excluded: 108
+- Capabilities: 172 (89 read, 1 draft, 82 write)
 
 ## Capabilities
 
 | ID | v | Mode | Tool | Roles | Scoped staff | Clients | Rollout | Procedures |
 |---|---|---|---|---|---|---|---|---|
+| `finance.connected_payout.draft` | 1 | draft | `prepareConnectedPayoutDraft` | OWNER, ADMIN | Owner/Admin only | dashboard, mobile, whatsapp | source | `connectedBanking.payout.assistantDraft` |
 | `sales.payment_links.read` | 1 | read | `readPaymentLinkOrders` | OWNER, ADMIN, MANAGER, CASHIER, OPERATOR | read | dashboard, mobile, whatsapp | source | `businessBanking.linkCandidates` |
 | `sales.payment_links.create` | 1 | write (`payment_links_create`) | `draftAction` | OWNER, ADMIN, MANAGER, CASHIER, OPERATOR | orders | dashboard, mobile, whatsapp | source | `businessBanking.createPaymentLink` |
 | `storefront.design.read` | 1 | read | `readStorefrontDesigns` | OWNER, ADMIN | Owner/Admin only, Owner/Admin only, Owner/Admin only | dashboard | source | `storefront.draft`, `storefront.generations`, `storefront.generation` |
@@ -202,6 +203,7 @@ track conversational evaluation separately from these source test links.
 
 | Capability | Example requests | Registered regression tests |
 |---|---|---|
+| `finance.connected_payout.draft` | Send ₦8,000 to Chioma for delivery | None registered |
 | `sales.payment_links.read` | Create payment links for unpaid orders today<br>Find the order for service ABC | [apps/api/src/assistant/general-payment-links.test.ts](../../../../apps/api/src/assistant/general-payment-links.test.ts) |
 | `sales.payment_links.create` | Create a payment link for order XYZ<br>Create payment links for these unpaid orders | [apps/api/src/assistant/general-payment-links.test.ts](../../../../apps/api/src/assistant/general-payment-links.test.ts) |
 | `storefront.design.read` | Show the saved storefront draft and design proposals | [apps/api/src/assistant/general-storefront-design.test.ts](../../../../apps/api/src/assistant/general-storefront-design.test.ts) |
@@ -541,11 +543,13 @@ track conversational evaluation separately from these source test links.
 | `connectedBanking.payment.start` | mutation | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
 | `connectedBanking.payment.status` | query | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
 | `connectedBanking.payout.approve` | mutation | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
+| `connectedBanking.payout.assistantDraft` | mutation | Owner/Admin only | finance | supported | finance.connected_payout.draft |
 | `connectedBanking.payout.authorizeProvider` | mutation | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
 | `connectedBanking.payout.banks` | mutation | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
 | `connectedBanking.payout.control` | query | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
 | `connectedBanking.payout.financeReview` | query | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
 | `connectedBanking.payout.get` | query | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
+| `connectedBanking.payout.hasFinanceLink` | query | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
 | `connectedBanking.payout.list` | query | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
 | `connectedBanking.payout.prepare` | mutation | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
 | `connectedBanking.payout.reconcile` | mutation | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |

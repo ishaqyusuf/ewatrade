@@ -7,6 +7,7 @@ import {
 } from "@/components/forms/form-controls"
 import { FormFeedback } from "@/components/forms/form-feedback"
 import { useFinanceCommand } from "@/hooks/use-finance-command"
+import type { AssistantFinancePayoutDraft } from "@/hooks/use-assistant-payout-draft"
 import { useFinanceParams } from "@/hooks/use-finance-params"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { useTRPC } from "@/trpc/client"
@@ -56,7 +57,12 @@ type Values = z.infer<typeof schema>
 export function FinanceBillPaymentForm({
   book,
   billId,
-}: { book: FinanceBook; billId: string }) {
+  assistantDraft,
+}: {
+  book: FinanceBook
+  billId: string
+  assistantDraft?: AssistantFinancePayoutDraft
+}) {
   const trpc = useTRPC()
   const currency = book.currencyCode
   const query = useQuery(
@@ -80,11 +86,13 @@ export function FinanceBillPaymentForm({
     "payBill",
   )
   const { close } = useFinanceParams()
-  const accounts = moneyAccounts(book.accounts)
+  const accounts = moneyAccounts(book.accounts).filter(
+    (account) => !assistantDraft || account.id === assistantDraft.accountId,
+  )
   const form = useZodForm<Values>(schema, {
     defaultValues: {
-      accountId: "",
-      amount: "",
+      accountId: assistantDraft?.accountId ?? "",
+      amount: assistantDraft ? amountInput(assistantDraft.amountMinor) : "",
       date: todayIn(book.timezone),
       reference: "",
     },
@@ -97,6 +105,7 @@ export function FinanceBillPaymentForm({
       (account) =>
         account.id === selectedAccountId && account.purpose === "BANK",
     ),
+    assistantDraft,
   )
   useEffect(() => {
     if (query.data && !form.getValues("amount"))
@@ -109,7 +118,7 @@ export function FinanceBillPaymentForm({
     )
   const bill = query.data
   function submit(values: Values) {
-    if (payout.linked || !payout.ready) return
+    if (assistantDraft || payout.linked || !payout.ready) return
     const payload = {
       bookId: book.id,
       billId,
@@ -144,7 +153,7 @@ export function FinanceBillPaymentForm({
       />
     )
   let reviewDialog: ReactNode = null
-  if (review && payout.ready && !payout.linked) {
+  if (!assistantDraft && review && payout.ready && !payout.linked) {
     const from =
       review.accountId === "OWNER_CAPITAL" ? undefined : review.accountId
     reviewDialog = (
@@ -214,7 +223,7 @@ export function FinanceBillPaymentForm({
             })
             return
           }
-          setReview(values)
+          if (!assistantDraft) setReview(values)
         })}
       >
         <fieldset className="min-w-0" disabled={payout.pending}>
@@ -229,7 +238,11 @@ export function FinanceBillPaymentForm({
             </div>
             <FinanceField
               label="Amount"
-              description="The full amount still to pay. Change it to pay part."
+              description={
+                assistantDraft
+                  ? undefined
+                  : "The full amount still to pay. Change it to pay part."
+              }
               error={errors.amount?.message}
             >
               <MoneyInput
@@ -247,7 +260,12 @@ export function FinanceBillPaymentForm({
                 control={form.control}
                 name="accountId"
                 placeholder="Choose an account"
-                options={paidFromOptions(accounts, balances, currency)}
+                options={paidFromOptions(
+                  accounts,
+                  balances,
+                  currency,
+                  !assistantDraft,
+                )}
               />
             </FinanceField>
             <div className="grid gap-3 sm:grid-cols-2">

@@ -19,6 +19,7 @@ import {
   canStaffPerform,
 } from "@ewatrade/auth/store-access"
 import type { AssistantScope } from "@ewatrade/db/assistant"
+import { isConnectedBankingEnabledForTenant } from "@ewatrade/db/connected-banking-launch-gate"
 import { TRPCError } from "@trpc/server"
 import { assertFinanceAccess } from "../trpc/finance-procedure"
 import type { TRPCContext } from "../trpc/init"
@@ -110,6 +111,13 @@ export function requireGeneralScope(
  * transaction commands directly, so these must stay in step with the routers.
  */
 const domainAccess: Record<CapabilityId, (tenant: TenantContext) => void> = {
+  "finance.connected_payout.draft": ({ tenant }) => {
+    if (
+      tenant.dataClassification !== "LIVE" ||
+      !isConnectedBankingEnabledForTenant(tenant.id)
+    )
+      throw new TRPCError({ code: "FORBIDDEN" })
+  },
   "sales.payment_links.read": (tenant) =>
     assertCanOperateOrders(tenant.membership.role),
   "sales.payment_links.create": (tenant) =>
@@ -397,7 +405,7 @@ function staffGranted(
     ["OWNER", "ADMIN"].includes(access.businessRole)
   )
     return true
-  const type = capability.mode === "write" ? "mutation" : "query"
+  const type = capability.mode === "read" ? "query" : "mutation"
   return capability.procedures.every((path) => {
     const action = staffProcedureAction(path, type)
     return action === "read"

@@ -41,6 +41,11 @@ import type {
   GeneralUIMessage,
 } from "./general-turn-contract"
 import type { ResolvedAssistantModel } from "./model-resolution"
+import {
+  isConnectedPayoutRequest,
+  isPayoutAmountReply,
+  payoutModelMessages,
+} from "./payout-draft-turn"
 
 type GeneralTurnExecution = {
   ctx: GeneralContext
@@ -74,6 +79,11 @@ export async function executeGeneralTurn({
   signal,
   onUsage,
 }: GeneralTurnExecution) {
+  const messageText = textParts.map((part) => part.text).join("\n")
+  const payoutTurn =
+    !body.saleChoice &&
+    (isConnectedPayoutRequest(messageText) ||
+      isPayoutAmountReply(messageText, messages))
   writer.write({
     type: "data-general-run",
     data: {
@@ -97,6 +107,7 @@ export async function executeGeneralTurn({
     },
     (answer) => writer.write({ type: "data-general-answer", data: answer }),
     runId,
+    payoutTurn,
   )
   const balanceRead = tools.readMoneyAccountBalances
   if (
@@ -131,7 +142,7 @@ export async function executeGeneralTurn({
   const simpleInput = {
     conversationId,
     messageId: body.message.id,
-    text: textParts.map((part) => part.text).join("\n"),
+    text: messageText,
     choice: body.saleChoice,
     imageIds: attachments
       .filter((file) => file.kind === "IMAGE")
@@ -152,6 +163,7 @@ export async function executeGeneralTurn({
   let receiptNote: string | undefined
   if (
     !body.saleChoice &&
+    !payoutTurn &&
     !(linked && (channelConfirmation || editingChannelDraft))
   ) {
     const receipt = attachments.length
@@ -209,6 +221,7 @@ export async function executeGeneralTurn({
     /\bpayment[\s-]+links?\b/iu.test(simpleInput.text)
   for (const [action, handler] of catalogOrder ||
   paymentLinkRequest ||
+  payoutTurn ||
   receiptNote
     ? []
     : handlers) {
@@ -268,5 +281,10 @@ export async function executeGeneralTurn({
       onUsage(event.totalUsage, event.steps.length)
     },
   })
-  await streamGeneralReply(agent, messages, writer, signal)
+  await streamGeneralReply(
+    agent,
+    payoutModelMessages(messages, payoutTurn),
+    writer,
+    signal,
+  )
 }

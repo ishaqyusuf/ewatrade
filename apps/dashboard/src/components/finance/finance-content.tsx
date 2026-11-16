@@ -1,4 +1,5 @@
 "use client"
+import type { AssistantFinancePayoutDraft } from "@/hooks/use-assistant-payout-draft"
 import type { FinanceSheetMode } from "@/hooks/use-finance-params"
 import { FinanceAccountForm } from "./account-form"
 import { FinanceAccountPaymentSettingsForm } from "./account-payment-settings-form"
@@ -32,6 +33,7 @@ export function FinanceContent({
   supplierId,
   paymentAccountId,
   storeId,
+  assistantDraft,
 }: {
   mode: FinanceSheetMode
   book: FinanceBook | null
@@ -44,6 +46,7 @@ export function FinanceContent({
   supplierId: string | null
   paymentAccountId: string | null
   storeId: string
+  assistantDraft?: AssistantFinancePayoutDraft
 }) {
   if (!book)
     return mode === "setup" ? (
@@ -78,6 +81,9 @@ export function FinanceContent({
         book={book}
         supplierId={supplierId}
         mode={mode === "supplier-opening" ? "opening" : "advance"}
+        assistantDraft={
+          mode === "supplier-advance" ? assistantDraft : undefined
+        }
       />
     )
   if (mode === "pay-supplier" && supplierId)
@@ -86,6 +92,7 @@ export function FinanceContent({
         book={book}
         supplierId={supplierId}
         billId={billId}
+        assistantDraft={assistantDraft}
       />
     )
   if (
@@ -98,8 +105,15 @@ export function FinanceContent({
   )
     return <p>Choose a supplier from the supplier directory.</p>
   if (mode === "expense")
-    return <FinanceExpenseForm book={book} storeId={storeId} />
-  if (mode === "money") return <FinanceMoneyForm book={book} />
+    return (
+      <FinanceExpenseForm
+        book={book}
+        storeId={storeId}
+        assistantDraft={assistantDraft}
+      />
+    )
+  if (mode === "money")
+    return <FinanceMoneyForm book={book} assistantDraft={assistantDraft} />
   if (mode === "money-reversal" && moneyEntryId)
     return (
       <FinanceMoneyReversalForm
@@ -127,6 +141,12 @@ export function FinanceContent({
   if (mode === "bill" && billId)
     return <FinanceBillDetail book={book} billId={billId} />
   if (mode === "pay-bill" && billId)
-    return <FinanceBillPaymentForm book={book} billId={billId} />
+    return (
+      <FinanceBillPaymentForm
+        book={book}
+        billId={billId}
+        assistantDraft={assistantDraft}
+      />
+    )
   return <p>Finance is ready. Choose an action from the workspace.</p>
 }

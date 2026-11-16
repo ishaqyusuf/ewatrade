@@ -16,6 +16,7 @@ import {
   assertConnectedBankingRole,
   lockConnectedBankingActor,
 } from "./access"
+import { readAssistantPayoutDraft } from "./assistant-payout-draft"
 import { recordConnectedPayoutResultActivity } from "./audit"
 import { ConnectedBankingDomainError, connectedBankingRefusal } from "./errors"
 import {
@@ -334,6 +335,7 @@ export type ConnectedPayoutReviewRequest = ConnectedBankingActor & {
   narration: string
   amountMinor: bigint
   finance?: ConnectedPayoutFinanceRequest
+  assistantDraft?: { draftId: string; storeId: string }
 }
 
 function fingerprint(input: ConnectedPayoutReviewRequest) {
@@ -483,6 +485,15 @@ export async function prepareConnectedPayout(
   const requestFingerprint = fingerprint(input)
   return runInOwnTransaction(db, async (tx) => {
     await lockPayoutActor(tx, input)
+    if (input.assistantDraft) {
+      const draft = await readAssistantPayoutDraft(
+        tx,
+        { ...input, storeId: input.assistantDraft.storeId },
+        input.assistantDraft.draftId,
+      )
+      if (draft.clientIntentId !== input.clientIntentId)
+        throw connectedBankingRefusal.notFound()
+    }
     if (input.finance)
       await lockFinanceBook(tx, { ...input, bookId: input.finance.bookId })
     const source = await lockSource(tx, input)

@@ -190,7 +190,7 @@ Tickets refer to the Brain plan \`.brain/plans/2026-10-09-assistant-business-ope
 - Merchant planned: ${count("planned")}
 - Merchant form-only: ${count("form_only")}
 - Merchant excluded: ${count("excluded")}
-- Capabilities: ${manifest.length} (${manifest.filter((entry) => entry.mode === "read").length} read, ${manifest.filter((entry) => entry.mode === "write").length} write)
+- Capabilities: ${manifest.length} (${manifest.filter((entry) => entry.mode === "read").length} read, ${manifest.filter((entry) => entry.mode === "draft").length} draft, ${manifest.filter((entry) => entry.mode === "write").length} write)
 
 ## Capabilities
 
@@ -199,7 +199,7 @@ Tickets refer to the Brain plan \`.brain/plans/2026-10-09-assistant-business-ope
 ${manifest
   .map(
     (entry) =>
-      `| \`${entry.id}\` | ${entry.version} | ${entry.mode === "write" ? `write (\`${entry.action}\`)` : "read"} | \`${entry.tool}\` | ${entry.policy.roles.join(", ")} | ${entry.procedures.map((path) => staff(byPath.get(path))).join(", ")} | ${entry.clients.join(", ")} | ${entry.rollout} | ${entry.procedures.map((path) => `\`${path}\``).join(", ")} |`,
+      `| \`${entry.id}\` | ${entry.version} | ${entry.mode === "write" ? `write (\`${entry.action}\`)` : entry.mode} | \`${entry.tool}\` | ${entry.policy.roles.join(", ")} | ${entry.procedures.map((path) => staff(byPath.get(path))).join(", ")} | ${entry.clients.join(", ")} | ${entry.rollout} | ${entry.procedures.map((path) => `\`${path}\``).join(", ")} |`,
   )
   .join("\n")}
 

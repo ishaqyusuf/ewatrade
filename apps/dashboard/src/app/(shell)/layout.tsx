@@ -162,6 +162,8 @@ async function ResolvedShell({ children }: { children: React.ReactNode }) {
                   ctx.membership.role.toUpperCase(),
                 ) &&
                 (planFeatures?.includes("finance") ?? true),
+              assistantPayoutDraft:
+                membershipRole === "OWNER" || membershipRole === "ADMIN",
               prescriptions:
                 !scopedStaff && canUseSalesOperations(ctx.membership.role),
               managePrescriptionSetup: Boolean(

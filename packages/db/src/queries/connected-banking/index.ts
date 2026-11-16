@@ -6,6 +6,11 @@ export {
 } from "./access"
 export type { ConnectedBankingOrigin } from "./audit"
 export {
+  getAssistantPayoutDraft,
+  readAssistantPayoutDraft,
+  saveAssistantPayoutDraft,
+} from "./assistant-payout-draft"
+export {
   CONNECTED_BANKING_BALANCE_STALE_MS,
   type BankConnectionBalanceState,
   type BankConnectionView,
@@ -45,6 +50,7 @@ export {
 export * from "./statement-activity"
 export * from "./order-payment"
 export {
+  hasConnectedBankFinanceLink,
   listConnectedBankFinanceAccounts,
   setConnectedBankFinanceLink,
 } from "./finance-source-link"

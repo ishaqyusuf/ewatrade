@@ -1,3 +1,4 @@
+import { assistantPayoutDraftIdSchema } from "@ewatrade/assistant/channels/payout-draft-links"
 import {
   CONNECTED_BANKING_SETUP_STEPS,
   NOT_ELIGIBLE_REASON_MAX,
@@ -114,10 +115,14 @@ export const connectedBankingStatementAnnotationSchema =
 
 const kobo = z.string().regex(/^[1-9]\d{0,17}$/)
 const operationId = z.string().uuid()
+export const assistantPayoutDraftLocatorSchema = z
+  .object({ draftId: assistantPayoutDraftIdSchema })
+  .strict()
 
 export const connectedPayoutPrepareSchema =
   connectedBankingVersionSchema.extend({
     clientIntentId: operationId,
+    assistantDraftId: assistantPayoutDraftIdSchema.optional(),
     bankCode: z.string().trim().min(1).max(16),
     accountNumber: z.string().regex(/^\d{10}$/),
     amountMinor: kobo,

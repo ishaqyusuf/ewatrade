@@ -14,6 +14,7 @@ import {
   FormSelectControl,
 } from "@/components/forms/form-controls"
 import { useFinanceCommand } from "@/hooks/use-finance-command"
+import type { AssistantFinancePayoutDraft } from "@/hooks/use-assistant-payout-draft"
 import { useFinanceParams } from "@/hooks/use-finance-params"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { getDataCacheGeneration, useTRPC, useTRPCClient } from "@/trpc/client"
@@ -34,6 +35,7 @@ import {
   FinanceReview,
 } from "./form-fields"
 import {
+  amountInput,
   balanceChange,
   changes,
   dayIn,
@@ -94,7 +96,10 @@ const movementLabels: Record<Values["kind"], string> = {
   OWNER_WITHDRAWAL: "Owner took money out",
   OPENING_BALANCE: "Starting balance",
 }
-export function FinanceMoneyForm({ book }: { book: FinanceBook }) {
+export function FinanceMoneyForm({
+  book,
+  assistantDraft,
+}: { book: FinanceBook; assistantDraft?: AssistantFinancePayoutDraft }) {
   const trpc = useTRPC()
   const client = useTRPCClient()
   const { setLocked } = useFinanceForm()
@@ -114,6 +119,9 @@ export function FinanceMoneyForm({ book }: { book: FinanceBook }) {
     details: ConnectedPayoutRecipient
   } | null>(null)
   const accounts = moneyAccounts(book.accounts)
+  const fundingAccounts = assistantDraft
+    ? accounts.filter((account) => account.id === assistantDraft.accountId)
+    : accounts
   const name = (id: string) =>
     accounts.find((account) => account.id === id)?.name ?? ""
   const command = useFinanceCommand(
@@ -140,13 +148,15 @@ export function FinanceMoneyForm({ book }: { book: FinanceBook }) {
   })
   const form = useZodForm<Values>(datedSchema, {
     defaultValues: {
-      kind: "TRANSFER",
-      accountId: accounts.some((account) => account.id === moneyFromId)
-        ? (moneyFromId ?? "")
-        : "",
+      kind: assistantDraft?.moneyKind ?? "TRANSFER",
+      accountId:
+        assistantDraft?.accountId ??
+        (accounts.some((account) => account.id === moneyFromId)
+          ? (moneyFromId ?? "")
+          : ""),
       destinationAccountId: "",
-      amount: "",
-      description: "",
+      amount: assistantDraft ? amountInput(assistantDraft.amountMinor) : "",
+      description: assistantDraft?.purpose ?? "",
       date: todayIn(book.timezone),
     },
   })
@@ -165,9 +175,13 @@ export function FinanceMoneyForm({ book }: { book: FinanceBook }) {
       { enabled: bankSource, retry: false },
     ),
   )
-  const linked = bankSource
+  const currentLink = bankSource
     ? sources.data?.find((source) => source.accountId === accountId)
     : undefined
+  const linked =
+    assistantDraft && currentLink?.connectionId !== assistantDraft.connectionId
+      ? undefined
+      : currentLink
   const eligibleDestinations = linked
     ? accounts.filter(
         (account) =>
@@ -191,13 +205,14 @@ export function FinanceMoneyForm({ book }: { book: FinanceBook }) {
     accountNumber:
       destination?.bankAccountNumber ?? activeRecipient?.accountNumber ?? "",
   }
-  const canRecord = !bankSource || (sources.isSuccess && !linked)
+  const canRecord =
+    !assistantDraft && (!bankSource || (sources.isSuccess && !linked))
 
   async function reviewMovement(values: Values) {
     if (pendingPrepare.current || (bankSource && !sources.isSuccess)) return
     setPrepareError(null)
     if (!linked) {
-      setReview(values)
+      if (canRecord) setReview(values)
       return
     }
     const destinationAccountId = destination?.id
@@ -223,6 +238,7 @@ export function FinanceMoneyForm({ book }: { book: FinanceBook }) {
       connectionVersion: linked.connectionVersion,
       ...recipient,
       amountMinor: parseFinanceMoney(values.amount),
+      ...(assistantDraft ? { assistantDraftId: assistantDraft.draftId } : {}),
       finance:
         values.kind === "TRANSFER" && destinationAccountId
           ? {
@@ -428,7 +444,11 @@ export function FinanceMoneyForm({ book }: { book: FinanceBook }) {
                     label: movementLabels.OPENING_BALANCE,
                     hint: `What an account held on ${plainDay(startDay)}, when you started using Finance.`,
                   },
-                ]}
+                ].filter(
+                  (option) =>
+                    !assistantDraft ||
+                    option.value === assistantDraft.moneyKind,
+                )}
               />
             </FinanceField>
             <FinanceField
@@ -445,7 +465,12 @@ export function FinanceMoneyForm({ book }: { book: FinanceBook }) {
                 control={form.control}
                 name="accountId"
                 placeholder="Choose an account"
-                options={paidFromOptions(accounts, balances, currency, false)}
+                options={paidFromOptions(
+                  fundingAccounts,
+                  balances,
+                  currency,
+                  false,
+                )}
               />
             </FinanceField>
             {kind === "TRANSFER" ? (
@@ -477,7 +502,11 @@ export function FinanceMoneyForm({ book }: { book: FinanceBook }) {
                 again.
               </FormFeedback>
             ) : null}
-            {linked && !linked.canSend ? (
+            {assistantDraft && sources.isSuccess && !linked ? (
+              <FormFeedback appearance="dashboard">
+                This funding account is no longer linked to the connected bank.
+              </FormFeedback>
+            ) : linked && !linked.canSend ? (
               <FormFeedback appearance="dashboard">
                 This account is linked to {PROVIDERS[linked.provider].short}.
                 Sending from this account is currently unavailable.
@@ -555,6 +584,7 @@ export function FinanceMoneyForm({ book }: { book: FinanceBook }) {
               onCancel={() => void close()}
               isSubmitting={preparing}
               disabled={
+                Boolean(assistantDraft && !linked) ||
                 (bankSource && !sources.isSuccess) ||
                 Boolean(
                   linked &&

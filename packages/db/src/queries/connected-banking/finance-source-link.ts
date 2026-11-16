@@ -239,6 +239,21 @@ export async function listConnectedBankFinanceAccounts(
   return readLinkView(db, actor, input)
 }
 
+/** The banking-only form needs no Finance record or account details. */
+export async function hasConnectedBankFinanceLink(
+  db: PrismaClient,
+  actor: ConnectedBankingActor,
+  input: ConnectionScope,
+) {
+  assertConnectedFinanceAccess(actor)
+  const { source } = await readConnection(db, actor, input)
+  const link = await db.connectedBankFinanceLink.findUnique({
+    where: sourceWhere(source),
+    select: { bankAccountId: true },
+  })
+  return { linked: Boolean(link?.bankAccountId) }
+}
+
 export async function setConnectedBankFinanceLink(
   db: PrismaClient,
   actor: ConnectedBankingActor,

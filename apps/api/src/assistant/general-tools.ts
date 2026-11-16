@@ -84,6 +84,7 @@ import { serviceWorkOriginalTargetSchema } from "@ewatrade/assistant/general/ser
 import { shipmentDraftInstructions } from "@ewatrade/assistant/general/shipments"
 import {
   canonicalStatedMoneyDraft,
+  statedAmountToMinor,
   statedMoneyFromCanonical,
   statedMoneyIssue,
   statedMoneyJsonSchema,
@@ -95,6 +96,7 @@ import {
 } from "@ewatrade/assistant/general/stated-time"
 import { normalizeRole } from "@ewatrade/auth/roles"
 import { canStaffPerform } from "@ewatrade/auth/store-access"
+import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
 import { TRPCError } from "@trpc/server"
 import { type Tool, type ToolSet, jsonSchema, tool, zodSchema } from "ai"
 import { z } from "zod"
@@ -290,6 +292,8 @@ import {
   generalSuppliersInput,
 } from "./general-supplier-reads"
 import { recoverableToolFailure } from "./general-tool-recovery"
+import { createAssistantPayoutDraft } from "./payout-draft"
+import { connectedPayoutDraftToolInput } from "./payout-draft-turn"
 import { recordPreparation } from "./preparation-observability"
 import {
   readProductCategoryAttributes,
@@ -428,6 +432,7 @@ export function createGeneralTools(
   onProposal: (proposalId: string, source?: GeneralProposalReference) => void,
   onAnswer: (answer: GeneralAnswer) => void,
   runId?: string,
+  connectedPayoutRequested = false,
 ): ToolSet {
   const categorySearches = new Map<
     string,
@@ -3008,6 +3013,57 @@ export function createGeneralTools(
   }
   // List only what the actor may use now; each call rechecks the same rules.
   const listed: ToolSet = {}
+  const payoutDraftCapability = capabilityManifest.find(
+    (capability) => capability.id === "finance.connected_payout.draft",
+  )
+  if (
+    connectedPayoutRequested &&
+    payoutDraftCapability &&
+    canUseCapability(ctx, payoutDraftCapability)
+  ) {
+    let draftInProgress = false
+    let draftReady = false
+    const instruction =
+      "Open the payout draft in EwaTrade to finish and confirm."
+    listed.prepareConnectedPayoutDraft = tool({
+      description:
+        "Save exactly one connected payout draft after an explicit request to send money. Use only the stated amount in naira and optional payee display name and purpose. Write amounts stated in words as digits, for example five thousand naira is 5000. Ask how much to send if the amount is missing or unclear. Leave recipient account details to the signed-in EwaTrade form. Never ask for account numbers, access keys, passwords, or codes. This tool presents a server-saved link. It does not review, approve, send, or record a payment.",
+      inputSchema: connectedPayoutDraftToolInput,
+      execute: (input) =>
+        wrap("prepareConnectedPayoutDraft", async (fresh) => {
+          assertCapability(fresh, payoutDraftCapability)
+          if (draftReady) return { status: "draft_ready", instruction }
+          if (draftInProgress) return { status: "preparing" }
+          draftInProgress = true
+          try {
+            const amountMinor = statedAmountToMinor(input.amount, "string")
+            const { draftId } = await createAssistantPayoutDraft(
+              fresh,
+              conversationId,
+              { amountMinor, payee: input.payee, purpose: input.purpose },
+              { runId },
+            )
+            onAnswer({
+              id: `payout_draft_${draftId}`,
+              title: "Payout draft",
+              value: formatFinanceMoney(amountMinor, "NGN"),
+              scope: fresh.tenantContext.activeStore?.name ?? "Store",
+              asOf: new Date().toISOString(),
+              detail: instruction,
+              summary: "",
+              payoutDraft: { draftId, origin: readOrigin },
+            })
+            draftReady = true
+            return { status: "draft_ready", instruction }
+          } finally {
+            draftInProgress = false
+          }
+        }),
+    })
+  }
+  // An instruction to send money must never fall into a draft that records a
+  // transfer or expense as already paid.
+  if (connectedPayoutRequested) return listed
   if (
     correction &&
     (isLinkedAssistantIdentity(ctx.session)

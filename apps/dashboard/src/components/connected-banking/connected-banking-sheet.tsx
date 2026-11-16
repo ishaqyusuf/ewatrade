@@ -6,6 +6,7 @@ import { useTRPC } from "@/trpc/client"
 import { Button, Skeleton } from "@ewatrade/ui"
 import { useQuery } from "@tanstack/react-query"
 import { type ReactNode, useCallback } from "react"
+import { AssistantPayoutSheet } from "./assistant-payout-sheet"
 import { CredentialsSheet } from "./connect-form"
 import { ConnectedAccountDetail } from "./connected-account-detail"
 import {
@@ -37,8 +38,14 @@ export function ConnectedBankingSheet({
   closeLockedRef: { current: boolean }
   onClose: () => Promise<void>
 }) {
-  const { bankView, bankProvider, bankConnectionId, bankPayoutId, setParams } =
-    useFinanceParams()
+  const {
+    bankView,
+    bankProvider,
+    bankConnectionId,
+    bankPayoutId,
+    bankDraftId,
+    setParams,
+  } = useFinanceParams()
   const navigate = useConnectBankNavigation()
   const availability = useConnectedBankingAvailability()
   const enabled = availability.enabled
@@ -84,6 +91,8 @@ export function ConnectedBankingSheet({
       bankProvider: null,
       bankConnectionId: null,
       bankPayoutId: null,
+      bankDraftId: null,
+      bankDraftMoneyKind: null,
     })
 
   if (availability.pending)
@@ -100,6 +109,26 @@ export function ConnectedBankingSheet({
         </p>
       </Frame>
     )
+
+  if (view === "assistant-payout") {
+    if (actor.pending)
+      return (
+        <Frame title="Finish payout">
+          <Loading />
+        </Frame>
+      )
+    if (!actor.ready || !actor.canRefresh)
+      return (
+        <Frame title="Finish payout">
+          <p className="text-sm text-muted-foreground">
+            Open this payout in a business where you are an owner or admin.
+          </p>
+        </Frame>
+      )
+    return (
+      <AssistantPayoutSheet draftId={bankDraftId} isOwner={actor.isOwner} />
+    )
+  }
 
   if ((view === "setup" || view === "connect") && provider) {
     if (view === "connect")

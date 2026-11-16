@@ -6,6 +6,7 @@ import { financeSheetTitles } from "@/components/finance/finance-sheet-header"
 import { useFinanceForm } from "@/components/finance/form-context"
 import { FinanceDialogFrame } from "@/components/modals/finance-dialog-frame"
 import { SheetFrame } from "@/components/sheets/sheet-frame"
+import { useAssistantPayoutDraft } from "@/hooks/use-assistant-payout-draft"
 import { useFinanceInvalidation } from "@/hooks/use-finance-invalidation"
 import { useFinanceParams } from "@/hooks/use-finance-params"
 import {
@@ -71,6 +72,11 @@ export function FinanceSheetContent({
     moneyEntryId,
     supplierId,
     paymentAccountId,
+    bankDraftId,
+    bankDraftMoneyKind,
+    bankView,
+    bankConnectionId,
+    setParams,
   } = useFinanceParams()
   const {
     actorUserId,
@@ -95,6 +101,41 @@ export function FinanceSheetContent({
       retry: false,
     }),
   )
+  const inAssistantPayout =
+    bankView === "assistant-payout" && Boolean(bankDraftId)
+  const assistantFormSelected =
+    (financeSheet === "money" && Boolean(bankDraftMoneyKind)) ||
+    financeSheet === "expense" ||
+    (financeSheet === "pay-bill" && Boolean(billId)) ||
+    ((financeSheet === "pay-supplier" || financeSheet === "supplier-advance") &&
+      Boolean(supplierId))
+  const assistantDraft = useAssistantPayoutDraft(
+    inAssistantPayout ? bankDraftId : null,
+  )
+  const assistantSources = useQuery(
+    trpc.connectedBanking.finance.sources.queryOptions(
+      { bookId: book.data?.id ?? "" },
+      {
+        enabled: Boolean(
+          inAssistantPayout &&
+            assistantFormSelected &&
+            assistantDraft.data &&
+            !assistantDraft.data.payout &&
+            book.data?.id,
+        ),
+      },
+    ),
+  )
+  const assistantSource = assistantSources.data?.find(
+    (source) => source.connectionId === bankConnectionId && source.canSend,
+  )
+  const returnToPayout = () =>
+    void setParams({
+      financeSheet: "connect-bank",
+      bankDraftMoneyKind: null,
+      billId: null,
+      supplierId: null,
+    })
 
   useEffect(() => {
     if (recoveryRefresh < 0) return
@@ -325,6 +366,31 @@ export function FinanceSheetContent({
         <output>Loading finance…</output>
       ) : book.isError ? (
         <FormFeedback appearance="dashboard">{book.error.message}</FormFeedback>
+      ) : inAssistantPayout && assistantDraft.isError ? (
+        <FormFeedback appearance="dashboard">
+          This payout draft is unavailable.
+        </FormFeedback>
+      ) : inAssistantPayout && assistantDraft.data?.payout ? (
+        <Button type="button" variant="outline" onClick={returnToPayout}>
+          Open payout
+        </Button>
+      ) : inAssistantPayout && !assistantFormSelected ? (
+        <Button type="button" variant="outline" onClick={returnToPayout}>
+          Choose a payout purpose
+        </Button>
+      ) : inAssistantPayout &&
+        (assistantDraft.isPending ||
+          (book.data && assistantSources.isPending)) ? (
+        <output>Loading payout draft…</output>
+      ) : inAssistantPayout && !assistantSource ? (
+        <div className="grid justify-items-start gap-2">
+          <FormFeedback appearance="dashboard">
+            This funding account is unavailable for the payout draft.
+          </FormFeedback>
+          <Button type="button" variant="outline" onClick={returnToPayout}>
+            Choose a funding account
+          </Button>
+        </div>
       ) : financeSheet ? (
         <>
           {recoveryNotice ? (
@@ -341,8 +407,19 @@ export function FinanceSheetContent({
               ) : null}
             </div>
           ) : null}
+          {inAssistantPayout ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className="mb-3"
+              disabled={locked}
+              onClick={returnToPayout}
+            >
+              Back to payout draft
+            </Button>
+          ) : null}
           <FinanceContent
-            key={`${book.data?.id ?? "new"}:${financeSheet}:${statementId}:${bankSourceAccountId}:${bankSourceEntryId}:${billId}:${countId}:${moneyEntryId}:${supplierId}:${paymentAccountId}`}
+            key={`${book.data?.id ?? "new"}:${financeSheet}:${statementId}:${bankSourceAccountId}:${bankSourceEntryId}:${billId}:${countId}:${moneyEntryId}:${supplierId}:${paymentAccountId}:${bankDraftId}:${bankConnectionId}:${bankDraftMoneyKind}`}
             mode={financeSheet}
             book={book.data}
             statementId={statementId}
@@ -354,6 +431,19 @@ export function FinanceSheetContent({
             supplierId={supplierId}
             paymentAccountId={paymentAccountId}
             storeId={storeId}
+            assistantDraft={
+              inAssistantPayout && assistantDraft.data && assistantSource
+                ? {
+                    draftId: assistantDraft.data.draftId,
+                    amountMinor: assistantDraft.data.amountMinor,
+                    payee: assistantDraft.data.payee,
+                    purpose: assistantDraft.data.purpose,
+                    accountId: assistantSource.accountId,
+                    connectionId: assistantSource.connectionId,
+                    moneyKind: bankDraftMoneyKind,
+                  }
+                : undefined
+            }
           />
         </>
       ) : null}

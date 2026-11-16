@@ -92,7 +92,7 @@ export type NativeParityGap = {
 /** Capabilities the native app cannot fully render, declared or not. */
 export function nativeParityGaps(manifest: readonly Capability[]) {
   return manifest.flatMap((capability): NativeParityGap[] => {
-    if (capability.mode === "read") return []
+    if (capability.mode !== "write") return []
     const missing: NativeParityGap["missing"] = []
     if (!nativeEditorActions.has(capability.action as GeneralActionName))
       missing.push("editor")

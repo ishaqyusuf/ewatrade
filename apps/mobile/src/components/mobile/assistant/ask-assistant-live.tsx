@@ -7,6 +7,7 @@ import { getSession } from "@/lib/session-store"
 import { useOperationalModeStore } from "@/store/operationalModeStore"
 import { getDataCacheGeneration } from "@/trpc/client"
 import { capabilityForAction } from "@ewatrade/assistant/capabilities/manifest"
+import { assistantPayoutDraftAppLink } from "@ewatrade/assistant/channels/payout-draft-links"
 import { generalTokenBudgetUsed } from "@ewatrade/assistant/general/allowance"
 import {
   type GeneralAnswer,
@@ -20,7 +21,9 @@ import { BottomSheetScrollView } from "@gorhom/bottom-sheet"
 import { useRouter } from "expo-router"
 import { useEffect, useRef, useState } from "react"
 import {
+  Alert,
   FlatList,
+  Linking,
   type NativeScrollEvent,
   type ScrollView,
   type TextInput,
@@ -157,6 +160,44 @@ export function AskAssistantLive() {
         </Text>
       )
     return null
+  }
+  const renderPayoutDraftAction = (draft: GeneralAnswer["payoutDraft"]) => {
+    if (
+      !draft ||
+      draft.origin.tenantId !== vm.profile?.businessId ||
+      draft.origin.storeId !== vm.profile?.storeId
+    )
+      return null
+    const href = assistantPayoutDraftAppLink(
+      draft.draftId,
+      process.env.EXPO_PUBLIC_DASHBOARD_URL ?? "https://dash.ewatrade.com",
+    )
+    if (!href) return null
+    return (
+      <ActionButton
+        variant="outline"
+        disabled={vm.offline || vm.scopeChanged || vm.sessionUnavailable}
+        onPress={() => {
+          const current = getSession()
+          if (
+            getDataCacheGeneration() !== answerCacheGeneration ||
+            current?.profile.role !== answerOrigin?.profile.role ||
+            !isAssistantSessionCurrent(
+              answerOrigin,
+              current,
+              useOperationalModeStore.getState().isOfflineMode,
+              false,
+            )
+          )
+            return
+          void Linking.openURL(href).catch(() =>
+            Alert.alert("Could not open the payout draft", "Please try again."),
+          )
+        }}
+      >
+        Finish payout in EwaTrade
+      </ActionButton>
+    )
   }
   /** One record of a read as a short tappable row inside its page card. */
   const renderAnswerRow = (row: GeneralAnswer) => {
@@ -539,6 +580,7 @@ export function AskAssistantLive() {
                             </Text>
                           ) : null}
                           {renderAnswerTargetAction(answer.target)}
+                          {renderPayoutDraftAction(answer.payoutDraft)}
                         </AssistantAnswerCard>
                       )
                     })}

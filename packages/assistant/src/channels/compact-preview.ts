@@ -8,7 +8,11 @@ import {
 /** Project already-saved read facts only. Never summarize a decision or a receipt. */
 export function compactWhatsAppReadPreview(answers: GeneralAnswer[]) {
   const head = answers[0]
-  if (!head || answers.filter((answer) => answer.continuation).length !== 1)
+  if (
+    !head ||
+    answers.some((answer) => answer.payoutDraft) ||
+    answers.filter((answer) => answer.continuation).length !== 1
+  )
     return null
   const kinds: Record<string, string> = {
     readCatalogPage: "catalog_item",

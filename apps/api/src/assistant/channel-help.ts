@@ -40,7 +40,7 @@ export async function assistantWhatsAppMenuCapabilities(
         whatsAppCapabilityEnabled(capability) &&
         canUseCapability(context, capability)
       )
-        availability = "native"
+        availability = capability.mode === "draft" ? "app_review" : "native"
       else {
         if (capability.mode !== "write") return []
         try {

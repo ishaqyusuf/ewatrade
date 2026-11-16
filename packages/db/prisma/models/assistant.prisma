@@ -63,8 +63,28 @@ model AssistantConversation {
   setupDraft  SetupDraft?
   proposals   AssistantActionProposal[]
   receiptReads AssistantReceiptRead[]
+  payoutDrafts AssistantPayoutDraft[]
 
   @@index([tenantId, storeId, ownerUserId, purpose])
+}
+
+/// Expiring handoff to the existing protected payout form.
+model AssistantPayoutDraft {
+  id                 String   @id @default(uuid()) @db.Uuid
+  conversationId     String
+  whatsAppBindingId   String?
+  clientIntentId      String   @unique @db.VarChar(64)
+  amountMinor         BigInt
+  payee               String?  @db.VarChar(120)
+  purpose             String?  @db.VarChar(160)
+  expiresAt           DateTime
+  createdAt           DateTime @default(now())
+
+  conversation AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  whatsAppBinding AssistantWhatsAppBinding? @relation(fields: [whatsAppBindingId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, expiresAt])
+  @@index([whatsAppBindingId])
 }
 
 enum AssistantAttachmentKind {

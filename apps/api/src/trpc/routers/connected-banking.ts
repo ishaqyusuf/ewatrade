@@ -1,6 +1,8 @@
 import {
   ConnectedBankingDomainError,
   annotateBankStatementEntry,
+  getAssistantPayoutDraft,
+  hasConnectedBankFinanceLink,
   listConnectedBankFinanceAccounts,
   listConnectedBankFinanceSources,
   listConnectedPayoutFinanceReview,
@@ -35,6 +37,7 @@ import {
   createConnectedBankingService,
 } from "../../banking/connected-banking-service"
 import {
+  assistantPayoutDraftLocatorSchema,
   connectedBankingConnectSchema,
   connectedBankingConnectionIdSchema,
   connectedBankingConnectionsSchema,
@@ -148,6 +151,20 @@ function personalPayoutSession(
       message: "Use your own signed-in account to authorize a payout.",
     })
   return { id: session.id, token: session.token }
+}
+
+function personalPayoutDraftScope(
+  ctx: TenantCtx &
+    Pick<TRPCContext, "session" | "isInternalRequest" | "qaSessionScope">,
+) {
+  personalPayoutSession(ctx)
+  const storeId = ctx.tenantContext.activeStore?.id
+  if (!storeId)
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "Choose the Store where you drafted this payout.",
+    })
+  return { ...actor(ctx), storeId }
 }
 
 export function createConnectedBankingRouter(
@@ -331,6 +348,22 @@ export function createConnectedBankingRouter(
         }),
     }),
     payout: createTRPCRouter({
+      assistantDraft: gated
+        .input(assistantPayoutDraftLocatorSchema)
+        .mutation(({ ctx, input }) =>
+          mapped(() =>
+            getAssistantPayoutDraft(
+              ctx.db,
+              personalPayoutDraftScope(ctx),
+              input.draftId,
+            ),
+          ),
+        ),
+      hasFinanceLink: gated
+        .input(connectedBankingVersionSchema)
+        .query(({ ctx, input }) =>
+          mapped(() => hasConnectedBankFinanceLink(ctx.db, actor(ctx), input)),
+        ),
       financeReview: gated
         .input(connectedFinanceReviewSchema)
         .query(({ ctx, input }) =>
@@ -358,7 +391,16 @@ export function createConnectedBankingRouter(
         .input(connectedPayoutPrepareSchema)
         .mutation(({ ctx, input }) => {
           if (input.finance) assertFinanceAccess(ctx.tenantContext)
-          return mapped(() => payouts(ctx).prepare(actor(ctx), input))
+          const { assistantDraftId, ...details } = input
+          const assistantDraft = assistantDraftId
+            ? {
+                draftId: assistantDraftId,
+                storeId: personalPayoutDraftScope(ctx).storeId,
+              }
+            : undefined
+          return mapped(() =>
+            payouts(ctx).prepare(actor(ctx), details, assistantDraft),
+          )
         }),
       get: gated
         .input(connectedPayoutIdSchema)

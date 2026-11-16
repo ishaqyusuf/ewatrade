@@ -89,6 +89,7 @@ model AssistantWhatsAppBinding {
   inbox AssistantWhatsAppInbox[]
   actionReviews AssistantWhatsAppActionReview[]
   workflowReviews AssistantWhatsAppWorkflowReview[]
+  payoutDrafts AssistantPayoutDraft[]
   createdAt DateTime @default(now())
 
   identity AssistantWhatsAppIdentity @relation(fields: [identityId], references: [id], onDelete: Cascade)

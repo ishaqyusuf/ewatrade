@@ -4,7 +4,9 @@ export type AnswerGroup = { head: GeneralAnswer; rows: GeneralAnswer[] }
 
 /** A page header card: no record of its own to open and no structured rows. */
 function isPageHead(answer: GeneralAnswer) {
-  return !answer.target && !answer.records && !answer.accounts
+  return (
+    !answer.target && !answer.records && !answer.accounts && !answer.payoutDraft
+  )
 }
 
 /** One record of a read (an order, item or customer) that opens on its own. */
@@ -16,6 +18,7 @@ function isRecordRow(answer: GeneralAnswer, head: GeneralAnswer) {
     !answer.catalogCreate &&
     !answer.serviceDraft &&
     !answer.handoff &&
+    !answer.payoutDraft &&
     !answer.chatChoices?.length &&
     answer.scope === head.scope &&
     answer.asOf === head.asOf

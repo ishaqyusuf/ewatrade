@@ -1,7 +1,9 @@
 "use client"
 
 import { FormFeedback } from "@/components/forms/form-feedback"
+import { amountInput } from "@/components/finance/review-changes"
 import { SheetFrame } from "@/components/sheets/sheet-frame"
+import type { AssistantPayoutDraft } from "@/hooks/use-assistant-payout-draft"
 import { useFinanceParams } from "@/hooks/use-finance-params"
 import { useTRPC, useTRPCClient } from "@/trpc/client"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
@@ -47,25 +49,31 @@ export function ConnectedPayouts({
   connection,
   isOwner,
   initialPayoutId = null,
+  assistantDraft,
   onBack,
 }: {
   connection: BankConnection
   isOwner: boolean
   initialPayoutId?: string | null
+  assistantDraft?: AssistantPayoutDraft
   onBack: () => void
 }) {
   const trpc = useTRPC()
   const client = useTRPCClient()
   const queryClient = useQueryClient()
-  const { setParams } = useFinanceParams()
+  const { close, setParams } = useFinanceParams()
   const [payoutId, setPayoutId] = useState(initialPayoutId)
   const [recipient, setRecipient] = useState({
     bankCode: "",
     accountNumber: "",
   })
   const { bankCode, accountNumber } = recipient
-  const [amount, setAmount] = useState("")
-  const [narration, setNarration] = useState("")
+  const [amount, setAmount] = useState(() =>
+    assistantDraft ? amountInput(assistantDraft.amountMinor) : "",
+  )
+  const [narration, setNarration] = useState(
+    assistantDraft?.purpose?.slice(0, 96) ?? "",
+  )
   const [preparing, setPreparing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -83,10 +91,20 @@ export function ConnectedPayouts({
       connectionId: connection.id,
     }),
   )
+  const assistantSource = useQuery(
+    trpc.connectedBanking.payout.hasFinanceLink.queryOptions(scope, {
+      enabled:
+        Boolean(assistantDraft) &&
+        connection.status === "CONNECTED" &&
+        connection.readiness.payouts,
+    }),
+  )
   const source = useQuery(
     trpc.connectedBanking.finance.accounts.queryOptions(scope, {
       enabled:
-        connection.status === "CONNECTED" && connection.readiness.payouts,
+        !assistantDraft &&
+        connection.status === "CONNECTED" &&
+        connection.readiness.payouts,
       retry: false,
     }),
   )
@@ -182,14 +200,19 @@ export function ConnectedPayouts({
     reconcile.error?.message ??
     sync.error?.message ??
     stop.error?.message ??
+    assistantSource.error?.message ??
     source.error?.message ??
     detail.error?.message
   const providerCanSend =
     connection.status === "CONNECTED" && connection.readiness.payouts
-  const canPrepare = providerCanSend && source.isSuccess && !financeLink
+  const canPrepare =
+    providerCanSend &&
+    (assistantDraft
+      ? assistantSource.isSuccess && !assistantSource.data.linked
+      : source.isSuccess && !financeLink)
 
   async function prepare() {
-    if (pendingReview.current || !canPrepare) return
+    if (pendingReview.current || !canPrepare || assistantDraft?.payout) return
     setError(null)
     if (!bankCode || !/^\d{10}$/.test(accountNumber)) {
       setError(
@@ -223,6 +246,7 @@ export function ConnectedPayouts({
         accountNumber,
         amountMinor,
         narration: description,
+        ...(assistantDraft ? { assistantDraftId: assistantDraft.draftId } : {}),
       })
       request.current = null
       setRecipient((current) => ({ ...current, accountNumber: "" }))
@@ -278,9 +302,19 @@ export function ConnectedPayouts({
       description={`${provider.name} · ${maskedNumber(connection.accountNumberSuffix)}`}
       closeDisabled={busy}
       back={{
-        label: payoutId ? "Payouts" : "Account details",
+        label: payoutId
+          ? assistantDraft
+            ? "Close"
+            : "Payouts"
+          : assistantDraft
+            ? "Funding account"
+            : "Account details",
         onClick: () => {
           if (busy) return
+          if (payoutId && assistantDraft) {
+            void close()
+            return
+          }
           if (payoutId) {
             setPayoutId(null)
             setNotice(null)
@@ -463,16 +497,25 @@ export function ConnectedPayouts({
                     bankProvider: null,
                     bankConnectionId: null,
                     bankPayoutId: null,
+                    bankDraftId: null,
+                    bankDraftMoneyKind: null,
                   })
                 }
               >
                 Move money from {financeLink.account.name}
               </Button>
             ) : null}
-            {providerCanSend && source.isPending ? (
+            {providerCanSend &&
+            (assistantDraft ? assistantSource.isPending : source.isPending) ? (
               <output className="text-sm">Checking Finance link…</output>
             ) : null}
-            {canPrepare ? (
+            {assistantDraft && assistantSource.data?.linked ? (
+              <FormFeedback appearance="dashboard">
+                This funding account now has a Finance link. Go back to choose a
+                payment purpose.
+              </FormFeedback>
+            ) : null}
+            {canPrepare && !assistantDraft?.payout ? (
               <form
                 className="grid gap-3"
                 onSubmit={(event) => {
@@ -480,6 +523,12 @@ export function ConnectedPayouts({
                   void prepare()
                 }}
               >
+                {assistantDraft?.payee ? (
+                  <p className="text-sm text-muted-foreground">
+                    Draft payee {assistantDraft.payee}. Enter their bank details
+                    below.
+                  </p>
+                ) : null}
                 <ConnectedPayoutRecipientFields
                   {...scope}
                   recipient={recipient}

@@ -12,6 +12,7 @@ import { FormFeedback } from "@/components/forms/form-feedback"
 import { createExpenseFixture } from "@/components/qa/fixture-recipes"
 import { QaDashboardQuickFill } from "@/components/qa/qa-quick-fill"
 import { useFinanceCommand } from "@/hooks/use-finance-command"
+import type { AssistantFinancePayoutDraft } from "@/hooks/use-assistant-payout-draft"
 import { useFinanceParams } from "@/hooks/use-finance-params"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { useTRPC } from "@/trpc/client"
@@ -31,6 +32,7 @@ import {
   FinanceReview,
 } from "./form-fields"
 import {
+  amountInput,
   balanceChange,
   changes,
   dayIn,
@@ -111,7 +113,12 @@ type Values = z.infer<typeof schema>
 export function FinanceExpenseForm({
   book,
   storeId,
-}: { book: FinanceBook; storeId: string }) {
+  assistantDraft,
+}: {
+  book: FinanceBook
+  storeId: string
+  assistantDraft?: AssistantFinancePayoutDraft
+}) {
   const trpc = useTRPC()
   const [review, setReview] = useState<Values | null>(null)
   const balances = useMoneyBalances(book.id)
@@ -150,19 +157,20 @@ export function FinanceExpenseForm({
   const accounts = book.accounts.filter(
     (account) =>
       ["CASH", "BANK", "CLEARING"].includes(account.purpose) &&
-      !account.archivedAt,
+      !account.archivedAt &&
+      (!assistantDraft || account.id === assistantDraft.accountId),
   )
   const form = useZodForm<Values>(schema, {
     defaultValues: {
-      payee: "",
-      description: "",
-      amount: "",
+      payee: assistantDraft?.payee ?? "",
+      description: assistantDraft?.purpose ?? "",
+      amount: assistantDraft ? amountInput(assistantDraft.amountMinor) : "",
       category: "",
       date: todayIn(book.timezone),
       dueDate: "",
       reference: "",
       paid: "paid",
-      paymentAccount: "",
+      paymentAccount: assistantDraft?.accountId ?? "",
       paymentAmount: "",
     },
   })
@@ -178,13 +186,18 @@ export function FinanceExpenseForm({
         (account) =>
           account.id === selectedAccountId && account.purpose === "BANK",
       ),
+    assistantDraft,
   )
   const accountName = (id: string) =>
     id === "OWNER_CAPITAL"
       ? "Owner's own money"
       : (accounts.find((account) => account.id === id)?.name ?? "")
   function submit(values: Values) {
-    if (values.paid !== "unpaid" && (payout.linked || !payout.ready)) return
+    if (
+      assistantDraft ||
+      (values.paid !== "unpaid" && (payout.linked || !payout.ready))
+    )
+      return
     const amountMinor = parseFinanceMoney(values.amount)
     const incurredAt = new Date(`${values.date}T00:00:00.000Z`)
     const payload = {
@@ -240,6 +253,7 @@ export function FinanceExpenseForm({
       />
     )
   if (
+    !assistantDraft &&
     review &&
     (review.paid === "unpaid" || (payout.ready && !payout.linked))
   ) {
@@ -309,12 +323,12 @@ export function FinanceExpenseForm({
       onSubmit={form.handleSubmit((values) => {
         if (payout.pending) return
         if (values.paid === "unpaid") {
-          setReview(values)
+          if (!assistantDraft) setReview(values)
           return
         }
         if (!payout.ready) return
         if (!payout.linked) {
-          setReview(values)
+          if (!assistantDraft) setReview(values)
           return
         }
         const totalMinor = parseFinanceMoney(values.amount)
@@ -349,32 +363,36 @@ export function FinanceExpenseForm({
     >
       <fieldset className="min-w-0" disabled={payout.pending}>
         <FieldGroup className="min-w-0 grid gap-5">
-          <QaDashboardQuickFill
-            canUndo={canUndoQuickFill}
-            formId="dashboard.finance.expense"
-            isDirty={form.formState.isDirty}
-            onFill={(context, sequence) => {
-              quickFillSnapshot.current = form.getValues()
-              const fixture = createExpenseFixture(context, sequence)
-              form.reset(
-                {
-                  ...form.getValues(),
-                  amount: fixture.amount,
-                  date: fixture.date,
-                  description: fixture.description,
-                  payee: fixture.payee,
-                },
-                { keepDefaultValues: true },
-              )
-              setCanUndoQuickFill(true)
-            }}
-            onUndo={() => {
-              if (!quickFillSnapshot.current) return
-              form.reset(quickFillSnapshot.current, { keepDefaultValues: true })
-              quickFillSnapshot.current = null
-              setCanUndoQuickFill(false)
-            }}
-          />
+          {!assistantDraft ? (
+            <QaDashboardQuickFill
+              canUndo={canUndoQuickFill}
+              formId="dashboard.finance.expense"
+              isDirty={form.formState.isDirty}
+              onFill={(context, sequence) => {
+                quickFillSnapshot.current = form.getValues()
+                const fixture = createExpenseFixture(context, sequence)
+                form.reset(
+                  {
+                    ...form.getValues(),
+                    amount: fixture.amount,
+                    date: fixture.date,
+                    description: fixture.description,
+                    payee: fixture.payee,
+                  },
+                  { keepDefaultValues: true },
+                )
+                setCanUndoQuickFill(true)
+              }}
+              onUndo={() => {
+                if (!quickFillSnapshot.current) return
+                form.reset(quickFillSnapshot.current, {
+                  keepDefaultValues: true,
+                })
+                quickFillSnapshot.current = null
+                setCanUndoQuickFill(false)
+              }}
+            />
+          ) : null}
           <FinanceField
             label="Paid to"
             description="Pick a Supplier or type a new name."
@@ -441,7 +459,9 @@ export function FinanceExpenseForm({
                 { value: "paid", label: "In full" },
                 { value: "partial", label: "Part payment" },
                 { value: "unpaid", label: "Unpaid" },
-              ]}
+              ].filter(
+                (option) => !assistantDraft || option.value !== "unpaid",
+              )}
             />
           </FinanceField>
           {paid !== "unpaid" ? (
@@ -463,10 +483,14 @@ export function FinanceExpenseForm({
                         : account.name,
                     }
                   }),
-                  {
-                    value: "OWNER_CAPITAL",
-                    label: "Owner's own money (they put it in)",
-                  },
+                  ...(!assistantDraft
+                    ? [
+                        {
+                          value: "OWNER_CAPITAL",
+                          label: "Owner's own money (they put it in)",
+                        },
+                      ]
+                    : []),
                 ]}
               />
             </FinanceField>

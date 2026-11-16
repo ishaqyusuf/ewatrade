@@ -139,7 +139,8 @@ export function whatsAppCapabilityEnabled(
   if (
     !capability.clients.includes("whatsapp") ||
     !capability.whatsapp ||
-    capability.whatsapp.mode !== "native" ||
+    capability.whatsapp.mode !==
+      (capability.mode === "draft" ? "app_review" : "native") ||
     !(
       ["source", "pilot", "enabled"].includes(capability.rollout) ||
       whatsAppAheadOfApp(capability)
@@ -177,6 +178,7 @@ export function whatsAppWebReviewDraftEnabled(
 /** Both linked transports use the same reviewed capability contracts and role ceilings. */
 export function telegramNativeCapability(capability: Capability) {
   return (
+    capability.mode !== "draft" &&
     capability.clients.includes("whatsapp") &&
     capability.whatsapp?.mode === "native" &&
     ["source", "pilot", "enabled"].includes(capability.whatsapp.rollout) &&

@@ -3,6 +3,7 @@
 import { ConnectedPayoutRecipientFields } from "@/components/connected-banking/connected-payout-recipient-fields"
 import { useConnectBankNavigation } from "@/components/connected-banking/use-connected-banking"
 import { FormFeedback } from "@/components/forms/form-feedback"
+import type { AssistantFinancePayoutDraft } from "@/hooks/use-assistant-payout-draft"
 import { getDataCacheGeneration, useTRPC, useTRPCClient } from "@/trpc/client"
 import type { RouterInputs } from "@ewatrade/api/trpc/routers/_app"
 import { useQuery } from "@tanstack/react-query"
@@ -19,6 +20,7 @@ export function useConnectedFinancePayout(
   bookId: string,
   sourceAccountId: string | null | undefined,
   enabled = true,
+  assistantDraft?: AssistantFinancePayoutDraft,
 ) {
   const trpc = useTRPC()
   const client = useTRPCClient()
@@ -30,9 +32,13 @@ export function useConnectedFinancePayout(
       { enabled: active, retry: false },
     ),
   )
-  const linked = active
+  const currentLink = active
     ? (sources.data?.find((row) => row.accountId === sourceAccountId) ?? null)
     : null
+  const linked =
+    assistantDraft && currentLink?.connectionId !== assistantDraft.connectionId
+      ? null
+      : currentLink
   const scope = linked
     ? `${bookId}:${sourceAccountId}:${linked.connectionId}:${linked.connectionVersion}:${linked.mappingRevision}`
     : ""
@@ -51,10 +57,10 @@ export function useConnectedFinancePayout(
   useEffect(() => () => inFlight.current?.abort(), [])
 
   const ready =
-    !active ||
+    (!active && !assistantDraft) ||
     (sources.isSuccess &&
-      (!linked ||
-        (linked.canSend &&
+      ((!linked && !assistantDraft) ||
+        (linked?.canSend === true &&
           Boolean(recipient.bankCode) &&
           /^\d{10}$/.test(recipient.accountNumber))))
 
@@ -72,6 +78,7 @@ export function useConnectedFinancePayout(
       ...recipient,
       connectionId: linked.connectionId,
       connectionVersion: linked.connectionVersion,
+      ...(assistantDraft ? { assistantDraftId: assistantDraft.draftId } : {}),
     }
     const signature = JSON.stringify([scope, payload])
     if (intent.current?.signature !== signature)
@@ -129,7 +136,7 @@ export function useConnectedFinancePayout(
         recipient={recipient}
         onChange={(next) => setDraft({ scope, recipient: next })}
       />
-    ) : linked ? (
+    ) : linked || assistantDraft ? (
       <FormFeedback appearance="dashboard">
         Sending is unavailable for this connected account.
       </FormFeedback>

@@ -7,6 +7,7 @@ import {
 import type { ReadRecordOrigin } from "../general/read-record-target"
 import { capabilityActionHandoffLink } from "./capability-action-handoff"
 import { compactWhatsAppReadPreview } from "./compact-preview"
+import { assistantPayoutDraftAppLink } from "./payout-draft-links"
 import {
   type GeneralConversationTarget,
   assistantResponseAppLink,
@@ -163,6 +164,15 @@ function answerText(answer: GeneralAnswer, options: ReadLinkOptions) {
       : undefined
     if (report) links.push(`${report.label}:\n${report.href}`)
     if (handoff) links.push(`${handoff.label}:\n${handoff.href}`)
+  }
+  const payout = answer.payoutDraft
+  if (
+    payout &&
+    payout.origin.tenantId === currentScope.tenantId &&
+    payout.origin.storeId === currentScope.storeId
+  ) {
+    const href = assistantPayoutDraftAppLink(payout.draftId, trustedAppOrigin)
+    if (href) links.push(`Finish payout in EwaTrade:\n${href}`)
   }
   return links.length
     ? `${text}\nSelect the original business and Store shown above when opening EwaTrade.\n${[...new Set(links)].join("\n")}`

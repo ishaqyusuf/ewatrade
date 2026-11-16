@@ -15,7 +15,10 @@ import { OpenStaffHistorySheet } from "@/components/open-staff-history-sheet"
 import { OpenStaffInvitationSheet } from "@/components/open-staff-invitation-sheet"
 import { OpenStaffMemberSheet } from "@/components/open-staff-member-sheet"
 import { OpenStaffStatusSheet } from "@/components/open-staff-status-sheet"
+import { assistantPayoutDraftPath } from "@ewatrade/assistant/channels/payout-draft-links"
 import type { GeneralAnswer } from "@ewatrade/assistant/general/contracts"
+import { buttonVariants } from "@ewatrade/ui"
+import Link from "next/link"
 import { useSyncExternalStore } from "react"
 import { GeneralMoneyAccountsAnswer } from "./general-money-accounts-answer"
 import { GeneralServiceJobCard } from "./general-service-job-card"
@@ -35,6 +38,9 @@ export function GeneralAnswerCard({
     serverSnapshot,
   )
   const asOf = new Date(answer.asOf)
+  const payoutPath = answer.payoutDraft
+    ? assistantPayoutDraftPath(answer.payoutDraft.draftId)
+    : undefined
   if (answer.serviceDraft)
     return (
       <GeneralServiceJobCard
@@ -92,7 +98,15 @@ export function GeneralAnswerCard({
           </time>
         </p>
       </div>
-      {answer.catalogCreate ? (
+      {payoutPath ? (
+        <Link
+          href={payoutPath}
+          prefetch={false}
+          className={buttonVariants({ size: "sm", variant: "outline" })}
+        >
+          Finish payout in EwaTrade
+        </Link>
+      ) : answer.catalogCreate ? (
         <div className="shrink-0">
           <OpenMissingCatalogItem handoff={answer.catalogCreate} />
         </div>

@@ -47,6 +47,7 @@ export function useBankingActor(enabled: boolean) {
   const role = normalizeRole(context.data?.membership.role)
   return {
     ready: context.isSuccess,
+    pending: context.isPending,
     businessName: context.data?.tenant.name ?? "your business",
     isOwner: role === "OWNER",
     canRefresh: role === "OWNER" || role === "ADMIN",
@@ -91,6 +92,8 @@ export function useConnectBankNavigation() {
         bankProvider: options.provider ? providerParam[options.provider] : null,
         bankConnectionId: options.connectionId ?? null,
         bankPayoutId: options.payoutId ?? null,
+        bankDraftId: null,
+        bankDraftMoneyKind: null,
         statementId: null,
         billId: null,
         supplierId: null,

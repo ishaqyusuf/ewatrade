@@ -9,6 +9,7 @@ import {
   postConfirmedConnectedPayoutFee,
   postConfirmedConnectedPayoutFinance,
   postVerifiedConnectedPayoutFinanceCorrections,
+  readAssistantPayoutDraft,
   readCredentialsForProvider,
 } from "@ewatrade/db/connected-banking"
 import {
@@ -294,7 +295,11 @@ export function createConnectedPayoutService(deps: {
       }))
     },
 
-    async prepare(actor: ConnectedBankingActor, input: ReviewInput) {
+    async prepare(
+      actor: ConnectedBankingActor,
+      input: ReviewInput,
+      assistantDraft?: { draftId: string; storeId: string },
+    ) {
       authorize(actor)
       if (
         !/^[A-Za-z0-9_-]{8,128}$/.test(input.clientIntentId) ||
@@ -308,11 +313,20 @@ export function createConnectedPayoutService(deps: {
       const amountMinor = BigInt(input.amountMinor)
       if (amountMinor > MAX_INT64) throw invalid("The amount is too large.")
       const narration = safeText(input.narration ?? "", 80) || "EwaTrade payout"
+      const draft = assistantDraft
+        ? await readAssistantPayoutDraft(
+            db,
+            { ...actor, storeId: assistantDraft.storeId },
+            assistantDraft.draftId,
+          )
+        : null
       const request: ConnectedPayoutReviewRequest = {
         ...input,
         ...actor,
         amountMinor,
         narration,
+        clientIntentId: draft?.clientIntentId ?? input.clientIntentId,
+        assistantDraft,
       }
       const existing = await replayConnectedPayoutReview(db, request, now())
       if (existing) return existing

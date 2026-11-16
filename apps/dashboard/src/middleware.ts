@@ -88,7 +88,19 @@ export function middleware(request: NextRequest) {
   const paymentLogin =
     request.nextUrl.pathname === "/login" &&
     isPaymentLoginDestination(request.nextUrl.searchParams.get("next"))
+  const payoutDraftEntry = request.nextUrl.pathname.startsWith(
+    "/open/assistant-payout/",
+  )
+  const payoutDraftForm =
+    request.nextUrl.pathname === "/" &&
+    request.nextUrl.searchParams.has("bankDraftId")
+  const loginNext =
+    request.nextUrl.pathname === "/login"
+      ? request.nextUrl.searchParams.get("next")
+      : null
   const reviewContext =
+    payoutDraftEntry ||
+    payoutDraftForm ||
     request.nextUrl.pathname.startsWith("/open/assistant-response/") ||
     request.nextUrl.pathname.startsWith("/assistant/c/") ||
     request.nextUrl.pathname === "/assistant-review" ||
@@ -98,17 +110,13 @@ export function middleware(request: NextRequest) {
     request.nextUrl.pathname === "/storefront-preview" ||
     request.nextUrl.pathname === "/storefront/studio" ||
     request.nextUrl.pathname.startsWith("/storefront/updates/") ||
-    (request.nextUrl.pathname === "/login" &&
-      (request.nextUrl.searchParams
-        .get("next")
-        ?.startsWith("/assistant-review") ||
-        request.nextUrl.searchParams
-          .get("next")
-          ?.startsWith("/open/assistant-response/") ||
-        request.nextUrl.searchParams.get("next")?.startsWith("/r/") ||
-        request.nextUrl.searchParams
-          .get("next")
-          ?.startsWith("/receipt-approval/")))
+    loginNext?.startsWith("/assistant-review") ||
+    loginNext?.startsWith("/open/assistant-response/") ||
+    loginNext?.startsWith("/open/assistant-payout/") ||
+    loginNext?.startsWith("/r/") ||
+    loginNext?.startsWith("/receipt-approval/") ||
+    (loginNext?.startsWith("/?") &&
+      new URLSearchParams(loginNext.slice(2)).has("bankDraftId"))
   const withReviewPrivacy = (response: NextResponse) => {
     if (signupChat) {
       response.headers.set(
@@ -184,7 +192,8 @@ export function middleware(request: NextRequest) {
     const loginUrl = new URL("/login", request.nextUrl.origin)
     loginUrl.searchParams.set(
       "next",
-      request.nextUrl.pathname + request.nextUrl.search,
+      request.nextUrl.pathname +
+        (payoutDraftEntry ? "" : request.nextUrl.search),
     )
     return withReviewPrivacy(NextResponse.redirect(loginUrl))
   }

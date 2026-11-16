@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "id": "2026-11-16-assistant-payout-draft",
+  "tickets": ["H02"],
+  "summary": "KBP-14 connects dashboard, mobile and linked WhatsApp assistant drafting to the existing signed-in bank payout form. The assistant saves only draft facts and emits an opaque short-lived link. Recipient lookup, approval and submission remain in the current connected banking workflow. Source behind the default-off assistant draft flag and existing banking and channel rollout gates.",
+  "capabilities": [
+    {
+      "id": "finance.connected_payout.draft",
+      "change": "added",
+      "rollout": "source",
+      "note": "Explicit send-money drafting for Owners and Admins without proposal execution or provider authority."
+    }
+  ],
+  "procedures": [
+    {
+      "path": "connectedBanking.payout.assistantDraft",
+      "status": "supported",
+      "reason": "App-only read of the assistant's saved draft under the original signed-in actor, business and Store. No provider request."
+    },
+    {
+      "path": "connectedBanking.payout.hasFinanceLink",
+      "status": "excluded",
+      "reason": "Private app-only routing Boolean for linked versus unlinked payout forms, including banking-only workspaces."
+    },
+    {
+      "path": "connectedBanking.payout.prepare",
+      "status": "excluded",
+      "reason": "The signed-in payout form still owns recipient details, name enquiry, and the immutable provider review. The assistant cannot invoke it."
+    }
+  ],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/connected-business-banking.md"
+    },
+    {
+      "topic": "api",
+      "status": "local_only",
+      "path": ".brain/api/contracts.md"
+    },
+    {
+      "topic": "permissions",
+      "status": "local_only",
+      "path": ".brain/api/permissions.md"
+    },
+    {
+      "topic": "schema",
+      "status": "local_only",
+      "path": ".brain/database/schema.md"
+    },
+    {
+      "topic": "capability",
+      "status": "updated",
+      "path": "packages/assistant/src/capabilities/COVERAGE.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "review",
+      "path": "apps/api/src/assistant/payout-draft.ts",
+      "executed": true,
+      "result": "Source-only review of the draft and personal app handoff boundaries. Browser, native, provider and automated verification remained paused at the owner's request."
+    }
+  ]
+}

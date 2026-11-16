@@ -126,6 +126,7 @@ export {
 } from "./cash-count-target"
 export type { CashCountTarget, DayCloseTarget } from "./cash-count-target"
 import { generalAnswerTargetSchema } from "./answer-target"
+import { readRecordOriginSchema } from "./read-record-target"
 import { staffInvitationAction } from "./staff-invitation"
 export { staffInvitationDraftInstructions } from "./staff-invitation"
 export {
@@ -724,6 +725,12 @@ export const generalAnswerSchema = z
     continuation: generalReadContinuationSchema.optional().catch(undefined),
     /** Saved continuation instruction only; the app independently rechecks action authority. */
     handoff: capabilityActionHandoffSchema.optional().catch(undefined),
+    /** A saved payout form locator, scoped again when EwaTrade opens it. */
+    payoutDraft: z
+      .object({ draftId: z.uuidv4(), origin: readRecordOriginSchema })
+      .strict()
+      .optional()
+      .catch(undefined),
   })
   .strict()
 export type GeneralAnswer = z.infer<typeof generalAnswerSchema>
