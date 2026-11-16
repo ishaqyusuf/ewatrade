@@ -11,7 +11,8 @@
     "./receipt-extractor": "./src/receipt-extractor.ts",
     "./manual-payment-allocation": "./src/manual-payment-allocation.ts",
     "./web-subscriptions": "./src/web-subscriptions/index.ts",
-    "./chat-receipt": "./src/chat-receipt.ts"
+    "./chat-receipt": "./src/chat-receipt.ts",
+    "./connected-banking": "./src/connected-banking/index.ts"
   },
   "scripts": {
     "lint": "biome check .",
