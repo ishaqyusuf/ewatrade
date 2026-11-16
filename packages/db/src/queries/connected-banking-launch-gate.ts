@@ -17,10 +17,22 @@ type GateEnv = Partial<
   >
 >
 
-const isProductionRuntime = (env: GateEnv) =>
-  env.APP_ENV === "production" ||
-  env.NODE_ENV === "production" ||
-  env.VERCEL_ENV === "production"
+function isProductionRuntime(env: GateEnv) {
+  if (
+    env.APP_ENV === "production" ||
+    env.DEV_PROFILE === "prod" ||
+    env.DEV_PROFILE === "production" ||
+    env.VERCEL_ENV === "production"
+  )
+    return true
+
+  // Vercel's Preview API runs a production build against the Preview profile.
+  const confirmedPreview =
+    env.APP_ENV === "preview" &&
+    env.DEV_PROFILE === "preview" &&
+    env.VERCEL_ENV === "preview"
+  return env.NODE_ENV === "production" && !confirmedPreview
+}
 
 export function connectedBankingPilotTenantIds(env: GateEnv = process.env) {
   return [

@@ -397,6 +397,8 @@ export class KudaBusinessProvider implements ConnectedBankingProvider {
   }
 
   #transaction(row: Json): ConnectedBankingTransaction {
+    if (field(row, "accountNumber") !== this.#account)
+      throw new Error("Transaction account mismatch")
     const amountMinor = koboFromKobo(field(row, "amount"))
     if (amountMinor <= ZERO) throw new Error("Invalid transaction amount")
     const opening = field(row, "openingBalance")

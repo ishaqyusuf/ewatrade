@@ -1,7 +1,7 @@
 "use client"
 import { FormFeedback } from "@/components/forms/form-feedback"
 import { SheetFrame } from "@/components/sheets/sheet-frame"
-import { useTRPC } from "@/trpc/client"
+import { getDataCacheGeneration, useTRPCClient } from "@/trpc/client"
 import { Button, ControlField, Input, SubmitButton, cn } from "@ewatrade/ui"
 import {
   LockIcon,
@@ -9,9 +9,8 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { useMutation } from "@tanstack/react-query"
 import { motion, useReducedMotion } from "framer-motion"
-import { useEffect, useId, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import {
   type BankConnection,
   type BankEnvironment,
@@ -69,7 +68,7 @@ export function CredentialsSheet({
   onView: (connectionId: string) => void
   onBack?: () => void
 }) {
-  const trpc = useTRPC()
+  const client = useTRPCClient()
   const invalidate = useInvalidateConnectedBanking()
   const formId = useId()
   const p = PROVIDERS[provider]
@@ -81,32 +80,9 @@ export function CredentialsSheet({
   const [errors, setErrors] = useState<CredentialErrors>({})
   const [failure, setFailure] = useState<ConnectFailure | null>(null)
   const [connected, setConnected] = useState<BankConnection | null>(null)
-
-  const settle = {
-    onSettled: () => {
-      // Secrets never outlive the attempt.
-      setDraft((current) => ({ ...current, apiKey: "", secretKey: "" }))
-      void invalidate()
-    },
-    onSuccess: (
-      result:
-        | { outcome: "CONNECTED"; connection: BankConnection }
-        | { outcome: "FAILED"; code: string; message: string },
-    ) => {
-      if (result.outcome === "CONNECTED") {
-        setFailure(null)
-        setConnected(result.connection)
-      } else setFailure(connectFailure(provider, result.code, result.message))
-    },
-  }
-  const connect = useMutation(
-    trpc.connectedBanking.connect.mutationOptions(settle),
-  )
-  const replace = useMutation(
-    trpc.connectedBanking.replaceCredentials.mutationOptions(settle),
-  )
-  const pending = connect.isPending || replace.isPending
-  const thrown = connect.error ?? replace.error
+  const [requestError, setRequestError] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
+  const submitting = useRef(false)
   useEffect(() => {
     onBusy(pending)
     return () => onBusy(false)
@@ -211,10 +187,12 @@ export function CredentialsSheet({
       </SheetFrame>
     )
 
-  function submit() {
+  async function submit() {
+    if (submitting.current) return
     const nextErrors = validateCredentials(provider, draft)
     setErrors(nextErrors)
     setFailure(null)
+    setRequestError(null)
     if (Object.values(nextErrors).some(Boolean)) {
       requestAnimationFrame(() =>
         document
@@ -232,18 +210,42 @@ export function CredentialsSheet({
       setFailure(connectFailure(provider, "ENVIRONMENT_MISMATCH", ""))
       return
     }
-    const credentials = credentialsInput(provider, draft)
-    if (mode.kind === "replace")
-      replace.mutate({
-        connectionId: mode.connection.id,
-        provider,
-        environment,
-        credentials,
-      })
-    else connect.mutate({ provider, environment, credentials })
+    const input = {
+      provider,
+      environment,
+      credentials: credentialsInput(provider, draft),
+    }
+    const generation = getDataCacheGeneration()
+    submitting.current = true
+    setPending(true)
+    setDraft((current) => ({ ...current, apiKey: "", secretKey: "" }))
+    // A direct RPC keeps credential variables out of the shared mutation cache.
+    try {
+      const result =
+        mode.kind === "replace"
+          ? await client.connectedBanking.replaceCredentials.mutate({
+              ...input,
+              connectionId: mode.connection.id,
+            })
+          : await client.connectedBanking.connect.mutate(input)
+      if (generation !== getDataCacheGeneration()) return
+      if (result.outcome === "CONNECTED") setConnected(result.connection)
+      else setFailure(connectFailure(provider, result.code, result.message))
+    } catch (error) {
+      if (generation === getDataCacheGeneration())
+        setRequestError(
+          error instanceof Error
+            ? error.message
+            : "The account could not be verified. Try again shortly.",
+        )
+    } finally {
+      submitting.current = false
+      setPending(false)
+      if (generation === getDataCacheGeneration()) void invalidate()
+    }
   }
 
-  const tried = Boolean(failure || thrown)
+  const tried = Boolean(failure || requestError)
   return (
     <SheetFrame
       title={title}
@@ -276,7 +278,7 @@ export function CredentialsSheet({
         className="grid gap-5"
         onSubmit={(event) => {
           event.preventDefault()
-          submit()
+          void submit()
         }}
       >
         <ProviderHead provider={provider} />
@@ -292,8 +294,8 @@ export function CredentialsSheet({
             <b className="font-medium">{failure.title}.</b> {failure.body}
           </Notice>
         ) : null}
-        {thrown ? (
-          <FormFeedback appearance="dashboard">{thrown.message}</FormFeedback>
+        {requestError ? (
+          <FormFeedback appearance="dashboard">{requestError}</FormFeedback>
         ) : null}
         {provider === "KUDA" ? (
           <>

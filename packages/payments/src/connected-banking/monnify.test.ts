@@ -578,6 +578,7 @@ describe("Monnify adapter", () => {
           : success({
               content: [
                 entry("C", { transactionType: "CREDIT", amount: "0.01" }),
+                entry("D", { transactionDate: "2023-12-13T09:06:05.001+0000" }),
               ],
               last: true,
             }),

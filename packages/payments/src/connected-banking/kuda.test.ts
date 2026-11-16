@@ -573,4 +573,21 @@ describe("Kuda Business adapter", () => {
     })
     expect(calls.find((c) => c.serviceType)?.data?.pageSize).toBe("100")
   })
+
+  test.each(["2111155641", undefined])(
+    "refuses a history page containing a posting for account %s",
+    async (accountNumber) => {
+      const { provider } = kuda({
+        ADMIN_MAIN_ACCOUNT_FILTERED_TRANSACTIONS: () =>
+          history([posting(), posting({ accountNumber })]),
+      })
+      const result = provider.listTransactions({
+        from: new Date("2023-11-01T00:00:00Z"),
+        to: new Date("2023-11-30T23:59:59Z"),
+        cursor: null,
+        pageSize: 2,
+      })
+      expect(await rejection(result)).toMatchObject({ outcome: "UNKNOWN" })
+    },
+  )
 })

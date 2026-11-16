@@ -270,8 +270,8 @@ export class MonnifyProvider implements ConnectedBankingProvider {
   }
 
   async verifySource(): Promise<ConnectedBankingSourceIdentity> {
-    // Monnify only answers a wallet balance for a wallet these keys own, so a
-    // refusal here means the wallet does not belong to these credentials.
+    // Wallet verification relies on Monnify scoping this balance read to the
+    // credentials. This does not verify the merchant's collection contract.
     try {
       await this.#parse(this.#balanceRequest("verify_source"), (body) =>
         this.#balance(body),
@@ -343,7 +343,13 @@ export class MonnifyProvider implements ConnectedBankingProvider {
                 item.status === "COMPLETED" ||
                 item.status === "SUCCESS",
             )
-            .map((item) => this.#transaction(item)),
+            .map((item) => this.#transaction(item))
+            // Monnify's time filter operates on hour boundaries.
+            .filter(
+              (item) =>
+                item.occurredAt.getTime() >= query.from &&
+                item.occurredAt.getTime() <= query.to,
+            ),
           nextCursor:
             row.last || content.length === 0
               ? null
