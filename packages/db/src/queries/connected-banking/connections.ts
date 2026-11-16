@@ -111,10 +111,10 @@ export function projectBankConnection(row: ViewRow, now = new Date()) {
       withdrawableMinor: minor(row.lastWithdrawableMinor),
       fetchedAt,
     },
-    /** Per-capability readiness. Only balance reads exist in this slice. */
+    /** These two reads only need an active verified connection. */
     readiness: {
       balance: connected,
-      activity: false,
+      activity: connected,
       paymentConfirmation: false,
       payouts: false,
     },
@@ -553,6 +553,48 @@ export async function failVerification(
       })
     }
     return { recorded: true as const, code }
+  })
+}
+
+/** Stop further provider use. Resuming verifies the source under a new version. */
+export async function pauseConnection(
+  db: PrismaClient,
+  input: ConnectedBankingActor & {
+    connectionId: string
+    connectionVersion: number
+    origin?: ConnectedBankingOrigin
+    now?: Date
+  },
+) {
+  const now = input.now ?? new Date()
+  return runInOwnTransaction(db, async (tx) => {
+    await lockConnectedBankingActor(tx, input, CONNECTED_BANKING_OWNER_ROLES)
+    const row = await lockConnection(tx, input.tenantId, input.connectionId)
+    if (!row) throw connectedBankingRefusal.notFound()
+    if (row.connectionVersion !== input.connectionVersion)
+      throw connectedBankingRefusal.stale()
+    if (row.status === "PAUSED") return projectBankConnection(row, now)
+    if (row.status !== "CONNECTED") throw connectedBankingRefusal.notConnected()
+
+    const updated = await tx.bankConnection.update({
+      where: { id: row.id },
+      data: { status: "PAUSED" },
+      select: bankConnectionViewSelect,
+    })
+    await recordBankConnectionActivity(tx, {
+      tenantId: input.tenantId,
+      actorUserId: input.actorUserId,
+      origin: input.origin ?? "dashboard",
+      connectionId: row.id,
+      provider: row.provider,
+      environment: row.environment,
+      action: "paused",
+      connectionVersion: row.connectionVersion,
+      accountNumberSuffix: row.accountNumberSuffix,
+      errorCode: null,
+      occurredAt: now,
+    })
+    return projectBankConnection(updated, now)
   })
 }
 

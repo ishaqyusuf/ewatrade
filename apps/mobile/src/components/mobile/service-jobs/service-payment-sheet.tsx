@@ -1,5 +1,6 @@
 import { ServiceChoice as Choice } from "@/components/mobile/appearances/classic/service-jobs"
 import { CheckoutMoneyAccountField } from "@/components/mobile/create-sale/checkout-money-account"
+import { ConnectedOrderPayment } from "@/components/mobile/finance/connected-order-payment"
 import { FormField } from "@/components/mobile/form-field"
 import { FullScreenModal } from "@/components/mobile/full-screen-form"
 import { BottomSheetKeyboardAwareScrollView } from "@/components/ui/bottom-sheet-keyboard-aware-scroll-view"
@@ -98,7 +99,15 @@ export function ServicePaymentSheet({
   editor,
   allowed,
   scopeChanged,
-}: { editor: Editor; allowed: boolean; scopeChanged: boolean }) {
+  onConnectedVerified,
+}: {
+  editor: Editor
+  allowed: boolean
+  scopeChanged: boolean
+  onConnectedVerified: () => Promise<void>
+}) {
+  const [connected, setConnected] = useState(false)
+  const [checking, setChecking] = useState(false)
   const draft = editor.draft
   const projection = draft
     ? projectServicePayment(draft.job, draft.kind, draft)
@@ -140,14 +149,29 @@ export function ServicePaymentSheet({
     <FullScreenModal
       ref={editor.modal.ref}
       title={
-        handoff
-          ? delivered
-            ? "Mark delivered"
-            : "Mark collected"
-          : "Record payment"
+        connected
+          ? "Verify bank payment"
+          : handoff
+            ? delivered
+              ? "Mark delivered"
+              : "Mark collected"
+            : "Record payment"
       }
-      onDismiss={editor.afterDismiss}
-      footer={footer}
+      closeDisabled={checking}
+      onBack={
+        connected
+          ? () => {
+              if (!checking) setConnected(false)
+            }
+          : undefined
+      }
+      backLabel={connected ? "Back to payment" : undefined}
+      onDismiss={() => {
+        setConnected(false)
+        setChecking(false)
+        editor.afterDismiss()
+      }}
+      footer={connected ? undefined : footer}
     >
       <BottomSheetKeyboardAwareScrollView
         extraKeyboardSpace={0}
@@ -205,54 +229,76 @@ export function ServicePaymentSheet({
                     label={
                       handoff
                         ? `Collect now (${draft.job.currencyCode}, optional)`
-                        : `Amount received (${draft.job.currencyCode})`
+                        : connected
+                          ? `Amount to verify (${draft.job.currencyCode})`
+                          : `Amount received (${draft.job.currencyCode})`
                     }
                     leadingText={getCurrencySymbol(draft.job.currencyCode)}
                     keyboardType="decimal-pad"
                     value={draft.amount}
                     onChangeText={(amount) => editor.edit({ amount })}
-                    editable={allowed}
+                    editable={allowed && !checking}
                   />
-                  <View className="gap-2">
-                    {(
-                      [
-                        ["cash", "Cash"],
-                        ["bank_transfer", "Transfer"],
-                        ["pos", "POS"],
-                        ["card", "Card"],
-                        ["other", "Other"],
-                      ] as const
-                    ).map(([method, title]) => (
-                      <Choice
-                        key={method}
-                        title={title}
-                        selected={draft.method === method}
+                  {!handoff ? (
+                    <ConnectedOrderPayment
+                      key={`${draft.job.storeId}:${draft.job.commercialOrderId}`}
+                      orderId={draft.job.commercialOrderId}
+                      storeId={draft.job.storeId}
+                      currencyCode={draft.job.currencyCode}
+                      amountMinor={projection?.amountMinor ?? null}
+                      balanceDueMinor={draft.job.balanceDueMinor}
+                      allowed={allowed && !scopeChanged}
+                      active={connected}
+                      onOpen={() => setConnected(true)}
+                      onBusy={setChecking}
+                      onVerified={async () => {
+                        editor.modal.dismiss()
+                        await onConnectedVerified()
+                      }}
+                    />
+                  ) : null}
+                  {connected ? null : (
+                    <View className="gap-2">
+                      {(
+                        [
+                          ["cash", "Cash"],
+                          ["bank_transfer", "Transfer"],
+                          ["pos", "POS"],
+                          ["card", "Card"],
+                          ["other", "Other"],
+                        ] as const
+                      ).map(([method, title]) => (
+                        <Choice
+                          key={method}
+                          title={title}
+                          selected={draft.method === method}
+                          disabled={!allowed}
+                          onPress={() => editor.edit({ method })}
+                        />
+                      ))}
+                      <CheckoutMoneyAccountField
+                        accounts={account.list}
                         disabled={!allowed}
-                        onPress={() => editor.edit({ method })}
+                        method={draft.method}
+                        methodLabel={METHOD_LABELS[draft.method]}
+                        onChoose={account.choose}
+                        onRetry={account.retry}
+                        receivedLabel={formatMinorMoney(
+                          projection?.amountMinor ?? 0,
+                          draft.job.currencyCode,
+                        )}
+                        state={account.state}
                       />
-                    ))}
-                  </View>
-                  <CheckoutMoneyAccountField
-                    accounts={account.list}
-                    disabled={!allowed}
-                    method={draft.method}
-                    methodLabel={METHOD_LABELS[draft.method]}
-                    onChoose={account.choose}
-                    onRetry={account.retry}
-                    receivedLabel={formatMinorMoney(
-                      projection?.amountMinor ?? 0,
-                      draft.job.currencyCode,
-                    )}
-                    state={account.state}
-                  />
-                  <FormField
-                    variant="filled"
-                    label="Payment reference (optional)"
-                    maxLength={160}
-                    value={draft.reference}
-                    onChangeText={(reference) => editor.edit({ reference })}
-                    editable={allowed}
-                  />
+                      <FormField
+                        variant="filled"
+                        label="Payment reference (optional)"
+                        maxLength={160}
+                        value={draft.reference}
+                        onChangeText={(reference) => editor.edit({ reference })}
+                        editable={allowed}
+                      />
+                    </View>
+                  )}
                 </>
               ) : (
                 <Text className={`${ink} text-sm`}>

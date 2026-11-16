@@ -35,7 +35,11 @@ function caller(enabled: boolean, role = "OWNER", dataClassification = "LIVE") {
   })
   return createCallerFactory(router)({
     db: {
-      session: { findUnique: async () => null },
+      session: {
+        findUnique: async () => null,
+        findFirst: async () => ({ id: "inert" }),
+      },
+      accountPrivacyRequest: { findUnique: async () => null },
       qaAccessAuditEvent: { create: async () => ({}) },
     },
     requestHeaders: new Headers(),

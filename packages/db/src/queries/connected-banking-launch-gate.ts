@@ -12,7 +12,8 @@ type GateEnv = Partial<
     | "NODE_ENV"
     | "VERCEL_ENV"
     | "CONNECTED_BANKING_LAUNCH_APPROVED"
-    | "CONNECTED_BANKING_PILOT_TENANT_IDS",
+    | "CONNECTED_BANKING_PILOT_TENANT_IDS"
+    | "CONNECTED_BANKING_APPROVED_CAPABILITIES",
     string
   >
 >
@@ -69,4 +70,27 @@ export function isConnectedBankingEnabledForTenant(
   if (!tenantId || !isConnectedBankingLaunchApproved(env)) return false
   if (!isProductionRuntime(env)) return true
   return connectedBankingPilotTenantIds(env).includes(tenantId)
+}
+
+/** Approval for one money workflow, provider environment and pilot business. */
+export function isConnectedBankingCapabilityEnabled(
+  input: {
+    tenantId: string
+    provider: "KUDA" | "MONNIFY"
+    environment: "TEST" | "LIVE"
+    capability: "payment_confirmation" | "payouts"
+  },
+  env: GateEnv = process.env,
+) {
+  if (!isConnectedBankingEnabledForTenant(input.tenantId, env)) return false
+  if (!connectedBankingPilotTenantIds(env).includes(input.tenantId))
+    return false
+
+  const production = env.APP_ENV === "production"
+  if (input.environment === "LIVE" ? !production : production) return false
+
+  const approval = `${input.provider}:${input.environment}:${input.capability}`
+  return (env.CONNECTED_BANKING_APPROVED_CAPABILITIES ?? "")
+    .split(",")
+    .some((value) => value.trim() === approval)
 }

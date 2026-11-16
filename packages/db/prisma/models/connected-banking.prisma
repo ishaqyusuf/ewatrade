@@ -61,7 +61,12 @@ model BankConnection {
   createdAt                 DateTime                    @default(now())
   updatedAt                 DateTime                    @updatedAt
   tenant                    Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  statementSync             BankStatementSync?
+  statementEntries          BankStatementEntry[]
+  payouts                   ConnectedBankPayout[]
+  connectedOrderPayments    ConnectedBankingPayment[]
 
+  @@unique([tenantId, id])
   @@index([tenantId])
   @@index([tenantId, provider, environment, status])
 }

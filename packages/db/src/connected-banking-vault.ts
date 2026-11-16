@@ -214,18 +214,15 @@ function aad(binding: ConnectedBankingVaultBinding, keyId: string) {
   )
 }
 
-export function sealConnectedBankingCredentials(
-  credentials: ConnectedBankingVaultCredentials,
-  binding: ConnectedBankingVaultBinding,
-  config: NodeJS.ProcessEnv = process.env,
+function sealVaultValue(
+  value: unknown,
+  additionalData: (keyId: string) => Buffer,
+  config: NodeJS.ProcessEnv,
 ) {
-  const value = connectedBankingCredentialsSchema.parse(credentials)
-  if (value.provider !== binding.provider)
-    throw new VaultError("Credentials do not match the connection provider.")
   const active = activeKey(config)
   const iv = randomBytes(12)
   const cipher = createCipheriv("aes-256-gcm", active.key, iv)
-  cipher.setAAD(aad(binding, active.keyId))
+  cipher.setAAD(additionalData(active.keyId))
   const encrypted = Buffer.concat([
     cipher.update(JSON.stringify(value), "utf8"),
     cipher.final(),
@@ -241,6 +238,46 @@ export function sealConnectedBankingCredentials(
   }
 }
 
+export function sealConnectedBankingCredentials(
+  credentials: ConnectedBankingVaultCredentials,
+  binding: ConnectedBankingVaultBinding,
+  config: NodeJS.ProcessEnv = process.env,
+) {
+  const value = connectedBankingCredentialsSchema.parse(credentials)
+  if (value.provider !== binding.provider)
+    throw new VaultError("Credentials do not match the connection provider.")
+  return sealVaultValue(value, (keyId) => aad(binding, keyId), config)
+}
+
+function openVaultValue(
+  envelope: string,
+  keyId: string,
+  additionalData: Buffer,
+  config: NodeJS.ProcessEnv,
+): unknown {
+  if (envelope.length > 8_192) throw Error()
+  const parts = envelope.split(".")
+  if (parts.length !== 4 || parts[0] !== "v1") throw Error()
+  const [iv, tag, body] = parts.slice(1).map((part) => {
+    if (!/^[A-Za-z0-9_-]+$/.test(part)) throw Error()
+    const bytes = Buffer.from(part, "base64url")
+    if (bytes.toString("base64url") !== part) throw Error()
+    return bytes
+  })
+  if (!iv || !tag || !body || iv.length !== 12 || tag.length !== 16)
+    throw Error()
+  const decipher = createDecipheriv(
+    "aes-256-gcm",
+    decryptionKey(keyId, config),
+    iv,
+  )
+  decipher.setAAD(additionalData)
+  decipher.setAuthTag(tag)
+  return JSON.parse(
+    Buffer.concat([decipher.update(body), decipher.final()]).toString("utf8"),
+  )
+}
+
 /** Narrow read path: the caller has already checked tenant, status and version. */
 export function openConnectedBankingCredentials(
   envelope: string,
@@ -249,36 +286,70 @@ export function openConnectedBankingCredentials(
   config: NodeJS.ProcessEnv = process.env,
 ): ConnectedBankingVaultCredentials {
   try {
-    if (envelope.length > 8_192) throw Error()
-    const parts = envelope.split(".")
-    if (parts.length !== 4 || parts[0] !== "v1") throw Error()
-    const [iv, tag, body] = parts.slice(1).map((part) => {
-      if (!/^[A-Za-z0-9_-]+$/.test(part)) throw Error()
-      const bytes = Buffer.from(part, "base64url")
-      if (bytes.toString("base64url") !== part) throw Error()
-      return bytes
-    })
-    if (!iv || !tag || !body || iv.length !== 12 || tag.length !== 16)
-      throw Error()
-    const decipher = createDecipheriv(
-      "aes-256-gcm",
-      decryptionKey(keyId, config),
-      iv,
-    )
-    decipher.setAAD(aad(binding, keyId))
-    decipher.setAuthTag(tag)
     const value = connectedBankingCredentialsSchema.parse(
-      JSON.parse(
-        Buffer.concat([decipher.update(body), decipher.final()]).toString(
-          "utf8",
-        ),
-      ),
+      openVaultValue(envelope, keyId, aad(binding, keyId), config),
     )
     if (value.provider !== binding.provider) throw Error()
     return value
   } catch {
     throw new VaultError("Connected banking credentials are unavailable.")
   }
+}
+
+const payoutDestinationSchema = z
+  .object({
+    accountNumber: z.string().regex(/^\d{10}$/),
+    lookupReference: z.string().min(1).max(256).nullable(),
+    narration: z.string().min(1).max(80),
+  })
+  .strict()
+type PayoutDestination = z.infer<typeof payoutDestinationSchema>
+type PayoutBinding = { tenantId: string; id: string; connectionVersion: number }
+
+function payoutAad(binding: PayoutBinding, keyId: string) {
+  return Buffer.from(
+    JSON.stringify([
+      "ewatrade:connected-bank-payout-destination:v1",
+      keyId,
+      binding.tenantId,
+      binding.id,
+      binding.connectionVersion,
+    ]),
+  )
+}
+
+export function sealConnectedPayoutDestination(
+  destination: PayoutDestination,
+  binding: PayoutBinding,
+  config = process.env,
+) {
+  return sealVaultValue(
+    payoutDestinationSchema.parse(destination),
+    (keyId) => payoutAad(binding, keyId),
+    config,
+  )
+}
+
+export function openConnectedPayoutDestination(
+  envelope: string,
+  keyId: string,
+  binding: PayoutBinding,
+  config = process.env,
+) {
+  return payoutDestinationSchema.parse(
+    openVaultValue(envelope, keyId, payoutAad(binding, keyId), config),
+  )
+}
+
+export function connectedPayoutRequestFingerprint(
+  fields: readonly string[],
+  config = process.env,
+) {
+  return createHmac("sha256", fingerprintKey(config))
+    .update(
+      JSON.stringify(["ewatrade:connected-bank-payout-request:v1", fields]),
+    )
+    .digest("hex")
 }
 
 /** Stable, keyed identity of a provider source; never stores the raw id. */

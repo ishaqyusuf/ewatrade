@@ -47,6 +47,7 @@ import {
   type DraftJobScope,
   draftJobNativeReadState,
 } from "@/components/general-assistant/assistant-draft-job-handoff-state"
+import { ConnectedOrderPayment } from "@/components/connected-banking/connected-order-payment"
 import { ChoiceButtons } from "@/components/service-work/choice-buttons"
 import {
   type JobStep,
@@ -899,6 +900,7 @@ function JobStepView({
   )
   const [method, setMethod] = useState<PaymentMethod>("cash")
   const [reference, setReference] = useState("")
+  const [connectedMode, setConnectedMode] = useState(false)
   const [text, setText] = useState("")
   const [why, setWhy] = useState("")
   const [assignee, setAssignee] = useState(job.currentAssigneeUserId ?? "")
@@ -1156,7 +1158,28 @@ function JobStepView({
         <>
           {moneyList}
           {balance > 0 ? (
-            amountFields(false)
+            <>
+              {connectedMode ? (
+                <ControlField label="Amount" error={fieldErrors.amount}>
+                  <MoneyInput
+                    currencyCode={job.currencyCode}
+                    value={amount}
+                    onChange={(event) => setAmount(event.target.value)}
+                  />
+                </ControlField>
+              ) : (
+                amountFields(false)
+              )}
+              <ConnectedOrderPayment
+                key={job.commercialOrderId}
+                orderId={job.commercialOrderId}
+                storeId={job.storeId}
+                currencyCode={job.currencyCode}
+                amountMinor={moneyError(false) ? null : amountMinor}
+                onModeChange={setConnectedMode}
+                onVerified={async () => onDone("Bank payment verified.")}
+              />
+            </>
           ) : (
             <p className="text-sm text-muted-foreground">
               Nothing left to pay.
@@ -1169,7 +1192,7 @@ function JobStepView({
           ? `${formatPrice(balance - amountMinor, job.currencyCode)} will still be left to pay.`
           : null
       primary =
-        balance > 0
+        balance > 0 && !connectedMode
           ? {
               label:
                 amountMinor && amountMinor > 0 && amountMinor <= balance

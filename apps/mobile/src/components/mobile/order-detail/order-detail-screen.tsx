@@ -563,6 +563,20 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         onPaymentMethodChange={setPaymentMethod}
         onReferenceChange={setPaymentReference}
         paymentMethod={paymentMethod}
+        connectedOrder={{
+          orderId: order.id,
+          storeId: order.storeId,
+          onVerified: async (paymentId) => {
+            cancelPayment()
+            setNotice("Bank payment verified.")
+            setFollowUp({
+              eventKey: "payment.recorded",
+              sourceId: paymentId,
+              done: "Bank payment verified.",
+            })
+            await refreshOrderQueries()
+          },
+        }}
         accountField={
           <CheckoutMoneyAccountField
             accounts={paymentAccount.list}

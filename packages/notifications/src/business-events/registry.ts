@@ -93,6 +93,7 @@ export const bankConnectionActivityPayload = z
       "replaced",
       "connected",
       "verification_failed",
+      "paused",
       "disconnected",
     ]),
     connectionVersion: z.number().int().min(1),
@@ -183,7 +184,7 @@ export const implementedBusinessEventHandlers = {
   "settings.bank_connection_changed": defineHandler({
     label: "Bank connection changed",
     description:
-      "A connected business bank or wallet was connected, verified, replaced or disconnected. Never includes credentials.",
+      "Lifecycle changes for a connected business bank account or wallet.",
     category: "settings",
     schema: bankConnectionActivityPayload,
     present: (payload, actor) => {
@@ -202,7 +203,9 @@ export const implementedBusinessEventHandlers = {
                 ? `${provider}${environment}${account} connected`
                 : payload.action === "verification_failed"
                   ? `${provider}${environment} could not be verified`
-                  : `${actor} disconnected ${provider}${environment}${account}`,
+                  : payload.action === "paused"
+                    ? `${actor} paused ${provider}${environment}${account}`
+                    : `${actor} disconnected ${provider}${environment}${account}`,
         detail: payload.errorCode
           ? `Connection version ${payload.connectionVersion} · ${payload.errorCode}`
           : `Connection version ${payload.connectionVersion}`,

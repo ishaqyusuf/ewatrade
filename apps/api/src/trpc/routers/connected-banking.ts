@@ -1,8 +1,23 @@
-import { ConnectedBankingDomainError } from "@ewatrade/db/connected-banking"
+import {
+  ConnectedBankingDomainError,
+  listConnectedPayoutFinanceReview,
+  pauseConnection,
+} from "@ewatrade/db/connected-banking"
+import {
+  readConnectedPayoutControl,
+  setConnectedPayoutControl,
+} from "@ewatrade/db/connected-bank-payouts"
 import { isConnectedBankingEnabledForTenant } from "@ewatrade/db/connected-banking-launch-gate"
 import { ruleRejectedError } from "@ewatrade/errors"
+import { isTriggerConfigured } from "@ewatrade/jobs"
+import { enqueueConnectedPayout } from "@ewatrade/jobs/connected-bank-payouts"
 import { createConnectedBankingProvider } from "@ewatrade/payments/connected-banking"
 import { TRPCError } from "@trpc/server"
+import { requireBrowserIdentity } from "../../assistant/channel-principal"
+import { createConnectedBankingActivitySync } from "../../banking/connected-banking-activity-sync"
+import { requireRecentBankingSignIn } from "../../banking/connected-banking-session"
+import { createConnectedOrderPaymentService } from "../../banking/connected-order-payment-service"
+import { createRuntimeConnectedPayoutService } from "../../banking/connected-payout-runtime"
 import {
   type ConnectedBankingService,
   createConnectedBankingService,
@@ -16,6 +31,15 @@ import {
   connectedBankingReplaceSchema,
   connectedBankingSaveSetupStepSchema,
   connectedBankingTransactionsSchema,
+  connectedBankingVersionSchema,
+  connectedFinanceReviewSchema,
+  connectedOrderPaymentIdSchema,
+  connectedOrderPaymentStartSchema,
+  connectedOrderPaymentStatusSchema,
+  connectedPayoutApproveSchema,
+  connectedPayoutControlSchema,
+  connectedPayoutIdSchema,
+  connectedPayoutPrepareSchema,
 } from "../../schemas/connected-banking"
 import { type TRPCContext, createTRPCRouter, protectedProcedure } from "../init"
 
@@ -74,6 +98,14 @@ const actor = (ctx: TenantCtx) => ({
 
 export const CONNECTED_BANKING_PROVIDERS = ["KUDA", "MONNIFY"] as const
 
+function assertStore(ctx: TenantCtx, storeId: string) {
+  if (!ctx.tenantContext.stores.some((store) => store.id === storeId))
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "Store not found for this business.",
+    })
+}
+
 export function createConnectedBankingRouter(
   service: (ctx: Pick<TRPCContext, "db">) => ConnectedBankingService,
   isEnabled: (tenantId: string) => boolean = isConnectedBankingEnabledForTenant,
@@ -86,6 +118,16 @@ export function createConnectedBankingRouter(
       })
     return next()
   })
+  const activitySync = ({ db }: Pick<TRPCContext, "db">) =>
+    createConnectedBankingActivitySync({
+      db,
+      createProvider: createConnectedBankingProvider,
+      isEnabled,
+    })
+  const payments = ({ db }: Pick<TRPCContext, "db">) =>
+    createConnectedOrderPaymentService({ db })
+  const payouts = ({ db }: Pick<TRPCContext, "db">) =>
+    createRuntimeConnectedPayoutService(db)
 
   return createTRPCRouter({
     /** Lets the apps hide connected banking before calling anything else. */
@@ -118,18 +160,25 @@ export function createConnectedBankingRouter(
       ),
     connect: gated
       .input(connectedBankingConnectSchema)
-      .mutation(({ ctx, input }) =>
-        mapped(() => service(ctx).connect(actor(ctx), input)),
-      ),
+      .mutation(async ({ ctx, input }) => {
+        await requireRecentBankingSignIn(ctx)
+        return mapped(() => service(ctx).connect(actor(ctx), input))
+      }),
     replaceCredentials: gated
       .input(connectedBankingReplaceSchema)
-      .mutation(({ ctx, input }) =>
-        mapped(() => service(ctx).replaceCredentials(actor(ctx), input)),
-      ),
+      .mutation(async ({ ctx, input }) => {
+        await requireRecentBankingSignIn(ctx)
+        return mapped(() => service(ctx).replaceCredentials(actor(ctx), input))
+      }),
     disconnect: gated
       .input(connectedBankingConnectionIdSchema)
       .mutation(({ ctx, input }) =>
         mapped(() => service(ctx).disconnect(actor(ctx), input)),
+      ),
+    pause: gated
+      .input(connectedBankingVersionSchema)
+      .mutation(({ ctx, input }) =>
+        mapped(() => pauseConnection(ctx.db, { ...actor(ctx), ...input })),
       ),
     refreshBalance: gated
       .input(connectedBankingConnectionIdSchema)
@@ -142,6 +191,125 @@ export function createConnectedBankingRouter(
       .mutation(({ ctx, input }) =>
         mapped(() => service(ctx).listTransactions(actor(ctx), input)),
       ),
+    syncStatementPage: gated
+      .input(connectedBankingVersionSchema)
+      .mutation(({ ctx, input }) =>
+        mapped(() => activitySync(ctx).syncStatementPage(actor(ctx), input)),
+      ),
+    statementEntries: gated
+      .input(connectedBankingTransactionsSchema)
+      .query(({ ctx, input }) =>
+        mapped(() => activitySync(ctx).listStatementEntries(actor(ctx), input)),
+      ),
+    payment: createTRPCRouter({
+      start: gated
+        .input(connectedOrderPaymentStartSchema)
+        .mutation(({ ctx, input }) => {
+          assertStore(ctx, input.storeId)
+          return mapped(() => payments(ctx).start(actor(ctx), input))
+        }),
+      status: gated
+        .input(connectedOrderPaymentStatusSchema)
+        .query(({ ctx, input }) => {
+          assertStore(ctx, input.storeId)
+          return mapped(() => payments(ctx).status(actor(ctx), input))
+        }),
+      check: gated
+        .input(connectedOrderPaymentIdSchema)
+        .mutation(({ ctx, input }) => {
+          assertStore(ctx, input.storeId)
+          return mapped(() => payments(ctx).check(actor(ctx), input))
+        }),
+    }),
+    payout: createTRPCRouter({
+      financeReview: gated
+        .input(connectedFinanceReviewSchema)
+        .query(({ ctx, input }) =>
+          mapped(() =>
+            listConnectedPayoutFinanceReview(ctx.db, actor(ctx), input),
+          ),
+        ),
+      control: gated.query(({ ctx }) =>
+        mapped(() => readConnectedPayoutControl(ctx.db, actor(ctx))),
+      ),
+      setStopped: gated
+        .input(connectedPayoutControlSchema)
+        .mutation(async ({ ctx, input }) => {
+          if (!input.stopped) await requireRecentBankingSignIn(ctx)
+          return mapped(() =>
+            setConnectedPayoutControl(ctx.db, { ...actor(ctx), ...input }),
+          )
+        }),
+      banks: gated
+        .input(connectedBankingVersionSchema)
+        .mutation(({ ctx, input }) =>
+          mapped(() => payouts(ctx).listBanks(actor(ctx), input)),
+        ),
+      prepare: gated
+        .input(connectedPayoutPrepareSchema)
+        .mutation(({ ctx, input }) =>
+          mapped(() => payouts(ctx).prepare(actor(ctx), input)),
+        ),
+      get: gated
+        .input(connectedPayoutIdSchema)
+        .query(({ ctx, input }) =>
+          mapped(() => payouts(ctx).get(actor(ctx), input)),
+        ),
+      list: gated
+        .input(connectedBankingConnectionIdSchema)
+        .query(({ ctx, input }) =>
+          mapped(() => payouts(ctx).list(actor(ctx), input)),
+        ),
+      approve: gated
+        .input(connectedPayoutApproveSchema)
+        .mutation(async ({ ctx, input }) => {
+          const { session } = requireBrowserIdentity(ctx.session)
+          if (
+            ctx.isInternalRequest ||
+            ctx.qaSessionScope ||
+            session.token.startsWith("qas_")
+          )
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "Use your own signed-in account to approve a payout.",
+            })
+          if (!isTriggerConfigured())
+            throw new TRPCError({
+              code: "SERVICE_UNAVAILABLE",
+              message: "Payout submission is unavailable.",
+            })
+          const scope = actor(ctx)
+          const payout = await mapped(() =>
+            payouts(ctx).approve(scope, input, {
+              id: session.id,
+              token: session.token,
+            }),
+          )
+          if (payout.status === "APPROVED") {
+            try {
+              if (
+                !(await enqueueConnectedPayout({
+                  tenantId: scope.tenantId,
+                  payoutId: payout.id,
+                }))
+              )
+                throw new Error("Payout queue unavailable.")
+            } catch {
+              throw new TRPCError({
+                code: "SERVICE_UNAVAILABLE",
+                message:
+                  "Approval is saved. Open this payout and retry submission.",
+              })
+            }
+          }
+          return payout
+        }),
+      reconcile: gated
+        .input(connectedPayoutIdSchema)
+        .mutation(({ ctx, input }) =>
+          mapped(() => payouts(ctx).reconcile(actor(ctx), input)),
+        ),
+    }),
   })
 }
 

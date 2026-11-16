@@ -23,7 +23,8 @@ import { makeQueryClient } from "./query-client"
 import { searchPostLink } from "./search-post-link"
 import { sessionExpiryLink } from "./session-expiry-link"
 
-export const { TRPCProvider, useTRPC } = createTRPCContext<AppRouter>()
+export const { TRPCProvider, useTRPC, useTRPCClient } =
+  createTRPCContext<AppRouter>()
 
 let browserQueryClient: QueryClient
 

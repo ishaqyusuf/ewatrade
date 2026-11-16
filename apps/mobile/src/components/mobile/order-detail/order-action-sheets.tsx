@@ -5,6 +5,7 @@ import {
   ClassicOrderConfirmationDetail,
   ClassicOrderPaymentChoice,
 } from "@/components/mobile/appearances/classic/order-action-presentation"
+import { ConnectedOrderPayment } from "@/components/mobile/finance/connected-order-payment"
 import { FormField } from "@/components/mobile/form-field"
 import { FullScreenModal } from "@/components/mobile/full-screen-form"
 import { MoneyField } from "@/components/mobile/money-field"
@@ -20,12 +21,12 @@ import {
   type OrderFulfilmentConfirmation,
 } from "@/lib/order-action-sheet-model"
 import type { RouterInputs } from "@ewatrade/api/trpc/routers/_app"
-import { minorToMajorInput } from "@ewatrade/utils"
+import { majorToMinor, minorToMajorInput } from "@ewatrade/utils"
 import {
   type BottomSheetModal,
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet"
-import { type ReactNode, forwardRef } from "react"
+import { type ReactNode, forwardRef, useState } from "react"
 import { useWindowDimensions } from "react-native"
 
 export type OrderPaymentMethod =
@@ -50,6 +51,11 @@ export const OrderPaymentSheet = forwardRef<
     quickFill?: ReactNode
     /** Where the money lands (Into row), under the method. */
     accountField?: ReactNode
+    connectedOrder?: {
+      orderId: string
+      storeId: string
+      onVerified: (paymentId: string) => Promise<void>
+    }
     reference: string
   }
 >(function OrderPaymentSheet(
@@ -69,23 +75,43 @@ export const OrderPaymentSheet = forwardRef<
     paymentMethod,
     quickFill,
     accountField,
+    connectedOrder,
     reference,
   },
   ref,
 ) {
+  const [open, setOpen] = useState(false)
+  const [connected, setConnected] = useState(false)
+  const [checking, setChecking] = useState(false)
   return (
     <FullScreenModal
       ref={ref}
-      title="Record payment"
+      title={connected ? "Verify bank payment" : "Record payment"}
+      closeDisabled={checking}
+      onBack={
+        connected
+          ? () => {
+              if (!checking) setConnected(false)
+            }
+          : undefined
+      }
+      backLabel={connected ? "Back to payment" : undefined}
+      onChange={(index) => setOpen(index >= 0)}
+      onDismiss={() => {
+        setConnected(false)
+        setChecking(false)
+      }}
       footer={
-        <ClassicOrderActionStack
-          actionLabel="Save payment"
-          disabled={isOffline}
-          isLoading={isLoading}
-          loadingLabel="Saving…"
-          onCancel={onCancel}
-          onConfirm={onConfirm}
-        />
+        connected ? undefined : (
+          <ClassicOrderActionStack
+            actionLabel="Save payment"
+            disabled={isOffline}
+            isLoading={isLoading}
+            loadingLabel="Saving…"
+            onCancel={onCancel}
+            onConfirm={onConfirm}
+          />
+        )
       }
     >
       <View className="flex-1">
@@ -99,7 +125,7 @@ export const OrderPaymentSheet = forwardRef<
               label="Balance due"
               value={balanceLabel}
             />
-            {error ? (
+            {error && !connected ? (
               <StatusBanner
                 icon="AlertCircle"
                 message={error}
@@ -107,7 +133,7 @@ export const OrderPaymentSheet = forwardRef<
                 tone="destructive"
               />
             ) : null}
-            {quickFill}
+            {connected ? null : quickFill}
             {balanceMinor !== undefined ? (
               <View className="flex-row flex-wrap gap-2">
                 {[
@@ -118,7 +144,9 @@ export const OrderPaymentSheet = forwardRef<
                     key={label}
                     accessibilityRole="button"
                     accessibilityLabel={`Use ${label} balance`}
-                    disabled={isLoading || isOffline || Number(amount) <= 0}
+                    disabled={
+                      checking || isLoading || isOffline || Number(amount) <= 0
+                    }
                     className="min-h-[44px] justify-center rounded-[14px] bg-tint-mint px-4"
                     onPress={() =>
                       onAmountPaidChange(minorToMajorInput(Number(amount)))
@@ -132,34 +160,49 @@ export const OrderPaymentSheet = forwardRef<
               </View>
             ) : null}
             <MoneyField
-              editable={!isLoading && !isOffline}
+              editable={!checking && !isLoading && !isOffline}
               currencyCode={currencyCode}
-              label="Amount received"
+              label={connected ? "Amount to verify" : "Amount received"}
               onChangeValue={onAmountPaidChange}
               value={amountPaid}
             />
-            <View className="gap-2">
-              <Text className="text-sm font-bold text-foreground">
-                Payment method
-              </Text>
-              <View className="flex-row flex-wrap gap-2">
-                {ORDER_PAYMENT_METHODS.map(([value, label]) => (
-                  <ClassicOrderPaymentChoice
-                    key={value}
-                    label={label}
-                    selected={paymentMethod === value}
-                    onPress={() => onPaymentMethodChange(value)}
-                  />
-                ))}
+            {open && connectedOrder ? (
+              <ConnectedOrderPayment
+                key={`${connectedOrder.storeId}:${connectedOrder.orderId}`}
+                {...connectedOrder}
+                currencyCode={currencyCode}
+                amountMinor={majorToMinor(amountPaid)}
+                balanceDueMinor={balanceMinor}
+                allowed={!isLoading && !isOffline}
+                active={connected}
+                onOpen={() => setConnected(true)}
+                onBusy={setChecking}
+              />
+            ) : null}
+            {connected ? null : (
+              <View className="gap-2">
+                <Text className="text-sm font-bold text-foreground">
+                  Payment method
+                </Text>
+                <View className="flex-row flex-wrap gap-2">
+                  {ORDER_PAYMENT_METHODS.map(([value, label]) => (
+                    <ClassicOrderPaymentChoice
+                      key={value}
+                      label={label}
+                      selected={paymentMethod === value}
+                      onPress={() => onPaymentMethodChange(value)}
+                    />
+                  ))}
+                </View>
+                {accountField}
+                <FormField
+                  label="Reference"
+                  onChangeText={onReferenceChange}
+                  placeholder="Optional"
+                  value={reference}
+                />
               </View>
-              {accountField}
-            </View>
-            <FormField
-              label="Reference"
-              onChangeText={onReferenceChange}
-              placeholder="Optional"
-              value={reference}
-            />
+            )}
           </View>
         </BottomSheetKeyboardAwareScrollView>
       </View>

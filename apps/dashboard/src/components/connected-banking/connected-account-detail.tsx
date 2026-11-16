@@ -27,11 +27,14 @@ import {
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useMutation } from "@tanstack/react-query"
+import Link from "next/link"
 import { useState } from "react"
 import {
   ConnectedAccountActivity,
   useConnectedBankingActivity,
 } from "./connected-account-activity"
+import { ConnectedPayouts } from "./connected-payouts"
+import { ConnectedStatementEntries } from "./connected-statement-entries"
 import {
   type BankConnection,
   PROVIDERS,
@@ -155,6 +158,8 @@ function AccountDetail({
   const status = connectionStatus(connection)
   const note = statusNote(connection)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [payoutsOpen, setPayoutsOpen] = useState(false)
+  const [statementOpen, setStatementOpen] = useState(false)
   const {
     activity,
     close: closeActivity,
@@ -186,8 +191,40 @@ function AccountDetail({
       },
     }),
   )
+  const pause = useMutation(
+    trpc.connectedBanking.pause.mutationOptions({
+      onSuccess: async () => {
+        toast.success("Bank connection paused.")
+        await invalidate()
+      },
+      onError: (error) => toast.error(error.message),
+    }),
+  )
+  const sync = useMutation(
+    trpc.connectedBanking.syncStatementPage.mutationOptions(),
+  )
+  const scope = {
+    connectionId: connection.id,
+    connectionVersion: connection.connectionVersion,
+  }
 
   const connected = connection.status === "CONNECTED"
+  if (canRefresh && payoutsOpen)
+    return (
+      <ConnectedPayouts
+        connection={connection}
+        isOwner={isOwner}
+        onBack={() => setPayoutsOpen(false)}
+      />
+    )
+  if (connected && canRefresh && statementOpen)
+    return (
+      <ConnectedStatementEntries
+        connection={connection}
+        onBack={() => setStatementOpen(false)}
+      />
+    )
+
   if (connected && canRefresh && activity)
     return (
       <SheetFrame
@@ -197,18 +234,50 @@ function AccountDetail({
         popupClassName="sm:w-[min(640px,100vw)] sm:max-w-[640px]"
       >
         <ConnectedAccountActivity activity={activity} onLoad={loadActivity} />
+        <div className="mt-4 grid gap-2 border-t border-border pt-4">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={sync.isPending}
+            onClick={() => sync.mutate(scope)}
+          >
+            {sync.isPending
+              ? "Saving activity…"
+              : sync.data?.status === "IMPORTED" && sync.data.hasMore
+                ? "Save next statement page"
+                : "Save statement activity"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setStatementOpen(true)}
+          >
+            View saved activity
+          </Button>
+          {sync.data?.status === "IMPORTED" ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              {sync.data.imported} entries saved.
+              {sync.data.conflicts
+                ? ` ${sync.data.conflicts} entries need review.`
+                : ""}
+              {sync.data.completedThrough
+                ? ` Synced through ${formatReadTime(sync.data.completedThrough)}.`
+                : ""}
+            </p>
+          ) : sync.data?.status === "BUSY" ||
+            sync.data?.status === "UNAVAILABLE" ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              Statement sync is unavailable. Try again shortly.
+            </p>
+          ) : null}
+          {sync.error ? (
+            <FormFeedback appearance="dashboard">
+              {sync.error.message}
+            </FormFeedback>
+          ) : null}
+        </div>
       </SheetFrame>
     )
-
-  const soon = (label: string, icon: typeof SentIcon) => (
-    <Button type="button" variant="outline" disabled aria-disabled="true">
-      <HugeiconsIcon icon={icon} data-icon="inline-start" aria-hidden="true" />
-      {label}
-      <span className="ml-1 rounded-full bg-muted px-1.5 text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
-        Soon
-      </span>
-    </Button>
-  )
 
   return (
     <SheetFrame
@@ -273,8 +342,30 @@ function AccountDetail({
             />
             View transactions
           </Button>
-          {soon("Send payout", SentIcon)}
-          {soon("Confirm payment", Tick02Icon)}
+          {canRefresh ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPayoutsOpen(true)}
+            >
+              <HugeiconsIcon
+                icon={SentIcon}
+                data-icon="inline-start"
+                aria-hidden="true"
+              />
+              {connection.readiness.payouts ? "Send payout" : "Payout history"}
+            </Button>
+          ) : null}
+          {canRefresh && connection.readiness.paymentConfirmation ? (
+            <Button variant="outline" render={<Link href="/orders" />}>
+              <HugeiconsIcon
+                icon={Tick02Icon}
+                data-icon="inline-start"
+                aria-hidden="true"
+              />
+              Find order to verify
+            </Button>
+          ) : null}
         </div>
         {connection.provider === "MONNIFY" ? (
           <Notice icon={Wallet01Icon}>
@@ -356,9 +447,22 @@ function AccountDetail({
                     data-icon="inline-start"
                     aria-hidden="true"
                   />
-                  Replace keys
+                  {connection.status === "PAUSED"
+                    ? "Resume with keys"
+                    : "Replace keys"}
                 </Button>
               )}
+              {connected ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={pause.isPending}
+                  onClick={() => pause.mutate(scope)}
+                >
+                  {pause.isPending ? "Pausing…" : "Pause connection"}
+                </Button>
+              ) : null}
               <Button
                 type="button"
                 size="sm"

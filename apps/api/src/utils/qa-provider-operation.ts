@@ -38,6 +38,13 @@ const EXACT_QA_PROVIDER_OPERATIONS: Readonly<
   // Merchant-owned bank provider reads; QA data never reaches live provider APIs.
   "connectedbanking.connect": "payment",
   "connectedbanking.listtransactions": "payment",
+  "connectedbanking.syncstatementpage": "payment",
+  "connectedbanking.payment.start": "payment",
+  "connectedbanking.payment.check": "payment",
+  "connectedbanking.payout.banks": "payment",
+  "connectedbanking.payout.prepare": "payment",
+  "connectedbanking.payout.approve": "payment",
+  "connectedbanking.payout.reconcile": "payment",
   "connectedbanking.replacecredentials": "payment",
   "connectedbanking.refreshbalance": "payment",
   "domains.checkavailability": "domain_registration",

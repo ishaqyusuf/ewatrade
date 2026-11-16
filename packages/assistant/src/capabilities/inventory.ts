@@ -85,7 +85,7 @@ formOnly(
 )
 excluded(
   "finance",
-  "Connected bank credentials, connection lifecycle and provider balance refresh are owner/admin dashboard forms (KBP-04/05/09, CBP-03/05, preview-only). Credentials never enter model input; assistant send/read access is planned under KBP-14.",
+  "Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14.",
   ["connectedBanking.*"],
 )
 formOnly(

@@ -1,4 +1,6 @@
 "use client"
+import { ConnectedAccountsSection } from "@/components/connected-banking/connected-accounts-section"
+import { ConnectedPayoutFinanceReview } from "@/components/connected-banking/connected-payout-finance-review"
 import { WorkspaceError } from "@/components/dashboard/workspace-error"
 import { ScrollableContent } from "@/components/scrollable-content"
 import { loadSheetCode } from "@/components/sheets/load-sheet-code"
@@ -124,7 +126,19 @@ export function FinanceWorkspace({
           view={view}
           viewControl={viewControl}
         />
-        {book ? body : <FinanceSetupIntro />}
+        {book ? (
+          body
+        ) : (
+          <>
+            {view === "accounts" ? (
+              <>
+                <ConnectedAccountsSection />
+                <ConnectedPayoutFinanceReview />
+              </>
+            ) : null}
+            <FinanceSetupIntro />
+          </>
+        )}
       </div>
     </ScrollableContent>
   )

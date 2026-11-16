@@ -875,6 +875,11 @@ export function useServiceJobs(focusedJob?: FocusedServiceJob) {
     textEditor,
     openTextEditor,
     paymentEditor,
+    onConnectedPaymentVerified: async () => {
+      setError(null)
+      setNotice("Bank payment verified.")
+      await refresh()
+    },
     openPaymentEditor,
     statusEditor,
     command,

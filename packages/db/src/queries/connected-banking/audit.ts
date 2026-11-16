@@ -6,6 +6,7 @@ export type BankConnectionAuditAction =
   | "replaced"
   | "connected"
   | "verification_failed"
+  | "paused"
   | "disconnected"
 
 export type ConnectedBankingOrigin =

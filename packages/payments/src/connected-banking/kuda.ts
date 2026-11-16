@@ -437,6 +437,34 @@ export class KudaBusinessProvider implements ConnectedBankingProvider {
     }
   }
 
+  /** Check the exact posting reference supplied for the order. */
+  findOrderCredit(
+    reference: string,
+  ): Promise<ConnectedBankingTransaction | null> {
+    if (!/^[A-Za-z0-9|_:-]{1,100}$/.test(reference))
+      throw new Error("Enter a valid Kuda posting reference.")
+    return this.#read(
+      "ADMIN_MAIN_ACCOUNT_FILTERED_TRANSACTIONS",
+      { pageNumber: "1", pageSize: "2", referenceNumber: reference },
+      (data) => {
+        const history = object(data)
+        const rows = field(history, "postingsHistory")
+        if (!Array.isArray(rows)) throw new Error("Missing history")
+        if (rows.length === 0) return null
+        const row = object(rows[0])
+        const total = field(history, "totalRecordInStore")
+        if (
+          rows.length !== 1 ||
+          (total != null && total !== "1") ||
+          field(row, "referenceNumber") !== reference
+        )
+          throw new Error("Posting reference is not unique")
+        const posting = this.#transaction(row)
+        return posting.direction === "CREDIT" ? posting : null
+      },
+    )
+  }
+
   listBanks(): Promise<ConnectedBankingBank[]> {
     return this.#read("BANK_LIST", {}, (data) => {
       const banks = field(object(data), "banks")

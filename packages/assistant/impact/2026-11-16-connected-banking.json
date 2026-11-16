@@ -2,7 +2,7 @@
   "version": 1,
   "id": "2026-11-16-connected-banking",
   "tickets": ["H02"],
-  "summary": "Connected business banking foundation and recent account activity (KBP-04/05/09, CBP-03/05) for Kuda Business main accounts and Monnify wallets. Owners connect merchant-owned provider credentials into an AES-256-GCM vault and verify the source. Owners and admins can refresh the provider balance and request bounded statement pages through the dashboard. Production needs CONNECTED_BANKING_LAUNCH_APPROVED=true and an allowlisted business. Provider reads create no accounting entries or transfers. Assistant access is excluded until KBP-14.",
+  "summary": "Connected banking source includes credential lifecycle, private statements, canonical provider-backed order payment confirmation, and durable payout review, approval, dispatch and reconciliation. Money execution is explicitly scoped by provider, environment and pilot business. No assistant capability is added. Browser, device and sandbox verification for this source change are deferred.",
   "capabilities": [],
   "procedures": [
     {
@@ -41,6 +41,71 @@
       "reason": "Owner-only guided setup form; excluded from the assistant."
     },
     {
+      "path": "connectedBanking.pause",
+      "status": "excluded",
+      "reason": "Only an owner can pause their connected account in protected settings."
+    },
+    {
+      "path": "connectedBanking.payment.check",
+      "status": "excluded",
+      "reason": "Current-role provider verification and atomic canonical posting use protected payment forms."
+    },
+    {
+      "path": "connectedBanking.payment.start",
+      "status": "excluded",
+      "reason": "Order-scoped hosted checkout and verification attempt use protected payment forms."
+    },
+    {
+      "path": "connectedBanking.payment.status",
+      "status": "excluded",
+      "reason": "Order-scoped provider payment status is planned for assistant read under KBP-14."
+    },
+    {
+      "path": "connectedBanking.payout.approve",
+      "status": "excluded",
+      "reason": "Payout approval requires a current personal session and the exact saved review."
+    },
+    {
+      "path": "connectedBanking.payout.banks",
+      "status": "excluded",
+      "reason": "Recipient bank list is read alongside source-specific payout review."
+    },
+    {
+      "path": "connectedBanking.payout.control",
+      "status": "excluded",
+      "reason": "Current business payout stop state uses protected banking settings."
+    },
+    {
+      "path": "connectedBanking.payout.financeReview",
+      "status": "excluded",
+      "reason": "The Finance queue contains private provider observations and unposted outcomes for a protected Owner/Admin review."
+    },
+    {
+      "path": "connectedBanking.payout.get",
+      "status": "excluded",
+      "reason": "Private payout review and provider status use protected screens."
+    },
+    {
+      "path": "connectedBanking.payout.list",
+      "status": "excluded",
+      "reason": "Private payout history uses protected screens."
+    },
+    {
+      "path": "connectedBanking.payout.prepare",
+      "status": "excluded",
+      "reason": "Bank details and verified recipient review use protected payout forms."
+    },
+    {
+      "path": "connectedBanking.payout.reconcile",
+      "status": "excluded",
+      "reason": "Provider status lookup is confined to protected payout screens."
+    },
+    {
+      "path": "connectedBanking.payout.setStopped",
+      "status": "excluded",
+      "reason": "Owner-only payout stop and enable use protected banking settings."
+    },
+    {
       "path": "connectedBanking.refreshBalance",
       "status": "excluded",
       "reason": "Live provider read during the preview is dashboard-only; assistant balance reads are planned with KBP-14."
@@ -59,6 +124,16 @@
       "path": "connectedBanking.setupProgress",
       "status": "excluded",
       "reason": "Guided setup checklist is a dashboard form; excluded from the assistant."
+    },
+    {
+      "path": "connectedBanking.statementEntries",
+      "status": "excluded",
+      "reason": "Private saved statement evidence is available in protected account details."
+    },
+    {
+      "path": "connectedBanking.syncStatementPage",
+      "status": "excluded",
+      "reason": "Stores private provider statement evidence through an explicit action in protected settings."
     }
   ],
   "docs": [
@@ -81,6 +156,11 @@
       "topic": "schema",
       "status": "local_only",
       "path": ".brain/database/schema.md"
+    },
+    {
+      "topic": "permissions",
+      "status": "local_only",
+      "path": ".brain/api/permissions.md"
     }
   ],
   "evidence": [
@@ -88,31 +168,31 @@
       "kind": "test",
       "path": "packages/payments/src/connected-banking/kuda.test.ts",
       "executed": true,
-      "result": "Kuda, Monnify and webhook adapter suites: 98 tests, 542 assertions pass (mocked fetch, no live calls)."
+      "result": "Previous slice: Kuda, Monnify and webhook adapter suites: 98 tests, 542 assertions pass (mocked fetch, no live calls)."
     },
     {
       "kind": "test",
       "path": "packages/db/src/connected-banking-vault.test.ts",
       "executed": true,
-      "result": "7 vault tests pass: round trip, AAD binding, retired key, malformed envelope, production fail-closed."
+      "result": "Previous slice: 7 vault tests pass: round trip, AAD binding, retired key, malformed envelope, production fail-closed."
     },
     {
       "kind": "test",
       "path": "apps/api/src/banking/connected-banking-service.test.ts",
       "executed": true,
-      "result": "Service and mounted router suites pass 24 tests and 153 assertions with in-memory state and fake providers. Includes scoped activity paging, refusal of concurrent provider reads and post-read reauthorization."
+      "result": "Previous slice: Service and mounted router suites pass 24 tests and 153 assertions with in-memory state and fake providers. Includes scoped activity paging, refusal of concurrent provider reads and post-read reauthorization."
     },
     {
       "kind": "test",
       "path": "apps/api/src/trpc/routers/connected-banking.test.ts",
       "executed": true,
-      "result": "Mounted router tests exercise the launch gate, staff and assistant exclusions, and the QA live-provider refusal for activity requests."
+      "result": "Previous slice: Mounted router tests exercise the launch gate, staff and assistant exclusions, and the QA live-provider refusal for activity requests."
     },
     {
       "kind": "test",
       "path": "packages/db/src/queries/connected-banking-launch-gate.test.ts",
       "executed": true,
-      "result": "6 gate tests pass, including matched Preview deployment markers and Production default-off behavior."
+      "result": "Previous slice: 6 gate tests pass, including matched Preview deployment markers and Production default-off behavior."
     }
   ],
   "noAssistantImpact": "No assistant capability is added or changed; all connectedBanking procedures are excluded until KBP-14."

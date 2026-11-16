@@ -13,6 +13,7 @@
     "./product-analytics": "./src/product-analytics.ts",
     "./assistant-events": "./src/assistant-events.ts",
     "./staff-invitations": "./src/staff-invitations.ts",
+    "./connected-bank-payouts": "./src/connected-bank-payouts.ts",
     "./lifecycle": "./src/lifecycle.ts"
   },
   "scripts": {

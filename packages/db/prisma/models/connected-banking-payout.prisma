@@ -1,0 +1,62 @@
+enum ConnectedBankPayoutStatus {
+  REVIEWED
+  APPROVED
+  SUBMITTING
+  PENDING
+  AWAITING_PROVIDER_AUTHORIZATION
+  UNKNOWN
+  SUCCEEDED_UNPOSTED
+  FAILED
+  REVERSED_UNPOSTED
+  BLOCKED
+}
+
+/// An immutable general-transfer review and its provider outcome. Existing
+/// supplier-bill payout intents retain their own contract and ledger links.
+model ConnectedBankPayout {
+  id                       String                    @id
+  tenantId                 String
+  connectionId             String
+  connectionVersion        Int
+  sourceFingerprint        String
+  provider                 ConnectedBankingProvider
+  environment              ConnectedBankingEnvironment
+  clientIntentId           String
+  createdByUserId          String
+  requestFingerprint       String
+  reviewDigest             String
+  providerReference        String                    @unique
+  bankCode                 String
+  bankName                 String
+  accountName              String
+  accountSuffix            String
+  destinationEnvelope      String?
+  destinationKeyId         String?
+  purpose                  String                    @default("general_transfer")
+  currencyCode             String                    @default("NGN")
+  amountMinor              BigInt
+  feeLimitMinor            BigInt?
+  expiresAt                DateTime
+  status                   ConnectedBankPayoutStatus @default(REVIEWED)
+  approvedByUserId         String?
+  approvedSessionId        String?
+  approvedAt               DateTime?
+  dispatchDeadline         DateTime?
+  submissionClaimedAt      DateTime?
+  providerTransferRef      String?
+  providerFeeMinor         BigInt?
+  lastObservedAt           DateTime?
+  lastReconciliationAt     DateTime?
+  settledAt                DateTime?
+  reversedAt               DateTime?
+  needsReview              Boolean                   @default(false)
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime                  @updatedAt
+  tenant                   Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  connection               BankConnection            @relation(fields: [tenantId, connectionId], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, createdByUserId, clientIntentId])
+  @@index([tenantId, connectionId, createdAt])
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, sourceFingerprint, status])
+}

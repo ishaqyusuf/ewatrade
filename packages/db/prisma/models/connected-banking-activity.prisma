@@ -1,0 +1,51 @@
+enum BankStatementDirection {
+  CREDIT
+  DEBIT
+}
+
+enum BankStatementIdentityStrength {
+  STABLE
+  PROVISIONAL
+}
+
+/// The next page of a fixed statement window. A lease fences concurrent
+/// workers and expires if the provider call or the process is interrupted.
+model BankStatementSync {
+  tenantId          String
+  connectionId      String
+  connectionVersion Int
+  sourceFingerprint String         @db.Char(64)
+  windowFrom        DateTime?
+  windowTo          DateTime?
+  providerCursor    String?        @db.VarChar(256)
+  completedThrough  DateTime?
+  leaseId           String?
+  leaseExpiresAt    DateTime?
+  connection        BankConnection @relation(fields: [tenantId, connectionId], references: [tenantId, id], onDelete: Restrict)
+
+  @@id([tenantId, connectionId])
+}
+
+/// A posted provider statement entry. Credential changes and reconnects must
+/// resolve to the same entry. A contradictory observation flags the original
+/// evidence for review without changing its money or timestamp.
+model BankStatementEntry {
+  id                             String                        @id @default(cuid())
+  tenantId                       String
+  connectionId                   String
+  connectionVersion              Int
+  sourceFingerprint              String                        @db.Char(64)
+  providerTransactionFingerprint String                        @db.Char(64)
+  providerReferenceFingerprint   String?                       @db.Char(64)
+  identityStrength               BankStatementIdentityStrength
+  direction                      BankStatementDirection
+  amountMinor                    BigInt
+  currencyCode                   String                        @db.Char(3)
+  occurredAt                     DateTime
+  observedAt                     DateTime
+  evidenceConflictAt             DateTime?
+  connection                     BankConnection                @relation(fields: [tenantId, connectionId], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, sourceFingerprint, providerTransactionFingerprint])
+  @@index([tenantId, sourceFingerprint, occurredAt, id])
+}

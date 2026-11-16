@@ -33,6 +33,8 @@ import {
   processAssistantTelegramTurn,
 } from "./assistant/telegram-runtime"
 import { registerVoiceGatewayRoutes } from "./assistant/voice-gateway"
+import { registerConnectedOrderPaymentWebhook } from "./banking/connected-order-payment-webhook"
+import { registerConnectedPayoutDispatchRoute } from "./banking/connected-payout-dispatch-route"
 import { registerManualPaymentReceiptRoutes } from "./banking/manual-payment-receipts"
 import { registerPaystackSubscriptionWebhook } from "./billing/paystack-subscription-webhook"
 import { registerBillingProviderEventRoutes } from "./billing/provider-events"
@@ -255,6 +257,8 @@ registerVoiceGatewayRoutes(app)
 registerGeneralAssistantChatRoutes(app)
 registerAssistantChannelTurnRoute(app)
 registerAssistantChannelDeliveryRoute(app)
+registerConnectedPayoutDispatchRoute(app)
+registerConnectedOrderPaymentWebhook(app)
 registerAssistantTelegramRoutes(app, {
   accept: acceptAssistantTelegramUpdate,
   enqueueTurn: enqueueAssistantTelegramTurn,

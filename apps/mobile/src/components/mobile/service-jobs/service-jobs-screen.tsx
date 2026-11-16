@@ -402,6 +402,7 @@ export function ServiceJobsContent(props: ServiceJobsProps = {}) {
           editor={model.paymentEditor}
           allowed={model.command.canAct()}
           scopeChanged={model.scopeChanged}
+          onConnectedVerified={model.onConnectedPaymentVerified}
         />
         <ServiceTextSheet
           editor={model.textEditor}

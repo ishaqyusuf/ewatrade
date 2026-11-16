@@ -1,0 +1,335 @@
+import { ActionButton } from "@/components/mobile/action-button"
+import { ListSkeleton } from "@/components/mobile/loading-skeletons"
+import { StatusBanner } from "@/components/mobile/status-banner"
+import { Text } from "@/components/ui/text"
+import { getDataCacheGeneration, useTRPC, useTRPCClient } from "@/trpc/client"
+import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
+import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
+import { useQuery } from "@tanstack/react-query"
+import { useEffect, useRef, useState } from "react"
+import { FlatList, RefreshControl, ScrollView, View } from "react-native"
+import { RecordRow, SectionHeader } from "../green-till/kit"
+import { useWorkflowHeader } from "../workflow-modal-screen"
+import { financeDisplayDate } from "./finance-display"
+
+type Banking = RouterOutputs["connectedBanking"]
+type Connection = Banking["connections"][number]
+type Payout = Banking["payout"]["get"]
+
+const statusLabels: Record<Payout["status"], string> = {
+  REVIEWED: "Ready for review",
+  APPROVED: "Approved, waiting for submission",
+  SUBMITTING: "Submitting",
+  PENDING: "Pending at provider",
+  AWAITING_PROVIDER_AUTHORIZATION: "Provider approval required",
+  UNKNOWN: "Waiting for provider confirmation",
+  SUCCEEDED_UNPOSTED: "Sent · accounting review pending",
+  FAILED: "Failed",
+  REVERSED_UNPOSTED: "Reversed · accounting review pending",
+  BLOCKED: "Stopped before submission",
+}
+
+const payoutReadOptions = {
+  retry: false,
+  gcTime: 0,
+  staleTime: 0,
+  refetchOnMount: "always" as const,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+  trpc: { abortOnUnmount: true },
+}
+
+function statusLabel(payout: Payout) {
+  return payout.status === "REVIEWED" && payout.expired
+    ? "Review expired"
+    : statusLabels[payout.status]
+}
+
+function mayCheckProvider(status: Payout["status"]) {
+  return [
+    "SUBMITTING",
+    "PENDING",
+    "AWAITING_PROVIDER_AUTHORIZATION",
+    "UNKNOWN",
+    "SUCCEEDED_UNPOSTED",
+  ].includes(status)
+}
+
+export function FinanceConnectedPayouts({
+  connection,
+  source,
+  onBack,
+}: {
+  connection: Connection
+  source: string
+  onBack: () => void
+}) {
+  const trpc = useTRPC()
+  const [payoutId, setPayoutId] = useState<string | null>(null)
+  const history = useQuery(
+    trpc.connectedBanking.payout.list.queryOptions(
+      { connectionId: connection.id },
+      payoutReadOptions,
+    ),
+  )
+
+  useWorkflowHeader({
+    title: payoutId ? "Payout details" : "Payouts",
+    backLabel: payoutId ? "Back to payouts" : "Back to connected account",
+    onBack: payoutId ? () => setPayoutId(null) : onBack,
+  })
+
+  if (payoutId)
+    return (
+      <PayoutDetails
+        key={payoutId}
+        payoutId={payoutId}
+        connection={connection}
+        source={source}
+        onUpdated={() => void history.refetch()}
+      />
+    )
+
+  const rows =
+    history.isSuccess && history.isFetchedAfterMount ? history.data : []
+  return (
+    <FlatList
+      className="flex-1"
+      contentContainerClassName="px-[18px] pb-12"
+      data={rows}
+      keyExtractor={(row) => row.id}
+      refreshing={history.isRefetching}
+      onRefresh={() => void history.refetch()}
+      ListHeaderComponent={
+        <View className="gap-1">
+          <Text className="text-sm text-muted-foreground">{source}</Text>
+          <SectionHeader title="Recent payouts" />
+        </View>
+      }
+      ListEmptyComponent={
+        history.isError ? (
+          <StatusBanner
+            message="Payout history is unavailable."
+            tone="warning"
+            actionLabel="Try again"
+            onActionPress={() => void history.refetch()}
+          />
+        ) : !history.isFetchedAfterMount || history.isPending ? (
+          <ListSkeleton count={3} label="Loading payouts" variant="ledger" />
+        ) : (
+          <Text className="text-sm text-muted-foreground">No payouts yet.</Text>
+        )
+      }
+      renderItem={({ item }) => (
+        <RecordRow
+          stackDetails
+          title={item.accountName}
+          meta={[statusLabel(item), financeDisplayDate(item.createdAt)]}
+          amount={formatFinanceMoney(item.amountMinor, item.currencyCode)}
+          avatar={{ icon: "ArrowLeftRight", tint: "muted" }}
+          onPress={() => setPayoutId(item.id)}
+        />
+      )}
+    />
+  )
+}
+
+function PayoutDetails({
+  connection,
+  payoutId,
+  source,
+  onUpdated,
+}: {
+  connection: Connection
+  payoutId: string
+  source: string
+  onUpdated: () => void
+}) {
+  const trpc = useTRPC()
+  const client = useTRPCClient()
+  const detail = useQuery(
+    trpc.connectedBanking.payout.get.queryOptions(
+      { payoutId },
+      payoutReadOptions,
+    ),
+  )
+  const [pending, setPending] = useState<"approve" | "reconcile" | null>(null)
+  const [feedback, setFeedback] = useState<string | null>(null)
+  const request = useRef<AbortController | null>(null)
+  useEffect(() => () => request.current?.abort(), [])
+
+  const fresh =
+    detail.isSuccess && detail.isFetchedAfterMount ? detail.data : null
+  const payout = fresh?.connectionId === connection.id ? fresh : null
+  const sameActiveSource =
+    connection.status === "CONNECTED" &&
+    connection.readiness.payouts &&
+    payout?.connectionVersion === connection.connectionVersion
+  const canApprove = Boolean(
+    payout?.status === "REVIEWED" &&
+      !payout.expired &&
+      payout.feeLimitMinor !== null &&
+      sameActiveSource,
+  )
+  const canRetrySubmission = Boolean(
+    payout?.status === "APPROVED" &&
+      payout.dispatchDeadline &&
+      new Date(payout.dispatchDeadline).getTime() > Date.now() &&
+      sameActiveSource,
+  )
+
+  async function submit(action: "approve" | "reconcile") {
+    if (!payout || request.current || detail.isFetching) return
+    if (action === "approve" && !canApprove && !canRetrySubmission) return
+    if (
+      action === "approve" &&
+      payout.status === "REVIEWED" &&
+      new Date(payout.expiresAt).getTime() <= Date.now()
+    ) {
+      setFeedback(
+        "This review expired. Prepare a new payout review on the dashboard.",
+      )
+      void detail.refetch()
+      return
+    }
+    const controller = new AbortController()
+    const generation = getDataCacheGeneration()
+    const current = () =>
+      !controller.signal.aborted && generation === getDataCacheGeneration()
+    request.current = controller
+    setPending(action)
+    setFeedback(null)
+    try {
+      if (action === "approve") {
+        await client.connectedBanking.payout.approve.mutate(
+          { payoutId: payout.id, reviewDigest: payout.reviewDigest },
+          { signal: controller.signal },
+        )
+      } else {
+        const result = await client.connectedBanking.payout.reconcile.mutate(
+          { payoutId: payout.id },
+          { signal: controller.signal },
+        )
+        if (current() && result.reconciliation === "SOURCE_UNAVAILABLE")
+          setFeedback(
+            "Reconnect the same funding account to check this payout.",
+          )
+        if (current() && result.reconciliation === "UNCONFIRMED")
+          setFeedback("The provider has yet to confirm this payout.")
+        if (current() && result.reconciliation === "NOT_DUE")
+          setFeedback("The status is up to date. Try again shortly.")
+      }
+    } catch (failure) {
+      if (current())
+        setFeedback(
+          failure instanceof Error
+            ? failure.message
+            : "Open the payout again for its latest status.",
+        )
+    } finally {
+      try {
+        if (current()) {
+          await detail.refetch()
+          if (current()) onUpdated()
+        }
+      } finally {
+        if (request.current === controller) request.current = null
+        if (current()) setPending(null)
+      }
+    }
+  }
+
+  if (!payout)
+    return detail.isPending ||
+      (detail.isFetching && !detail.isFetchedAfterMount) ? (
+      <ListSkeleton count={2} label="Loading payout details" variant="ledger" />
+    ) : (
+      <StatusBanner
+        message="This payout could not be opened."
+        tone="warning"
+        actionLabel="Try again"
+        onActionPress={() => void detail.refetch()}
+      />
+    )
+
+  const money = (minor: string) =>
+    formatFinanceMoney(minor, payout.currencyCode)
+  const reviewRows = [
+    ["Funding account", source],
+    ["Recipient", payout.accountName],
+    ["Recipient bank", `${payout.bankName} · •••• ${payout.accountSuffix}`],
+    ["Amount", money(payout.amountMinor)],
+    [
+      "Maximum fee",
+      payout.feeLimitMinor === null
+        ? "Awaiting an approved fee"
+        : money(payout.feeLimitMinor),
+    ],
+    ...(payout.providerFeeMinor === null
+      ? []
+      : [["Provider fee", money(payout.providerFeeMinor)]]),
+    ["Reference", payout.providerReference],
+  ]
+  return (
+    <ScrollView
+      className="flex-1"
+      contentContainerClassName="gap-4 px-[18px] pb-12"
+      refreshControl={
+        <RefreshControl
+          enabled={pending === null}
+          refreshing={detail.isRefetching}
+          onRefresh={() => {
+            if (!request.current) void detail.refetch()
+          }}
+        />
+      }
+    >
+      <Text className="text-base font-bold text-foreground">
+        {statusLabel(payout)}
+      </Text>
+      <View className="gap-3 rounded-[20px] bg-card p-4">
+        {reviewRows.map(([label, value]) => (
+          <View key={label} className="gap-0.5">
+            <Text className="text-xs text-muted-foreground">{label}</Text>
+            <Text className="text-sm font-semibold text-foreground">
+              {value}
+            </Text>
+          </View>
+        ))}
+      </View>
+      {payout.status === "AWAITING_PROVIDER_AUTHORIZATION" ? (
+        <StatusBanner message="Complete authorization with Monnify, then check the status here." />
+      ) : null}
+      {payout.needsReview ? (
+        <StatusBanner message="This payout needs reconciliation review." />
+      ) : null}
+      {payout.status === "REVIEWED" && !payout.expired ? (
+        <Text className="text-sm text-muted-foreground">
+          {canApprove
+            ? "A recent sign-in is required to approve this payout."
+            : "Approval is unavailable for this review. Prepare a current review on the dashboard."}
+        </Text>
+      ) : null}
+      {feedback ? <StatusBanner message={feedback} /> : null}
+      {canApprove || canRetrySubmission ? (
+        <ActionButton
+          disabled={pending !== null || detail.isFetching}
+          isLoading={pending === "approve"}
+          onPress={() => void submit("approve")}
+        >
+          {canRetrySubmission ? "Retry submission" : "Approve and send"}
+        </ActionButton>
+      ) : null}
+      {mayCheckProvider(payout.status) ? (
+        <ActionButton
+          variant="outline"
+          disabled={pending !== null || detail.isFetching}
+          isLoading={pending === "reconcile"}
+          onPress={() => void submit("reconcile")}
+        >
+          Check provider status
+        </ActionButton>
+      ) : null}
+    </ScrollView>
+  )
+}

@@ -18,6 +18,20 @@ export function assistantWorkerEndpoint(
     | "telegram-delivery",
   env: Environment = process.env,
 ): AssistantWorkerEndpoint {
+  return apiWorkerEndpoint(`/api/internal/assistant/${route}`, env)
+}
+
+export function connectedPayoutWorkerEndpoint(
+  operation: "dispatch" | "observe",
+  env: Environment = process.env,
+) {
+  return apiWorkerEndpoint(`/api/internal/banking/payout-${operation}`, env)
+}
+
+function apiWorkerEndpoint(
+  path: string,
+  env: Environment,
+): AssistantWorkerEndpoint {
   const origin = env.API_URL?.trim()
   const key = env.INTERNAL_API_KEY?.trim()
   if (!origin || !key) throw Error("Assistant worker endpoint unavailable.")
@@ -58,7 +72,7 @@ export function assistantWorkerEndpoint(
     throw Error("Assistant worker protection configuration invalid.")
 
   return {
-    url: new URL(`/api/internal/assistant/${route}`, url),
+    url: new URL(path, url),
     key,
     ...(protectionBypass ? { protectionBypass } : {}),
   }

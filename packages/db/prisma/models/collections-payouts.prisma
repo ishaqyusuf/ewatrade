@@ -33,6 +33,7 @@ model CollectionIntent {
   order             CommercialOrder     @relation(fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict)
   events            CollectionProviderEvent[]
   holds             CollectionHold[]
+  connectedBankingPayment ConnectedBankingPayment?
 
   @@unique([tenantId, id])
   @@unique([tenantId, orderId, id])

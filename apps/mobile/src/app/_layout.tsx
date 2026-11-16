@@ -264,6 +264,10 @@ const InitialLayout = ({
           />
           <Stack.Screen name="finance-modal" options={modalOptions} />
           <Stack.Screen name="finance-accounts-modal" options={modalOptions} />
+          <Stack.Screen
+            name="finance-connected-account/[accountId]"
+            options={modalOptions}
+          />
           <Stack.Screen name="finance-bank-modal" options={modalOptions} />
           <Stack.Screen
             name="finance-bank-details-modal"

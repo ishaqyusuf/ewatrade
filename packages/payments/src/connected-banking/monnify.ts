@@ -52,6 +52,16 @@ export const MONNIFY_BASE_URLS: Record<ConnectedBankingEnvironment, string> = {
   LIVE: "https://api.monnify.com",
 }
 const TOKEN_SKEW_MS = 60_000
+const COLLECTION_REFERENCE = /^[A-Za-z0-9_-]{8,100}$/
+const TRANSACTION_REFERENCE = /^[A-Za-z0-9|_:-]{1,160}$/
+
+export type MonnifyOrderCollection =
+  | { status: "PENDING" | "FAILED" | "EXPIRED" | "REVERSED" }
+  | {
+      status: "PAID" | "PARTIALLY_PAID" | "OVERPAID"
+      amountMinor: bigint
+      paidAt: Date
+    }
 
 /** Single-transfer states (docs: single transfers, status reference). */
 const TRANSFER_STATUS: Record<string, ConnectedBankingTransferStatus> = {
@@ -82,6 +92,7 @@ export class MonnifyProvider implements ConnectedBankingProvider {
   readonly environment: ConnectedBankingEnvironment
   readonly #basic: string
   readonly #wallet: string
+  readonly #contractCode: string
   readonly #fetch: typeof fetch
   readonly #timeoutMs: number
   readonly #baseUrl: string
@@ -96,12 +107,13 @@ export class MonnifyProvider implements ConnectedBankingProvider {
     const apiKey = credentials.apiKey?.trim() ?? ""
     const secretKey = credentials.secretKey?.trim() ?? ""
     const wallet = credentials.walletAccountNumber?.trim() ?? ""
+    const contractCode = credentials.contractCode?.trim() ?? ""
     if (
       credentials.provider !== "MONNIFY" ||
       !apiKey ||
       !secretKey ||
       apiKey.includes(":") ||
-      !/^[A-Za-z0-9_-]{4,64}$/.test(credentials.contractCode?.trim() ?? "") ||
+      !/^[A-Za-z0-9_-]{4,64}$/.test(contractCode) ||
       !isAccountNumber(wallet)
     )
       fail("MONNIFY", "UNAUTHORIZED", "configure", "INVALID_CREDENTIALS_FORMAT")
@@ -113,6 +125,7 @@ export class MonnifyProvider implements ConnectedBankingProvider {
       fail("MONNIFY", "REJECTED", "configure", "ENVIRONMENT_MISMATCH")
     this.#basic = Buffer.from(`${apiKey}:${secretKey}`).toString("base64")
     this.#wallet = wallet
+    this.#contractCode = contractCode
     this.environment = options.environment
     this.#fetch = options.fetch ?? fetch
     this.#timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
@@ -500,6 +513,119 @@ export class MonnifyProvider implements ConnectedBankingProvider {
         write: true,
       },
       (data) => this.#transferResult(data, input.reference, input),
+    )
+  }
+
+  initializeOrderCollection(input: {
+    paymentReference: string
+    amountMinor: bigint
+    customerEmail: string
+    customerName: string | null
+    redirectUrl: string
+  }): Promise<{ transactionReference: string; checkoutUrl: string }> {
+    const redirect = new URL(input.redirectUrl)
+    if (
+      !COLLECTION_REFERENCE.test(input.paymentReference) ||
+      input.amountMinor <= ZERO ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.customerEmail) ||
+      input.customerEmail.length > 254 ||
+      redirect.protocol !== "https:" ||
+      redirect.username ||
+      redirect.password
+    )
+      throw new Error("Invalid Monnify checkout details.")
+    const fields = JSON.stringify({
+      customerEmail: input.customerEmail,
+      ...(input.customerName ? { customerName: input.customerName } : {}),
+      paymentReference: input.paymentReference,
+      paymentDescription: "Order payment",
+      currencyCode: "NGN",
+      contractCode: this.#contractCode,
+      redirectUrl: redirect.href,
+      paymentMethods: ["ACCOUNT_TRANSFER"],
+    })
+    return this.#parse(
+      {
+        operation: "initialize_order_collection",
+        method: "POST",
+        path: "/api/v1/merchant/transactions/init-transaction",
+        body: `{"amount":${nairaFromKobo(input.amountMinor)},${fields.slice(1)}`,
+        write: true,
+      },
+      (data) => {
+        const row = object(data)
+        const transactionReference = text(row.transactionReference)
+        const checkout = new URL(text(row.checkoutUrl))
+        const host =
+          this.environment === "TEST"
+            ? "sandbox.sdk.monnify.com"
+            : "sdk.monnify.com"
+        if (
+          row.paymentReference !== input.paymentReference ||
+          (row.amount != null &&
+            koboFromNaira(row.amount) !== input.amountMinor) ||
+          (row.contractCode != null &&
+            row.contractCode !== this.#contractCode) ||
+          !TRANSACTION_REFERENCE.test(transactionReference) ||
+          checkout.origin !== `https://${host}` ||
+          checkout.username ||
+          checkout.password ||
+          decodeURIComponent(checkout.pathname) !==
+            `/checkout/${transactionReference}`
+        )
+          throw new Error("Monnify checkout did not match the request.")
+        return { transactionReference, checkoutUrl: checkout.href }
+      },
+    )
+  }
+
+  queryOrderCollection(input: {
+    paymentReference: string
+    transactionReference: string
+  }): Promise<MonnifyOrderCollection> {
+    if (
+      !COLLECTION_REFERENCE.test(input.paymentReference) ||
+      !TRANSACTION_REFERENCE.test(input.transactionReference)
+    )
+      throw new Error("Invalid Monnify collection reference.")
+    return this.#parse(
+      {
+        operation: "query_order_collection",
+        method: "GET",
+        path: `/api/v2/merchant/transactions/query?${new URLSearchParams({
+          paymentReference: input.paymentReference,
+        })}`,
+      },
+      (data) => {
+        const row = object(data)
+        if (
+          row.paymentReference !== input.paymentReference ||
+          row.transactionReference !== input.transactionReference ||
+          (row.contractCode != null && row.contractCode !== this.#contractCode)
+        )
+          throw new Error("Monnify collection identity changed.")
+        const status = row.paymentStatus
+        if (
+          status === "PENDING" ||
+          status === "FAILED" ||
+          status === "EXPIRED" ||
+          status === "REVERSED"
+        )
+          return { status }
+        if (
+          (status !== "PAID" &&
+            status !== "PARTIALLY_PAID" &&
+            status !== "OVERPAID") ||
+          row.currencyCode !== "NGN" ||
+          row.paymentMethod !== "ACCOUNT_TRANSFER"
+        )
+          throw new Error("Unexpected Monnify collection status.")
+        return {
+          status,
+          amountMinor: koboFromNaira(row.amountPaid),
+          paidAt: providerDate(row.paidOn, "+00:00"),
+        }
+      },
     )
   }
 

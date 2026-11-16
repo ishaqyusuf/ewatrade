@@ -26,6 +26,7 @@ import {
   accountSuffix,
   spacedAccountNumber,
 } from "../payment-links/payment-link-model"
+import { FinanceConnectedAccounts } from "./finance-connected-accounts"
 import { FinanceCommandFeedback } from "./finance-command-feedback"
 import { FinanceMoneyForm } from "./finance-money-form"
 import {
@@ -332,6 +333,7 @@ function MoneyWorkspace({ book, actorUserId, tenantId }: FinanceWorkspace) {
             offline={offline}
             onRetry={() => void bankDetails.refetch()}
           />
+          <FinanceConnectedAccounts offline={offline} />
           {accounts.length ? <SectionHeader title="Your accounts" /> : null}
         </View>
       }

@@ -8,6 +8,7 @@ export function shouldLogMobileTrpcOperation(
     !options.path.startsWith("auth.") &&
     !options.path.startsWith("customerMessages.") &&
     !options.path.startsWith("assistantChannels.") &&
+    !options.path.startsWith("connectedBanking.") &&
     !["assistant.responseLink", "assistant.conversation"].includes(
       options.path,
     ) &&

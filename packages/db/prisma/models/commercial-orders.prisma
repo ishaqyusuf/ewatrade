@@ -176,6 +176,7 @@ model CommercialOrderPayment {
   store                       Store                            @relation(fields: [storeId], references: [id], onDelete: Restrict)
   order                       CommercialOrder                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
   serviceBookingEvents        ServiceBookingEvent[]
+  connectedOrderPayment       ConnectedBankingPayment?
 
   @@unique([tenantId, clientPaymentId])
   @@index([orderId, recordedAt])

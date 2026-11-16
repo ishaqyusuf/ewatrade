@@ -1,6 +1,7 @@
 "use client"
 
 import { OrderReturnSources } from "@/components/customer-ledger/order-returns/order-return-sources"
+import { ConnectedOrderPayment } from "@/components/connected-banking/connected-order-payment"
 import { useTRPC } from "@/trpc/client"
 import { Button, Input, MoneyInput, cn } from "@ewatrade/ui"
 import { majorToMinor, minorToMajorInput } from "@ewatrade/utils/currency"
@@ -182,6 +183,7 @@ export function PaymentDialog({
   const [amount, setAmount] = useState(minorToMajorInput(limit))
   const [method, setMethod] = useState<OrderPaymentMethod>("cash")
   const [reference, setReference] = useState("")
+  const [connectedMode, setConnectedMode] = useState(false)
   const account = useOrderPaymentAccountChoice({ method })
   const clientPaymentId = useRef(`payment-${crypto.randomUUID()}`).current
   const record = useMutation(
@@ -224,30 +226,47 @@ export function PaymentDialog({
           onChange={(event) => setAmount(event.target.value)}
         />
       </DialogField>
-      <Choice
-        label="Paid by"
-        value={method}
-        options={PAYMENT_METHODS}
-        onChange={setMethod}
-        disabled={record.isPending}
-      />
-      <OrderPaymentAccount choice={account} disabled={record.isPending} />
-      {method !== "cash" ? (
-        <DialogField
-          label="Reference (optional)"
-          htmlFor="order-payment-reference"
-        >
-          <Input
-            id="order-payment-reference"
-            maxLength={160}
-            placeholder="Transfer or receipt number"
-            value={reference}
+      {!connectedMode ? (
+        <>
+          <Choice
+            label="Paid by"
+            value={method}
+            options={PAYMENT_METHODS}
+            onChange={setMethod}
             disabled={record.isPending}
-            onChange={(event) => setReference(event.target.value)}
           />
-        </DialogField>
+          <OrderPaymentAccount choice={account} disabled={record.isPending} />
+          {method !== "cash" ? (
+            <DialogField
+              label="Reference (optional)"
+              htmlFor="order-payment-reference"
+            >
+              <Input
+                id="order-payment-reference"
+                maxLength={160}
+                placeholder="Transfer or receipt number"
+                value={reference}
+                disabled={record.isPending}
+                onChange={(event) => setReference(event.target.value)}
+              />
+            </DialogField>
+          ) : null}
+        </>
       ) : null}
       <MutationError message={record.isError ? record.error.message : null} />
+      <ConnectedOrderPayment
+        key={order.id}
+        orderId={order.id}
+        storeId={order.storeId}
+        currencyCode={order.currencyCode}
+        amountMinor={amountProblem ? null : amountMinor}
+        onModeChange={setConnectedMode}
+        onVerified={async (paymentId) => {
+          onRecorded?.({ eventKey: "payment.recorded", sourceId: paymentId })
+          await onDone()
+          onClose()
+        }}
+      />
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button
           type="button"
@@ -257,27 +276,29 @@ export function PaymentDialog({
         >
           Cancel
         </Button>
-        <Button
-          type="button"
-          disabled={Boolean(problem) || record.isPending}
-          onClick={() =>
-            amountMinor &&
-            record.mutate({
-              orderId: order.id,
-              amountMinor,
-              clientPaymentId,
-              method,
-              moneyAccountId: account.payloadAccountId,
-              reference: reference.trim() || undefined,
-            })
-          }
-        >
-          {record.isPending
-            ? "Saving…"
-            : problem
-              ? "Record payment"
-              : `Record ${money(amountMinor ?? 0)}`}
-        </Button>
+        {!connectedMode ? (
+          <Button
+            type="button"
+            disabled={Boolean(problem) || record.isPending}
+            onClick={() =>
+              amountMinor &&
+              record.mutate({
+                orderId: order.id,
+                amountMinor,
+                clientPaymentId,
+                method,
+                moneyAccountId: account.payloadAccountId,
+                reference: reference.trim() || undefined,
+              })
+            }
+          >
+            {record.isPending
+              ? "Saving…"
+              : problem
+                ? "Record payment"
+                : `Record ${money(amountMinor ?? 0)}`}
+          </Button>
+        ) : null}
       </div>
     </OrderDialog>
   )

@@ -1,0 +1,477 @@
+import { isAccountPrivacyAccessBlocked } from "@ewatrade/db/account-privacy-access"
+import {
+  CONNECTED_BANKING_FINANCE_ROLES,
+  type ConnectedBankingActor,
+  ConnectedBankingDomainError,
+  assertConnectedBankingRole,
+  getConnection,
+  readCredentialsForProvider,
+} from "@ewatrade/db/connected-banking"
+import {
+  isConnectedBankingCapabilityEnabled,
+  isConnectedBankingEnabledForTenant,
+} from "@ewatrade/db/connected-banking-launch-gate"
+import {
+  type ConnectedPayoutReviewRequest,
+  approveConnectedPayout,
+  claimConnectedPayoutDispatch,
+  claimConnectedPayoutReconciliation,
+  getConnectedPayout,
+  listConnectedPayouts,
+  prepareConnectedPayout,
+  recordConnectedPayoutOutcome,
+  replayConnectedPayoutReview,
+} from "@ewatrade/db/connected-bank-payouts"
+import type { PrismaClient } from "@ewatrade/db"
+import {
+  ConnectedBankingError,
+  type ConnectedBankingProvider,
+  type ConnectedBankingProviderId,
+  type ConnectedBankingEnvironment,
+} from "@ewatrade/payments/connected-banking"
+import type { CreateConnectedBankingProvider } from "./connected-banking-service"
+
+const PROVIDER_REQUEST_TIMEOUT_MS = 7_000
+const MAX_INT64 = 9_223_372_036_854_775_807n
+
+type Source = { connectionId: string; connectionVersion: number }
+type ProviderScope = Source & {
+  tenantId: string
+  provider: ConnectedBankingProviderId
+  environment: ConnectedBankingEnvironment
+}
+type ReviewInput = Source & {
+  clientIntentId: string
+  bankCode: string
+  accountNumber: string
+  amountMinor: string
+  narration?: string
+}
+type FreshSession = { id: string; token: string }
+
+/** Server-owned fee authority. No provider payout is available by default. */
+export type ConnectedPayoutExecutionPolicy = {
+  isApprovedForExecution(scope: ProviderScope): boolean
+  quoteFeeLimit(
+    input: ProviderScope & {
+      bankCode: string
+      amountMinor: bigint
+    },
+  ): Promise<{ maximumMinor: bigint; expiresAt: Date } | null>
+}
+
+export type ConnectedPayoutService = ReturnType<
+  typeof createConnectedPayoutService
+>
+
+function invalid(message: string) {
+  return new ConnectedBankingDomainError("BAD_REQUEST", message)
+}
+
+function unavailable() {
+  return invalid("Bank payout information is unavailable. Try again shortly.")
+}
+
+function safeText(value: string, max: number) {
+  return value
+    .replace(/[\p{Cc}\p{Cf}]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max)
+}
+
+export function createConnectedPayoutService(deps: {
+  db: PrismaClient
+  createProvider: CreateConnectedBankingProvider
+  executionPolicy?: ConnectedPayoutExecutionPolicy
+  now?: () => Date
+}) {
+  const { db, executionPolicy } = deps
+  const now = deps.now ?? (() => new Date())
+
+  function authorize(actor: ConnectedBankingActor) {
+    if (!isConnectedBankingEnabledForTenant(actor.tenantId))
+      throw new ConnectedBankingDomainError(
+        "NOT_FOUND",
+        "Connected bank accounts aren’t available yet.",
+      )
+    assertConnectedBankingRole(actor, CONNECTED_BANKING_FINANCE_ROLES)
+  }
+
+  function executionAllowed(scope: ProviderScope) {
+    return (
+      isConnectedBankingCapabilityEnabled({
+        tenantId: scope.tenantId,
+        provider: scope.provider,
+        environment: scope.environment,
+        capability: "payouts",
+      }) && executionPolicy?.isApprovedForExecution(scope) === true
+    )
+  }
+
+  async function providerFor(actor: ConnectedBankingActor, source: Source) {
+    const opened = await readCredentialsForProvider(db, {
+      tenantId: actor.tenantId,
+      actorUserId: actor.actorUserId,
+      connectionId: source.connectionId,
+      connectionVersion: source.connectionVersion,
+    })
+    return deps.createProvider(opened.credentials, {
+      environment: opened.environment,
+      timeoutMs: PROVIDER_REQUEST_TIMEOUT_MS,
+    })
+  }
+
+  async function readBalance(provider: ConnectedBankingProvider) {
+    try {
+      const balance = await provider.readBalance()
+      if (balance.currencyCode !== "NGN") throw unavailable()
+      const amountMinor =
+        balance.withdrawableMinor != null &&
+        balance.withdrawableMinor < balance.availableMinor
+          ? balance.withdrawableMinor
+          : balance.availableMinor
+      return { amountMinor, fetchedAt: balance.fetchedAt }
+    } catch {
+      throw unavailable()
+    }
+  }
+
+  function approvalUnavailable() {
+    return invalid(
+      "Payout execution is unavailable until this account and its fees are approved.",
+    )
+  }
+
+  async function quoteFee(
+    scope: ProviderScope,
+    bankCode: string,
+    amountMinor: bigint,
+  ) {
+    if (!executionAllowed(scope) || !executionPolicy) return null
+    const quote = await executionPolicy.quoteFeeLimit({
+      ...scope,
+      bankCode,
+      amountMinor,
+    })
+    if (!quote || !executionAllowed(scope)) return null
+    if (
+      quote.maximumMinor < 0n ||
+      quote.maximumMinor > MAX_INT64 - amountMinor ||
+      !Number.isFinite(quote.expiresAt.getTime()) ||
+      quote.expiresAt <= now()
+    )
+      throw approvalUnavailable()
+    return quote
+  }
+
+  async function requireCurrentQuote(
+    scope: ProviderScope,
+    payout: {
+      bankCode: string
+      amountMinor: string
+      feeLimitMinor: string | null
+    },
+  ) {
+    const quote = await quoteFee(
+      scope,
+      payout.bankCode,
+      BigInt(payout.amountMinor),
+    )
+    if (
+      !quote ||
+      payout.feeLimitMinor == null ||
+      quote.maximumMinor > BigInt(payout.feeLimitMinor)
+    )
+      throw invalid(
+        "The payout fee changed or is unavailable. Request a new review.",
+      )
+    return quote.expiresAt
+  }
+
+  async function payoutFor(actor: ConnectedBankingActor, payoutId: string) {
+    authorize(actor)
+    return getConnectedPayout(db, { ...actor, payoutId }, now())
+  }
+
+  return {
+    async listBanks(actor: ConnectedBankingActor, input: Source) {
+      authorize(actor)
+      const provider = await providerFor(actor, input)
+      let bankList: Awaited<ReturnType<ConnectedBankingProvider["listBanks"]>>
+      try {
+        bankList = await provider.listBanks()
+      } catch {
+        throw unavailable()
+      }
+      // Recheck authority and version before returning results of the read.
+      authorize(actor)
+      // Reuse the connection read without opening credentials a second time.
+      // The existing read applies the same owner/admin and active membership scope.
+      const current = await getConnection(db, {
+        ...actor,
+        connectionId: input.connectionId,
+      })
+      if (
+        current.connectionVersion !== input.connectionVersion ||
+        current.status !== "CONNECTED"
+      )
+        throw new ConnectedBankingDomainError(
+          "STALE_CONNECTION",
+          "This bank connection changed.",
+        )
+      return bankList.slice(0, 500).map((bank) => ({
+        code: bank.code,
+        name: safeText(bank.name, 160),
+      }))
+    },
+
+    async prepare(actor: ConnectedBankingActor, input: ReviewInput) {
+      authorize(actor)
+      if (
+        !/^[A-Za-z0-9_-]{8,128}$/.test(input.clientIntentId) ||
+        !/^\d{1,12}$/.test(input.bankCode) ||
+        !/^\d{10}$/.test(input.accountNumber) ||
+        !/^[1-9]\d{0,18}$/.test(input.amountMinor)
+      )
+        throw invalid(
+          "Enter a supported bank, its 10-digit account and a valid amount in kobo.",
+        )
+      const amountMinor = BigInt(input.amountMinor)
+      if (amountMinor > MAX_INT64) throw invalid("The amount is too large.")
+      const narration = safeText(input.narration ?? "", 80) || "EwaTrade payout"
+      const request: ConnectedPayoutReviewRequest = {
+        ...input,
+        ...actor,
+        amountMinor,
+        narration,
+      }
+      const existing = await replayConnectedPayoutReview(db, request, now())
+      if (existing) return existing
+      const provider = await providerFor(actor, input)
+      const scope = {
+        tenantId: actor.tenantId,
+        provider: provider.provider,
+        environment: provider.environment,
+        connectionId: input.connectionId,
+        connectionVersion: input.connectionVersion,
+      }
+      const readRecipient = async () => {
+        try {
+          return await Promise.all([
+            provider.listBanks(),
+            provider.nameEnquiry({
+              bankCode: input.bankCode,
+              accountNumber: input.accountNumber,
+            }),
+          ])
+        } catch {
+          throw unavailable()
+        }
+      }
+      const [banks, recipient] = await readRecipient()
+      const bank = banks.find(({ code }) => code === input.bankCode)
+      const bankName = bank ? safeText(bank.name, 160) : ""
+      const accountName = safeText(recipient.accountName, 160)
+      if (
+        !bankName ||
+        !accountName ||
+        recipient.bankCode !== input.bankCode ||
+        recipient.accountNumber !== input.accountNumber
+      )
+        throw invalid(
+          "The bank could not verify these exact recipient details.",
+        )
+      const quote = await quoteFee(scope, input.bankCode, amountMinor)
+      const balance = await readBalance(provider)
+      authorize(actor)
+      return prepareConnectedPayout(db, {
+        ...request,
+        bankName,
+        accountName,
+        lookupReference: recipient.lookupReference,
+        feeLimitMinor: quote?.maximumMinor ?? null,
+        quoteExpiresAt: quote?.expiresAt ?? null,
+        balance,
+        now: now(),
+      })
+    },
+
+    async get(actor: ConnectedBankingActor, input: { payoutId: string }) {
+      return payoutFor(actor, input.payoutId)
+    },
+
+    async list(actor: ConnectedBankingActor, input: { connectionId: string }) {
+      authorize(actor)
+      return listConnectedPayouts(db, { ...input, ...actor }, now())
+    },
+
+    async approve(
+      actor: ConnectedBankingActor,
+      input: { payoutId: string; reviewDigest: string },
+      session: FreshSession,
+    ) {
+      const payout = await payoutFor(actor, input.payoutId)
+      if (payout.reviewDigest !== input.reviewDigest)
+        throw invalid("This payout review changed. Open the current details.")
+      if (payout.status !== "REVIEWED") return payout
+      const scope = {
+        tenantId: actor.tenantId,
+        provider: payout.provider,
+        environment: payout.environment,
+        connectionId: payout.connectionId,
+        connectionVersion: payout.connectionVersion,
+      }
+      if (
+        !executionAllowed(scope) ||
+        payout.feeLimitMinor == null ||
+        payout.expired
+      )
+        throw approvalUnavailable()
+      if (await isAccountPrivacyAccessBlocked(db, actor.actorUserId))
+        throw new ConnectedBankingDomainError(
+          "FORBIDDEN",
+          "Account verification is unavailable during account deletion.",
+        )
+      const balance = await readBalance(await providerFor(actor, payout))
+      const quoteExpiresAt = await requireCurrentQuote(scope, payout)
+      if (!executionAllowed(scope)) throw approvalUnavailable()
+      return approveConnectedPayout(db, {
+        ...input,
+        ...actor,
+        connectionId: payout.connectionId,
+        connectionVersion: payout.connectionVersion,
+        session,
+        balance,
+        quoteExpiresAt,
+        now: now(),
+      })
+    },
+
+    /** Internal runner only. Approval persists the claimable intent before dispatch. */
+    async dispatch(actor: ConnectedBankingActor, input: { payoutId: string }) {
+      const payout = await payoutFor(actor, input.payoutId)
+      if (payout.status !== "APPROVED") return payout
+      const scope = {
+        tenantId: actor.tenantId,
+        provider: payout.provider,
+        environment: payout.environment,
+        connectionId: payout.connectionId,
+        connectionVersion: payout.connectionVersion,
+      }
+      if (!executionAllowed(scope) || payout.feeLimitMinor == null)
+        throw approvalUnavailable()
+      if (await isAccountPrivacyAccessBlocked(db, actor.actorUserId))
+        throw new ConnectedBankingDomainError(
+          "FORBIDDEN",
+          "Account verification is unavailable during account deletion.",
+        )
+      const provider = await providerFor(actor, payout)
+      const balance = await readBalance(provider)
+      const quoteExpiresAt = await requireCurrentQuote(scope, payout)
+      if (!executionAllowed(scope)) throw approvalUnavailable()
+      const claim = await claimConnectedPayoutDispatch(db, {
+        ...input,
+        ...actor,
+        connectionId: payout.connectionId,
+        connectionVersion: payout.connectionVersion,
+        balance,
+        quoteExpiresAt,
+        now: now(),
+      })
+      if (!claim) return payoutFor(actor, input.payoutId)
+      // Claim committed. If the process fails or receives an ambiguous reply,
+      // the reference stays reserved for reconciliation with zero resend path.
+      const dispatchAt = now()
+      const stopped =
+        !executionAllowed(scope) ||
+        quoteExpiresAt <= dispatchAt ||
+        !payout.dispatchDeadline ||
+        payout.dispatchDeadline <= dispatchAt
+      const observation = await (async () => {
+        if (!stopped) {
+          try {
+            return await provider.submitTransfer(claim)
+          } catch (error) {
+            return {
+              reference: claim.reference,
+              providerReference: null,
+              status:
+                error instanceof ConnectedBankingError &&
+                error.outcome === "REJECTED"
+                  ? ("FAILED" as const)
+                  : ("UNKNOWN" as const),
+              amountMinor: null,
+              feeMinor: null,
+            }
+          }
+        }
+        return {
+          reference: claim.reference,
+          providerReference: null,
+          status: "BLOCKED" as const,
+          amountMinor: null,
+          feeMinor: null,
+        }
+      })()
+      await recordConnectedPayoutOutcome(db, {
+        tenantId: actor.tenantId,
+        payoutId: payout.id,
+        observation,
+        observedAt: now(),
+      })
+      return payoutFor(actor, input.payoutId)
+    },
+
+    async reconcile(actor: ConnectedBankingActor, input: { payoutId: string }) {
+      const payout = await payoutFor(actor, input.payoutId)
+      const observedAt = now()
+      const claim = await claimConnectedPayoutReconciliation(db, {
+        ...input,
+        ...actor,
+        now: observedAt,
+      })
+      if (!claim) return { payout, reconciliation: "NOT_DUE" as const }
+      if (claim.outcome === "SOURCE_UNAVAILABLE")
+        return { payout, reconciliation: "SOURCE_UNAVAILABLE" as const }
+      const observation = await (async () => {
+        try {
+          const provider = await providerFor(actor, {
+            connectionId: claim.connection.id,
+            connectionVersion: claim.connection.connectionVersion,
+          })
+          return await provider.queryTransfer(claim.reference, {
+            bankCode: claim.bankCode,
+          })
+        } catch (error) {
+          if (error instanceof ConnectedBankingDomainError) return null
+          return {
+            reference: claim.reference,
+            providerReference: null,
+            status: "UNKNOWN" as const,
+            amountMinor: null,
+            feeMinor: null,
+          }
+        }
+      })()
+      if (!observation)
+        return {
+          payout: await payoutFor(actor, input.payoutId),
+          reconciliation: "SOURCE_UNAVAILABLE" as const,
+        }
+      await recordConnectedPayoutOutcome(db, {
+        tenantId: actor.tenantId,
+        payoutId: payout.id,
+        observation,
+        observedAt,
+      })
+      return {
+        payout: await payoutFor(actor, input.payoutId),
+        reconciliation:
+          observation.status === "UNKNOWN" || observation.status === "NOT_FOUND"
+            ? ("UNCONFIRMED" as const)
+            : ("OBSERVED" as const),
+      }
+    },
+  }
+}

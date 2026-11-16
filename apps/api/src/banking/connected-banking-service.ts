@@ -22,7 +22,10 @@ import {
   recordBalance,
   saveSetupStep,
 } from "@ewatrade/db/connected-banking"
-import { isConnectedBankingEnabledForTenant } from "@ewatrade/db/connected-banking-launch-gate"
+import {
+  isConnectedBankingCapabilityEnabled,
+  isConnectedBankingEnabledForTenant,
+} from "@ewatrade/db/connected-banking-launch-gate"
 import type {
   ConnectedBankingCredentials,
   ConnectedBankingEnvironment,
@@ -438,11 +441,33 @@ export function createConnectedBankingService(
       input: { includeDisconnected?: boolean } = {},
     ) {
       authorize(actor, CONNECTED_BANKING_FINANCE_ROLES)
-      return queries.listConnections(deps.db, {
+      const connections = await queries.listConnections(deps.db, {
         ...actor,
         includeDisconnected: input.includeDisconnected,
         now: now(),
       })
+      return connections.map((connection) => ({
+        ...connection,
+        readiness: {
+          ...connection.readiness,
+          paymentConfirmation:
+            connection.status === "CONNECTED" &&
+            isConnectedBankingCapabilityEnabled({
+              tenantId: actor.tenantId,
+              provider: connection.provider,
+              environment: connection.environment,
+              capability: "payment_confirmation",
+            }),
+          payouts:
+            connection.status === "CONNECTED" &&
+            isConnectedBankingCapabilityEnabled({
+              tenantId: actor.tenantId,
+              provider: connection.provider,
+              environment: connection.environment,
+              capability: "payouts",
+            }),
+        },
+      }))
     },
     async setupProgress(actor: ConnectedBankingActor) {
       authorize(actor, CONNECTED_BANKING_FINANCE_ROLES)

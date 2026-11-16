@@ -22,6 +22,7 @@ export {
   failVerification,
   getConnection,
   listConnections,
+  pauseConnection,
   projectBankConnection,
   readCredentialsForProvider,
   recordBalance,
@@ -41,6 +42,9 @@ export {
   markNotEligible,
   saveSetupStep,
 } from "./setup"
+export * from "./statement-activity"
+export * from "./order-payment"
+export { listConnectedPayoutFinanceReview } from "./payout-finance-review"
 export {
   type ConnectedBankingVaultCredentials,
   connectedBankingCredentialsSchema,

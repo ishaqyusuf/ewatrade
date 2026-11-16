@@ -1,0 +1,41 @@
+enum ConnectedBankingPaymentStatus {
+  CHECKING
+  VERIFIED
+  NEEDS_REVIEW
+  FAILED
+  EXPIRED
+}
+
+/// Provider evidence for the canonical collection intent belonging to an order.
+/// The source version freezes the merchant credentials that created the attempt.
+model ConnectedBankingPayment {
+  id                       String                        @id @default(cuid())
+  tenantId                 String
+  connectionId             String
+  connectionVersion        Int
+  collectionIntentId       String
+  provider                 ConnectedBankingProvider
+  environment              ConnectedBankingEnvironment
+  providerSourceFingerprint String
+  status                   ConnectedBankingPaymentStatus @default(CHECKING)
+  kudaPostingReference     String?                       @db.VarChar(100)
+  monnifyTransactionReference String?                    @db.VarChar(160)
+  checkoutClaimedAt        DateTime?
+  lastCheckClaimedAt       DateTime?
+  reviewReason             String?                       @db.VarChar(64)
+  observedEvidenceKey      String?                       @db.Char(64)
+  observedAmountMinor      BigInt?
+  observedPaidAt           DateTime?
+  evidenceKey              String?                       @unique @db.Char(64)
+  verifiedAmountMinor      Int?
+  verifiedAt               DateTime?
+  orderPaymentId           String?                       @unique
+  createdAt                DateTime                      @default(now())
+  updatedAt                DateTime                      @updatedAt
+  connection               BankConnection                @relation(fields: [tenantId, connectionId], references: [tenantId, id], onDelete: Restrict)
+  collectionIntent         CollectionIntent              @relation(fields: [tenantId, collectionIntentId], references: [tenantId, id], onDelete: Restrict)
+  orderPayment             CommercialOrderPayment?       @relation(fields: [orderPaymentId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, collectionIntentId])
+  @@index([tenantId, connectionId, connectionVersion])
+}

@@ -89,3 +89,63 @@ export const connectedBankingTransactionsSchema =
         .optional(),
     })
     .strict()
+
+export const connectedBankingVersionSchema =
+  connectedBankingTransactionsSchema.omit({
+    cursor: true,
+  })
+
+const kobo = z.string().regex(/^[1-9]\d{0,17}$/)
+const operationId = z.string().uuid()
+
+export const connectedPayoutPrepareSchema =
+  connectedBankingVersionSchema.extend({
+    clientIntentId: operationId,
+    bankCode: z.string().trim().min(1).max(16),
+    accountNumber: z.string().regex(/^\d{10}$/),
+    amountMinor: kobo,
+    narration: z.string().trim().min(1).max(96).optional(),
+  })
+
+export const connectedPayoutIdSchema = z.object({ payoutId: id }).strict()
+export const connectedPayoutApproveSchema = connectedPayoutIdSchema.extend({
+  reviewDigest: z.string().regex(/^[a-f0-9]{64}$/),
+})
+export const connectedPayoutControlSchema =
+  connectedBankingVersionSchema.extend({
+    stopped: z.boolean(),
+  })
+
+export const connectedFinanceReviewSchema = z
+  .object({
+    cursor: z
+      .object({
+        createdAt: z.date(),
+        kind: z.enum(["PAYOUT", "COLLECTION"]),
+        id,
+      })
+      .strict()
+      .optional(),
+  })
+  .strict()
+
+export const connectedOrderPaymentStartSchema = z
+  .object({
+    storeId: id,
+    orderId: id,
+    connectionId: id,
+    connectionVersion: z.number().int().positive().max(2_147_483_647),
+    operationId,
+    amountMinor: kobo,
+    providerReference: z.string().trim().min(1).max(100).optional(),
+  })
+  .strict()
+
+export const connectedOrderPaymentIdSchema = z
+  .object({ storeId: id, attemptId: id })
+  .strict()
+
+export const connectedOrderPaymentStatusSchema = z.union([
+  connectedOrderPaymentIdSchema,
+  z.object({ storeId: id, orderId: id }).strict(),
+])
