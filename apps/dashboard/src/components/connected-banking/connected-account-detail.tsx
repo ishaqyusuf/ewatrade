@@ -1,0 +1,382 @@
+"use client"
+import { FormFeedback } from "@/components/forms/form-feedback"
+import { SheetFrame } from "@/components/sheets/sheet-frame"
+import { useTRPC } from "@/trpc/client"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+  Button,
+  cn,
+  toast,
+} from "@ewatrade/ui"
+import {
+  Clock01Icon,
+  File01Icon,
+  Key01Icon,
+  Link01Icon,
+  LockIcon,
+  RefreshIcon,
+  SentIcon,
+  Tick02Icon,
+  Unlink01Icon,
+  Wallet01Icon,
+} from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { useMutation } from "@tanstack/react-query"
+import { useState } from "react"
+import {
+  type BankConnection,
+  PROVIDERS,
+  balanceView,
+  connectionStatus,
+  formatDay,
+  formatReadTime,
+  maskedNumber,
+} from "./connected-banking-model"
+import {
+  BalanceBlock,
+  DetailRows,
+  KindBadge,
+  Notice,
+  PreviewBadge,
+  ProviderTile,
+  StatusBadge,
+} from "./connected-banking-parts"
+import { useInvalidateConnectedBanking } from "./use-connected-banking"
+
+const statusNote = (connection: BankConnection) => {
+  const p = PROVIDERS[connection.provider]
+  switch (connection.status) {
+    case "PENDING_VERIFICATION":
+      return {
+        tone: "info" as const,
+        icon: Clock01Icon,
+        text: (
+          <>
+            <b className="font-medium">Checking your account with {p.short}.</b>{" "}
+            Balance appears once it's confirmed.
+          </>
+        ),
+      }
+    case "FAILED":
+      return {
+        tone: "bad" as const,
+        text: (
+          <>
+            <b className="font-medium">
+              {p.short} didn't confirm this account.
+            </b>{" "}
+            Connect it again with the right keys.
+          </>
+        ),
+      }
+    case "PAUSED":
+      return {
+        tone: "info" as const,
+        text: (
+          <>
+            <b className="font-medium">Paused.</b> EwaTrade isn't reading
+            balance or activity.
+          </>
+        ),
+      }
+    default:
+      if (connection.balance.state === "UNAVAILABLE")
+        return {
+          tone: "bad" as const,
+          text: (
+            <>
+              <b className="font-medium">
+                {p.short} hasn't returned a balance.
+              </b>{" "}
+              EwaTrade won't show a recorded total in its place. Try refreshing.
+            </>
+          ),
+        }
+      if (connection.balance.state === "STALE")
+        return {
+          tone: "warn" as const,
+          text: (
+            <>
+              <b className="font-medium">
+                {p.short} hasn't answered
+                {connection.lastErrorAt
+                  ? ` since ${formatReadTime(connection.lastErrorAt)}`
+                  : " recently"}
+                .
+              </b>{" "}
+              The balance shown is the last verified value.
+            </>
+          ),
+        }
+      return null
+  }
+}
+
+/** A connected account: provider balance, what works now, details, owner controls. */
+export function ConnectedAccountDetail({
+  connection,
+  isOwner,
+  canRefresh,
+  onReplace,
+  onReconnect,
+  onClose,
+}: {
+  connection: BankConnection
+  isOwner: boolean
+  canRefresh: boolean
+  onReplace: () => void
+  onReconnect: () => void
+  onClose: () => void
+}) {
+  const trpc = useTRPC()
+  const invalidate = useInvalidateConnectedBanking()
+  const p = PROVIDERS[connection.provider]
+  const status = connectionStatus(connection)
+  const note = statusNote(connection)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+
+  const refresh = useMutation(
+    trpc.connectedBanking.refreshBalance.mutationOptions({
+      onSuccess: ({ connection: next, refreshed }) => {
+        if (refreshed) toast.success(`Balance updated from ${p.short}.`)
+        else if (next.balance.state === "FRESH")
+          toast.success("The balance is already up to date.")
+        else
+          toast.warning(
+            `${p.short} isn't responding. Showing the last verified balance.`,
+          )
+      },
+      onError: (error) => toast.error(error.message),
+      onSettled: () => void invalidate(),
+    }),
+  )
+  const disconnect = useMutation(
+    trpc.connectedBanking.disconnect.mutationOptions({
+      onSuccess: async () => {
+        setConfirmOpen(false)
+        toast.success("Disconnected. Old receipts and recorded payments stay.")
+        await invalidate()
+        onClose()
+      },
+    }),
+  )
+
+  const connected = connection.status === "CONNECTED"
+  const soon = (label: string, icon: typeof SentIcon) => (
+    <Button type="button" variant="outline" disabled aria-disabled="true">
+      <HugeiconsIcon icon={icon} data-icon="inline-start" aria-hidden="true" />
+      {label}
+      <span className="ml-1 rounded-full bg-muted px-1.5 text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
+        Soon
+      </span>
+    </Button>
+  )
+
+  return (
+    <SheetFrame
+      title={`${p.name} · ${p.rowLabel}`}
+      description={`${connection.accountName ?? p.name} · ${maskedNumber(connection.accountNumberSuffix)}`}
+      header={
+        <span className="flex flex-wrap items-center gap-1.5">
+          <StatusBadge {...status} />
+          <PreviewBadge />
+        </span>
+      }
+      popupClassName="sm:w-[min(640px,100vw)] sm:max-w-[640px]"
+    >
+      <div className="grid gap-5">
+        {note ? (
+          <Notice tone={note.tone} icon={note.icon}>
+            {note.text}
+          </Notice>
+        ) : null}
+        <section
+          aria-label="Balance"
+          className={cn(
+            "flex items-center gap-4 rounded-xl border border-border p-4",
+            connected &&
+              connection.balance.state === "FRESH" &&
+              "bg-emerald-500/[0.04]",
+            connection.balance.state === "STALE" && "bg-amber-500/[0.04]",
+          )}
+        >
+          <ProviderTile provider={connection.provider} size="lg" />
+          <BalanceBlock
+            connection={connection}
+            size="lg"
+            refreshing={refresh.isPending}
+          />
+        </section>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!connected || !canRefresh || refresh.isPending}
+            onClick={() => refresh.mutate({ connectionId: connection.id })}
+          >
+            <HugeiconsIcon
+              icon={RefreshIcon}
+              data-icon="inline-start"
+              aria-hidden="true"
+              className={cn(refresh.isPending && "motion-safe:animate-spin")}
+            />
+            {refresh.isPending ? "Refreshing…" : "Refresh balance"}
+          </Button>
+          {soon("View transactions", File01Icon)}
+          {soon("Send payout", SentIcon)}
+          {soon("Confirm payment", Tick02Icon)}
+        </div>
+        {connection.provider === "MONNIFY" ? (
+          <Notice icon={Wallet01Icon}>
+            This is your Monnify wallet. Customer payments can settle to another
+            bank, so they may not raise this balance.
+          </Notice>
+        ) : null}
+        <section className="grid gap-2">
+          <h3 className="text-sm font-medium">Details</h3>
+          <DetailRows
+            rows={[
+              [
+                "Provider",
+                <span
+                  key="provider"
+                  className="inline-flex items-center gap-1.5"
+                >
+                  {p.name} <KindBadge provider={connection.provider} />
+                </span>,
+              ],
+              [
+                connection.provider === "KUDA" ? "Account name" : "Wallet",
+                connection.accountName ?? "—",
+              ],
+              [
+                p.accountLabel,
+                <span key="number" className="font-mono tabular-nums">
+                  {maskedNumber(connection.accountNumberSuffix)}
+                </span>,
+              ],
+              ...(connection.bankName
+                ? [["Bank", connection.bankName] as [string, string]]
+                : []),
+              [
+                "Environment",
+                connection.environment === "LIVE" ? "Live" : "Test",
+              ],
+              [
+                "Connected",
+                connection.lastVerifiedAt
+                  ? formatDay(connection.lastVerifiedAt)
+                  : formatDay(connection.createdAt),
+              ],
+            ]}
+          />
+        </section>
+        <section className="grid gap-2 rounded-xl border border-border p-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="flex items-center gap-1.5 text-sm font-medium">
+              <HugeiconsIcon
+                icon={LockIcon}
+                className="size-3.5"
+                aria-hidden="true"
+              />
+              Connection
+            </h3>
+            <small className="text-xs text-muted-foreground">Owner only</small>
+          </div>
+          {isOwner ? (
+            <div className="flex flex-wrap gap-2">
+              {connection.status === "FAILED" ? (
+                <Button type="button" size="sm" onClick={onReconnect}>
+                  <HugeiconsIcon
+                    icon={Link01Icon}
+                    data-icon="inline-start"
+                    aria-hidden="true"
+                  />
+                  Connect again
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={onReplace}
+                >
+                  <HugeiconsIcon
+                    icon={Key01Icon}
+                    data-icon="inline-start"
+                    aria-hidden="true"
+                  />
+                  Replace keys
+                </Button>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                onClick={() => setConfirmOpen(true)}
+              >
+                <HugeiconsIcon
+                  icon={Unlink01Icon}
+                  data-icon="inline-start"
+                  aria-hidden="true"
+                />
+                Disconnect
+              </Button>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Only the business owner can replace keys or disconnect.
+            </p>
+          )}
+        </section>
+      </div>
+      <AlertDialog
+        open={confirmOpen}
+        onOpenChange={(open) => {
+          if (!disconnect.isPending) setConfirmOpen(open)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogTitle className="text-lg font-medium">
+            Disconnect {p.name}?
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-sm text-muted-foreground">
+            EwaTrade stops reading the balance and activity and deletes the
+            saved keys. Your{" "}
+            {connection.provider === "KUDA"
+              ? "Kuda account and money stay with Kuda"
+              : "Monnify wallet and money stay with Monnify"}
+            .
+          </AlertDialogDescription>
+          <Notice>
+            Recorded payments, receipts and Finance entries stay in EwaTrade.
+            Nothing is reversed.
+          </Notice>
+          {disconnect.error ? (
+            <FormFeedback appearance="dashboard">
+              {disconnect.error.message}
+            </FormFeedback>
+          ) : null}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={disconnect.isPending}>
+              Keep connected
+            </AlertDialogCancel>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={disconnect.isPending}
+              onClick={() => disconnect.mutate({ connectionId: connection.id })}
+            >
+              {disconnect.isPending ? "Disconnecting…" : "Disconnect"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </SheetFrame>
+  )
+}

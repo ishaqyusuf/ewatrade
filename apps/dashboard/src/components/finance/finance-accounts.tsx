@@ -1,4 +1,5 @@
 "use client"
+import { ConnectedAccountsSection } from "@/components/connected-banking/connected-accounts-section"
 import { FormFeedback } from "@/components/forms/form-feedback"
 import { PaymentPlanNotices } from "@/components/notification-center/payment-plan-notices"
 import { SheetFrame } from "@/components/sheets/sheet-frame"
@@ -74,6 +75,8 @@ export function FinanceAccounts({
         timeZone={book.timezone}
         bookId={book.id}
       />
+      {/* Preview-only: renders nothing unless connected banking is enabled. */}
+      <ConnectedAccountsSection />
       {balances.isPending ? (
         <output>Loading account balances…</output>
       ) : balances.isError ? (

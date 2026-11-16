@@ -1,4 +1,5 @@
 "use client"
+import { ConnectBankHeaderButton } from "@/components/connected-banking/connected-accounts-section"
 import { SecondaryMenu } from "@/components/secondary-menu"
 import { TableToolbarSlot } from "@/components/tables/core"
 import { useFinanceParams } from "@/hooks/use-finance-params"
@@ -101,6 +102,7 @@ function FinancePageActions({ view }: { view: FinanceView }) {
     return (
       <>
         <OpenFinanceSheet mode="money">Move money</OpenFinanceSheet>
+        <ConnectBankHeaderButton />
         <OpenFinanceSheet mode="account" primary>
           Add account
         </OpenFinanceSheet>

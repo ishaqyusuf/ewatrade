@@ -29,6 +29,7 @@ export const financeSheetModes = [
   "supplier-opening",
   "supplier-advance",
   "pay-supplier",
+  "connect-bank",
 ] as const
 export type FinanceSheetMode = (typeof financeSheetModes)[number]
 
@@ -48,6 +49,16 @@ export function useFinanceParams() {
     reportFrom: parseAsString,
     reportThrough: parseAsString,
     reportSnapshot: parseAsString,
+    // Connected banking sheet: provider, view and connection id only.
+    bankProvider: parseAsStringLiteral(["kuda", "monnify"] as const),
+    bankView: parseAsStringLiteral([
+      "choose",
+      "setup",
+      "connect",
+      "detail",
+      "replace",
+    ] as const),
+    bankConnectionId: parseAsString,
     ...financeBankFilterParams,
     ...financeExpenseFilterParams,
     ...financeSupplierFilterParams,
@@ -64,6 +75,9 @@ export function useFinanceParams() {
         moneyEntryId: null,
         supplierId: null,
         paymentAccountId: null,
+        bankProvider: null,
+        bankView: null,
+        bankConnectionId: null,
       }),
     [setParams],
   )

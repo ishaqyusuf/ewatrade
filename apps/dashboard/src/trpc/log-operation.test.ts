@@ -130,3 +130,20 @@ test("saved response and focused chat payloads stay out of client logs", () => {
         ),
       ).toBe(false)
 })
+
+test.each(["development", "production"])(
+  "connected bank credentials stay unlogged in %s",
+  (environment) => {
+    for (const direction of ["up", "down"] as const)
+      expect(
+        shouldLogDashboardTrpcOperation(
+          {
+            direction,
+            path: "connectedBanking.connect",
+            result: new Error("synthetic failure"),
+          },
+          environment,
+        ),
+      ).toBe(false)
+  },
+)

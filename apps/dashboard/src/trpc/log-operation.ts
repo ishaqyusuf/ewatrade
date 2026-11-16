@@ -7,6 +7,8 @@ export function shouldLogDashboardTrpcOperation(
     typeof options.path === "string" &&
     !options.path.startsWith("customerMessages.") &&
     !options.path.startsWith("assistantChannels.") &&
+    // Bank credentials and connection details never reach logs.
+    !options.path.startsWith("connectedBanking.") &&
     ![
       "assistant.reviewLink",
       "assistant.responseLink",

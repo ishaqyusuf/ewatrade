@@ -22,6 +22,19 @@ const FinanceSheetContent = dynamic(
   { loading: () => <FinanceSheetLoading /> },
 )
 
+// Connected banking (preview-only) owns its frames; its code loads only when opened.
+const ConnectedBankingSheet = dynamic(
+  () =>
+    loadSheetCode(
+      () =>
+        import("@/components/connected-banking/connected-banking-sheet").then(
+          (mod) => mod.ConnectedBankingSheet,
+        ),
+      FinanceSheetCodeFrame,
+    ),
+  { loading: () => <FinanceSheetLoading /> },
+)
+
 function FinanceSheetLoading() {
   return (
     <FinanceSheetCodeFrame>
@@ -81,7 +94,12 @@ export function FinanceSheet({
         })
       }}
     >
-      {open ? (
+      {financeSheet === "connect-bank" ? (
+        <ConnectedBankingSheet
+          closeLockedRef={lockedRef}
+          onClose={closeSheet}
+        />
+      ) : open ? (
         <FinanceFormProvider
           key={`${actorUserId}:${tenantId}:${storeId}`}
           actorUserId={actorUserId}

@@ -21,4 +21,5 @@ export const financeSheetTitles: Record<FinanceSheetMode, string> = {
   "supplier-opening": "Supplier starting balance",
   "supplier-advance": "Pay ahead",
   "pay-supplier": "Pay supplier",
+  "connect-bank": "Connect business account",
 }
