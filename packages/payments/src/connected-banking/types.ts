@@ -206,6 +206,8 @@ export type ConnectedBankingProviderOptions = {
   fetch?: typeof fetch
   /** Per-request timeout; defaults to 20s. */
   timeoutMs?: number
+  /** Kuda reads can opt out of exchanging a token after an authorization refusal. */
+  retryUnauthorizedRead?: boolean
   /** Override base URL (tests only). */
   baseUrl?: string
   /** Clock override for token expiry (tests only). */

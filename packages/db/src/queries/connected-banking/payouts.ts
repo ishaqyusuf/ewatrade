@@ -56,6 +56,8 @@ const viewSelect = {
   approvedAt: true,
   dispatchDeadline: true,
   submissionClaimedAt: true,
+  providerAuthorizationClaimedAt: true,
+  approvedByUserId: true,
   settledAt: true,
   reversedAt: true,
   needsReview: true,
@@ -65,7 +67,7 @@ type ViewRow = Prisma.ConnectedBankPayoutGetPayload<{
   select: typeof viewSelect
 }>
 
-function payoutView(row: ViewRow, now: Date) {
+function payoutView(row: ViewRow, now: Date, actorUserId: string) {
   return {
     id: row.id,
     connectionId: row.connectionId,
@@ -88,6 +90,15 @@ function payoutView(row: ViewRow, now: Date) {
     approvedAt: row.approvedAt,
     dispatchDeadline: row.dispatchDeadline,
     submissionClaimedAt: row.submissionClaimedAt,
+    providerAuthorizationClaimedAt: row.providerAuthorizationClaimedAt,
+    canAuthorizeProvider:
+      row.provider === "MONNIFY" &&
+      row.status === "AWAITING_PROVIDER_AUTHORIZATION" &&
+      row.submissionClaimedAt !== null &&
+      row.providerAuthorizationClaimedAt === null &&
+      row.feeLimitMinor !== null &&
+      !row.needsReview &&
+      row.approvedByUserId === actorUserId,
     settledAt: row.settledAt,
     reversedAt: row.reversedAt,
     needsReview: row.needsReview,
@@ -130,7 +141,7 @@ export async function getConnectedPayout(
     select: viewSelect,
   })
   if (!row) throw connectedBankingRefusal.notFound()
-  return payoutView(row, now)
+  return payoutView(row, now, input.actorUserId)
 }
 
 export async function listConnectedPayouts(
@@ -157,7 +168,7 @@ export async function listConnectedPayouts(
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 20,
   })
-  return rows.map((row) => payoutView(row, now))
+  return rows.map((row) => payoutView(row, now, input.actorUserId))
 }
 
 export async function readConnectedPayoutControl(
@@ -323,17 +334,18 @@ export async function replayConnectedPayoutReview(
   assertConnectedBankingRole(input, CONNECTED_BANKING_FINANCE_ROLES)
   const existing = await findReview(db, input)
   if (!existing) return null
-  return exactReview(existing, fingerprint(input), now)
+  return exactReview(existing, fingerprint(input), now, input.actorUserId)
 }
 
 function exactReview(
   row: ViewRow & { requestFingerprint: string },
   requestFingerprint: string,
   now: Date,
+  actorUserId: string,
 ) {
   if (row.requestFingerprint !== requestFingerprint)
     throw refuse("This review ID already belongs to different payout details.")
-  return payoutView(row, now)
+  return payoutView(row, now, actorUserId)
 }
 
 async function lockSource(
@@ -419,7 +431,13 @@ export async function prepareConnectedPayout(
     await lockPayoutActor(tx, input)
     const source = await lockSource(tx, input)
     const existing = await findReview(tx, input)
-    if (existing) return exactReview(existing, requestFingerprint, input.now)
+    if (existing)
+      return exactReview(
+        existing,
+        requestFingerprint,
+        input.now,
+        input.actorUserId,
+      )
     // A second connection ID cannot target the same active provider source.
     await requireFunds(tx, {
       ...input,
@@ -487,7 +505,7 @@ export async function prepareConnectedPayout(
       },
       select: viewSelect,
     })
-    return payoutView(row, input.now)
+    return payoutView(row, input.now, input.actorUserId)
   })
 }
 
@@ -560,7 +578,8 @@ export async function approveConnectedPayout(
       row.sourceFingerprint !== source.providerSourceFingerprint
     )
       throw refuse("This payout review changed. Open the current details.")
-    if (row.status !== "REVIEWED") return payoutView(row, input.now)
+    if (row.status !== "REVIEWED")
+      return payoutView(row, input.now, input.actorUserId)
     if (
       row.expiresAt <= input.now ||
       input.quoteExpiresAt <= input.now ||
@@ -597,7 +616,7 @@ export async function approveConnectedPayout(
       },
       select: viewSelect,
     })
-    return payoutView(approved, input.now)
+    return payoutView(approved, input.now, input.actorUserId)
   })
 }
 
@@ -681,6 +700,99 @@ export async function claimConnectedPayoutDispatch(
   })
 }
 
+/** Claim one provider authorization for an existing submitted transfer. */
+export async function claimConnectedPayoutProviderAuthorization(
+  db: PrismaClient,
+  input: ActorInput & {
+    connectionId: string
+    connectionVersion: number
+    reviewDigest: string
+    providerReference: string
+    providerTransferRef: string | null
+    amountMinor: bigint
+    providerFeeMinor: bigint | null
+    session: { id: string; token: string }
+    quoteExpiresAt: Date
+    observedAt: Date
+    now: Date
+  },
+) {
+  return runInOwnTransaction(db, async (tx) => {
+    await lockPayoutActor(tx, input)
+    await requireDispatchEnabled(tx, input.tenantId)
+    const source = await lockSource(tx, input)
+    const row = await lockPayout(tx, input)
+    if (
+      row.provider !== "MONNIFY" ||
+      source.provider !== row.provider ||
+      source.environment !== row.environment ||
+      row.connectionId !== source.id ||
+      row.connectionVersion !== input.connectionVersion ||
+      row.sourceFingerprint !== source.providerSourceFingerprint ||
+      row.reviewDigest !== input.reviewDigest ||
+      row.providerReference !== input.providerReference ||
+      row.amountMinor !== input.amountMinor ||
+      (row.providerTransferRef &&
+        row.providerTransferRef !== input.providerTransferRef)
+    )
+      throw connectedBankingRefusal.stale()
+    if (
+      !isConnectedBankingCapabilityEnabled({
+        tenantId: input.tenantId,
+        provider: source.provider,
+        environment: source.environment,
+        capability: "payouts",
+      }) ||
+      !isConnectedBankingCapabilityEnabled({
+        tenantId: input.tenantId,
+        provider: source.provider,
+        environment: source.environment,
+        capability: "payout_provider_authorization",
+      }) ||
+      row.status !== "AWAITING_PROVIDER_AUTHORIZATION" ||
+      row.submissionClaimedAt === null ||
+      row.providerAuthorizationClaimedAt !== null ||
+      row.feeLimitMinor === null ||
+      row.needsReview ||
+      input.quoteExpiresAt <= input.now ||
+      (row.lastObservedAt && row.lastObservedAt > input.observedAt) ||
+      (input.providerFeeMinor !== null &&
+        (input.providerFeeMinor < 0n ||
+          input.providerFeeMinor > row.feeLimitMinor))
+    )
+      throw refuse(
+        "This payout is unavailable for provider authorization. Check its status.",
+      )
+    if (
+      row.approvedByUserId !== input.actorUserId ||
+      !input.session.token ||
+      !(await hasFreshPayoutSession(tx, input))
+    )
+      throw new ConnectedBankingDomainError(
+        "FORBIDDEN",
+        "The payout approver must sign in again to authorize this transfer.",
+      )
+
+    // The claim survives a caller timeout or crash. A status examination can
+    // advance the outcome, but can never reopen authorization in EwaTrade.
+    await tx.connectedBankPayout.update({
+      where: { id: row.id },
+      data: {
+        status: "UNKNOWN",
+        providerAuthorizationClaimedAt: input.now,
+        lastObservedAt: input.now,
+      },
+      select: { id: true },
+    })
+    return {
+      reference: row.providerReference,
+      amountMinor: row.amountMinor,
+      bankCode: row.bankCode,
+      accountSuffix: row.accountSuffix,
+    }
+  })
+}
+
 export async function claimConnectedPayoutReconciliation(
   db: PrismaClient,
   input: ActorInput & { now: Date },
@@ -697,6 +809,7 @@ export async function claimConnectedPayoutReconciliation(
     const since = Math.max(
       row.submissionClaimedAt.getTime(),
       row.lastReconciliationAt?.getTime() ?? 0,
+      row.providerAuthorizationClaimedAt?.getTime() ?? 0,
     )
     if (input.now.getTime() - since < RECONCILIATION_INTERVAL_MS) return null
     const connection = await tx.bankConnection.findFirst({

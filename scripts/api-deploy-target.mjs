@@ -69,6 +69,7 @@ const productionSecrets = new Set([
   "CONNECTED_BANKING_VAULT_KEY",
   "CONNECTED_BANKING_VAULT_DECRYPTION_KEYS",
   "CONNECTED_BANKING_FINGERPRINT_KEY",
+  "CONNECTED_BANKING_KUDA_WEBHOOKS",
 ])
 
 export function readProductionApiSharedEnvironmentInventory(

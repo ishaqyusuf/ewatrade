@@ -11,9 +11,10 @@ import {
   releaseBankStatementPage,
 } from "@ewatrade/db/connected-banking"
 import { isConnectedBankingEnabledForTenant } from "@ewatrade/db/connected-banking-launch-gate"
-import type {
-  ConnectedBankingProviderId,
-  ConnectedBankingTransactionPage,
+import {
+  ConnectedBankingError,
+  type ConnectedBankingProviderId,
+  type ConnectedBankingTransactionPage,
 } from "@ewatrade/payments/connected-banking"
 import { CONNECTED_BANKING_ACTIVITY_PAGE_SIZE } from "./connected-banking-activity"
 import type { CreateConnectedBankingProvider } from "./connected-banking-service"
@@ -80,6 +81,7 @@ export function createConnectedBankingActivitySync(deps: {
   isEnabled?: (tenantId: string) => boolean
   now?: () => Date
   providerTimeoutMs?: number
+  respectCooldown?: boolean
 }) {
   const isEnabled = deps.isEnabled ?? isConnectedBankingEnabledForTenant
   const now = deps.now ?? (() => new Date())
@@ -104,6 +106,7 @@ export function createConnectedBankingActivitySync(deps: {
       const claim = await claimBankStatementPage(deps.db, {
         ...scope,
         now: now(),
+        respectCooldown: deps.respectCooldown,
       })
       if (claim.status === "BUSY") return claim
 
@@ -139,7 +142,16 @@ export function createConnectedBankingActivitySync(deps: {
             nextCursor: page.nextCursor,
             entries: statementObservations(opened.provider, page, claim),
           }
-        } catch {
+        } catch (error) {
+          if (
+            deps.respectCooldown &&
+            error instanceof ConnectedBankingError &&
+            error.outcome === "UNAUTHORIZED"
+          )
+            throw new ConnectedBankingDomainError(
+              "FORBIDDEN",
+              "The provider refused statement access.",
+            )
           return { status: "UNAVAILABLE" as const }
         } finally {
           if (timer) clearTimeout(timer)
@@ -150,6 +162,7 @@ export function createConnectedBankingActivitySync(deps: {
           ...lease,
           ...result,
           now: now(),
+          respectCooldown: deps.respectCooldown,
         })
         completed = true
         return imported

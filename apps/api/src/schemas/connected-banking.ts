@@ -111,6 +111,10 @@ export const connectedPayoutIdSchema = z.object({ payoutId: id }).strict()
 export const connectedPayoutApproveSchema = connectedPayoutIdSchema.extend({
   reviewDigest: z.string().regex(/^[a-f0-9]{64}$/),
 })
+export const connectedPayoutProviderAuthorizationSchema =
+  connectedPayoutApproveSchema.extend({
+    authorizationCode: z.string().regex(/^\d{6}$/),
+  })
 export const connectedPayoutControlSchema =
   connectedBankingVersionSchema.extend({
     stopped: z.boolean(),

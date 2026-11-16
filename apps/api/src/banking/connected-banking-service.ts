@@ -466,6 +466,15 @@ export function createConnectedBankingService(
               environment: connection.environment,
               capability: "payouts",
             }),
+          payoutProviderAuthorization:
+            connection.status === "CONNECTED" &&
+            connection.provider === "MONNIFY" &&
+            isConnectedBankingCapabilityEnabled({
+              tenantId: actor.tenantId,
+              provider: connection.provider,
+              environment: connection.environment,
+              capability: "payout_provider_authorization",
+            }),
         },
       }))
     },

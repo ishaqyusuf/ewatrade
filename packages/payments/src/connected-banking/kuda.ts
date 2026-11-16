@@ -137,6 +137,7 @@ export class KudaBusinessProvider implements ConnectedBankingProvider {
   readonly #account: string
   readonly #fetch: typeof fetch
   readonly #timeoutMs: number
+  readonly #retryUnauthorizedRead: boolean
   readonly #baseUrl: string
   readonly #now: () => number
   #token: { value: string; expiresAt: number } | null = null
@@ -162,6 +163,7 @@ export class KudaBusinessProvider implements ConnectedBankingProvider {
     this.environment = options.environment
     this.#fetch = options.fetch ?? fetch
     this.#timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
+    this.#retryUnauthorizedRead = options.retryUnauthorizedRead ?? true
     this.#baseUrl = (
       options.baseUrl ?? KUDA_BASE_URLS[options.environment]
     ).replace(/\/$/, "")
@@ -250,7 +252,8 @@ export class KudaBusinessProvider implements ConnectedBankingProvider {
       if (!response) return fail("KUDA", "UNKNOWN", operation)
       if (response.status === 401 || response.status === 403) {
         this.#token = null
-        if (!options.write && attempt === 0) continue
+        if (!options.write && this.#retryUnauthorizedRead && attempt === 0)
+          continue
         return fail("KUDA", "UNAUTHORIZED", operation)
       }
       if (isAmbiguousStatus(response.status))

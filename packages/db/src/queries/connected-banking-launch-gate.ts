@@ -78,7 +78,10 @@ export function isConnectedBankingCapabilityEnabled(
     tenantId: string
     provider: "KUDA" | "MONNIFY"
     environment: "TEST" | "LIVE"
-    capability: "payment_confirmation" | "payouts"
+    capability:
+      | "payment_confirmation"
+      | "payouts"
+      | "payout_provider_authorization"
   },
   env: GateEnv = process.env,
 ) {

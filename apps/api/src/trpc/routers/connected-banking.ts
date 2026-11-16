@@ -11,6 +11,7 @@ import { isConnectedBankingEnabledForTenant } from "@ewatrade/db/connected-banki
 import { ruleRejectedError } from "@ewatrade/errors"
 import { isTriggerConfigured } from "@ewatrade/jobs"
 import { enqueueConnectedPayout } from "@ewatrade/jobs/connected-bank-payouts"
+import { enqueueConnectedPaymentRecovery } from "@ewatrade/jobs/connected-order-payments"
 import { createConnectedBankingProvider } from "@ewatrade/payments/connected-banking"
 import { TRPCError } from "@trpc/server"
 import { requireBrowserIdentity } from "../../assistant/channel-principal"
@@ -40,6 +41,7 @@ import {
   connectedPayoutControlSchema,
   connectedPayoutIdSchema,
   connectedPayoutPrepareSchema,
+  connectedPayoutProviderAuthorizationSchema,
 } from "../../schemas/connected-banking"
 import { type TRPCContext, createTRPCRouter, protectedProcedure } from "../init"
 
@@ -104,6 +106,22 @@ function assertStore(ctx: TenantCtx, storeId: string) {
       code: "NOT_FOUND",
       message: "Store not found for this business.",
     })
+}
+
+function personalPayoutSession(
+  ctx: Pick<TRPCContext, "session" | "isInternalRequest" | "qaSessionScope">,
+) {
+  const { session } = requireBrowserIdentity(ctx.session)
+  if (
+    ctx.isInternalRequest ||
+    ctx.qaSessionScope ||
+    session.token.startsWith("qas_")
+  )
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Use your own signed-in account to authorize a payout.",
+    })
+  return { id: session.id, token: session.token }
 }
 
 export function createConnectedBankingRouter(
@@ -204,9 +222,19 @@ export function createConnectedBankingRouter(
     payment: createTRPCRouter({
       start: gated
         .input(connectedOrderPaymentStartSchema)
-        .mutation(({ ctx, input }) => {
+        .mutation(async ({ ctx, input }) => {
           assertStore(ctx, input.storeId)
-          return mapped(() => payments(ctx).start(actor(ctx), input))
+          const scope = actor(ctx)
+          const attempt = await mapped(() => payments(ctx).start(scope, input))
+          if (
+            attempt.status === "CHECKING" &&
+            (attempt.provider === "KUDA" || attempt.checkoutUrl)
+          )
+            await enqueueConnectedPaymentRecovery({
+              tenantId: scope.tenantId,
+              attemptId: attempt.id,
+            }).catch(() => false)
+          return attempt
         }),
       status: gated
         .input(connectedOrderPaymentStatusSchema)
@@ -263,16 +291,7 @@ export function createConnectedBankingRouter(
       approve: gated
         .input(connectedPayoutApproveSchema)
         .mutation(async ({ ctx, input }) => {
-          const { session } = requireBrowserIdentity(ctx.session)
-          if (
-            ctx.isInternalRequest ||
-            ctx.qaSessionScope ||
-            session.token.startsWith("qas_")
-          )
-            throw new TRPCError({
-              code: "FORBIDDEN",
-              message: "Use your own signed-in account to approve a payout.",
-            })
+          const session = personalPayoutSession(ctx)
           if (!isTriggerConfigured())
             throw new TRPCError({
               code: "SERVICE_UNAVAILABLE",
@@ -280,10 +299,7 @@ export function createConnectedBankingRouter(
             })
           const scope = actor(ctx)
           const payout = await mapped(() =>
-            payouts(ctx).approve(scope, input, {
-              id: session.id,
-              token: session.token,
-            }),
+            payouts(ctx).approve(scope, input, session),
           )
           if (payout.status === "APPROVED") {
             try {
@@ -309,6 +325,14 @@ export function createConnectedBankingRouter(
         .mutation(({ ctx, input }) =>
           mapped(() => payouts(ctx).reconcile(actor(ctx), input)),
         ),
+      authorizeProvider: gated
+        .input(connectedPayoutProviderAuthorizationSchema)
+        .mutation(({ ctx, input }) => {
+          const session = personalPayoutSession(ctx)
+          return mapped(() =>
+            payouts(ctx).authorizeProvider(actor(ctx), input, session),
+          )
+        }),
     }),
   })
 }

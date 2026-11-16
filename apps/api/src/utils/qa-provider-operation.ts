@@ -44,6 +44,7 @@ const EXACT_QA_PROVIDER_OPERATIONS: Readonly<
   "connectedbanking.payout.banks": "payment",
   "connectedbanking.payout.prepare": "payment",
   "connectedbanking.payout.approve": "payment",
+  "connectedbanking.payout.authorizeprovider": "payment",
   "connectedbanking.payout.reconcile": "payment",
   "connectedbanking.replacecredentials": "payment",
   "connectedbanking.refreshbalance": "payment",

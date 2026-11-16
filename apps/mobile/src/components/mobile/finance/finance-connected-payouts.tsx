@@ -298,7 +298,15 @@ function PayoutDetails({
         ))}
       </View>
       {payout.status === "AWAITING_PROVIDER_AUTHORIZATION" ? (
-        <StatusBanner message="Complete authorization with Monnify, then check the status here." />
+        <StatusBanner
+          message={
+            payout.providerAuthorizationClaimedAt
+              ? "Check Monnify for the authorization result."
+              : connection.readiness.payoutProviderAuthorization
+                ? "Open this payout on the Dashboard to enter Monnify's authorization code."
+                : "Complete authorization with Monnify, then check the status here."
+          }
+        />
       ) : null}
       {payout.needsReview ? (
         <StatusBanner message="This payout needs reconciliation review." />

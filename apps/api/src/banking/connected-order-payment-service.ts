@@ -95,7 +95,7 @@ export function createConnectedOrderPaymentService({
 
   async function recheck(
     actor: ConnectedBankingActor | VerifiedConnectedMonnifyWebhook,
-    input: AttemptScope,
+    input: AttemptScope & { checkingOnly?: boolean },
   ) {
     const claim = await claimConnectedOrderPaymentCheck(db, actor, input)
     if (!claim.claimed) return claim.attempt
@@ -216,7 +216,10 @@ export function createConnectedOrderPaymentService({
       return attempt ? connectedOrderPaymentView(attempt) : null
     },
 
-    async check(actor: ConnectedBankingActor, input: AttemptScope) {
+    async check(
+      actor: ConnectedBankingActor,
+      input: AttemptScope & { checkingOnly?: boolean },
+    ) {
       return connectedOrderPaymentView(await recheck(actor, input))
     },
 

@@ -28,6 +28,12 @@ export function connectedPayoutWorkerEndpoint(
   return apiWorkerEndpoint(`/api/internal/banking/payout-${operation}`, env)
 }
 
+export function connectedPaymentRecoveryWorkerEndpoint(
+  env: Environment = process.env,
+) {
+  return apiWorkerEndpoint("/api/internal/banking/payment-recovery", env)
+}
+
 function apiWorkerEndpoint(
   path: string,
   env: Environment,

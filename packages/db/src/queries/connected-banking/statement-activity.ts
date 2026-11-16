@@ -48,9 +48,16 @@ function connectionKey(input: StatementScope) {
 
 async function lockActiveStatementSource(
   tx: Prisma.TransactionClient,
-  input: StatementScope,
+  input: StatementScope & { respectCooldown?: boolean },
 ) {
   await lockConnectedBankingActor(tx, input, CONNECTED_BANKING_FINANCE_ROLES)
+  if (input.respectCooldown) {
+    const tenant = await tx.tenant.findFirst({
+      where: { id: input.tenantId, dataClassification: "LIVE" },
+      select: { id: true },
+    })
+    if (!tenant) throw connectedBankingRefusal.financeOnly()
+  }
   const [connection] = await tx.$queryRaw<ActiveSourceRow[]>`
     SELECT "status"::text, "connectionVersion", "provider"::text,
            "environment"::text, "providerSourceFingerprint" AS "sourceFingerprint"
@@ -78,7 +85,7 @@ function startWindow(completedThrough: Date | null, now: Date) {
 /** Claim one page. Network work runs after the transaction releases its locks. */
 export async function claimBankStatementPage(
   db: PrismaClient,
-  input: StatementScope & { now: Date },
+  input: StatementScope & { now: Date; respectCooldown?: boolean },
 ) {
   return runInOwnTransaction(db, async (tx) => {
     const source = await lockActiveStatementSource(tx, input)
@@ -90,8 +97,8 @@ export async function claimBankStatementPage(
       sameSource && current?.connectionVersion === input.connectionVersion
     if (
       currentVersion &&
-      current?.leaseId &&
-      current.leaseExpiresAt &&
+      current?.leaseExpiresAt &&
+      (current.leaseId || input.respectCooldown) &&
       current.leaseExpiresAt > input.now
     )
       return { status: "BUSY" as const }
@@ -142,7 +149,9 @@ export async function releaseBankStatementPage(
       connectionVersion: input.connectionVersion,
       leaseId: input.leaseId,
     },
-    data: { leaseId: null, leaseExpiresAt: null },
+    // The deadline is also a durable throttle for provider callbacks. Manual
+    // refresh only waits while a live claim ID is present.
+    data: { leaseId: null },
   })
 }
 
@@ -169,6 +178,7 @@ export async function completeBankStatementPage(
     nextCursor: string | null
     entries: StatementObservation[]
     now: Date
+    respectCooldown?: boolean
   },
 ) {
   return runInOwnTransaction(db, async (tx) => {
@@ -305,7 +315,6 @@ export async function completeBankStatementPage(
         windowTo: hasMore ? checkpoint.windowTo : null,
         completedThrough,
         leaseId: null,
-        leaseExpiresAt: null,
       },
     })
     return {

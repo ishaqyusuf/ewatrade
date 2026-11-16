@@ -15,6 +15,7 @@ import {
   type ConnectedPayoutReviewRequest,
   approveConnectedPayout,
   claimConnectedPayoutDispatch,
+  claimConnectedPayoutProviderAuthorization,
   claimConnectedPayoutReconciliation,
   getConnectedPayout,
   listConnectedPayouts,
@@ -25,6 +26,7 @@ import {
 import type { PrismaClient } from "@ewatrade/db"
 import {
   ConnectedBankingError,
+  MonnifyProvider,
   type ConnectedBankingProvider,
   type ConnectedBankingProviderId,
   type ConnectedBankingEnvironment,
@@ -106,6 +108,19 @@ export function createConnectedPayoutService(deps: {
         environment: scope.environment,
         capability: "payouts",
       }) && executionPolicy?.isApprovedForExecution(scope) === true
+    )
+  }
+
+  function providerAuthorizationAllowed(scope: ProviderScope) {
+    return (
+      scope.provider === "MONNIFY" &&
+      executionAllowed(scope) &&
+      isConnectedBankingCapabilityEnabled({
+        tenantId: scope.tenantId,
+        provider: scope.provider,
+        environment: scope.environment,
+        capability: "payout_provider_authorization",
+      })
     )
   }
 
@@ -421,6 +436,114 @@ export function createConnectedPayoutService(deps: {
         observedAt: now(),
       })
       return payoutFor(actor, input.payoutId)
+    },
+
+    async authorizeProvider(
+      actor: ConnectedBankingActor,
+      input: {
+        payoutId: string
+        reviewDigest: string
+        authorizationCode: string
+      },
+      session: FreshSession,
+    ) {
+      if (!/^\d{6}$/.test(input.authorizationCode))
+        throw invalid("Enter the six-digit code from Monnify.")
+      const payout = await payoutFor(actor, input.payoutId)
+      const scope = {
+        tenantId: actor.tenantId,
+        provider: payout.provider,
+        environment: payout.environment,
+        connectionId: payout.connectionId,
+        connectionVersion: payout.connectionVersion,
+      }
+      if (
+        !providerAuthorizationAllowed(scope) ||
+        !payout.canAuthorizeProvider ||
+        input.reviewDigest !== payout.reviewDigest
+      )
+        throw invalid(
+          "This payout is unavailable for provider authorization. Check its status.",
+        )
+      if (await isAccountPrivacyAccessBlocked(db, actor.actorUserId))
+        throw new ConnectedBankingDomainError(
+          "FORBIDDEN",
+          "Account verification is unavailable during account deletion.",
+        )
+      const provider = await providerFor(actor, scope)
+      if (!(provider instanceof MonnifyProvider)) throw approvalUnavailable()
+      const observedAt = now()
+      const existing = await (async () => {
+        try {
+          return await provider.queryTransfer(payout.providerReference)
+        } catch {
+          throw unavailable()
+        }
+      })()
+      if (existing.status !== "AWAITING_PROVIDER_AUTHORIZATION") {
+        await recordConnectedPayoutOutcome(db, {
+          tenantId: actor.tenantId,
+          payoutId: payout.id,
+          observation: existing,
+          observedAt,
+        })
+        return payoutFor(actor, payout.id)
+      }
+      const amountMinor = BigInt(payout.amountMinor)
+      if (
+        existing.providerStatus !== "PENDING_AUTHORIZATION" ||
+        existing.reference !== payout.providerReference ||
+        existing.amountMinor !== amountMinor
+      )
+        throw invalid(
+          "Monnify did not confirm authorization for these payout details.",
+        )
+      const quoteExpiresAt = await requireCurrentQuote(scope, payout)
+      if (!providerAuthorizationAllowed(scope)) throw approvalUnavailable()
+      const claim = await claimConnectedPayoutProviderAuthorization(db, {
+        ...actor,
+        payoutId: payout.id,
+        connectionId: payout.connectionId,
+        connectionVersion: payout.connectionVersion,
+        reviewDigest: payout.reviewDigest,
+        providerReference: existing.reference,
+        providerTransferRef: existing.providerReference,
+        amountMinor,
+        providerFeeMinor: existing.feeMinor,
+        session,
+        observedAt,
+        quoteExpiresAt,
+        now: now(),
+      })
+
+      // Every refusal or lost response after the claim is reconciled by the
+      // original provider reference. The OTP stays with this request alone.
+      const observation = await (async () => {
+        if (providerAuthorizationAllowed(scope) && quoteExpiresAt > now()) {
+          try {
+            return await provider.authorizeTransfer({
+              ...claim,
+              authorizationCode: input.authorizationCode,
+            })
+          } catch {
+            // The provider may have accepted before the reply was lost.
+          }
+        }
+        return {
+          reference: claim.reference,
+          providerReference: null,
+          status: "UNKNOWN" as const,
+          amountMinor: null,
+          feeMinor: null,
+        }
+      })()
+      await recordConnectedPayoutOutcome(db, {
+        tenantId: actor.tenantId,
+        payoutId: payout.id,
+        observation,
+        observedAt: now(),
+      })
+      return payoutFor(actor, payout.id)
     },
 
     async reconcile(actor: ConnectedBankingActor, input: { payoutId: string }) {

@@ -59,7 +59,10 @@ export function ConnectedPayouts({
   const [preparing, setPreparing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [providerCode, setProviderCode] = useState("")
+  const [authorizingProvider, setAuthorizingProvider] = useState(false)
   const pendingReview = useRef(false)
+  const providerAuthorization = useRef(false)
   const request = useRef<{ binding: string; operationId: string } | null>(null)
   const scope = {
     connectionId: connection.id,
@@ -110,9 +113,19 @@ export function ConnectedPayouts({
   )
   const provider = PROVIDERS[connection.provider]
   const payout = detail.data
+  const canAuthorizeMonnify = Boolean(
+    payout?.canAuthorizeProvider &&
+      connection.readiness.payoutProviderAuthorization &&
+      payout.connectionId === connection.id &&
+      payout.connectionVersion === connection.connectionVersion,
+  )
   const payoutStopped = control.data?.stopped
   const busy =
-    preparing || approve.isPending || reconcile.isPending || stop.isPending
+    preparing ||
+    authorizingProvider ||
+    approve.isPending ||
+    reconcile.isPending ||
+    stop.isPending
   const failure =
     error ??
     approve.error?.message ??
@@ -174,6 +187,38 @@ export function ConnectedPayouts({
     }
   }
 
+  async function authorizeProvider() {
+    if (
+      !payout ||
+      !canAuthorizeMonnify ||
+      !/^\d{6}$/.test(providerCode) ||
+      providerAuthorization.current
+    )
+      return
+    providerAuthorization.current = true
+    setAuthorizingProvider(true)
+    setError(null)
+    const authorizationCode = providerCode
+    setProviderCode("")
+    try {
+      await client.connectedBanking.payout.authorizeProvider.mutate({
+        payoutId: payout.id,
+        reviewDigest: payout.reviewDigest,
+        authorizationCode,
+      })
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Provider authorization is unavailable.",
+      )
+    } finally {
+      providerAuthorization.current = false
+      setAuthorizingProvider(false)
+      await refresh()
+    }
+  }
+
   return (
     <SheetFrame
       title={payoutId ? "Payout details" : "Bank payouts"}
@@ -186,6 +231,7 @@ export function ConnectedPayouts({
           if (payoutId) {
             setPayoutId(null)
             setNotice(null)
+            setProviderCode("")
             approve.reset()
             reconcile.reset()
             return
@@ -229,10 +275,43 @@ export function ConnectedPayouts({
                 ]}
               />
               {payout.status === "AWAITING_PROVIDER_AUTHORIZATION" ? (
-                <p className="text-sm text-muted-foreground">
-                  Complete authorization with Monnify, then check the status
-                  here.
-                </p>
+                canAuthorizeMonnify ? (
+                  <form
+                    className="grid gap-2"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      void authorizeProvider()
+                    }}
+                  >
+                    <ControlField label="Monnify authorization code">
+                      <Input
+                        type="password"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        value={providerCode}
+                        disabled={busy}
+                        onChange={(event) =>
+                          setProviderCode(event.target.value)
+                        }
+                      />
+                    </ControlField>
+                    <Button
+                      type="submit"
+                      disabled={busy || !/^\d{6}$/.test(providerCode)}
+                    >
+                      {authorizingProvider
+                        ? "Authorizing…"
+                        : "Authorize at Monnify"}
+                    </Button>
+                  </form>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    {payout.providerAuthorizationClaimedAt
+                      ? "Check Monnify for the authorization result."
+                      : "Complete authorization with Monnify, then check the status here."}
+                  </p>
+                )
               ) : null}
               {payout.needsReview ? (
                 <p className="text-sm text-muted-foreground">

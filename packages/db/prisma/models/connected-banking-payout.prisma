@@ -43,6 +43,7 @@ model ConnectedBankPayout {
   approvedAt               DateTime?
   dispatchDeadline         DateTime?
   submissionClaimedAt      DateTime?
+  providerAuthorizationClaimedAt DateTime?
   providerTransferRef      String?
   providerFeeMinor         BigInt?
   lastObservedAt           DateTime?

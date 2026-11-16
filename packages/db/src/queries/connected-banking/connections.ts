@@ -117,6 +117,7 @@ export function projectBankConnection(row: ViewRow, now = new Date()) {
       activity: connected,
       paymentConfirmation: false,
       payouts: false,
+      payoutProviderAuthorization: false,
     },
     lastVerifiedAt: row.lastVerifiedAt,
     lastErrorCode: row.lastErrorCode,

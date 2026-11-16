@@ -66,6 +66,11 @@
       "reason": "Payout approval requires a current personal session and the exact saved review."
     },
     {
+      "path": "connectedBanking.payout.authorizeProvider",
+      "status": "excluded",
+      "reason": "Protected personal-session provider authorization with a transient six-digit code and a durable one-time claim."
+    },
+    {
       "path": "connectedBanking.payout.banks",
       "status": "excluded",
       "reason": "Recipient bank list is read alongside source-specific payout review."

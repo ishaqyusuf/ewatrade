@@ -516,6 +516,51 @@ export class MonnifyProvider implements ConnectedBankingProvider {
     )
   }
 
+  /** Authorizes the already-submitted transfer identified by its original reference. */
+  authorizeTransfer(input: {
+    reference: string
+    authorizationCode: string
+    amountMinor: bigint
+    bankCode: string
+    accountSuffix: string
+  }): Promise<ConnectedBankingTransferResult> {
+    if (
+      !/^[A-Za-z0-9_-]{8,50}$/.test(input.reference) ||
+      !/^\d{6}$/.test(input.authorizationCode) ||
+      input.amountMinor <= ZERO ||
+      !isBankCode(input.bankCode) ||
+      !/^\d{4}$/.test(input.accountSuffix)
+    )
+      throw new Error("Invalid transfer authorization details.")
+    return this.#parse(
+      {
+        operation: "single_transfer_authorization",
+        method: "POST",
+        path: "/api/v2/disbursements/single/validate-otp",
+        body: JSON.stringify({
+          reference: input.reference,
+          authorizationCode: input.authorizationCode,
+        }),
+        write: true,
+      },
+      (data) => {
+        const result = this.#transferResult(data, input.reference)
+        const row = object(data)
+        if (
+          result.amountMinor !== input.amountMinor ||
+          (row.destinationAccountNumber != null &&
+            (typeof row.destinationAccountNumber !== "string" ||
+              !isAccountNumber(row.destinationAccountNumber) ||
+              !row.destinationAccountNumber.endsWith(input.accountSuffix))) ||
+          (row.destinationBankCode != null &&
+            row.destinationBankCode !== input.bankCode)
+        )
+          throw new Error("Transfer authorization mismatch")
+        return result
+      },
+    )
+  }
+
   initializeOrderCollection(input: {
     paymentReference: string
     amountMinor: bigint

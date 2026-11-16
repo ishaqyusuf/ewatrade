@@ -293,6 +293,64 @@ export async function getConnectedOrderPayment(
   })
 }
 
+/** A recovery job uses the saved creator and Store, with current staff authority. */
+export async function getConnectedPaymentRecoveryActor(
+  db: PrismaClient,
+  input: { tenantId: string; attemptId: string },
+  now = new Date(),
+) {
+  const attempt = await db.connectedBankingPayment.findFirst({
+    where: {
+      id: input.attemptId,
+      tenantId: input.tenantId,
+      status: "CHECKING",
+      collectionIntent: {
+        expiresAt: { gt: now },
+        status: { in: ["CREATED", "PENDING"] },
+      },
+      connection: {
+        status: "CONNECTED",
+        tenant: {
+          isActive: true,
+          dataClassification: "LIVE",
+          qaPurgeStartedAt: null,
+        },
+      },
+      OR: [
+        { provider: "KUDA", kudaPostingReference: { not: null } },
+        { provider: "MONNIFY", monnifyTransactionReference: { not: null } },
+      ],
+    },
+    select: {
+      connectionVersion: true,
+      connection: { select: { connectionVersion: true } },
+      collectionIntent: { select: { createdByUserId: true, storeId: true } },
+    },
+  })
+  const actorUserId = attempt?.collectionIntent.createdByUserId
+  if (
+    !attempt ||
+    !actorUserId ||
+    attempt.connection.connectionVersion !== attempt.connectionVersion
+  )
+    return null
+  const membership = await db.membership.findFirst({
+    where: {
+      tenantId: input.tenantId,
+      userId: actorUserId,
+      status: "ACTIVE",
+      role: { in: [...CONNECTED_BANKING_FINANCE_ROLES] },
+    },
+    select: { role: true },
+  })
+  return membership
+    ? {
+        actor: { tenantId: input.tenantId, actorUserId, role: membership.role },
+        storeId: attempt.collectionIntent.storeId,
+      }
+    : null
+}
+
 async function lockPaymentSource(
   tx: Prisma.TransactionClient,
   actor: CheckAuthority,
@@ -581,18 +639,20 @@ export async function saveConnectedCheckoutOutcome(
 export async function claimConnectedOrderPaymentCheck(
   db: PrismaClient,
   actor: CheckAuthority,
-  input: ExactAttempt,
+  input: ExactAttempt & { checkingOnly?: boolean },
 ) {
   return runInOwnTransaction(db, async (tx) => {
     const attempt = await lockAttempt(tx, actor, input)
     const now = new Date()
     const lastCheck = attempt.lastCheckClaimedAt
     const priorReceiptCanReverse =
+      !input.checkingOnly &&
       !("kind" in actor) &&
       attempt.status === "VERIFIED" &&
       attempt.provider === "MONNIFY"
     if (
       (attempt.status !== "CHECKING" && !priorReceiptCanReverse) ||
+      (input.checkingOnly && attempt.collectionIntent.expiresAt <= now) ||
       (attempt.provider === "MONNIFY" &&
         !attempt.monnifyTransactionReference) ||
       (lastCheck && now.getTime() - lastCheck.getTime() < 30_000)
