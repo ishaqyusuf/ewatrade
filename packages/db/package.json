@@ -18,6 +18,7 @@
     "./subscription-plans": "./src/queries/retail-ops-subscription-plans.ts",
     "./retail-ops-subscriptions": "./src/queries/retail-ops-subscriptions.ts",
     "./website-domains-launch-gate": "./src/queries/website-domains-launch-gate.ts",
+    "./connected-banking-launch-gate": "./src/queries/connected-banking-launch-gate.ts",
     "./catalog-category-suggestions": "./src/queries/catalog-category-suggestions.ts",
     ".": "./src/index.ts",
     "./client": "./src/client.ts",
