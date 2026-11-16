@@ -167,6 +167,7 @@ model FinanceJournalEntry {
 model FinanceJournalLine {
   activeBankMatchId String?
   activeBankMatch FinanceBankMatchEvent? @relation("ActiveBankJournalLines", fields: [bookId, accountId, activeBankMatchId], references: [bookId, accountId, id], onDelete: Restrict)
+  connectedBankStatementMatch ConnectedBankStatementMatch?
   id          String              @id @default(cuid())
   bookId      String
   entryId     String
@@ -177,6 +178,7 @@ model FinanceJournalLine {
   entry       FinanceJournalEntry @relation(fields: [bookId, entryId], references: [bookId, id], onDelete: Restrict)
   account     FinanceAccount      @relation(fields: [bookId, accountId], references: [bookId, id], onDelete: Restrict)
 
+  @@unique([bookId, accountId, id])
   @@index([bookId, accountId, entryId])
   @@index([activeBankMatchId])
 }

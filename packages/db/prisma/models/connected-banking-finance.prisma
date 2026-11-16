@@ -18,9 +18,32 @@ model ConnectedBankFinanceLink {
   book                FinanceBook               @relation(fields: [tenantId, bookId], references: [tenantId, id], onDelete: Restrict)
   bankAccount         FinanceAccount?           @relation(fields: [bookId, bankAccountId], references: [bookId, id], onDelete: Restrict)
   postings            ConnectedPayoutFinancePosting[]
+  statementMatches    ConnectedBankStatementMatch[]
 
   @@unique([tenantId, id])
+  @@unique([tenantId, id, bookId], map: "ConnectedBankFinanceLink_tenant_id_book_key")
   @@unique([tenantId, provider, environment, sourceFingerprint], map: "ConnectedBankFinanceLink_source_key")
+}
+
+/// A reviewed association from a provider debit to an already posted bank line.
+model ConnectedBankStatementMatch {
+  id                 String                   @id @default(cuid())
+  tenantId           String
+  statementEntryId   String                   @unique
+  sourceLinkId       String
+  sourceLinkRevision Int
+  bookId             String
+  bankAccountId      String
+  journalLineId      String                   @unique
+  actorUserId        String
+  createdAt          DateTime                 @default(now())
+  statementEntry     BankStatementEntry       @relation(fields: [tenantId, statementEntryId], references: [tenantId, id], onDelete: Restrict)
+  sourceLink         ConnectedBankFinanceLink @relation(fields: [tenantId, sourceLinkId, bookId], references: [tenantId, id, bookId], onDelete: Restrict)
+  journalLine        FinanceJournalLine       @relation(fields: [bookId, bankAccountId, journalLineId], references: [bookId, accountId, id], onDelete: Restrict)
+
+  @@unique([tenantId, statementEntryId])
+  @@unique([bookId, bankAccountId, journalLineId], map: "ConnectedBankStatementMatch_book_bank_line_key")
+  @@index([tenantId, sourceLinkId])
 }
 
 /// Lineage from one app payout's evidence to its original Finance journal entries.

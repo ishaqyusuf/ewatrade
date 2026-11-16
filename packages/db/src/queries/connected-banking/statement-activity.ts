@@ -9,6 +9,10 @@ import {
 } from "./access"
 import { recordConnectedStatementActivity } from "./audit"
 import { ConnectedBankingDomainError, connectedBankingRefusal } from "./errors"
+import {
+  connectedFinanceEnvironmentMatches,
+  connectedFinanceTenantScope,
+} from "./finance-source-link"
 
 const DAY_MS = 86_400_000
 const WINDOW_MS = 30 * DAY_MS
@@ -351,7 +355,7 @@ export async function completeBankStatementPage(
 
 export async function readBankStatementEntries(
   db: PrismaClient,
-  input: StatementScope & { cursor?: string },
+  input: StatementScope & { cursor?: string; includeFinanceMatching?: boolean },
 ) {
   return runInOwnTransaction(db, async (tx) => {
     const source = await lockActiveStatementSource(tx, input)
@@ -371,6 +375,24 @@ export async function readBankStatementEntries(
         "Reload statement entries and try again.",
       )
 
+    const showFinanceMatching =
+      input.includeFinanceMatching === true &&
+      connectedFinanceEnvironmentMatches(source.environment)
+    const activeFinanceLink = showFinanceMatching
+      ? await tx.connectedBankFinanceLink.findFirst({
+          where: {
+            ...scope,
+            provider: source.provider,
+            environment: source.environment,
+            book: {
+              currencyCode: "NGN",
+              tenant: connectedFinanceTenantScope(input.actorUserId),
+            },
+            bankAccount: { archivedAt: null, kind: "ASSET", purpose: "BANK" },
+          },
+          select: { id: true },
+        })
+      : null
     const rows = await tx.bankStatementEntry.findMany({
       where: {
         ...scope,
@@ -398,6 +420,15 @@ export async function readBankStatementEntries(
         purpose: true,
         reviewedAt: true,
         annotationUpdatedAt: true,
+        financeMatch: showFinanceMatching
+          ? { select: { journalLineId: true, sourceLinkId: true } }
+          : false,
+        connectedPayoutPrincipal: showFinanceMatching
+          ? { select: { id: true } }
+          : false,
+        connectedPayoutFee: showFinanceMatching
+          ? { select: { id: true } }
+          : false,
       },
     })
     const checkpoint = await tx.bankStatementSync.findUnique({
@@ -407,10 +438,33 @@ export async function readBankStatementEntries(
     const page = rows.slice(0, ENTRY_PAGE_SIZE)
     return {
       entries: page.map(
-        ({ amountMinor, providerReferenceFingerprint, ...row }) => ({
+        ({
+          amountMinor,
+          providerReferenceFingerprint,
+          financeMatch,
+          connectedPayoutPrincipal,
+          connectedPayoutFee,
+          ...row
+        }) => ({
           ...row,
           amountMinor: amountMinor.toString(),
           hasProviderReference: providerReferenceFingerprint !== null,
+          financeMatch:
+            activeFinanceLink &&
+            financeMatch?.sourceLinkId === activeFinanceLink.id
+              ? { paymentId: financeMatch.journalLineId }
+              : null,
+          canMatchFinancePayment: Boolean(
+            activeFinanceLink &&
+              row.direction === "DEBIT" &&
+              row.identityStrength === "STABLE" &&
+              row.currencyCode === "NGN" &&
+              amountMinor > 0n &&
+              !row.evidenceConflictAt &&
+              !financeMatch &&
+              !connectedPayoutPrincipal &&
+              !connectedPayoutFee,
+          ),
         }),
       ),
       nextCursor:

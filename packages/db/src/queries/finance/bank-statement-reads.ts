@@ -243,6 +243,7 @@ export async function getFinanceBankStatement(
           bookId: book.id,
           accountId: statement.accountId,
           activeBankMatchId: null,
+          connectedBankStatementMatch: { is: null },
           entry: {
             sequence: { lte: book.lastSequence },
             effectiveAt: { gte: book.startsAt, lte: statement.endsAt },

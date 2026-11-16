@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "id": "2026-11-16-connected-bank-statement-match",
+  "tickets": ["H02"],
+  "summary": "Owners and Admins with Finance access can match a saved external bank debit to an existing Finance payment from the protected dashboard or native account feed.",
+  "noAssistantImpact": "The existing assistant payout draft is unchanged. Reading private match candidates and confirming a match are app-form actions.",
+  "procedures": [
+    {
+      "path": "connectedBanking.finance.matchStatementDebit",
+      "status": "excluded",
+      "reason": "Confirmation requires direct review by an authorized Finance user in the linked account feed."
+    },
+    {
+      "path": "connectedBanking.finance.statementMatchCandidates",
+      "status": "excluded",
+      "reason": "Private Finance payment candidates belong to the protected account-feed form."
+    },
+    {
+      "path": "connectedBanking.statementEntries",
+      "status": "excluded",
+      "reason": "Saved bank evidence and Finance match status remain private to the authorized account feed."
+    }
+  ],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/connected-business-banking.md"
+    },
+    {
+      "topic": "api",
+      "status": "local_only",
+      "path": ".brain/api/contracts.md"
+    },
+    {
+      "topic": "permissions",
+      "status": "local_only",
+      "path": ".brain/api/permissions.md"
+    },
+    {
+      "topic": "schema",
+      "status": "local_only",
+      "path": ".brain/database/schema.md"
+    },
+    {
+      "topic": "capability",
+      "status": "updated",
+      "path": "packages/assistant/src/capabilities/COVERAGE.md"
+    }
+  ]
+}

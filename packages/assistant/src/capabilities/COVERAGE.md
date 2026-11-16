@@ -6,11 +6,11 @@ Tickets refer to the Brain plan `.brain/plans/2026-10-09-assistant-business-oper
 
 ## Summary
 
-- Router procedures: 886 (684 merchant, 202 public/account/internal)
+- Router procedures: 888 (686 merchant, 202 public/account/internal)
 - Merchant supported by a capability: 189
 - Merchant planned: 144
 - Merchant form-only: 243
-- Merchant excluded: 108
+- Merchant excluded: 110
 - Capabilities: 172 (89 read, 1 draft, 82 write)
 
 ## Capabilities
@@ -534,8 +534,10 @@ track conversational evaluation separately from these source test links.
 | `connectedBanking.connections` | query | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
 | `connectedBanking.disconnect` | mutation | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
 | `connectedBanking.finance.accounts` | query | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
+| `connectedBanking.finance.matchStatementDebit` | mutation | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
 | `connectedBanking.finance.setLink` | mutation | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
 | `connectedBanking.finance.sources` | query | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
+| `connectedBanking.finance.statementMatchCandidates` | query | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
 | `connectedBanking.listTransactions` | mutation | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
 | `connectedBanking.markNotEligible` | mutation | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |
 | `connectedBanking.pause` | mutation | Owner/Admin only | finance | excluded | Connected bank credentials, private statements, order verification and payout reviews use protected app forms and server approval. Assistant handoffs and scoped status are planned under KBP-14. |

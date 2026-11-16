@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "../../../generated/prisma/client"
+import { assertCsvDebitsHaveNoConnectedMatch } from "../connected-banking/statement-match"
 import type { FinanceActor } from "./access"
 import {
   financeBankReason,
@@ -108,6 +109,7 @@ export async function matchFinanceBankStatement(
               id: { in: input.journalLineIds },
             },
             include: {
+              connectedBankStatementMatch: { select: { id: true } },
               entry: {
                 select: {
                   id: true,
@@ -160,6 +162,7 @@ export async function matchFinanceBankStatement(
             journalLines.some(
               (line) =>
                 line.activeBankMatchId !== null ||
+                line.connectedBankStatementMatch !== null ||
                 line.entry.bookId !== book.id ||
                 line.entry.sequence > snapshotSequence ||
                 line.entry.effectiveAt < book.startsAt ||
@@ -188,6 +191,12 @@ export async function matchFinanceBankStatement(
               "CONFLICT",
               "Bank and posted amounts differ. Record a source-owned correction or select the full related group; matching never creates a balancing payment.",
             )
+          await assertCsvDebitsHaveNoConnectedMatch(tx, {
+            tenantId: input.tenantId,
+            bookId: book.id,
+            bankAccountId: input.accountId,
+            rows: bankRows,
+          })
           const revision = expectedRevision + 1n
           const event = await tx.financeBankMatchEvent.create({
             data: {
@@ -232,6 +241,7 @@ export async function matchFinanceBankStatement(
               accountId: input.accountId,
               id: { in: input.journalLineIds },
               activeBankMatchId: null,
+              connectedBankStatementMatch: { is: null },
             },
             data: { activeBankMatchId: event.id },
           })

@@ -212,9 +212,14 @@ export function createConnectedBankingActivitySync(deps: {
     async listStatementEntries(
       actor: ConnectedBankingActor,
       input: StatementScope & { cursor?: string },
+      includeFinanceMatching = false,
     ) {
       authorize(actor)
-      return readBankStatementEntries(deps.db, { ...input, ...actor })
+      return readBankStatementEntries(deps.db, {
+        ...input,
+        ...actor,
+        includeFinanceMatching,
+      })
     },
   }
 }

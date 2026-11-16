@@ -109,6 +109,7 @@ async function exactFeeDebit(
     evidenceConflictAt: true,
     providerReferenceFingerprint: true,
     providerTransactionFingerprint: true,
+    financeMatch: { select: { id: true } },
   } as const
   const candidates = await tx.bankStatementEntry.findMany({
     where,
@@ -129,6 +130,7 @@ async function exactFeeDebit(
     row.id !== candidates[0].id ||
     row.identityStrength !== "STABLE" ||
     row.evidenceConflictAt ||
+    row.financeMatch ||
     (row.amountMinor === combined &&
       row.id !== posting.principalStatementEntryId)
   )

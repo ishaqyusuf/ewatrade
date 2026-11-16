@@ -48,6 +48,10 @@ export {
   saveSetupStep,
 } from "./setup"
 export * from "./statement-activity"
+export {
+  listConnectedStatementMatchCandidates,
+  matchConnectedStatementDebit,
+} from "./statement-match"
 export * from "./order-payment"
 export {
   hasConnectedBankFinanceLink,

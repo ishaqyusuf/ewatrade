@@ -54,6 +54,7 @@ resumes verification and the provider credentials are available.
 | Order and service payments | Exact partial and full examples, pending recovery, duplicate consumption refusal, and an unchanged order for wrong amount, stale scope or ambiguous evidence. For Monnify sandbox, use the authoritative status check. |
 | Payout and recovery | Review and personal approval of the exact amount, one provider submission, booked debit, reconciliation after a missed response, and terminal status after reopening. Include Monnify OTP and a verified return when available. |
 | Finance | Linked canonical posting and bank date, opted-in fee evidence, one correction for the exact credit, and the banking-only outcome held for review. Preserve otherwise unmatched bank activity. |
+| External debit matching | Match one stable external debit to an existing posted payment from the saved dashboard or native feed. Capture explicit choice between same-amount candidates, match persistence after reload, refusal after a link change, and refusal to reuse the debit or payment through CSV or payout reconciliation. Verify the Finance journal is unchanged. |
 | Access and follow-up | Wrong workspace/role/session refusal, stop and disconnect, and the native and assistant handoffs relevant to the same candidate. Verify alerts only if enabled for the designated test audience. |
 
 Collect only sanitized references, amount in kobo, timestamps, statuses,

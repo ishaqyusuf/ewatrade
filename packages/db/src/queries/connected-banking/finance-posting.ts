@@ -425,6 +425,7 @@ async function exactPrincipalDebit(tx: Tx, payout: Payout, now: Date) {
     occurredAt: true,
     observedAt: true,
     providerReferenceFingerprint: true,
+    financeMatch: { select: { id: true } },
   } as const
   const matches = await tx.bankStatementEntry.findMany({
     where,
@@ -440,7 +441,12 @@ async function exactPrincipalDebit(tx: Tx, payout: Payout, now: Date) {
     take: 2,
   })
   const current = lockedMatches[0]
-  if (lockedMatches.length !== 1 || current?.id !== first.id) return null
+  if (
+    lockedMatches.length !== 1 ||
+    current?.id !== first.id ||
+    current.financeMatch
+  )
+    return null
   const reference = references.find(
     (value) =>
       bankStatementObservationFingerprint(payout, "reference", value) ===

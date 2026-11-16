@@ -52,6 +52,7 @@ model BankStatementEntry {
   connectedPayoutPrincipal ConnectedPayoutFinancePosting? @relation("ConnectedPayoutPrincipalDebit")
   connectedPayoutFee ConnectedPayoutFinancePosting? @relation("ConnectedPayoutFeeDebit")
   connectedPayoutCorrection ConnectedPayoutFinanceCorrection? @relation("ConnectedPayoutCorrectionCredit")
+  financeMatch ConnectedBankStatementMatch?
 
   @@unique([tenantId, id])
   @@unique([tenantId, sourceFingerprint, providerTransactionFingerprint])

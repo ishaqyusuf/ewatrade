@@ -105,13 +105,26 @@ export const connectedBankingFinanceLinkSchema =
 export const connectedBankingFinanceSourcesSchema = z
   .object({ bookId: id })
   .strict()
-export const connectedBankingStatementAnnotationSchema =
+export const connectedBankingStatementEntrySchema =
   connectedBankingVersionSchema.extend({
     entryId: id,
+  })
+
+export const connectedBankingStatementAnnotationSchema =
+  connectedBankingStatementEntrySchema.extend({
     purpose: z.string().trim().max(200).nullable(),
     reviewed: z.boolean(),
     expectedUpdatedAt: z.date().nullable(),
   })
+
+export const connectedBankingStatementMatchSchema =
+  connectedBankingStatementEntrySchema.extend({
+    paymentId: id,
+    expectedLinkRevision: z.number().int().positive().max(2_147_483_647),
+  })
+
+export const connectedBankingStatementCandidatesSchema =
+  connectedBankingStatementEntrySchema.extend({ cursor: id.optional() })
 
 const kobo = z.string().regex(/^[1-9]\d{0,17}$/)
 const operationId = z.string().uuid()

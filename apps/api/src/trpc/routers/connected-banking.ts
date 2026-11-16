@@ -6,6 +6,8 @@ import {
   listConnectedBankFinanceAccounts,
   listConnectedBankFinanceSources,
   listConnectedPayoutFinanceReview,
+  listConnectedStatementMatchCandidates,
+  matchConnectedStatementDebit,
   pauseConnection,
   setConnectedBankFinanceLink,
 } from "@ewatrade/db/connected-banking"
@@ -18,7 +20,7 @@ import {
   isConnectedBankingCapabilityEnabled,
   isConnectedBankingEnabledForTenant,
 } from "@ewatrade/db/connected-banking-launch-gate"
-import { FinanceError } from "@ewatrade/db/queries"
+import { FinanceError, RetailOpsSubscriptionError } from "@ewatrade/db/queries"
 import { ruleRejectedError } from "@ewatrade/errors"
 import { isTriggerConfigured } from "@ewatrade/jobs"
 import { enqueueConnectedPayout } from "@ewatrade/jobs/connected-bank-payouts"
@@ -49,6 +51,8 @@ import {
   connectedBankingReplaceSchema,
   connectedBankingSaveSetupStepSchema,
   connectedBankingStatementAnnotationSchema,
+  connectedBankingStatementCandidatesSchema,
+  connectedBankingStatementMatchSchema,
   connectedBankingTransactionsSchema,
   connectedBankingVersionSchema,
   connectedFinanceReviewSchema,
@@ -138,6 +142,22 @@ function assertStore(ctx: TenantCtx, storeId: string) {
     })
 }
 
+// Banking-only businesses can read statements without access to Finance.
+function canReadStatementFinanceMatches(ctx: TenantCtx) {
+  try {
+    assertFinanceAccess(ctx.tenantContext)
+    return true
+  } catch (error) {
+    if (
+      (error instanceof TRPCError && error.code === "FORBIDDEN") ||
+      (error instanceof RetailOpsSubscriptionError &&
+        error.code === "PLAN_FEATURE_UNAVAILABLE")
+    )
+      return false
+    throw error
+  }
+}
+
 function personalPayoutSession(
   ctx: Pick<TRPCContext, "session" | "isInternalRequest" | "qaSessionScope">,
 ) {
@@ -211,6 +231,18 @@ export function createConnectedBankingRouter(
         .input(connectedBankingFinanceLinkSchema)
         .mutation(({ ctx, input }) =>
           mapped(() => setConnectedBankFinanceLink(ctx.db, actor(ctx), input)),
+        ),
+      statementMatchCandidates: financeGated
+        .input(connectedBankingStatementCandidatesSchema)
+        .query(({ ctx, input }) =>
+          mapped(() =>
+            listConnectedStatementMatchCandidates(ctx.db, actor(ctx), input),
+          ),
+        ),
+      matchStatementDebit: financeGated
+        .input(connectedBankingStatementMatchSchema)
+        .mutation(({ ctx, input }) =>
+          mapped(() => matchConnectedStatementDebit(ctx.db, actor(ctx), input)),
         ),
       sources: financeProcedure
         .input(connectedBankingFinanceSourcesSchema)
@@ -310,7 +342,13 @@ export function createConnectedBankingRouter(
     statementEntries: gated
       .input(connectedBankingTransactionsSchema)
       .query(({ ctx, input }) =>
-        mapped(() => activitySync(ctx).listStatementEntries(actor(ctx), input)),
+        mapped(() =>
+          activitySync(ctx).listStatementEntries(
+            actor(ctx),
+            input,
+            canReadStatementFinanceMatches(ctx),
+          ),
+        ),
       ),
     annotateStatementEntry: gated
       .input(connectedBankingStatementAnnotationSchema)
