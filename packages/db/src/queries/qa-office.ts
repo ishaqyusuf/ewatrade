@@ -1,5 +1,5 @@
 import type { PrismaClient } from "../../generated/prisma/client"
-import { deleteQaTenant } from "./qa-maintenance"
+import { QaPurgeBankConnectionError, deleteQaTenant } from "./qa-maintenance"
 import type { DbClient } from "./types"
 
 /**
@@ -130,6 +130,7 @@ function blockerFor(tenant: {
     billingSubscriptionId: string | null
   } | null
   domainOrders: Array<{ id: string }>
+  bankConnections: Array<{ id: string }>
 }) {
   if (
     tenant.subscription &&
@@ -139,6 +140,7 @@ function blockerFor(tenant: {
   )
     return "live_subscription"
   if (tenant.domainOrders.length) return "purchased_domain"
+  if (tenant.bankConnections.length) return "bank_connection_history"
   return null
 }
 
@@ -175,6 +177,7 @@ export async function purgeQaTester(
         },
         select: { id: true },
       },
+      bankConnections: { select: { id: true }, take: 1 },
     },
   })
   if (wanted && tenants.length !== wanted.length)
@@ -229,9 +232,12 @@ export async function purgeQaTester(
         id: tenant.id,
         name: tenant.name,
         reason:
-          error instanceof Error && error.message.startsWith("Catalog provider")
-            ? "catalog_provider_assets"
-            : "delete_failed",
+          error instanceof QaPurgeBankConnectionError
+            ? "bank_connection_history"
+            : error instanceof Error &&
+                error.message.startsWith("Catalog provider")
+              ? "catalog_provider_assets"
+              : "delete_failed",
       })
       // Keep an undeleted business usable instead of hidden mid-purge.
       await db.tenant.updateMany({

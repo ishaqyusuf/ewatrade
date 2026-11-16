@@ -11,6 +11,7 @@ type Tenant = {
     billingSubscriptionId: string | null
   }
   domainOrders: Array<{ id: string }>
+  bankConnections: Array<{ id: string }>
 }
 
 function fakeDb(tenants: Tenant[], opts: { runConflict?: boolean } = {}) {
@@ -52,6 +53,7 @@ const t = (id: string, extra: Partial<Tenant> = {}): Tenant => ({
   name: id,
   subscription: null,
   domainOrders: [],
+  bankConnections: [],
   ...extra,
 })
 
@@ -102,6 +104,7 @@ describe("purgeQaTester", () => {
     const { db, calls } = fakeDb([
       t("a"),
       t("paid", { domainOrders: [{ id: "d" }] }),
+      t("banking", { bankConnections: [{ id: "connection" }] }),
       t("broken"),
     ])
     const result = await purgeQaTester(
@@ -114,6 +117,7 @@ describe("purgeQaTester", () => {
     expect(result.status).toBe("PARTIALLY_COMPLETED")
     expect(result.failed.map((f) => [f.id, f.reason])).toEqual([
       ["paid", "purchased_domain"],
+      ["banking", "bank_connection_history"],
       ["broken", "delete_failed"],
     ])
     expect(result.accountsDeleted).toBe(0)

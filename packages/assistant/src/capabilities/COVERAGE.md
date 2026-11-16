@@ -6,11 +6,11 @@ Tickets refer to the Brain plan `.brain/plans/2026-10-09-assistant-business-oper
 
 ## Summary
 
-- Router procedures: 863 (661 merchant, 202 public/account/internal)
+- Router procedures: 864 (662 merchant, 202 public/account/internal)
 - Merchant supported by a capability: 188
 - Merchant planned: 144
 - Merchant form-only: 243
-- Merchant excluded: 86
+- Merchant excluded: 87
 - Capabilities: 171 (89 read, 82 write)
 
 ## Capabilities
@@ -530,6 +530,7 @@ track conversational evaluation separately from these source test links.
 | `connectedBanking.connect` | mutation | Owner/Admin only | finance | excluded | Connected bank credentials, connection lifecycle and provider balance refresh are owner/admin dashboard forms (KBP-04/05/09, CBP-03/05, preview-only). Credentials never enter model input; assistant send/read access is planned under KBP-14. |
 | `connectedBanking.connections` | query | Owner/Admin only | finance | excluded | Connected bank credentials, connection lifecycle and provider balance refresh are owner/admin dashboard forms (KBP-04/05/09, CBP-03/05, preview-only). Credentials never enter model input; assistant send/read access is planned under KBP-14. |
 | `connectedBanking.disconnect` | mutation | Owner/Admin only | finance | excluded | Connected bank credentials, connection lifecycle and provider balance refresh are owner/admin dashboard forms (KBP-04/05/09, CBP-03/05, preview-only). Credentials never enter model input; assistant send/read access is planned under KBP-14. |
+| `connectedBanking.listTransactions` | mutation | Owner/Admin only | finance | excluded | Connected bank credentials, connection lifecycle and provider balance refresh are owner/admin dashboard forms (KBP-04/05/09, CBP-03/05, preview-only). Credentials never enter model input; assistant send/read access is planned under KBP-14. |
 | `connectedBanking.markNotEligible` | mutation | Owner/Admin only | finance | excluded | Connected bank credentials, connection lifecycle and provider balance refresh are owner/admin dashboard forms (KBP-04/05/09, CBP-03/05, preview-only). Credentials never enter model input; assistant send/read access is planned under KBP-14. |
 | `connectedBanking.refreshBalance` | mutation | Owner/Admin only | finance | excluded | Connected bank credentials, connection lifecycle and provider balance refresh are owner/admin dashboard forms (KBP-04/05/09, CBP-03/05, preview-only). Credentials never enter model input; assistant send/read access is planned under KBP-14. |
 | `connectedBanking.replaceCredentials` | mutation | Owner/Admin only | finance | excluded | Connected bank credentials, connection lifecycle and provider balance refresh are owner/admin dashboard forms (KBP-04/05/09, CBP-03/05, preview-only). Credentials never enter model input; assistant send/read access is planned under KBP-14. |

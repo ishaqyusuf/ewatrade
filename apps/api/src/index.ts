@@ -191,7 +191,9 @@ app.use("/api/trpc/*", async (c, next) => {
     procedures.includes("search.global") ||
     procedures.some(
       (path) =>
-        path.startsWith("customerMessages.") || path.startsWith("storefront."),
+        path.startsWith("customerMessages.") ||
+        path.startsWith("connectedBanking.") ||
+        path.startsWith("storefront."),
     )
   ) {
     c.header("Cache-Control", "private, no-store")

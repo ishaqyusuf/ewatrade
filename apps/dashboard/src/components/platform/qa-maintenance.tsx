@@ -15,6 +15,7 @@ type RunStatus = NonNullable<RouterOutputs["qaMaintenance"]["run"]>["status"]
 const PURGE_CONFIRMATION = "PURGE ALL QA DATA"
 const ENVIRONMENT = { development: "Development", preview: "Preview" } as const
 const BLOCKER = {
+  bank_connection_history: "has bank connection history",
   live_subscription: "paid plan still active",
   purchased_domain: "bought a domain",
 } as const
@@ -24,7 +25,8 @@ const RUN_STATUS: Record<RunStatus, string> = {
   COMPLETED: "Done. QA data deleted.",
   PARTIALLY_COMPLETED: "Some QA businesses couldn’t be deleted.",
   FAILED: "Delete failed. Nothing more was removed.",
-  BLOCKED: "Stopped: a QA business still has a paid plan or domain.",
+  BLOCKED:
+    "Stopped because a QA business has provider records that need review.",
 }
 
 const surface =

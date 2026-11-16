@@ -135,10 +135,13 @@ async function changeSetup(
 ) {
   return runInOwnTransaction(db, async (tx) => {
     await lockConnectedBankingActor(tx, actor, allowed)
-    await tx.$queryRaw`
-      SELECT "id" FROM "BankConnectionSetup"
-      WHERE "tenantId"=${actor.tenantId} AND "provider"=${provider}::"ConnectedBankingProvider"
-      FOR UPDATE`
+    // Serialize first writes even when the checklist row does not exist yet.
+    const lockKey = JSON.stringify([
+      "connected-banking-setup",
+      actor.tenantId,
+      provider,
+    ])
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`
     const current = await tx.bankConnectionSetup.findUnique({
       where: { tenantId_provider: { tenantId: actor.tenantId, provider } },
       select: setupSelect,

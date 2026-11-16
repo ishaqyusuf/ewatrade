@@ -4,6 +4,7 @@ import {
   connectedBankingCredentialsSchema,
 } from "@ewatrade/db/connected-banking"
 import { z } from "zod"
+import { CONNECTED_BANKING_ACTIVITY_CURSOR_MAX } from "../banking/connected-banking-activity"
 
 const id = z.string().trim().min(1).max(128)
 export const connectedBankingProviderSchema = z.enum(["KUDA", "MONNIFY"])
@@ -76,3 +77,15 @@ export const connectedBankingReplaceSchema = z
 export const connectedBankingConnectionIdSchema = z
   .object({ connectionId: id })
   .strict()
+
+export const connectedBankingTransactionsSchema =
+  connectedBankingConnectionIdSchema
+    .extend({
+      connectionVersion: z.number().int().positive().max(2_147_483_647),
+      cursor: z
+        .string()
+        .min(1)
+        .max(CONNECTED_BANKING_ACTIVITY_CURSOR_MAX)
+        .optional(),
+    })
+    .strict()

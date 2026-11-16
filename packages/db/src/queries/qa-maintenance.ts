@@ -15,6 +15,13 @@ export type QaPurgeCounts = {
   users: number
 }
 
+export class QaPurgeBankConnectionError extends Error {
+  constructor() {
+    super("Bank connection history blocks QA deletion.")
+    this.name = "QaPurgeBankConnectionError"
+  }
+}
+
 function configuredQaDomains() {
   const raw = process.env.EMAIL_QA_DOMAIN_ROUTES?.trim()
   if (!raw) return new Set<string>()
@@ -157,6 +164,7 @@ export async function previewQaPurge(db: DbClient) {
         },
         select: { id: true },
       },
+      bankConnections: { select: { id: true }, take: 1 },
     },
   })
   const tenantIds = tenants.map((tenant) => tenant.id)
@@ -171,7 +179,10 @@ export async function previewQaPurge(db: DbClient) {
     : [0, 0, 0]
   const blockers = tenants.flatMap((tenant) => {
     const entries: Array<{
-      category: "live_subscription" | "purchased_domain"
+      category:
+        | "live_subscription"
+        | "purchased_domain"
+        | "bank_connection_history"
       tenantId: string
       tenantName: string
     }> = []
@@ -189,6 +200,13 @@ export async function previewQaPurge(db: DbClient) {
     if (tenant.domainOrders.length > 0) {
       entries.push({
         category: "purchased_domain",
+        tenantId: tenant.id,
+        tenantName: tenant.name,
+      })
+    }
+    if (tenant.bankConnections.length > 0) {
+      entries.push({
+        category: "bank_connection_history",
         tenantId: tenant.id,
         tenantName: tenant.name,
       })
@@ -216,6 +234,7 @@ export async function previewQaPurge(db: DbClient) {
     fingerprint,
     tenants: tenants.map(
       ({
+        bankConnections: _banks,
         domainOrders: _domains,
         subscription: _subscription,
         updatedAt: _updatedAt,
@@ -287,6 +306,13 @@ export async function deleteQaTenant(db: PrismaClient, tenantId: string) {
       if (!tenant) throw new Error("QA purge scope unavailable.")
       // Historical provider ownership in a relabeled QA Tenant requires review.
       if (
+        await tx.bankConnection.findFirst({
+          where: { tenantId },
+          select: { id: true },
+        })
+      )
+        throw new QaPurgeBankConnectionError()
+      if (
         (await tx.catalogPhotoAsset.count({
           where: {
             tenantId,
@@ -300,6 +326,7 @@ export async function deleteQaTenant(db: PrismaClient, tenantId: string) {
       )
         throw new Error("Catalog provider ownership blocks QA deletion.")
       await tx.catalogPhotoAsset.deleteMany({ where: { tenantId } })
+      await tx.bankConnectionSetup.deleteMany({ where: { tenantId } })
       await tx.tenant.delete({
         where: {
           id: tenantId,

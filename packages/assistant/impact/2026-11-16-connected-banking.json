@@ -1,10 +1,8 @@
 {
   "version": 1,
   "id": "2026-11-16-connected-banking",
-  "tickets": [
-    "H02"
-  ],
-  "summary": "Connected business banking foundation (KBP-04, KBP-05, CBP-03) (Kuda Business main account, Monnify wallet), preview-only behind the connected banking launch gate (on in local/dev/preview; production needs CONNECTED_BANKING_LAUNCH_APPROVED=true and an allowlisted business). Owners connect merchant-owned provider credentials into an AES-256-GCM vault, verify the source read-only, follow a persisted guided setup, and refresh the provider-reported balance. No money moves and no accounting entries are created. Assistant access is deliberately excluded until KBP-14 (send-money drafting and WhatsApp handoff).",
+  "tickets": ["H02"],
+  "summary": "Connected business banking foundation and recent account activity (KBP-04/05/09, CBP-03/05) for Kuda Business main accounts and Monnify wallets. Owners connect merchant-owned provider credentials into an AES-256-GCM vault and verify the source. Owners and admins can refresh the provider balance and request bounded statement pages through the dashboard. Production needs CONNECTED_BANKING_LAUNCH_APPROVED=true and an allowlisted business. Provider reads create no accounting entries or transfers. Assistant access is excluded until KBP-14.",
   "capabilities": [],
   "procedures": [
     {
@@ -31,6 +29,11 @@
       "path": "connectedBanking.disconnect",
       "status": "excluded",
       "reason": "Owner-only connection control in protected settings; excluded from the assistant."
+    },
+    {
+      "path": "connectedBanking.listTransactions",
+      "status": "excluded",
+      "reason": "Private on-demand provider activity is dashboard-only. Merchant statement narration and cursors are excluded from assistant input."
     },
     {
       "path": "connectedBanking.markNotEligible",
@@ -97,19 +100,19 @@
       "kind": "test",
       "path": "apps/api/src/banking/connected-banking-service.test.ts",
       "executed": true,
-      "result": "14 service tests pass against an in-memory database stand-in with a fake provider."
+      "result": "Service and mounted router suites pass 24 tests and 153 assertions with in-memory state and fake providers. Includes scoped activity paging, refusal of concurrent provider reads and post-read reauthorization."
     },
     {
       "kind": "test",
       "path": "apps/api/src/trpc/routers/connected-banking.test.ts",
       "executed": true,
-      "result": "5 router tests pass: gate NOT_FOUND, exclusions from analytics/assistant capture/staff allowlist."
+      "result": "Mounted router tests exercise the launch gate, staff and assistant exclusions, and the QA live-provider refusal for activity requests."
     },
     {
       "kind": "test",
       "path": "packages/db/src/queries/connected-banking-launch-gate.test.ts",
       "executed": true,
-      "result": "5 gate tests pass."
+      "result": "6 gate tests pass, including matched Preview deployment markers and Production default-off behavior."
     }
   ],
   "noAssistantImpact": "No assistant capability is added or changed; all connectedBanking procedures are excluded until KBP-14."

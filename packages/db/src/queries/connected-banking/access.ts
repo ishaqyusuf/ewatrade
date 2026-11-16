@@ -24,6 +24,25 @@ export function assertConnectedBankingRole(
       : connectedBankingRefusal.financeOnly()
 }
 
+export async function lockConnectedBankingMembership(
+  tx: Prisma.TransactionClient,
+  actor: Pick<ConnectedBankingActor, "tenantId" | "actorUserId">,
+) {
+  // Lock the tenant before membership, as tenant deletion does.
+  const rows = await tx.$queryRaw<Array<{ role: string }>>`
+    SELECT m."role"::text AS "role" FROM "Membership" m
+    JOIN LATERAL (
+      SELECT 1 FROM "Tenant" t
+      WHERE t."id"=m."tenantId" AND t."isActive"=true
+        AND t."qaPurgeStartedAt" IS NULL
+      FOR SHARE
+    ) active_tenant ON true
+    WHERE m."tenantId"=${actor.tenantId} AND m."userId"=${actor.actorUserId}
+      AND m."status"='ACTIVE'
+    FOR SHARE OF m`
+  return rows[0]?.role
+}
+
 /** Fresh, locked authority read for every connection write. */
 export async function lockConnectedBankingActor(
   tx: Prisma.TransactionClient,
@@ -31,13 +50,7 @@ export async function lockConnectedBankingActor(
   allowed: readonly string[],
 ) {
   assertConnectedBankingRole(actor, allowed)
-  const rows = await tx.$queryRaw<Array<{ role: string }>>`
-    SELECT m."role"::text AS "role" FROM "Membership" m
-    JOIN "Tenant" t ON t."id"=m."tenantId"
-    WHERE m."tenantId"=${actor.tenantId} AND m."userId"=${actor.actorUserId}
-      AND m."status"='ACTIVE' AND t."isActive"=true
-    FOR SHARE OF m`
-  const role = rows[0]?.role
+  const role = await lockConnectedBankingMembership(tx, actor)
   if (!role) throw connectedBankingRefusal.financeOnly()
   assertConnectedBankingRole({ role }, allowed)
 }

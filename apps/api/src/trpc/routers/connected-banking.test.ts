@@ -5,7 +5,7 @@ import { isAssistantEventProcedure } from "../../assistant/analytics"
 import type { ConnectedBankingService } from "../../banking/connected-banking-service"
 import { qaLiveEffectForProcedure } from "../../utils/qa-provider-operation"
 import { staffProcedureAction } from "../../utils/staff-procedure-policy"
-import { createCallerFactory } from "../init"
+import { createCallerFactory, createTRPCRouter } from "../init"
 import { createConnectedBankingRouter } from "./connected-banking"
 
 const calls: Array<{ method: string; args: unknown[] }> = []
@@ -26,13 +26,18 @@ const fakeService = new Proxy(
   },
 ) as ConnectedBankingService
 
-function caller(enabled: boolean, role = "OWNER") {
-  const router = createConnectedBankingRouter(
-    () => fakeService,
-    () => enabled,
-  )
+function caller(enabled: boolean, role = "OWNER", dataClassification = "LIVE") {
+  const router = createTRPCRouter({
+    connectedBanking: createConnectedBankingRouter(
+      () => fakeService,
+      () => enabled,
+    ),
+  })
   return createCallerFactory(router)({
-    db: {},
+    db: {
+      session: { findUnique: async () => null },
+      qaAccessAuditEvent: { create: async () => ({}) },
+    },
     requestHeaders: new Headers(),
     requestId: "inert-connected-banking",
     session: {
@@ -43,11 +48,11 @@ function caller(enabled: boolean, role = "OWNER") {
       tenant: {
         id: "tenant-a",
         qaPurgeStartedAt: null,
-        dataClassification: "LIVE",
+        dataClassification,
       },
       membership: { id: "member-a", role },
     },
-  } as never)
+  } as never).connectedBanking
 }
 
 const kudaConnect = {
@@ -71,6 +76,7 @@ const paths = [
   "connectedBanking.replaceCredentials",
   "connectedBanking.disconnect",
   "connectedBanking.refreshBalance",
+  "connectedBanking.listTransactions",
 ]
 
 describe("connectedBanking router", () => {
@@ -100,10 +106,36 @@ describe("connectedBanking router", () => {
       () => off.replaceCredentials({ connectionId: "c", ...kudaConnect }),
       () => off.disconnect({ connectionId: "c" }),
       () => off.refreshBalance({ connectionId: "c" }),
+      () => off.listTransactions({ connectionId: "c", connectionVersion: 1 }),
     ]
     for (const attempt of attempts)
       await expect(attempt()).rejects.toMatchObject({ code: "NOT_FOUND" })
     expect(calls).toEqual([])
+  })
+
+  test("activity requires a connection version and QA cannot call the provider", async () => {
+    const input = { connectionId: "c", connectionVersion: 1 }
+    calls.length = 0
+    await expect(
+      caller(true, "OWNER", "QA").listTransactions(input),
+    ).rejects.toMatchObject({
+      code: "PRECONDITION_FAILED",
+    })
+    await expect(
+      caller(true).listTransactions({
+        ...input,
+        connectionVersion: 0,
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" })
+    expect(calls).toHaveLength(0)
+    await caller(true, "ADMIN").listTransactions(input)
+    expect(calls[0]).toEqual({
+      method: "listTransactions",
+      args: [
+        { tenantId: "tenant-a", actorUserId: "owner-a", role: "ADMIN" },
+        input,
+      ],
+    })
   })
 
   test("inputs validate step keys and provider-matched credentials", async () => {

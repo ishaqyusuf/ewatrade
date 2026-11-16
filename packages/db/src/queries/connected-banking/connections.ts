@@ -14,6 +14,7 @@ import {
   type ConnectedBankingActor,
   assertConnectedBankingRole,
   lockConnectedBankingActor,
+  lockConnectedBankingMembership,
 } from "./access"
 import {
   type ConnectedBankingOrigin,
@@ -154,6 +155,20 @@ async function lockConnection(tx: Tx, tenantId: string, connectionId: string) {
   })
 }
 
+function activeFinanceMember(actorUserId: string): Prisma.TenantWhereInput {
+  return {
+    isActive: true,
+    qaPurgeStartedAt: null,
+    users: {
+      some: {
+        userId: actorUserId,
+        status: "ACTIVE",
+        role: { in: [...CONNECTED_BANKING_FINANCE_ROLES] },
+      },
+    },
+  }
+}
+
 export async function listConnections(
   db: PrismaClient,
   input: ConnectedBankingActor & { includeDisconnected?: boolean; now?: Date },
@@ -179,7 +194,11 @@ export async function getConnection(
 ) {
   assertConnectedBankingRole(input, CONNECTED_BANKING_FINANCE_ROLES)
   const row = await db.bankConnection.findFirst({
-    where: { id: input.connectionId, tenantId: input.tenantId },
+    where: {
+      id: input.connectionId,
+      tenantId: input.tenantId,
+      tenant: activeFinanceMember(input.actorUserId),
+    },
     select: bankConnectionViewSelect,
   })
   if (!row) throw connectedBankingRefusal.notFound()
@@ -367,13 +386,19 @@ export async function completeVerification(
   let refusal = null as ConnectedBankingErrorCode | null
   try {
     const connection = await runInOwnTransaction(db, async (tx) => {
+      const role = await lockConnectedBankingMembership(tx, input)
       const row = await lockConnection(tx, input.tenantId, input.connectionId)
       if (
         !row ||
         row.connectionVersion !== input.connectionVersion ||
-        row.status !== "PENDING_VERIFICATION"
+        row.status !== "PENDING_VERIFICATION" ||
+        row.connectedByUserId !== input.actorUserId
       )
         throw connectedBankingRefusal.stale()
+      if (role !== "OWNER") {
+        refusal = "FORBIDDEN"
+        return null
+      }
       const identity = input.identity
       if (
         identity.provider !== row.provider ||
@@ -483,11 +508,22 @@ export async function failVerification(
     : "VERIFICATION_FAILED"
   const now = input.now ?? new Date()
   return runInOwnTransaction(db, async (tx) => {
+    const role = await lockConnectedBankingMembership(tx, input)
+    // The audit feed requires an active business. Cleanup must still clear the
+    // envelope if the business was deactivated while verification was running.
+    const auditAvailable =
+      role !== undefined ||
+      (
+        await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "Tenant"
+        WHERE "id"=${input.tenantId} AND "isActive"=true FOR SHARE`
+      ).length > 0
     const row = await lockConnection(tx, input.tenantId, input.connectionId)
     if (
       !row ||
       row.connectionVersion !== input.connectionVersion ||
-      row.status !== "PENDING_VERIFICATION"
+      row.status !== "PENDING_VERIFICATION" ||
+      row.connectedByUserId !== input.actorUserId
     )
       return { recorded: false as const }
     await tx.bankConnection.update({
@@ -501,19 +537,21 @@ export async function failVerification(
       },
       select: { id: true },
     })
-    await recordBankConnectionActivity(tx, {
-      tenantId: input.tenantId,
-      actorUserId: input.actorUserId,
-      origin: input.origin ?? "dashboard",
-      connectionId: row.id,
-      provider: row.provider,
-      environment: row.environment,
-      action: "verification_failed",
-      connectionVersion: row.connectionVersion,
-      accountNumberSuffix: row.accountNumberSuffix,
-      errorCode: code,
-      occurredAt: now,
-    })
+    if (auditAvailable) {
+      await recordBankConnectionActivity(tx, {
+        tenantId: input.tenantId,
+        actorUserId: role ? input.actorUserId : null,
+        origin: role ? (input.origin ?? "dashboard") : "system",
+        connectionId: row.id,
+        provider: row.provider,
+        environment: row.environment,
+        action: "verification_failed",
+        connectionVersion: row.connectionVersion,
+        accountNumberSuffix: row.accountNumberSuffix,
+        errorCode: code,
+        occurredAt: now,
+      })
+    }
     return { recorded: true as const, code }
   })
 }
@@ -593,12 +631,27 @@ export async function recordBalance(
   },
 ) {
   const result = input.result
+  const occurredAt = result.ok ? result.fetchedAt : result.at
   const updated = await db.bankConnection.updateMany({
     where: {
       id: input.connectionId,
       tenantId: input.tenantId,
       connectionVersion: input.connectionVersion,
       status: "CONNECTED",
+      AND: [
+        {
+          OR: [
+            { lastBalanceAt: null },
+            // Prefer a verified snapshot if both outcomes have the same time.
+            {
+              lastBalanceAt: result.ok
+                ? { lte: occurredAt }
+                : { lt: occurredAt },
+            },
+          ],
+        },
+        { OR: [{ lastErrorAt: null }, { lastErrorAt: { lte: occurredAt } }] },
+      ],
     },
     data: result.ok
       ? {
@@ -621,20 +674,25 @@ export async function recordBalance(
 
 /**
  * Narrow read path: opens credentials for one provider call. Requires the
- * tenant-scoped row, a live envelope, CONNECTED status and (when given) the
- * exact version. Never return the result to a client or log it.
+ * tenant-scoped row, fresh membership, a live envelope, CONNECTED status and
+ * the exact version. Never return the result to a client or log it.
  */
 export async function readCredentialsForProvider(
   db: PrismaClient,
   input: {
     tenantId: string
+    actorUserId: string
     connectionId: string
-    connectionVersion?: number
+    connectionVersion: number
     config?: NodeJS.ProcessEnv
   },
 ) {
   const row = await db.bankConnection.findFirst({
-    where: { id: input.connectionId, tenantId: input.tenantId },
+    where: {
+      id: input.connectionId,
+      tenantId: input.tenantId,
+      tenant: activeFinanceMember(input.actorUserId),
+    },
     select: {
       id: true,
       tenantId: true,
@@ -653,10 +711,7 @@ export async function readCredentialsForProvider(
     !row.credentialKeyId
   )
     throw connectedBankingRefusal.notConnected()
-  if (
-    input.connectionVersion !== undefined &&
-    row.connectionVersion !== input.connectionVersion
-  )
+  if (row.connectionVersion !== input.connectionVersion)
     throw connectedBankingRefusal.stale()
   let credentials: ConnectedBankingVaultCredentials
   try {

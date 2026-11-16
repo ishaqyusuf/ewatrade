@@ -20,7 +20,7 @@ export function recordBankConnectionActivity(
   tx: Prisma.TransactionClient,
   input: {
     tenantId: string
-    actorUserId: string
+    actorUserId: string | null
     origin: ConnectedBankingOrigin
     connectionId: string
     provider: "KUDA" | "MONNIFY"
@@ -41,7 +41,9 @@ export function recordBankConnectionActivity(
       action: input.action,
       version: String(input.connectionVersion),
     },
-    actor: { kind: "staff", userId: input.actorUserId },
+    actor: input.actorUserId
+      ? { kind: "staff", userId: input.actorUserId }
+      : { kind: "system" },
     origin: { channel: input.origin },
     occurredAt: input.occurredAt.toISOString(),
     payload: {

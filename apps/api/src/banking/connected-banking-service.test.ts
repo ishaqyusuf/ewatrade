@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { Prisma } from "@ewatrade/db"
+import { recordBalance } from "@ewatrade/db/connected-banking"
 import type {
   ConnectedBankingBalance,
   ConnectedBankingCredentials,
@@ -38,16 +39,41 @@ function memoryDb(roles: Record<string, string>) {
           clientVersion: "test",
         })
   }
-  const matches = (row: Row, where: Record<string, unknown>) =>
+  const matches = (row: Row, where: Record<string, unknown>): boolean =>
     Object.entries(where).every(([key, value]) => {
+      if (key === "AND" || key === "OR") {
+        const clauses = value as Record<string, unknown>[]
+        return key === "AND"
+          ? clauses.every((clause) => matches(row, clause))
+          : clauses.some((clause) => matches(row, clause))
+      }
+      if (key === "tenant") {
+        const membership = (
+          value as {
+            users: { some: { userId: string; role: { in: string[] } } }
+          }
+        ).users.some
+        const role = roles[`${String(row.tenantId)}:${membership.userId}`]
+        return Boolean(role && membership.role.in.includes(role))
+      }
       if (value && typeof value === "object" && !(value instanceof Date)) {
-        const filter = value as { in?: unknown[]; not?: unknown }
+        const filter = value as {
+          in?: unknown[]
+          not?: unknown
+          lte?: Date
+          lt?: Date
+        }
         if (filter.in) return filter.in.includes(row[key])
         if ("not" in filter) return row[key] !== filter.not
+        const date = row[key]
+        if (date instanceof Date && filter.lte) return date <= filter.lte
+        if (date instanceof Date && filter.lt) return date < filter.lt
+        return false
       }
       return row[key] === value
     })
   const tx = {
+    $executeRaw: async () => 0,
     $queryRaw: async (strings: TemplateStringsArray, ...values: unknown[]) => {
       const sql = strings.join("?")
       if (sql.includes('FROM "Membership" m')) {
@@ -209,7 +235,9 @@ function memoryDb(roles: Record<string, string>) {
 type Scenario = {
   identity?: Partial<ConnectedBankingSourceIdentity>
   verifyError?: Error
+  onVerify?: () => void
   balance?: () => Promise<ConnectedBankingBalance>
+  activity?: ConnectedBankingProvider["listTransactions"]
 }
 function bankingError(
   outcome: "UNAUTHORIZED" | "REJECTED" | "UNKNOWN",
@@ -261,6 +289,7 @@ function harness(
       environment: providerOptions.environment,
       async verifySource() {
         record("verifySource")
+        scenario.onVerify?.()
         if (scenario.verifyError) throw scenario.verifyError
         return {
           provider: credentials.provider,
@@ -288,7 +317,12 @@ function harness(
           fetchedAt: clock,
         }
       },
-      listTransactions: async () => ({ transactions: [], nextCursor: null }),
+      async listTransactions(input) {
+        record("listTransactions")
+        return (
+          scenario.activity?.(input) ?? { transactions: [], nextCursor: null }
+        )
+      },
       listBanks: async () => [],
       nameEnquiry: async () => {
         throw new Error("unused")
@@ -458,6 +492,36 @@ describe("connected banking service", () => {
     )
   })
 
+  test("revoked ownership during verification clears the pending credentials", async () => {
+    const roles: Record<string, string> = { "tenant-a:owner-a": "OWNER" }
+    const h = harness({
+      roles,
+      scenarios: {
+        "kuda-key-good": {
+          onVerify: () => {
+            Reflect.deleteProperty(roles, "tenant-a:owner-a")
+          },
+        },
+      },
+    })
+
+    expect(await h.service.connect(owner, kuda())).toMatchObject({
+      outcome: "FAILED",
+      code: "FORBIDDEN",
+    })
+    expect(only(h.connections)).toMatchObject({
+      status: "FAILED",
+      credentialEnvelope: null,
+      credentialKeyId: null,
+      activeSourceSlot: null,
+    })
+    expect(h.events).toHaveLength(2)
+    expect(h.events[1]).toMatchObject({
+      actorKind: "system",
+      sourceAction: "verification_failed",
+    })
+  })
+
   test("a source already connected to another business is refused", async () => {
     const h = harness()
     expect(
@@ -579,6 +643,44 @@ describe("connected banking service", () => {
     })
   })
 
+  test("late refresh results cannot overwrite a newer balance outcome", async () => {
+    const h = harness()
+    const result = await h.service.connect(owner, kuda())
+    if (result.outcome !== "CONNECTED") throw new Error("expected connection")
+    const scope = {
+      tenantId: owner.tenantId,
+      connectionId: result.connection.id,
+      connectionVersion: result.connection.connectionVersion,
+    }
+    const newer = new Date("2026-11-16T10:02:00Z")
+    const older = new Date("2026-11-16T10:01:00Z")
+    const writeBalance = (fetchedAt: Date, availableMinor: bigint) =>
+      recordBalance(h.db as never, {
+        ...scope,
+        result: {
+          ok: true,
+          fetchedAt,
+          availableMinor,
+          ledgerMinor: null,
+          withdrawableMinor: null,
+        },
+      })
+
+    expect(await writeBalance(newer, 500n)).toEqual({ recorded: true })
+    expect(await writeBalance(older, 250n)).toEqual({ recorded: false })
+    expect(
+      await recordBalance(h.db as never, {
+        ...scope,
+        result: { ok: false, code: "PROVIDER_UNAVAILABLE", at: older },
+      }),
+    ).toEqual({ recorded: false })
+    expect(only(h.connections)).toMatchObject({
+      lastAvailableMinor: 500n,
+      lastBalanceAt: newer,
+      lastErrorAt: null,
+    })
+  })
+
   test("disconnect drops credentials, releases both slots and keeps the row", async () => {
     const h = harness()
     const first = await h.service.connect(owner, kuda())
@@ -694,6 +796,156 @@ describe("connected banking service", () => {
       lastErrorCode: "PROVIDER_TIMEOUT",
       balance: { state: "UNAVAILABLE", availableMinor: null },
     })
+  })
+
+  test("activity scopes and expires page tokens and projects only a bounded provider window", async () => {
+    type ReadInput = Parameters<ConnectedBankingProvider["listTransactions"]>[0]
+    const inputs: ReadInput[] = []
+    const h = harness({
+      scenarios: {
+        "kuda-key-good": {
+          activity: async (input) => {
+            inputs.push(input)
+            const transaction = {
+              providerTransactionId: "private-transaction-id",
+              direction: "CREDIT" as const,
+              amountMinor: 19_001n,
+              currencyCode: "NGN" as const,
+              occurredAt: input.to,
+              narration: "Transfer\n2001234567",
+              counterpartyName: "Private counterparty",
+              counterpartyAccountSuffix: "4567",
+              reference: "private-transfer-reference",
+              balanceAfterMinor: null,
+            }
+            return {
+              transactions: [
+                transaction,
+                {
+                  ...transaction,
+                  occurredAt: new Date(input.from.getTime() - 1),
+                },
+              ],
+              nextCursor: input.cursor ? null : "provider-page-two",
+            }
+          },
+        },
+      },
+    })
+    const result = await h.service.connect(owner, kuda())
+    if (result.outcome !== "CONNECTED") throw new Error("expected connection")
+    const input = {
+      connectionId: result.connection.id,
+      connectionVersion: result.connection.connectionVersion,
+    }
+    await expect(
+      h.service.listTransactions(manager, input),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    })
+    await expect(
+      h.service.listTransactions(otherOwner, input),
+    ).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    })
+    const first = await h.service.listTransactions(admin, input)
+    if (first.status !== "AVAILABLE" || !first.nextCursor)
+      throw new Error("expected a continuation")
+    expect(first.transactions).toEqual([
+      {
+        id: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+        direction: "CREDIT",
+        amountMinor: "19001",
+        occurredAt: new Date("2026-11-16T10:00:00Z"),
+        narration: "Transfer ••••",
+      },
+    ])
+    expect(inputs).toEqual([
+      {
+        pageSize: 25,
+        cursor: null,
+        from: new Date("2026-10-17T10:00:00Z"),
+        to: new Date("2026-11-16T10:00:00Z"),
+      },
+    ])
+    const continuation = { ...input, cursor: first.nextCursor }
+    await expect(
+      h.service.listTransactions(otherOwner, continuation),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    })
+    await expect(
+      h.service.listTransactions(owner, {
+        ...continuation,
+        connectionVersion: input.connectionVersion + 1,
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" })
+    await expect(
+      h.service.listTransactions(owner, {
+        ...continuation,
+        cursor: `x${continuation.cursor}`,
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" })
+    h.advance(30_000)
+    expect(await h.service.listTransactions(owner, continuation)).toMatchObject(
+      {
+        status: "AVAILABLE",
+        nextCursor: null,
+      },
+    )
+    expect(inputs[1]).toMatchObject({
+      ...inputs[0],
+      cursor: "provider-page-two",
+    })
+    h.advance(15 * 60_000)
+    await expect(
+      h.service.listTransactions(owner, continuation),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    })
+    expect(inputs).toHaveLength(2)
+  })
+
+  test("activity withholds pages when membership changes during the provider read", async () => {
+    const started = Promise.withResolvers<void>()
+    const finish = Promise.withResolvers<void>()
+    const roles: Record<string, string> = {
+      "tenant-a:owner-a": "OWNER",
+      "tenant-a:admin-a": "ADMIN",
+    }
+    const h = harness({
+      roles,
+      scenarios: {
+        "kuda-key-good": {
+          activity: async () => {
+            started.resolve()
+            await finish.promise
+            return { transactions: [], nextCursor: null }
+          },
+        },
+      },
+    })
+    const outcome = await h.service.connect(owner, kuda())
+    if (outcome.outcome !== "CONNECTED") throw new Error("expected connection")
+    const input = {
+      connectionId: outcome.connection.id,
+      connectionVersion: outcome.connection.connectionVersion,
+    }
+    const read = h.service.listTransactions(admin, input)
+    await started.promise
+    try {
+      expect(await h.service.listTransactions(owner, input)).toEqual({
+        status: "BUSY",
+      })
+    } finally {
+      roles["tenant-a:admin-a"] = "MANAGER"
+      finish.resolve()
+    }
+    await expect(read).rejects.toMatchObject({ code: "NOT_FOUND" })
+    expect(h.calls.map(({ method }) => method)).toEqual([
+      "verifySource",
+      "listTransactions",
+    ])
   })
 
   test("guided setup saves validated step keys idempotently and tracks eligibility", async () => {

@@ -29,6 +29,10 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { useMutation } from "@tanstack/react-query"
 import { useState } from "react"
 import {
+  ConnectedAccountActivity,
+  useConnectedBankingActivity,
+} from "./connected-account-activity"
+import {
   type BankConnection,
   PROVIDERS,
   balanceView,
@@ -118,27 +122,44 @@ const statusNote = (connection: BankConnection) => {
 }
 
 /** A connected account: provider balance, what works now, details, owner controls. */
-export function ConnectedAccountDetail({
-  connection,
-  isOwner,
-  canRefresh,
-  onReplace,
-  onReconnect,
-  onClose,
-}: {
+export function ConnectedAccountDetail(props: ConnectedAccountDetailProps) {
+  const { connection, canRefresh } = props
+  return (
+    <AccountDetail
+      key={`${connection.id}:${connection.connectionVersion}:${connection.status}:${canRefresh}`}
+      {...props}
+    />
+  )
+}
+
+type ConnectedAccountDetailProps = {
   connection: BankConnection
   isOwner: boolean
   canRefresh: boolean
   onReplace: () => void
   onReconnect: () => void
   onClose: () => void
-}) {
+}
+
+function AccountDetail({
+  connection,
+  isOwner,
+  canRefresh,
+  onReplace,
+  onReconnect,
+  onClose,
+}: ConnectedAccountDetailProps) {
   const trpc = useTRPC()
   const invalidate = useInvalidateConnectedBanking()
   const p = PROVIDERS[connection.provider]
   const status = connectionStatus(connection)
   const note = statusNote(connection)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const {
+    activity,
+    close: closeActivity,
+    load: loadActivity,
+  } = useConnectedBankingActivity(connection)
 
   const refresh = useMutation(
     trpc.connectedBanking.refreshBalance.mutationOptions({
@@ -167,6 +188,18 @@ export function ConnectedAccountDetail({
   )
 
   const connected = connection.status === "CONNECTED"
+  if (connected && canRefresh && activity)
+    return (
+      <SheetFrame
+        title="Transactions"
+        description={`${p.name} · ${p.rowLabel} ${maskedNumber(connection.accountNumberSuffix)}`}
+        back={{ label: "Account details", onClick: closeActivity }}
+        popupClassName="sm:w-[min(640px,100vw)] sm:max-w-[640px]"
+      >
+        <ConnectedAccountActivity activity={activity} onLoad={loadActivity} />
+      </SheetFrame>
+    )
+
   const soon = (label: string, icon: typeof SentIcon) => (
     <Button type="button" variant="outline" disabled aria-disabled="true">
       <HugeiconsIcon icon={icon} data-icon="inline-start" aria-hidden="true" />
@@ -227,7 +260,19 @@ export function ConnectedAccountDetail({
             />
             {refresh.isPending ? "Refreshing…" : "Refresh balance"}
           </Button>
-          {soon("View transactions", File01Icon)}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!connected || !canRefresh}
+            onClick={() => void loadActivity()}
+          >
+            <HugeiconsIcon
+              icon={File01Icon}
+              data-icon="inline-start"
+              aria-hidden="true"
+            />
+            View transactions
+          </Button>
           {soon("Send payout", SentIcon)}
           {soon("Confirm payment", Tick02Icon)}
         </div>

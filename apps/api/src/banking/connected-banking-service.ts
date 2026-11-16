@@ -30,6 +30,12 @@ import type {
   ConnectedBankingProviderId,
   ConnectedBankingProviderOptions,
 } from "@ewatrade/payments/connected-banking"
+import {
+  CONNECTED_BANKING_ACTIVITY_PAGE_SIZE,
+  nextActivityCursor,
+  projectActivityPage,
+  readActivityWindow,
+} from "./connected-banking-activity"
 
 /**
  * Connected business banking orchestration (KBP-04/05/09, CBP-03/05).
@@ -100,6 +106,7 @@ export type ConnectedBankingConnectOutcome =
     }
 
 const failureMessages: Record<string, string> = {
+  FORBIDDEN: "Only the current business owner can verify this bank connection.",
   UNAUTHORIZED:
     "The provider did not accept these credentials. Check them and try again.",
   REJECTED: "The provider could not verify this account.",
@@ -183,10 +190,8 @@ export function createConnectedBankingService(
   const timeoutMs = deps.providerTimeoutMs ?? DEFAULT_PROVIDER_TIMEOUT_MS
   // The adapter bounds each request; this bounds a token exchange plus one read.
   const outerTimeoutMs = timeoutMs * 2
-  const inflightRefresh = new Map<
-    string,
-    Promise<{ connection: BankConnectionView; refreshed: boolean }>
-  >()
+  const inflightRefresh = new Map<string, Promise<boolean>>()
+  const activeStatementReads = new Set<string>()
 
   function authorize(actor: ConnectedBankingActor, roles: readonly string[]) {
     if (!isEnabled(actor.tenantId)) throw notAvailable()
@@ -201,6 +206,32 @@ export function createConnectedBankingService(
       environment,
       timeoutMs,
     })
+
+  async function activeConnection(
+    actor: ConnectedBankingActor,
+    connectionId: string,
+    connectionVersion?: number,
+  ) {
+    const current = await queries.getConnection(deps.db, {
+      ...actor,
+      connectionId,
+      now: now(),
+    })
+    if (current.status !== "CONNECTED")
+      throw new ConnectedBankingDomainError(
+        "NOT_CONNECTED",
+        "This bank connection is not active.",
+      )
+    if (
+      connectionVersion !== undefined &&
+      current.connectionVersion !== connectionVersion
+    )
+      throw new ConnectedBankingDomainError(
+        "STALE_CONNECTION",
+        "This bank connection changed. Refresh and try again.",
+      )
+    return current
+  }
 
   async function verifyAttempt(
     actor: ConnectedBankingActor,
@@ -293,6 +324,7 @@ export function createConnectedBankingService(
       try {
         opened = await queries.readCredentialsForProvider(deps.db, {
           tenantId: actor.tenantId,
+          actorUserId: actor.actorUserId,
           connectionId: current.id,
           connectionVersion: current.connectionVersion,
         })
@@ -330,21 +362,77 @@ export function createConnectedBankingService(
       }
     }
     const result = await read()
-    await queries.recordBalance(deps.db, {
+    const { recorded } = await queries.recordBalance(deps.db, {
       tenantId: actor.tenantId,
       connectionId: current.id,
       connectionVersion: current.connectionVersion,
       result,
     })
-    const connection = await queries.getConnection(deps.db, {
-      ...actor,
-      connectionId: current.id,
-      now: now(),
-    })
-    return { connection, refreshed: result.ok }
+    return result.ok && recorded
   }
 
   return {
+    async listTransactions(
+      actor: ConnectedBankingActor,
+      input: {
+        connectionId: string
+        connectionVersion: number
+        cursor?: string
+      },
+    ) {
+      authorize(actor, CONNECTED_BANKING_FINANCE_ROLES)
+      const scope = {
+        tenantId: actor.tenantId,
+        connectionId: input.connectionId,
+        connectionVersion: input.connectionVersion,
+      }
+      const window = readActivityWindow(scope, input.cursor, now())
+      const opened = await queries.readCredentialsForProvider(deps.db, {
+        ...scope,
+        actorUserId: actor.actorUserId,
+      })
+      const key = JSON.stringify([scope.tenantId, scope.connectionId])
+      if (activeStatementReads.has(key)) return { status: "BUSY" as const }
+      activeStatementReads.add(key)
+      const readPage = async () => {
+        try {
+          const result = await withTimeout(
+            provider(opened.credentials, opened.environment).listTransactions({
+              from: window.from,
+              to: window.to,
+              cursor: window.providerCursor,
+              pageSize: CONNECTED_BANKING_ACTIVITY_PAGE_SIZE,
+            }),
+            outerTimeoutMs,
+          )
+          return {
+            transactions: projectActivityPage(
+              scope.connectionId,
+              window,
+              result,
+            ),
+            providerCursor: result.nextCursor,
+          }
+        } catch {
+          return null
+        }
+      }
+      const page = await readPage().finally(() =>
+        activeStatementReads.delete(key),
+      )
+
+      // Both before and after the provider call, a fresh scoped read prevents
+      // a rotation, disconnect or lost role from returning earlier activity.
+      authorize(actor, CONNECTED_BANKING_FINANCE_ROLES)
+      await activeConnection(actor, scope.connectionId, scope.connectionVersion)
+      if (!page) return { status: "UNAVAILABLE" as const }
+      return {
+        status: "AVAILABLE" as const,
+        transactions: page.transactions,
+        nextCursor: nextActivityCursor(scope, window, page.providerCursor),
+        fetchedAt: now(),
+      }
+    },
     async listConnections(
       actor: ConnectedBankingActor,
       input: { includeDisconnected?: boolean } = {},
@@ -435,16 +523,7 @@ export function createConnectedBankingService(
       input: { connectionId: string },
     ) {
       authorize(actor, CONNECTED_BANKING_FINANCE_ROLES)
-      const current = await queries.getConnection(deps.db, {
-        ...actor,
-        connectionId: input.connectionId,
-        now: now(),
-      })
-      if (current.status !== "CONNECTED")
-        throw new ConnectedBankingDomainError(
-          "NOT_CONNECTED",
-          "This bank connection is not active.",
-        )
+      const current = await activeConnection(actor, input.connectionId)
       const lastAttempt = Math.max(
         current.balance.fetchedAt?.getTime() ?? 0,
         current.lastErrorAt?.getTime() ?? 0,
@@ -452,13 +531,21 @@ export function createConnectedBankingService(
       if (lastAttempt && now().getTime() - lastAttempt < BALANCE_COALESCE_MS)
         return { connection: current, refreshed: false }
       const key = `${actor.tenantId}:${current.id}:${current.connectionVersion}`
-      const pending = inflightRefresh.get(key)
-      if (pending) return pending
-      const work = refreshNow(actor, current).finally(() =>
-        inflightRefresh.delete(key),
+      let pending = inflightRefresh.get(key)
+      if (!pending) {
+        pending = refreshNow(actor, current).finally(() =>
+          inflightRefresh.delete(key),
+        )
+        inflightRefresh.set(key, pending)
+      }
+      const refreshed = await pending
+      authorize(actor, CONNECTED_BANKING_FINANCE_ROLES)
+      const connection = await activeConnection(
+        actor,
+        current.id,
+        current.connectionVersion,
       )
-      inflightRefresh.set(key, work)
-      return work
+      return { connection, refreshed }
     },
   }
 }

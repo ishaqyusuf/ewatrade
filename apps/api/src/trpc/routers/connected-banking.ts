@@ -15,6 +15,7 @@ import {
   connectedBankingProviderInputSchema,
   connectedBankingReplaceSchema,
   connectedBankingSaveSetupStepSchema,
+  connectedBankingTransactionsSchema,
 } from "../../schemas/connected-banking"
 import { type TRPCContext, createTRPCRouter, protectedProcedure } from "../init"
 
@@ -134,6 +135,12 @@ export function createConnectedBankingRouter(
       .input(connectedBankingConnectionIdSchema)
       .mutation(({ ctx, input }) =>
         mapped(() => service(ctx).refreshBalance(actor(ctx), input)),
+      ),
+    // User-triggered provider read: POST keeps private continuation out of URLs.
+    listTransactions: gated
+      .input(connectedBankingTransactionsSchema)
+      .mutation(({ ctx, input }) =>
+        mapped(() => service(ctx).listTransactions(actor(ctx), input)),
       ),
   })
 }
