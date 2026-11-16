@@ -82,6 +82,31 @@ export const financeMovementActivityPayload = z
   })
   .strict()
 
+/** Connected banking lifecycle; credentials and raw source ids never appear here. */
+export const bankConnectionActivityPayload = z
+  .object({
+    connectionId: id,
+    provider: z.enum(["KUDA", "MONNIFY"]),
+    environment: z.enum(["TEST", "LIVE"]),
+    action: z.enum([
+      "started",
+      "replaced",
+      "connected",
+      "verification_failed",
+      "disconnected",
+    ]),
+    connectionVersion: z.number().int().min(1),
+    accountNumberSuffix: z
+      .string()
+      .regex(/^\d{1,4}$/)
+      .nullable(),
+    errorCode: z
+      .string()
+      .regex(/^[A-Z][A-Z0-9_]{0,63}$/)
+      .nullable(),
+  })
+  .strict()
+
 type Presentation = Pick<
   BusinessActivityView,
   "summary" | "detail" | "subject" | "amount" | "statusAtEvent" | "target"
@@ -154,6 +179,39 @@ export const implementedBusinessEventHandlers = {
       statusAtEvent: null,
       target: null,
     }),
+  }),
+  "settings.bank_connection_changed": defineHandler({
+    label: "Bank connection changed",
+    description:
+      "A connected business bank or wallet was connected, verified, replaced or disconnected. Never includes credentials.",
+    category: "settings",
+    schema: bankConnectionActivityPayload,
+    present: (payload, actor) => {
+      const provider = payload.provider === "KUDA" ? "Kuda Business" : "Monnify"
+      const environment = payload.environment === "TEST" ? " (test)" : ""
+      const account = payload.accountNumberSuffix
+        ? ` ending ${payload.accountNumberSuffix}`
+        : ""
+      return {
+        summary:
+          payload.action === "started"
+            ? `${actor} started connecting ${provider}${environment}`
+            : payload.action === "replaced"
+              ? `${actor} replaced the ${provider}${environment} credentials`
+              : payload.action === "connected"
+                ? `${provider}${environment}${account} connected`
+                : payload.action === "verification_failed"
+                  ? `${provider}${environment} could not be verified`
+                  : `${actor} disconnected ${provider}${environment}${account}`,
+        detail: payload.errorCode
+          ? `Connection version ${payload.connectionVersion} · ${payload.errorCode}`
+          : `Connection version ${payload.connectionVersion}`,
+        subject: null,
+        amount: null,
+        statusAtEvent: null,
+        target: null,
+      }
+    },
   }),
   "order.recorded": defineHandler({
     label: "Order recorded",

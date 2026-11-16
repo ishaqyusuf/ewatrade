@@ -83,6 +83,7 @@ export const businessEventTypes = [
   "settings.channel_changed",
   "settings.notification_policy_changed",
   "settings.notification_subscription_changed",
+  "settings.bank_connection_changed",
   "import.completed",
   "import.failed",
   "import.reversed",

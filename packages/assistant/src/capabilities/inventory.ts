@@ -83,6 +83,11 @@ formOnly(
   "Domain purchase and DNS use registrar checkout and verification.",
   ["domains.*"],
 )
+excluded(
+  "finance",
+  "Connected bank credentials, connection lifecycle and provider balance refresh are owner/admin dashboard forms (KBP-04/05/09, CBP-03/05, preview-only). Credentials never enter model input; assistant send/read access is planned under KBP-14.",
+  ["connectedBanking.*"],
+)
 formOnly(
   "platform",
   "Storefront preview/edit/cancel/publish/rollback use the studio. Only the registered dashboard design read/generate/accept capabilities use shared commands and explicit confirmation.",

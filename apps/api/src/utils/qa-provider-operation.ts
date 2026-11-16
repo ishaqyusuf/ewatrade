@@ -35,6 +35,10 @@ const EXACT_QA_PROVIDER_OPERATIONS: Readonly<
   "storesubscriptions.verifypurchase": "subscription",
   "retailops.checkwebsubscriptionpayment": "subscription",
   "retailops.managewebsubscription": "subscription",
+  // Merchant-owned bank provider reads; QA data never reaches live provider APIs.
+  "connectedbanking.connect": "payment",
+  "connectedbanking.replacecredentials": "payment",
+  "connectedbanking.refreshbalance": "payment",
   "domains.checkavailability": "domain_registration",
   "domains.connectexternal": "domain_hosting",
   "domains.createcheckout": "domain_registration",

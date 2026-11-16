@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "id": "2026-11-16-connected-banking",
+  "tickets": [
+    "H02"
+  ],
+  "summary": "Connected business banking foundation (KBP-04, KBP-05, CBP-03) (Kuda Business main account, Monnify wallet), preview-only behind the connected banking launch gate (on in local/dev/preview; production needs CONNECTED_BANKING_LAUNCH_APPROVED=true and an allowlisted business). Owners connect merchant-owned provider credentials into an AES-256-GCM vault, verify the source read-only, follow a persisted guided setup, and refresh the provider-reported balance. No money moves and no accounting entries are created. Assistant access is deliberately excluded until KBP-14 (send-money drafting and WhatsApp handoff).",
+  "capabilities": [],
+  "procedures": [
+    {
+      "path": "connectedBanking.availability",
+      "status": "excluded",
+      "reason": "Feature-availability read for dashboard/mobile chrome; nothing for the assistant to answer until KBP-14."
+    },
+    {
+      "path": "connectedBanking.clearNotEligible",
+      "status": "excluded",
+      "reason": "Owner-only guided setup form; excluded from the assistant."
+    },
+    {
+      "path": "connectedBanking.connect",
+      "status": "excluded",
+      "reason": "Owner-only credential entry; provider keys must never pass through chat or model input (KBP-04/KBP-14). Permanently excluded."
+    },
+    {
+      "path": "connectedBanking.connections",
+      "status": "excluded",
+      "reason": "Masked connection and provider balance reads are excluded from the assistant during the preview; planned with KBP-14 status reads."
+    },
+    {
+      "path": "connectedBanking.disconnect",
+      "status": "excluded",
+      "reason": "Owner-only connection control in protected settings; excluded from the assistant."
+    },
+    {
+      "path": "connectedBanking.markNotEligible",
+      "status": "excluded",
+      "reason": "Owner-only guided setup form; excluded from the assistant."
+    },
+    {
+      "path": "connectedBanking.refreshBalance",
+      "status": "excluded",
+      "reason": "Live provider read during the preview is dashboard-only; assistant balance reads are planned with KBP-14."
+    },
+    {
+      "path": "connectedBanking.replaceCredentials",
+      "status": "excluded",
+      "reason": "Owner-only credential replacement; provider keys must never pass through chat or model input. Permanently excluded."
+    },
+    {
+      "path": "connectedBanking.saveSetupStep",
+      "status": "excluded",
+      "reason": "Guided setup checklist is a dashboard form; excluded from the assistant."
+    },
+    {
+      "path": "connectedBanking.setupProgress",
+      "status": "excluded",
+      "reason": "Guided setup checklist is a dashboard form; excluded from the assistant."
+    }
+  ],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/connected-business-banking.md"
+    },
+    {
+      "topic": "api",
+      "status": "local_only",
+      "path": ".brain/api/endpoints.md"
+    },
+    {
+      "topic": "capability",
+      "status": "updated",
+      "path": "packages/assistant/src/capabilities/COVERAGE.md"
+    },
+    {
+      "topic": "schema",
+      "status": "local_only",
+      "path": ".brain/database/schema.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "packages/payments/src/connected-banking/kuda.test.ts",
+      "executed": true,
+      "result": "Kuda, Monnify and webhook adapter suites: 98 tests, 542 assertions pass (mocked fetch, no live calls)."
+    },
+    {
+      "kind": "test",
+      "path": "packages/db/src/connected-banking-vault.test.ts",
+      "executed": true,
+      "result": "7 vault tests pass: round trip, AAD binding, retired key, malformed envelope, production fail-closed."
+    },
+    {
+      "kind": "test",
+      "path": "apps/api/src/banking/connected-banking-service.test.ts",
+      "executed": true,
+      "result": "14 service tests pass against an in-memory database stand-in with a fake provider."
+    },
+    {
+      "kind": "test",
+      "path": "apps/api/src/trpc/routers/connected-banking.test.ts",
+      "executed": true,
+      "result": "5 router tests pass: gate NOT_FOUND, exclusions from analytics/assistant capture/staff allowlist."
+    },
+    {
+      "kind": "test",
+      "path": "packages/db/src/queries/connected-banking-launch-gate.test.ts",
+      "executed": true,
+      "result": "5 gate tests pass."
+    }
+  ],
+  "noAssistantImpact": "No assistant capability is added or changed; all connectedBanking procedures are excluded until KBP-14."
+}

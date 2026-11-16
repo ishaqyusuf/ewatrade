@@ -1,4 +1,6 @@
 model Tenant {
+  bankConnections BankConnection[]
+  bankConnectionSetups BankConnectionSetup[]
   returnableMovements ReturnableMovement[]
   growthSnapshots BusinessGrowthSnapshot[]
   lifecycleMessages LifecycleMessage[]

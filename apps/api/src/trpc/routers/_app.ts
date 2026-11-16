@@ -9,6 +9,7 @@ import { businessBankingRouter } from "./business-banking"
 import { businessNotificationsRouter } from "./business-notifications"
 import { businessReportingRouter } from "./business-reporting"
 import { catalogRouter } from "./catalog"
+import { connectedBankingRouter } from "./connected-banking"
 import { customerLedgerRouter } from "./customer-ledger"
 import { customerMessagesRouter } from "./customer-messages"
 import { customersRouter } from "./customers"
@@ -57,6 +58,7 @@ export const appRouter = createTRPCRouter({
   businessNotifications: businessNotificationsRouter,
   businessReporting: businessReportingRouter,
   businessBanking: businessBankingRouter,
+  connectedBanking: connectedBankingRouter,
   auth: authRouter,
   storeSubscriptions: storeSubscriptionsRouter,
   accountPrivacy: accountPrivacyRouter,
