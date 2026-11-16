@@ -225,6 +225,7 @@ function MoneyWorkspace({ book, actorUserId, tenantId }: FinanceWorkspace) {
       <FinanceMoneyForm
         book={book}
         accounts={active}
+        bankDetails={bankDetails.data}
         feedback={feedback}
         command={command}
         canSubmit={command.ready && !command.pending && !offline}

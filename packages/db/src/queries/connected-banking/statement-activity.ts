@@ -7,6 +7,7 @@ import {
   type ConnectedBankingActor,
   lockConnectedBankingActor,
 } from "./access"
+import { recordConnectedStatementActivity } from "./audit"
 import { ConnectedBankingDomainError, connectedBankingRefusal } from "./errors"
 
 const DAY_MS = 86_400_000
@@ -155,8 +156,8 @@ export async function releaseBankStatementPage(
   })
 }
 
-function observationFingerprint(
-  source: Source,
+export function bankStatementObservationFingerprint(
+  source: Pick<Source, "provider" | "environment" | "sourceFingerprint">,
   domain: "entry" | "provisional-entry" | "reference",
   value: string,
 ) {
@@ -213,13 +214,17 @@ export async function completeBankStatementPage(
           ])
         : row.providerTransactionId
       return {
-        providerTransactionFingerprint: observationFingerprint(
+        providerTransactionFingerprint: bankStatementObservationFingerprint(
           source,
           provisional ? "provisional-entry" : "entry",
           transactionId,
         ),
         providerReferenceFingerprint: row.providerReference
-          ? observationFingerprint(source, "reference", row.providerReference)
+          ? bankStatementObservationFingerprint(
+              source,
+              "reference",
+              row.providerReference,
+            )
           : null,
         identityStrength: row.identityStrength,
         direction: row.direction,
@@ -317,6 +322,23 @@ export async function completeBankStatementPage(
         leaseId: null,
       },
     })
+    const recentCount = checkpoint.completedThrough
+      ? [...newEntries.values()].filter(
+          (entry) =>
+            entry.identityStrength === "STABLE" &&
+            !entry.evidenceConflictAt &&
+            checkpoint.completedThrough &&
+            entry.occurredAt > checkpoint.completedThrough,
+        ).length
+      : 0
+    if (recentCount)
+      await recordConnectedStatementActivity(tx, {
+        ...key,
+        leaseId: input.leaseId,
+        provider: source.provider,
+        count: recentCount,
+        occurredAt: input.now,
+      })
     return {
       status: "IMPORTED" as const,
       imported: newEntries.size,
@@ -373,6 +395,9 @@ export async function readBankStatementEntries(
         observedAt: true,
         evidenceConflictAt: true,
         providerReferenceFingerprint: true,
+        purpose: true,
+        reviewedAt: true,
+        annotationUpdatedAt: true,
       },
     })
     const checkpoint = await tx.bankStatementSync.findUnique({
@@ -395,5 +420,60 @@ export async function readBankStatementEntries(
           ? checkpoint.completedThrough
           : null,
     }
+  })
+}
+
+/** User annotations leave all provider evidence and Finance journals untouched. */
+export function annotateBankStatementEntry(
+  db: PrismaClient,
+  input: StatementScope & {
+    entryId: string
+    purpose: string | null
+    reviewed: boolean
+    expectedUpdatedAt: Date | null
+  },
+) {
+  return runInOwnTransaction(db, async (tx) => {
+    const source = await lockActiveStatementSource(tx, input)
+    const where = {
+      id: input.entryId,
+      tenantId: input.tenantId,
+      sourceFingerprint: source.sourceFingerprint,
+    }
+    const entry = await tx.bankStatementEntry.findFirst({
+      where,
+      select: { reviewedAt: true, annotationUpdatedAt: true },
+    })
+    if (!entry) throw connectedBankingRefusal.notFound()
+    if (
+      entry.annotationUpdatedAt?.getTime() !==
+      input.expectedUpdatedAt?.getTime()
+    )
+      throw new ConnectedBankingDomainError(
+        "STALE_CONNECTION",
+        "This transaction review changed. Reload the activity and try again.",
+      )
+    const purpose = input.purpose?.trim() || null
+    if (purpose && purpose.length > 200)
+      throw new ConnectedBankingDomainError(
+        "BAD_REQUEST",
+        "Enter a purpose of 200 characters or fewer.",
+      )
+    const now = new Date()
+    return tx.bankStatementEntry.update({
+      where,
+      data: {
+        purpose,
+        reviewedAt: input.reviewed ? (entry.reviewedAt ?? now) : null,
+        annotationUpdatedAt: now,
+        annotationUpdatedByUserId: input.actorUserId,
+      },
+      select: {
+        id: true,
+        purpose: true,
+        reviewedAt: true,
+        annotationUpdatedAt: true,
+      },
+    })
   })
 }

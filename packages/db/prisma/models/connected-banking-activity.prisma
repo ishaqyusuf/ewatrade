@@ -44,8 +44,16 @@ model BankStatementEntry {
   occurredAt                     DateTime
   observedAt                     DateTime
   evidenceConflictAt             DateTime?
+  purpose                        String?                       @db.VarChar(200)
+  reviewedAt                     DateTime?
+  annotationUpdatedAt            DateTime?
+  annotationUpdatedByUserId      String?
   connection                     BankConnection                @relation(fields: [tenantId, connectionId], references: [tenantId, id], onDelete: Restrict)
+  connectedPayoutPrincipal ConnectedPayoutFinancePosting? @relation("ConnectedPayoutPrincipalDebit")
+  connectedPayoutFee ConnectedPayoutFinancePosting? @relation("ConnectedPayoutFeeDebit")
+  connectedPayoutCorrection ConnectedPayoutFinanceCorrection? @relation("ConnectedPayoutCorrectionCredit")
 
+  @@unique([tenantId, id])
   @@unique([tenantId, sourceFingerprint, providerTransactionFingerprint])
   @@index([tenantId, sourceFingerprint, occurredAt, id])
 }

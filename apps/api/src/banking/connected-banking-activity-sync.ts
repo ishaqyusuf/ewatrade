@@ -6,6 +6,9 @@ import {
   assertConnectedBankingRole,
   claimBankStatementPage,
   completeBankStatementPage,
+  findConnectedPayoutsForStatementEvidence,
+  postConfirmedConnectedPayoutFinance,
+  postVerifiedConnectedPayoutFinanceCorrections,
   readBankStatementEntries,
   readCredentialsForProvider,
   releaseBankStatementPage,
@@ -74,7 +77,7 @@ function statementObservations(
   })
 }
 
-/** Manual one-page advancement. It stores statement evidence and never posts money. */
+/** Store one page. A manual sync can also complete linked payout accounting. */
 export function createConnectedBankingActivitySync(deps: {
   db: PrismaClient
   createProvider: CreateConnectedBankingProvider
@@ -94,6 +97,31 @@ export function createConnectedBankingActivitySync(deps: {
         "Connected bank accounts aren’t available yet.",
       )
     assertConnectedBankingRole(actor, CONNECTED_BANKING_FINANCE_ROLES)
+  }
+
+  async function reconcileCommittedEvidence(
+    scope: StatementScope & { tenantId: string },
+    entries: ReturnType<typeof statementObservations>,
+  ) {
+    const references = entries.flatMap((entry) =>
+      entry.identityStrength === "STABLE" && entry.providerReference
+        ? [entry.providerReference]
+        : [],
+    )
+    const payoutIds = await findConnectedPayoutsForStatementEvidence(deps.db, {
+      ...scope,
+      references,
+    })
+    const batchSize = 3
+    for (let offset = 0; offset < payoutIds.length; offset += batchSize) {
+      await Promise.allSettled(
+        payoutIds.slice(offset, offset + batchSize).map(async (payoutId) => {
+          const payout = { tenantId: scope.tenantId, payoutId }
+          await postConfirmedConnectedPayoutFinance(deps.db, payout)
+          await postVerifiedConnectedPayoutFinanceCorrections(deps.db, payout)
+        }),
+      )
+    }
   }
 
   return {
@@ -165,6 +193,12 @@ export function createConnectedBankingActivitySync(deps: {
           respectCooldown: deps.respectCooldown,
         })
         completed = true
+        if (!deps.respectCooldown) {
+          // Statement imports remain durable if Finance retries are needed.
+          await reconcileCommittedEvidence(scope, result.entries).catch(
+            () => {},
+          )
+        }
         return imported
       } finally {
         // An unavailable provider keeps the same cursor. A failed release is

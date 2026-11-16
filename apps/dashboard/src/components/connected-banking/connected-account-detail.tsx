@@ -33,6 +33,7 @@ import {
   ConnectedAccountActivity,
   useConnectedBankingActivity,
 } from "./connected-account-activity"
+import { ConnectedFinanceAccountLink } from "./connected-finance-account-link"
 import { ConnectedPayouts } from "./connected-payouts"
 import { ConnectedStatementEntries } from "./connected-statement-entries"
 import {
@@ -160,6 +161,7 @@ function AccountDetail({
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [payoutsOpen, setPayoutsOpen] = useState(false)
   const [statementOpen, setStatementOpen] = useState(false)
+  const [financeLinkOpen, setFinanceLinkOpen] = useState(false)
   const {
     activity,
     close: closeActivity,
@@ -209,6 +211,15 @@ function AccountDetail({
   }
 
   const connected = connection.status === "CONNECTED"
+  if (connected && canRefresh && financeLinkOpen)
+    return (
+      <ConnectedFinanceAccountLink
+        {...scope}
+        isOwner={isOwner}
+        onBack={() => setFinanceLinkOpen(false)}
+      />
+    )
+
   if (canRefresh && payoutsOpen)
     return (
       <ConnectedPayouts
@@ -412,6 +423,19 @@ function AccountDetail({
             ]}
           />
         </section>
+        {connected && canRefresh ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+            <h3 className="text-sm font-medium">Finance account</h3>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setFinanceLinkOpen(true)}
+            >
+              {isOwner ? "Manage link" : "View link"}
+            </Button>
+          </div>
+        ) : null}
         <section className="grid gap-2 rounded-xl border border-border p-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="flex items-center gap-1.5 text-sm font-medium">

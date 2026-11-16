@@ -216,6 +216,44 @@ export const implementedBusinessEventHandlers = {
       }
     },
   }),
+  "settings.bank_statement_imported": defineHandler({
+    label: "New bank activity",
+    description: "New transactions saved from a connected account.",
+    category: "settings",
+    schema: z
+      .object({
+        provider: z.enum(["KUDA", "MONNIFY"]),
+        count: z.number().int().positive(),
+      })
+      .strict(),
+    present: ({ provider, count }) => ({
+      summary: `${count} new ${provider === "KUDA" ? "Kuda Business" : "Monnify"} ${count === 1 ? "transaction" : "transactions"}`,
+      detail: null,
+      subject: null,
+      amount: null,
+      statusAtEvent: null,
+      target: null,
+    }),
+  }),
+  "settings.bank_payout_result": defineHandler({
+    label: "Bank payout status",
+    description: "A confirmed provider outcome for a connected bank payout.",
+    category: "settings",
+    schema: z
+      .object({
+        provider: z.enum(["KUDA", "MONNIFY"]),
+        result: z.enum(["PAID", "FAILED", "RETURNED"]),
+      })
+      .strict(),
+    present: ({ provider, result }) => ({
+      summary: `${provider === "KUDA" ? "Kuda Business" : "Monnify"} payout ${result === "PAID" ? "confirmed" : result.toLowerCase()}`,
+      detail: null,
+      subject: null,
+      amount: null,
+      statusAtEvent: null,
+      target: null,
+    }),
+  }),
   "order.recorded": defineHandler({
     label: "Order recorded",
     description:

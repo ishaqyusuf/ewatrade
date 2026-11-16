@@ -58,3 +58,55 @@ export function recordBankConnectionActivity(
     },
   })
 }
+
+export function recordConnectedStatementActivity(
+  tx: Prisma.TransactionClient,
+  input: {
+    tenantId: string
+    connectionId: string
+    leaseId: string
+    provider: "KUDA" | "MONNIFY"
+    count: number
+    occurredAt: Date
+  },
+) {
+  return recordBusinessActivityInTransaction(tx, {
+    tenantId: input.tenantId,
+    type: "settings.bank_statement_imported",
+    source: {
+      kind: "bank_connection",
+      id: input.connectionId,
+      action: "statement_imported",
+      version: input.leaseId,
+    },
+    actor: { kind: "system" },
+    origin: { channel: "system" },
+    occurredAt: input.occurredAt.toISOString(),
+    payload: { provider: input.provider, count: input.count },
+  })
+}
+
+export function recordConnectedPayoutResultActivity(
+  tx: Prisma.TransactionClient,
+  input: {
+    tenantId: string
+    payoutId: string
+    provider: "KUDA" | "MONNIFY"
+    result: "PAID" | "FAILED" | "RETURNED"
+    occurredAt: Date
+  },
+) {
+  return recordBusinessActivityInTransaction(tx, {
+    tenantId: input.tenantId,
+    type: "settings.bank_payout_result",
+    source: {
+      kind: "bank_payout",
+      id: input.payoutId,
+      action: input.result.toLowerCase(),
+    },
+    actor: { kind: "system" },
+    origin: { channel: "system" },
+    occurredAt: input.occurredAt.toISOString(),
+    payload: { provider: input.provider, result: input.result },
+  })
+}

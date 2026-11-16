@@ -40,6 +40,18 @@ const payoutReadOptions = {
 }
 
 function statusLabel(payout: Payout) {
+  if (
+    payout.status === "SUCCEEDED_UNPOSTED" &&
+    payout.finance.principalJournalId
+  )
+    return payout.finance.feeNeedsReview
+      ? "Sent · fee under review"
+      : "Sent · recorded in Finance"
+  if (
+    payout.status === "REVERSED_UNPOSTED" &&
+    payout.finance.principalReturnJournalId
+  )
+    return "Reversed · corrected in Finance"
   return payout.status === "REVIEWED" && payout.expired
     ? "Review expired"
     : statusLabels[payout.status]
@@ -58,14 +70,18 @@ function mayCheckProvider(status: Payout["status"]) {
 export function FinanceConnectedPayouts({
   connection,
   source,
+  initialPayoutId,
   onBack,
 }: {
   connection: Connection
   source: string
+  initialPayoutId?: string
   onBack: () => void
 }) {
   const trpc = useTRPC()
-  const [payoutId, setPayoutId] = useState<string | null>(null)
+  const [payoutId, setPayoutId] = useState<string | null>(
+    initialPayoutId ?? null,
+  )
   const history = useQuery(
     trpc.connectedBanking.payout.list.queryOptions(
       { connectionId: connection.id },
@@ -153,7 +169,9 @@ function PayoutDetails({
       payoutReadOptions,
     ),
   )
-  const [pending, setPending] = useState<"approve" | "reconcile" | null>(null)
+  const [pending, setPending] = useState<
+    "approve" | "reconcile" | "statement" | null
+  >(null)
   const [feedback, setFeedback] = useState<string | null>(null)
   const request = useRef<AbortController | null>(null)
   useEffect(() => () => request.current?.abort(), [])
@@ -161,10 +179,10 @@ function PayoutDetails({
   const fresh =
     detail.isSuccess && detail.isFetchedAfterMount ? detail.data : null
   const payout = fresh?.connectionId === connection.id ? fresh : null
-  const sameActiveSource =
+  const sameConnection =
     connection.status === "CONNECTED" &&
-    connection.readiness.payouts &&
     payout?.connectionVersion === connection.connectionVersion
+  const sameActiveSource = sameConnection && connection.readiness.payouts
   const canApprove = Boolean(
     payout?.status === "REVIEWED" &&
       !payout.expired &&
@@ -178,17 +196,25 @@ function PayoutDetails({
       sameActiveSource,
   )
 
-  async function submit(action: "approve" | "reconcile") {
+  const canSyncStatement = Boolean(
+    payout?.hasFinanceIntent &&
+      sameConnection &&
+      ((payout.status === "SUCCEEDED_UNPOSTED" &&
+        !payout.finance.principalJournalId) ||
+        (payout.status === "REVERSED_UNPOSTED" &&
+          !payout.finance.principalReturnJournalId)),
+  )
+
+  async function submit(action: "approve" | "reconcile" | "statement") {
     if (!payout || request.current || detail.isFetching) return
     if (action === "approve" && !canApprove && !canRetrySubmission) return
+    if (action === "statement" && !canSyncStatement) return
     if (
       action === "approve" &&
       payout.status === "REVIEWED" &&
       new Date(payout.expiresAt).getTime() <= Date.now()
     ) {
-      setFeedback(
-        "This review expired. Prepare a new payout review on the dashboard.",
-      )
+      setFeedback("This review expired. Start a new payout review.")
       void detail.refetch()
       return
     }
@@ -205,7 +231,7 @@ function PayoutDetails({
           { payoutId: payout.id, reviewDigest: payout.reviewDigest },
           { signal: controller.signal },
         )
-      } else {
+      } else if (action === "reconcile") {
         const result = await client.connectedBanking.payout.reconcile.mutate(
           { payoutId: payout.id },
           { signal: controller.signal },
@@ -218,6 +244,22 @@ function PayoutDetails({
           setFeedback("The provider has yet to confirm this payout.")
         if (current() && result.reconciliation === "NOT_DUE")
           setFeedback("The status is up to date. Try again shortly.")
+      } else {
+        const result = await client.connectedBanking.syncStatementPage.mutate(
+          {
+            connectionId: connection.id,
+            connectionVersion: connection.connectionVersion,
+          },
+          { signal: controller.signal },
+        )
+        if (current()) {
+          if (result.status === "BUSY")
+            setFeedback("Another statement sync is running. Try again shortly.")
+          if (result.status === "UNAVAILABLE")
+            setFeedback("The bank statement is temporarily unavailable.")
+          if (result.status === "IMPORTED" && result.hasMore)
+            setFeedback("More statement pages are ready to sync.")
+        }
       }
     } catch (failure) {
       if (current())
@@ -315,7 +357,7 @@ function PayoutDetails({
         <Text className="text-sm text-muted-foreground">
           {canApprove
             ? "A recent sign-in is required to approve this payout."
-            : "Approval is unavailable for this review. Prepare a current review on the dashboard."}
+            : "Approval is unavailable for this review. Start a new payout review."}
         </Text>
       ) : null}
       {feedback ? <StatusBanner message={feedback} /> : null}
@@ -336,6 +378,16 @@ function PayoutDetails({
           onPress={() => void submit("reconcile")}
         >
           Check provider status
+        </ActionButton>
+      ) : null}
+      {canSyncStatement ? (
+        <ActionButton
+          variant="outline"
+          disabled={pending !== null || detail.isFetching}
+          isLoading={pending === "statement"}
+          onPress={() => void submit("statement")}
+        >
+          Sync bank statement
         </ActionButton>
       ) : null}
     </ScrollView>

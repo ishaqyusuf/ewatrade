@@ -1,13 +1,21 @@
 import {
   ConnectedBankingDomainError,
+  annotateBankStatementEntry,
+  listConnectedBankFinanceAccounts,
+  listConnectedBankFinanceSources,
   listConnectedPayoutFinanceReview,
   pauseConnection,
+  setConnectedBankFinanceLink,
 } from "@ewatrade/db/connected-banking"
 import {
   readConnectedPayoutControl,
   setConnectedPayoutControl,
 } from "@ewatrade/db/connected-bank-payouts"
-import { isConnectedBankingEnabledForTenant } from "@ewatrade/db/connected-banking-launch-gate"
+import {
+  isConnectedBankingCapabilityEnabled,
+  isConnectedBankingEnabledForTenant,
+} from "@ewatrade/db/connected-banking-launch-gate"
+import { FinanceError } from "@ewatrade/db/queries"
 import { ruleRejectedError } from "@ewatrade/errors"
 import { isTriggerConfigured } from "@ewatrade/jobs"
 import { enqueueConnectedPayout } from "@ewatrade/jobs/connected-bank-payouts"
@@ -18,7 +26,10 @@ import { requireBrowserIdentity } from "../../assistant/channel-principal"
 import { createConnectedBankingActivitySync } from "../../banking/connected-banking-activity-sync"
 import { requireRecentBankingSignIn } from "../../banking/connected-banking-session"
 import { createConnectedOrderPaymentService } from "../../banking/connected-order-payment-service"
-import { createRuntimeConnectedPayoutService } from "../../banking/connected-payout-runtime"
+import {
+  canUseRuntimeConnectedPayout,
+  createRuntimeConnectedPayoutService,
+} from "../../banking/connected-payout-runtime"
 import {
   type ConnectedBankingService,
   createConnectedBankingService,
@@ -27,10 +38,13 @@ import {
   connectedBankingConnectSchema,
   connectedBankingConnectionIdSchema,
   connectedBankingConnectionsSchema,
+  connectedBankingFinanceLinkSchema,
+  connectedBankingFinanceSourcesSchema,
   connectedBankingMarkNotEligibleSchema,
   connectedBankingProviderInputSchema,
   connectedBankingReplaceSchema,
   connectedBankingSaveSetupStepSchema,
+  connectedBankingStatementAnnotationSchema,
   connectedBankingTransactionsSchema,
   connectedBankingVersionSchema,
   connectedFinanceReviewSchema,
@@ -43,6 +57,7 @@ import {
   connectedPayoutPrepareSchema,
   connectedPayoutProviderAuthorizationSchema,
 } from "../../schemas/connected-banking"
+import { assertFinanceAccess, financeProcedure } from "../finance-procedure"
 import { type TRPCContext, createTRPCRouter, protectedProcedure } from "../init"
 
 /**
@@ -84,6 +99,17 @@ async function mapped<T>(operation: () => Promise<T>): Promise<T> {
   } catch (error) {
     if (error instanceof ConnectedBankingDomainError)
       throw connectedBankingTrpcError(error)
+    if (error instanceof FinanceError)
+      throw new TRPCError({
+        code:
+          error.code === "NOT_FOUND" || error.code === "FORBIDDEN"
+            ? error.code
+            : error.code === "CONFLICT" || error.code === "CLOSED_PERIOD"
+              ? "CONFLICT"
+              : "BAD_REQUEST",
+        message: error.message,
+        cause: error,
+      })
     throw error
   }
 }
@@ -128,12 +154,19 @@ export function createConnectedBankingRouter(
   service: (ctx: Pick<TRPCContext, "db">) => ConnectedBankingService,
   isEnabled: (tenantId: string) => boolean = isConnectedBankingEnabledForTenant,
 ) {
-  const gated = protectedProcedure.use(({ ctx, next }) => {
-    if (!isEnabled(ctx.tenantContext.tenant.id))
+  function requireBanking(tenantId: string) {
+    if (!isEnabled(tenantId))
       throw new TRPCError({
         code: "NOT_FOUND",
         message: "Connected bank accounts aren’t available yet.",
       })
+  }
+  const gated = protectedProcedure.use(({ ctx, next }) => {
+    requireBanking(ctx.tenantContext.tenant.id)
+    return next()
+  })
+  const financeGated = financeProcedure.use(({ ctx, next }) => {
+    requireBanking(ctx.tenantContext.tenant.id)
     return next()
   })
   const activitySync = ({ db }: Pick<TRPCContext, "db">) =>
@@ -148,6 +181,47 @@ export function createConnectedBankingRouter(
     createRuntimeConnectedPayoutService(db)
 
   return createTRPCRouter({
+    finance: createTRPCRouter({
+      accounts: financeGated
+        .input(connectedBankingVersionSchema)
+        .query(({ ctx, input }) =>
+          mapped(() =>
+            listConnectedBankFinanceAccounts(ctx.db, actor(ctx), input),
+          ),
+        ),
+      setLink: financeGated
+        .input(connectedBankingFinanceLinkSchema)
+        .mutation(({ ctx, input }) =>
+          mapped(() => setConnectedBankFinanceLink(ctx.db, actor(ctx), input)),
+        ),
+      sources: financeProcedure
+        .input(connectedBankingFinanceSourcesSchema)
+        .query(({ ctx, input }) =>
+          mapped(async () => {
+            const currentActor = actor(ctx)
+            const { tenantId } = currentActor
+            const links = await listConnectedBankFinanceSources(
+              ctx.db,
+              currentActor,
+              input.bookId,
+            )
+            return links.map(({ available, environment, ...link }) => {
+              const scope = { ...link, tenantId, environment }
+              return {
+                ...link,
+                canSend:
+                  available &&
+                  isEnabled(tenantId) &&
+                  isConnectedBankingCapabilityEnabled({
+                    ...scope,
+                    capability: "payouts",
+                  }) &&
+                  canUseRuntimeConnectedPayout(scope),
+              }
+            })
+          }),
+        ),
+    }),
     /** Lets the apps hide connected banking before calling anything else. */
     availability: protectedProcedure.query(({ ctx }) => ({
       enabled: isEnabled(ctx.tenantContext.tenant.id),
@@ -219,6 +293,13 @@ export function createConnectedBankingRouter(
       .query(({ ctx, input }) =>
         mapped(() => activitySync(ctx).listStatementEntries(actor(ctx), input)),
       ),
+    annotateStatementEntry: gated
+      .input(connectedBankingStatementAnnotationSchema)
+      .mutation(({ ctx, input }) =>
+        mapped(() =>
+          annotateBankStatementEntry(ctx.db, { ...actor(ctx), ...input }),
+        ),
+      ),
     payment: createTRPCRouter({
       start: gated
         .input(connectedOrderPaymentStartSchema)
@@ -275,9 +356,10 @@ export function createConnectedBankingRouter(
         ),
       prepare: gated
         .input(connectedPayoutPrepareSchema)
-        .mutation(({ ctx, input }) =>
-          mapped(() => payouts(ctx).prepare(actor(ctx), input)),
-        ),
+        .mutation(({ ctx, input }) => {
+          if (input.finance) assertFinanceAccess(ctx.tenantContext)
+          return mapped(() => payouts(ctx).prepare(actor(ctx), input))
+        }),
       get: gated
         .input(connectedPayoutIdSchema)
         .query(({ ctx, input }) =>

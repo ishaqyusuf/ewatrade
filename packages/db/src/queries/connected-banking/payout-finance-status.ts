@@ -1,0 +1,44 @@
+export const payoutFinanceSummarySelect = {
+  principalJournalId: true,
+  feeJournalId: true,
+  feeMinor: true,
+  corrections: { select: { kind: true, journalId: true } },
+} as const
+
+type Posting = {
+  principalJournalId: string
+  feeJournalId: string | null
+  feeMinor: bigint | null
+  corrections: Array<{
+    kind: "PRINCIPAL_RETURN" | "FEE_REFUND"
+    journalId: string
+  }>
+}
+
+export function payoutFinanceSummary(row: {
+  status: string
+  financeConfirmedFeeMinor: bigint | null
+  financePosting: Posting | null
+}) {
+  const posting = row.financePosting
+  const principalReturn = posting?.corrections.find(
+    (entry) => entry.kind === "PRINCIPAL_RETURN",
+  )
+  const feeRefund = posting?.corrections.find(
+    (entry) => entry.kind === "FEE_REFUND",
+  )
+  return {
+    principalJournalId: posting?.principalJournalId ?? null,
+    feeJournalId: posting?.feeJournalId ?? null,
+    principalReturnJournalId: principalReturn?.journalId ?? null,
+    feeRefundJournalId: feeRefund?.journalId ?? null,
+    feeNeedsReview: Boolean(
+      posting &&
+        posting.feeMinor === null &&
+        row.financeConfirmedFeeMinor !== 0n,
+    ),
+    principalReturnNeedsReview: Boolean(
+      posting && row.status === "REVERSED_UNPOSTED" && !principalReturn,
+    ),
+  }
+}

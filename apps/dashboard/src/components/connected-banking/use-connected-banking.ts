@@ -71,6 +71,7 @@ export type ConnectBankView =
   | "connect"
   | "detail"
   | "replace"
+  | "payouts"
 
 /** URL-driven navigation inside the connect sheet (no credentials or reasons). */
 export function useConnectBankNavigation() {
@@ -81,6 +82,7 @@ export function useConnectBankNavigation() {
       options: {
         provider?: BankProvider | null
         connectionId?: string | null
+        payoutId?: string | null
       } = {},
     ) =>
       void setParams({
@@ -88,11 +90,13 @@ export function useConnectBankNavigation() {
         bankView: view,
         bankProvider: options.provider ? providerParam[options.provider] : null,
         bankConnectionId: options.connectionId ?? null,
+        bankPayoutId: options.payoutId ?? null,
         statementId: null,
         billId: null,
         supplierId: null,
         countId: null,
         moneyEntryId: null,
+        moneyFromId: null,
         paymentAccountId: null,
       }),
     [setParams],

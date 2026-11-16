@@ -9,17 +9,20 @@ export const financeMoneyKinds = {
 } as const
 export type FinanceMoneyKind = keyof typeof financeMoneyKinds
 
-export function prepareMoneyMovement(input: {
-  bookId: string
-  startsAt: Date | string
-  kind: FinanceMoneyKind
-  accountId: string
-  destinationAccountId: string
-  activeAccountIds: string[]
-  amount: string
-  description: string
-  date: string
-}) {
+export function prepareMoneyMovement(
+  input: {
+    bookId: string
+    startsAt: Date | string
+    kind: FinanceMoneyKind
+    accountId: string
+    destinationAccountId: string
+    activeAccountIds: string[]
+    amount: string
+    description: string
+    date: string
+  },
+  effectiveAt?: Date,
+) {
   if (!input.activeAccountIds.includes(input.accountId))
     throw new Error("Choose an active business money account.")
   if (
@@ -39,7 +42,7 @@ export function prepareMoneyMovement(input: {
     effectiveAt:
       input.kind === "OPENING_BALANCE"
         ? new Date(input.startsAt)
-        : financeUtcDate(input.date, input.startsAt),
+        : (effectiveAt ?? financeUtcDate(input.date, input.startsAt)),
   }
   return input.kind === "TRANSFER"
     ? {

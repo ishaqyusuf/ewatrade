@@ -84,6 +84,8 @@ export const businessEventTypes = [
   "settings.notification_policy_changed",
   "settings.notification_subscription_changed",
   "settings.bank_connection_changed",
+  "settings.bank_statement_imported",
+  "settings.bank_payout_result",
   "import.completed",
   "import.failed",
   "import.reversed",

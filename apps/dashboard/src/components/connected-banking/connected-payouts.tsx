@@ -2,6 +2,7 @@
 
 import { FormFeedback } from "@/components/forms/form-feedback"
 import { SheetFrame } from "@/components/sheets/sheet-frame"
+import { useFinanceParams } from "@/hooks/use-finance-params"
 import { useTRPC, useTRPCClient } from "@/trpc/client"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
 import { Button, ControlField, Input, MoneyInput } from "@ewatrade/ui"
@@ -17,6 +18,8 @@ import {
   maskedNumber,
 } from "./connected-banking-model"
 import { DetailRows } from "./connected-banking-parts"
+import { connectedPayoutAccountingStatus } from "./connected-payout-accounting-status"
+import { ConnectedPayoutRecipientFields } from "./connected-payout-recipient-fields"
 
 type Payout = RouterOutputs["connectedBanking"]["payout"]["get"]
 
@@ -27,9 +30,9 @@ const statusLabels: Record<Payout["status"], string> = {
   PENDING: "Pending at provider",
   AWAITING_PROVIDER_AUTHORIZATION: "Provider approval required",
   UNKNOWN: "Waiting for provider confirmation",
-  SUCCEEDED_UNPOSTED: "Sent · accounting review pending",
+  SUCCEEDED_UNPOSTED: "Sent",
   FAILED: "Failed",
-  REVERSED_UNPOSTED: "Reversed · accounting review pending",
+  REVERSED_UNPOSTED: "Reversed",
   BLOCKED: "Stopped before submission",
 }
 
@@ -43,17 +46,23 @@ const canReconcile = (status: Payout["status"]) =>
 export function ConnectedPayouts({
   connection,
   isOwner,
+  initialPayoutId = null,
   onBack,
 }: {
   connection: BankConnection
   isOwner: boolean
+  initialPayoutId?: string | null
   onBack: () => void
 }) {
   const trpc = useTRPC()
   const client = useTRPCClient()
-  const [payoutId, setPayoutId] = useState<string | null>(null)
-  const [bankCode, setBankCode] = useState("")
-  const [accountNumber, setAccountNumber] = useState("")
+  const { setParams } = useFinanceParams()
+  const [payoutId, setPayoutId] = useState(initialPayoutId)
+  const [recipient, setRecipient] = useState({
+    bankCode: "",
+    accountNumber: "",
+  })
+  const { bankCode, accountNumber } = recipient
   const [amount, setAmount] = useState("")
   const [narration, setNarration] = useState("")
   const [preparing, setPreparing] = useState(false)
@@ -73,6 +82,14 @@ export function ConnectedPayouts({
       connectionId: connection.id,
     }),
   )
+  const source = useQuery(
+    trpc.connectedBanking.finance.accounts.queryOptions(scope, {
+      enabled:
+        connection.status === "CONNECTED" && connection.readiness.payouts,
+      retry: false,
+    }),
+  )
+  const financeLink = source.data?.link
   const control = useQuery(trpc.connectedBanking.payout.control.queryOptions())
   const stop = useMutation(
     trpc.connectedBanking.payout.setStopped.mutationOptions({
@@ -85,15 +102,14 @@ export function ConnectedPayouts({
       { enabled: Boolean(payoutId) },
     ),
   )
-  const banks = useMutation(
-    trpc.connectedBanking.payout.banks.mutationOptions(),
-  )
   const refresh = async () => {
     await history.refetch()
     if (payoutId) await detail.refetch()
   }
   const approve = useMutation(
     trpc.connectedBanking.payout.approve.mutationOptions({
+      networkMode: "always",
+      retry: false,
       onSettled: refresh,
     }),
   )
@@ -112,7 +128,9 @@ export function ConnectedPayouts({
     }),
   )
   const provider = PROVIDERS[connection.provider]
-  const payout = detail.data
+  const payout =
+    detail.data?.connectionId === connection.id ? detail.data : undefined
+  const financeStatus = payout ? connectedPayoutAccountingStatus(payout) : null
   const canAuthorizeMonnify = Boolean(
     payout?.canAuthorizeProvider &&
       connection.readiness.payoutProviderAuthorization &&
@@ -131,9 +149,11 @@ export function ConnectedPayouts({
     approve.error?.message ??
     reconcile.error?.message ??
     stop.error?.message ??
+    source.error?.message ??
     detail.error?.message
-  const canPrepare =
+  const providerCanSend =
     connection.status === "CONNECTED" && connection.readiness.payouts
+  const canPrepare = providerCanSend && source.isSuccess && !financeLink
 
   async function prepare() {
     if (pendingReview.current || !canPrepare) return
@@ -172,7 +192,7 @@ export function ConnectedPayouts({
         narration: description,
       })
       request.current = null
-      setAccountNumber("")
+      setRecipient((current) => ({ ...current, accountNumber: "" }))
       setPayoutId(reviewed.id)
       void history.refetch()
     } catch (error) {
@@ -249,6 +269,9 @@ export function ConnectedPayouts({
                   ? "Review expired"
                   : statusLabels[payout.status]}
               </p>
+              {financeStatus ? (
+                <p className="text-sm text-muted-foreground">{financeStatus}</p>
+              ) : null}
               <DetailRows
                 rows={[
                   ["Recipient", payout.accountName],
@@ -322,7 +345,7 @@ export function ConnectedPayouts({
               ((payout.status === "REVIEWED" &&
                 !payout.expired &&
                 payout.feeLimitMinor !== null &&
-                canPrepare) ||
+                (canPrepare || (providerCanSend && payout.hasFinanceIntent))) ||
                 payout.status === "APPROVED") ? (
                 <Button
                   type="button"
@@ -354,6 +377,10 @@ export function ConnectedPayouts({
             </>
           ) : detail.isPending ? (
             <p className="text-sm">Loading payout…</p>
+          ) : detail.isSuccess ? (
+            <FormFeedback appearance="dashboard">
+              This payout doesn't belong to the selected connection.
+            </FormFeedback>
           ) : null
         ) : (
           <>
@@ -364,7 +391,7 @@ export function ConnectedPayouts({
                     ? "New payouts are paused for this business."
                     : "Payout approval is enabled for this business."}
                 </p>
-                {isOwner && (!payoutStopped || canPrepare) ? (
+                {isOwner && (!payoutStopped || providerCanSend) ? (
                   <Button
                     type="button"
                     variant="outline"
@@ -380,6 +407,28 @@ export function ConnectedPayouts({
                 ) : null}
               </div>
             ) : null}
+            {providerCanSend && financeLink ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() =>
+                  void setParams({
+                    financeSheet: "money",
+                    moneyFromId: financeLink.account.id,
+                    bankView: null,
+                    bankProvider: null,
+                    bankConnectionId: null,
+                    bankPayoutId: null,
+                  })
+                }
+              >
+                Move money from {financeLink.account.name}
+              </Button>
+            ) : null}
+            {providerCanSend && source.isPending ? (
+              <output className="text-sm">Checking Finance link…</output>
+            ) : null}
             {canPrepare ? (
               <form
                 className="grid gap-3"
@@ -388,47 +437,12 @@ export function ConnectedPayouts({
                   void prepare()
                 }}
               >
-                {banks.data ? (
-                  <ControlField label="Recipient bank">
-                    <select
-                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                      value={bankCode}
-                      disabled={busy}
-                      onChange={(event) => setBankCode(event.target.value)}
-                    >
-                      <option value="">Choose bank</option>
-                      {banks.data.map((bank) => (
-                        <option key={bank.code} value={bank.code}>
-                          {bank.name}
-                        </option>
-                      ))}
-                    </select>
-                  </ControlField>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={banks.isPending}
-                    onClick={() => banks.mutate(scope)}
-                  >
-                    {banks.isPending ? "Loading banks…" : "Load banks"}
-                  </Button>
-                )}
-                {banks.error ? (
-                  <FormFeedback appearance="dashboard">
-                    {banks.error.message}
-                  </FormFeedback>
-                ) : null}
-                <ControlField label="Recipient account number">
-                  <Input
-                    inputMode="numeric"
-                    autoComplete="off"
-                    maxLength={10}
-                    disabled={busy}
-                    value={accountNumber}
-                    onChange={(event) => setAccountNumber(event.target.value)}
-                  />
-                </ControlField>
+                <ConnectedPayoutRecipientFields
+                  {...scope}
+                  recipient={recipient}
+                  onChange={setRecipient}
+                  disabled={busy}
+                />
                 <ControlField label="Amount">
                   <MoneyInput
                     currencyCode="NGN"
@@ -445,7 +459,7 @@ export function ConnectedPayouts({
                     onChange={(event) => setNarration(event.target.value)}
                   />
                 </ControlField>
-                <Button type="submit" disabled={busy || !banks.data}>
+                <Button type="submit" disabled={busy || !bankCode}>
                   {preparing ? "Verifying recipient…" : "Review payout"}
                 </Button>
               </form>
@@ -461,24 +475,32 @@ export function ConnectedPayouts({
               {history.data?.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No payouts yet.</p>
               ) : null}
-              {history.data?.map((item) => (
-                <button
-                  type="button"
-                  key={item.id}
-                  onClick={() => setPayoutId(item.id)}
-                  className="flex justify-between gap-3 rounded-md border border-border p-3 text-left text-sm"
-                >
-                  <span className="grid">
-                    <b>{item.accountName}</b>
-                    <span className="text-muted-foreground">
-                      {statusLabels[item.status]}
+              {history.data?.map((item) => {
+                const accountingStatus = connectedPayoutAccountingStatus(item)
+                return (
+                  <button
+                    type="button"
+                    key={item.id}
+                    onClick={() => setPayoutId(item.id)}
+                    className="flex justify-between gap-3 rounded-md border border-border p-3 text-left text-sm"
+                  >
+                    <span className="grid">
+                      <b>{item.accountName}</b>
+                      <span className="text-muted-foreground">
+                        {statusLabels[item.status]}
+                      </span>
+                      {accountingStatus ? (
+                        <span className="text-muted-foreground">
+                          {accountingStatus}
+                        </span>
+                      ) : null}
                     </span>
-                  </span>
-                  <span className="tabular-nums">
-                    {formatFinanceMoney(item.amountMinor, "NGN")}
-                  </span>
-                </button>
-              ))}
+                    <span className="tabular-nums">
+                      {formatFinanceMoney(item.amountMinor, "NGN")}
+                    </span>
+                  </button>
+                )
+              })}
             </section>
           </>
         )}

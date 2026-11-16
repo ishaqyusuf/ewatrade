@@ -31,21 +31,30 @@ function approvedTariffs() {
   }
 }
 
+export function canUseRuntimeConnectedPayout(scope: {
+  tenantId: string
+  connectionId: string
+  connectionVersion: number
+  provider: "KUDA" | "MONNIFY"
+  environment: "TEST" | "LIVE"
+}) {
+  return approvedTariffs().some(
+    (rule) =>
+      rule.tenantId === scope.tenantId &&
+      rule.connectionId === scope.connectionId &&
+      rule.connectionVersion === scope.connectionVersion &&
+      rule.provider === scope.provider &&
+      rule.environment === scope.environment &&
+      new Date(rule.expiresAt).getTime() > Date.now(),
+  )
+}
+
 export function createRuntimeConnectedPayoutService(db: PrismaClient) {
   return createConnectedPayoutService({
     db,
     createProvider: createConnectedBankingProvider,
     executionPolicy: {
-      isApprovedForExecution: (scope) =>
-        approvedTariffs().some(
-          (rule) =>
-            rule.tenantId === scope.tenantId &&
-            rule.connectionId === scope.connectionId &&
-            rule.connectionVersion === scope.connectionVersion &&
-            rule.provider === scope.provider &&
-            rule.environment === scope.environment &&
-            new Date(rule.expiresAt).getTime() > Date.now(),
-        ),
+      isApprovedForExecution: canUseRuntimeConnectedPayout,
       async quoteFeeLimit(scope) {
         const matching = approvedTariffs().filter(
           (rule) =>

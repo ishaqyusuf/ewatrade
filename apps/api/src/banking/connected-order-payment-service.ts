@@ -129,6 +129,7 @@ export function createConnectedOrderPaymentService({
           evidence = {
             status: "MATCHED",
             identity: row.providerTransactionId,
+            reference: row.reference,
             amountMinor: row.amountMinor,
             paidAt: row.occurredAt,
           }

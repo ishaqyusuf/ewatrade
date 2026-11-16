@@ -34,6 +34,7 @@ export function recordFinanceMoneyMovement(
 export async function recordFinanceMoneyMovementInTransaction(
   tx: Prisma.TransactionClient,
   input: FinanceMoneyInput,
+  provider?: { connectedPayoutId: string },
 ) {
   financeAmount(input.amountMinor)
   if (
@@ -50,9 +51,70 @@ export async function recordFinanceMoneyMovementInTransaction(
     )
   }
   const book = await lockFinanceBook(tx, input)
-  const { account, opposite } = await reviewFinanceMoneySources(tx, input, book)
   const outgoing =
     input.kind === "TRANSFER" || input.kind === "OWNER_WITHDRAWAL"
+  if (outgoing) {
+    const link = await tx.connectedBankFinanceLink.findUnique({
+      where: { activeAccountKey: `${book.id}:${input.accountId}` },
+      select: { provider: true, environment: true, sourceFingerprint: true },
+    })
+    if (link || provider) {
+      // The canonical journal writer still checks the exact payload on replay.
+      const existingManualCommand =
+        !provider && !input.clientCommandId.startsWith("connected-payout:")
+          ? await tx.financeCommand.findUnique({
+              where: {
+                bookId_clientCommandId: {
+                  bookId: book.id,
+                  clientCommandId: input.clientCommandId,
+                },
+              },
+              select: { kind: true },
+            })
+          : null
+      const payout =
+        provider &&
+        link &&
+        input.clientCommandId ===
+          `connected-payout:${provider.connectedPayoutId}`
+          ? await tx.connectedBankPayout.findFirst({
+              where: {
+                id: provider.connectedPayoutId,
+                tenantId: input.tenantId,
+                provider: link.provider,
+                environment: link.environment,
+                sourceFingerprint: link.sourceFingerprint,
+                amountMinor: BigInt(input.amountMinor),
+                status: { in: ["SUCCEEDED_UNPOSTED", "REVERSED_UNPOSTED"] },
+                AND: [
+                  {
+                    financeInstruction: {
+                      path: ["accountId"],
+                      equals: input.accountId,
+                    },
+                  },
+                  {
+                    financeInstruction: {
+                      path: ["bookId"],
+                      equals: input.bookId,
+                    },
+                  },
+                  {
+                    financeInstruction: { path: ["kind"], equals: input.kind },
+                  },
+                ],
+              },
+              select: { id: true },
+            })
+          : null
+      if (!payout && existingManualCommand?.kind !== "POST_JOURNAL")
+        throw new FinanceError(
+          "INVALID_JOURNAL",
+          "Send this payout from the connected bank account.",
+        )
+    }
+  }
+  const { account, opposite } = await reviewFinanceMoneySources(tx, input, book)
   return postFinanceJournalInTransaction(tx, {
     ...input,
     sourceKind: input.kind,

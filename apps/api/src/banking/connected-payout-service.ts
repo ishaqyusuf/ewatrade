@@ -2,9 +2,12 @@ import { isAccountPrivacyAccessBlocked } from "@ewatrade/db/account-privacy-acce
 import {
   CONNECTED_BANKING_FINANCE_ROLES,
   type ConnectedBankingActor,
+  type ConnectedPayoutFinanceRequest,
   ConnectedBankingDomainError,
   assertConnectedBankingRole,
   getConnection,
+  postConfirmedConnectedPayoutFinance,
+  postVerifiedConnectedPayoutFinanceCorrections,
   readCredentialsForProvider,
 } from "@ewatrade/db/connected-banking"
 import {
@@ -32,6 +35,7 @@ import {
   type ConnectedBankingEnvironment,
 } from "@ewatrade/payments/connected-banking"
 import type { CreateConnectedBankingProvider } from "./connected-banking-service"
+import { createConnectedBankingActivitySync } from "./connected-banking-activity-sync"
 
 const PROVIDER_REQUEST_TIMEOUT_MS = 7_000
 const MAX_INT64 = 9_223_372_036_854_775_807n
@@ -48,6 +52,7 @@ type ReviewInput = Source & {
   accountNumber: string
   amountMinor: string
   narration?: string
+  finance?: ConnectedPayoutFinanceRequest
 }
 type FreshSession = { id: string; token: string }
 
@@ -98,6 +103,50 @@ export function createConnectedPayoutService(deps: {
         "Connected bank accounts aren’t available yet.",
       )
     assertConnectedBankingRole(actor, CONNECTED_BANKING_FINANCE_ROLES)
+  }
+
+  async function saveOutcome(
+    input: Parameters<typeof recordConnectedPayoutOutcome>[1],
+    financeSync?: { actor: ConnectedBankingActor; source: Source },
+  ) {
+    await recordConnectedPayoutOutcome(db, input)
+    if (
+      input.observation.status !== "SUCCEEDED" &&
+      input.observation.status !== "REVERSED"
+    )
+      return
+    const scope = { tenantId: input.tenantId, payoutId: input.payoutId }
+    try {
+      const posting = await postConfirmedConnectedPayoutFinance(db, scope)
+      const reversal =
+        input.observation.status === "REVERSED"
+          ? await postVerifiedConnectedPayoutFinanceCorrections(db, scope)
+          : null
+      if (
+        financeSync &&
+        (posting.status === "REVIEW" ||
+          reversal?.principal.status === "BLOCKED")
+      ) {
+        const saved = await getConnectedPayout(db, {
+          ...financeSync.actor,
+          payoutId: input.payoutId,
+        })
+        if (
+          !saved.needsReview &&
+          (saved.status === "SUCCEEDED_UNPOSTED" ||
+            saved.status === "REVERSED_UNPOSTED")
+        )
+          await createConnectedBankingActivitySync({
+            db,
+            createProvider: deps.createProvider,
+            now,
+            providerTimeoutMs: 4_000,
+          }).syncStatementPage(financeSync.actor, financeSync.source)
+      }
+    } catch {
+      // The provider result is already durable. A later statement import can
+      // recover posting from exact evidence without resubmitting the payout.
+    }
   }
 
   function executionAllowed(scope: ProviderScope) {
@@ -429,7 +478,7 @@ export function createConnectedPayoutService(deps: {
           feeMinor: null,
         }
       })()
-      await recordConnectedPayoutOutcome(db, {
+      await saveOutcome({
         tenantId: actor.tenantId,
         payoutId: payout.id,
         observation,
@@ -481,12 +530,15 @@ export function createConnectedPayoutService(deps: {
         }
       })()
       if (existing.status !== "AWAITING_PROVIDER_AUTHORIZATION") {
-        await recordConnectedPayoutOutcome(db, {
-          tenantId: actor.tenantId,
-          payoutId: payout.id,
-          observation: existing,
-          observedAt,
-        })
+        await saveOutcome(
+          {
+            tenantId: actor.tenantId,
+            payoutId: payout.id,
+            observation: existing,
+            observedAt,
+          },
+          payout.hasFinanceIntent ? { actor, source: scope } : undefined,
+        )
         return payoutFor(actor, payout.id)
       }
       const amountMinor = BigInt(payout.amountMinor)
@@ -537,12 +589,15 @@ export function createConnectedPayoutService(deps: {
           feeMinor: null,
         }
       })()
-      await recordConnectedPayoutOutcome(db, {
-        tenantId: actor.tenantId,
-        payoutId: payout.id,
-        observation,
-        observedAt: now(),
-      })
+      await saveOutcome(
+        {
+          tenantId: actor.tenantId,
+          payoutId: payout.id,
+          observation,
+          observedAt: now(),
+        },
+        payout.hasFinanceIntent ? { actor, source: scope } : undefined,
+      )
       return payoutFor(actor, payout.id)
     },
 
@@ -582,12 +637,23 @@ export function createConnectedPayoutService(deps: {
           payout: await payoutFor(actor, input.payoutId),
           reconciliation: "SOURCE_UNAVAILABLE" as const,
         }
-      await recordConnectedPayoutOutcome(db, {
-        tenantId: actor.tenantId,
-        payoutId: payout.id,
-        observation,
-        observedAt,
-      })
+      await saveOutcome(
+        {
+          tenantId: actor.tenantId,
+          payoutId: payout.id,
+          observation,
+          observedAt,
+        },
+        payout.hasFinanceIntent
+          ? {
+              actor,
+              source: {
+                connectionId: claim.connection.id,
+                connectionVersion: claim.connection.connectionVersion,
+              },
+            }
+          : undefined,
+      )
       return {
         payout: await payoutFor(actor, input.payoutId),
         reconciliation:

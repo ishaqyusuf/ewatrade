@@ -6,6 +6,11 @@
   "capabilities": [],
   "procedures": [
     {
+      "path": "connectedBanking.annotateStatementEntry",
+      "status": "excluded",
+      "reason": "User notes and review markers belong to the protected saved-statement form."
+    },
+    {
       "path": "connectedBanking.availability",
       "status": "excluded",
       "reason": "Feature-availability read for dashboard/mobile chrome; nothing for the assistant to answer until KBP-14."
@@ -29,6 +34,21 @@
       "path": "connectedBanking.disconnect",
       "status": "excluded",
       "reason": "Owner-only connection control in protected settings; excluded from the assistant."
+    },
+    {
+      "path": "connectedBanking.finance.accounts",
+      "status": "excluded",
+      "reason": "Exact match candidates belong to the protected Finance-link form."
+    },
+    {
+      "path": "connectedBanking.finance.setLink",
+      "status": "excluded",
+      "reason": "Updating the source mapping requires the current revision in protected Finance settings."
+    },
+    {
+      "path": "connectedBanking.finance.sources",
+      "status": "excluded",
+      "reason": "The private Finance Book source catalog controls the protected payout forms."
     },
     {
       "path": "connectedBanking.listTransactions",

@@ -3,14 +3,20 @@ import { WorkflowModalScreen } from "@/components/mobile/workflow-modal-screen"
 import { useLocalSearchParams } from "expo-router"
 
 export default function FinanceConnectedAccountRoute() {
-  const { accountId } = useLocalSearchParams<{ accountId: string }>()
+  const { accountId, payoutId } = useLocalSearchParams<{
+    accountId: string
+    payoutId?: string
+  }>()
   return (
     <WorkflowModalScreen
       title="Connected account"
       closeLabel="Close connected account"
       closeHref="/finance-accounts-modal"
     >
-      <FinanceConnectedAccountScreen accountId={accountId} />
+      <FinanceConnectedAccountScreen
+        accountId={accountId}
+        payoutId={payoutId}
+      />
     </WorkflowModalScreen>
   )
 }

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto"
-import type { Prisma, PrismaClient } from "../../../generated/prisma/client"
+import { Prisma, type PrismaClient } from "../../../generated/prisma/client"
 import {
   connectedPayoutRequestFingerprint,
   openConnectedPayoutDestination,
@@ -7,6 +7,7 @@ import {
 } from "../../connected-banking-vault"
 import { runInOwnTransaction } from "../own-transaction"
 import { isConnectedBankingCapabilityEnabled } from "../connected-banking-launch-gate"
+import { lockFinanceBook } from "../finance/access"
 import {
   CONNECTED_BANKING_FINANCE_ROLES,
   CONNECTED_BANKING_OWNER_ROLES,
@@ -14,7 +15,19 @@ import {
   assertConnectedBankingRole,
   lockConnectedBankingActor,
 } from "./access"
+import { recordConnectedPayoutResultActivity } from "./audit"
 import { ConnectedBankingDomainError, connectedBankingRefusal } from "./errors"
+import {
+  type ConnectedPayoutFinanceRequest,
+  assertConnectedPayoutFinanceBinding,
+  assertUnlinkedPayoutSource,
+  bindConnectedPayoutFinanceInstruction,
+  requireConnectedPayoutFinanceInstruction,
+} from "./finance-posting"
+import {
+  payoutFinanceSummary,
+  payoutFinanceSummarySelect,
+} from "./payout-finance-status"
 
 const RESERVING = [
   "SUBMITTING",
@@ -51,6 +64,9 @@ const viewSelect = {
   amountMinor: true,
   feeLimitMinor: true,
   providerFeeMinor: true,
+  financeInstruction: true,
+  financeConfirmedFeeMinor: true,
+  financePosting: { select: payoutFinanceSummarySelect },
   status: true,
   expiresAt: true,
   approvedAt: true,
@@ -85,6 +101,8 @@ function payoutView(row: ViewRow, now: Date, actorUserId: string) {
     amountMinor: row.amountMinor.toString(),
     feeLimitMinor: row.feeLimitMinor?.toString() ?? null,
     providerFeeMinor: row.providerFeeMinor?.toString() ?? null,
+    hasFinanceIntent: row.financeInstruction !== null,
+    finance: payoutFinanceSummary(row),
     status: row.status,
     expiresAt: row.expiresAt,
     approvedAt: row.approvedAt,
@@ -238,19 +256,32 @@ export async function getConnectedPayoutObservationActor(
   db: PrismaClient,
   input: Scope,
 ) {
-  return getPayoutRunnerActor(db, input, RESERVING)
+  return getPayoutRunnerActor(db, input, RESERVING, true)
 }
 
 async function getPayoutRunnerActor(
   db: PrismaClient,
   input: Scope,
   states: readonly ViewRow["status"][],
+  includeUnpostedFinance = false,
 ) {
   const row = await db.connectedBankPayout.findFirst({
     where: {
       id: input.payoutId,
       tenantId: input.tenantId,
-      status: { in: [...states] },
+      OR: [
+        { status: { in: [...states] } },
+        ...(includeUnpostedFinance
+          ? [
+              {
+                status: "SUCCEEDED_UNPOSTED" as const,
+                financeInstruction: { not: Prisma.DbNull },
+                financePosting: { is: null },
+                needsReview: false,
+              },
+            ]
+          : []),
+      ],
       tenant: {
         isActive: true,
         dataClassification: "LIVE",
@@ -295,6 +326,7 @@ export type ConnectedPayoutReviewRequest = ConnectedBankingActor & {
   accountNumber: string
   narration: string
   amountMinor: bigint
+  finance?: ConnectedPayoutFinanceRequest
 }
 
 function fingerprint(input: ConnectedPayoutReviewRequest) {
@@ -308,6 +340,17 @@ function fingerprint(input: ConnectedPayoutReviewRequest) {
     input.accountNumber,
     input.amountMinor.toString(),
     input.narration,
+    ...(input.finance
+      ? [
+          input.finance.kind,
+          input.finance.bookId,
+          input.finance.accountId,
+          input.finance.description,
+          input.finance.kind === "TRANSFER"
+            ? input.finance.destinationAccountId
+            : "",
+        ]
+      : []),
   ])
 }
 
@@ -429,6 +472,8 @@ export async function prepareConnectedPayout(
   const requestFingerprint = fingerprint(input)
   return runInOwnTransaction(db, async (tx) => {
     await lockPayoutActor(tx, input)
+    if (input.finance)
+      await lockFinanceBook(tx, { ...input, bookId: input.finance.bookId })
     const source = await lockSource(tx, input)
     const existing = await findReview(tx, input)
     if (existing)
@@ -438,6 +483,24 @@ export async function prepareConnectedPayout(
         input.now,
         input.actorUserId,
       )
+    const financeSource = {
+      tenantId: input.tenantId,
+      provider: source.provider,
+      environment: source.environment,
+      sourceFingerprint: source.providerSourceFingerprint,
+    }
+    if (!input.finance) await assertUnlinkedPayoutSource(tx, financeSource)
+    const financeInstruction = input.finance
+      ? await bindConnectedPayoutFinanceInstruction(tx, {
+          ...financeSource,
+          actorUserId: input.actorUserId,
+          request: input.finance,
+          receivedBankName: input.bankName,
+          receivedAccountNumber: input.accountNumber,
+          amountMinor: input.amountMinor,
+          now: input.now,
+        })
+      : null
     // A second connection ID cannot target the same active provider source.
     await requireFunds(tx, {
       ...input,
@@ -476,6 +539,7 @@ export async function prepareConnectedPayout(
           input.accountName,
           input.feeLimitMinor?.toString() ?? null,
           expiresAt.toISOString(),
+          ...(financeInstruction ? [financeInstruction] : []),
         ]),
       )
       .digest("hex")
@@ -502,6 +566,7 @@ export async function prepareConnectedPayout(
         amountMinor: input.amountMinor,
         feeLimitMinor: input.feeLimitMinor,
         expiresAt,
+        ...(financeInstruction ? { financeInstruction } : {}),
       },
       select: viewSelect,
     })
@@ -554,6 +619,19 @@ async function lockPayout(tx: Tx, input: Scope) {
   return tx.connectedBankPayout.findUniqueOrThrow({ where: { id: locked.id } })
 }
 
+/** Acquire the Book before the payout source, preserving Finance link lock order. */
+async function lockBoundPayoutFinanceBook(tx: Tx, input: ActorInput) {
+  const payout = await tx.connectedBankPayout.findFirst({
+    where: { id: input.payoutId, tenantId: input.tenantId },
+    select: { financeInstruction: true },
+  })
+  const instruction = requireConnectedPayoutFinanceInstruction(
+    payout?.financeInstruction,
+  )
+  if (instruction)
+    await lockFinanceBook(tx, { ...input, bookId: instruction.bookId })
+}
+
 export async function approveConnectedPayout(
   db: PrismaClient,
   input: ActorInput & {
@@ -568,6 +646,7 @@ export async function approveConnectedPayout(
 ) {
   return runInOwnTransaction(db, async (tx) => {
     await lockPayoutActor(tx, input)
+    await lockBoundPayoutFinanceBook(tx, input)
     await requireDispatchEnabled(tx, input.tenantId)
     const source = await lockSource(tx, input)
     const row = await lockPayout(tx, input)
@@ -593,6 +672,11 @@ export async function approveConnectedPayout(
         "FORBIDDEN",
         "Sign in again before approving this exact payout.",
       )
+    await assertConnectedPayoutFinanceBinding(tx, {
+      ...row,
+      actorUserId: input.actorUserId,
+      now: input.now,
+    })
     await requireFunds(tx, {
       ...input,
       sourceFingerprint: row.sourceFingerprint,
@@ -632,6 +716,7 @@ export async function claimConnectedPayoutDispatch(
 ) {
   return runInOwnTransaction(db, async (tx) => {
     await lockPayoutActor(tx, input)
+    await lockBoundPayoutFinanceBook(tx, input)
     await requireDispatchEnabled(tx, input.tenantId)
     const source = await lockSource(tx, input)
     const row = await lockPayout(tx, input)
@@ -667,6 +752,11 @@ export async function claimConnectedPayoutDispatch(
       })
       return null
     }
+    await assertConnectedPayoutFinanceBinding(tx, {
+      ...row,
+      actorUserId: input.actorUserId,
+      now: input.now,
+    })
     await requireFunds(tx, {
       ...input,
       sourceFingerprint: row.sourceFingerprint,
@@ -719,6 +809,7 @@ export async function claimConnectedPayoutProviderAuthorization(
 ) {
   return runInOwnTransaction(db, async (tx) => {
     await lockPayoutActor(tx, input)
+    await lockBoundPayoutFinanceBook(tx, input)
     await requireDispatchEnabled(tx, input.tenantId)
     const source = await lockSource(tx, input)
     const row = await lockPayout(tx, input)
@@ -772,6 +863,11 @@ export async function claimConnectedPayoutProviderAuthorization(
         "FORBIDDEN",
         "The payout approver must sign in again to authorize this transfer.",
       )
+    await assertConnectedPayoutFinanceBinding(tx, {
+      ...row,
+      actorUserId: input.actorUserId,
+      now: input.now,
+    })
 
     // The claim survives a caller timeout or crash. A status examination can
     // advance the outcome, but can never reopen authorization in EwaTrade.
@@ -859,6 +955,9 @@ export async function recordConnectedPayoutOutcome(
   input: Scope & { observation: ProviderObservation; observedAt: Date },
 ) {
   return runInOwnTransaction(db, async (tx) => {
+    const [tenant] = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT "id" FROM "Tenant" WHERE "id"=${input.tenantId} AND "isActive"=true FOR SHARE`
+    if (!tenant) return
     const row = await lockPayout(tx, input)
     if (
       !row.submissionClaimedAt ||
@@ -895,6 +994,19 @@ export async function recordConnectedPayoutOutcome(
     const final = row.status === "SUCCEEDED_UNPOSTED" || row.status === "FAILED"
     const status =
       final && proposed !== "REVERSED_UNPOSTED" ? row.status : proposed
+    const exactFinanceFee =
+      status === "SUCCEEDED_UNPOSTED" &&
+      evidence.status === "SUCCEEDED" &&
+      !mismatch &&
+      evidence.amountMinor === row.amountMinor &&
+      feeInRange &&
+      !feeOutsideReview
+        ? evidence.feeMinor
+        : null
+    const financeFeeConflict =
+      exactFinanceFee !== null &&
+      row.financeConfirmedFeeMinor !== null &&
+      row.financeConfirmedFeeMinor !== exactFinanceFee
     await tx.connectedBankPayout.update({
       where: { id: row.id },
       data: {
@@ -908,6 +1020,11 @@ export async function recordConnectedPayoutOutcome(
             : null),
         providerFeeMinor:
           !mismatch && feeInRange ? evidence.feeMinor : row.providerFeeMinor,
+        financeConfirmedFeeMinor:
+          row.financeConfirmedFeeMinor ?? exactFinanceFee,
+        financeConfirmedFeeAt:
+          row.financeConfirmedFeeAt ??
+          (exactFinanceFee !== null ? input.observedAt : null),
         settledAt:
           status === "SUCCEEDED_UNPOSTED"
             ? (row.settledAt ?? input.observedAt)
@@ -918,6 +1035,7 @@ export async function recordConnectedPayoutOutcome(
           row.needsReview ||
           mismatch ||
           feeOutsideReview ||
+          financeFeeConflict ||
           (final &&
             proposed !== row.status &&
             proposed !== "REVERSED_UNPOSTED" &&
@@ -925,5 +1043,21 @@ export async function recordConnectedPayoutOutcome(
       },
       select: { id: true },
     })
+    const result =
+      status === "SUCCEEDED_UNPOSTED"
+        ? "PAID"
+        : status === "REVERSED_UNPOSTED"
+          ? "RETURNED"
+          : status === "FAILED"
+            ? "FAILED"
+            : null
+    if (result && status !== row.status)
+      await recordConnectedPayoutResultActivity(tx, {
+        tenantId: input.tenantId,
+        payoutId: row.id,
+        provider: row.provider,
+        result,
+        occurredAt: input.observedAt,
+      })
   })
 }

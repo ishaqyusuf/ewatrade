@@ -7,6 +7,7 @@ import { Button } from "@ewatrade/ui"
 import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
+import { connectedPayoutAccountingStatus } from "./connected-payout-accounting-status"
 import {
   PROVIDERS,
   formatReadTime,
@@ -31,9 +32,9 @@ const payoutState: Record<
   PENDING: "Pending at provider",
   AWAITING_PROVIDER_AUTHORIZATION: "Provider authorization required",
   UNKNOWN: "Provider outcome unconfirmed",
-  SUCCEEDED_UNPOSTED: "Sent · Finance review pending",
+  SUCCEEDED_UNPOSTED: "Sent",
   FAILED: "Failed at provider",
-  REVERSED_UNPOSTED: "Reversed · Finance review pending",
+  REVERSED_UNPOSTED: "Reversed",
   BLOCKED: "Stopped before submission",
 }
 
@@ -62,6 +63,7 @@ function FinanceReviewRow({ item }: { item: ReviewItem }) {
   const description = payout
     ? payoutState[item.status]
     : (collectionReasons[item.reviewReason ?? ""] ?? "Payment needs review")
+  const financeStatus = payout ? connectedPayoutAccountingStatus(item) : null
 
   return (
     <li className="flex flex-wrap items-start justify-between gap-3 py-3">
@@ -71,6 +73,9 @@ function FinanceReviewRow({ item }: { item: ReviewItem }) {
           {item.environment === "TEST" ? " · Test" : ""}
         </p>
         <p className="text-sm">{description}</p>
+        {financeStatus ? (
+          <p className="text-sm text-muted-foreground">{financeStatus}</p>
+        ) : null}
         <p className="text-xs text-muted-foreground">
           {item.accountSuffix
             ? `${payout ? "Recipient" : "Account"} ${maskedNumber(item.accountSuffix)} · `

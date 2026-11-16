@@ -89,6 +89,7 @@ export type ConnectedOrderPaymentEvidence =
   | {
       status: "MATCHED" | "AMOUNT_MISMATCH"
       identity: string
+      reference?: string | null
       amountMinor: bigint
       paidAt: Date
     }
@@ -728,6 +729,27 @@ export async function applyConnectedOrderEvidence(
       !Number.isFinite(evidence.paidAt.getTime())
     )
       return review(tx, attempt, "INVALID_PROVIDER_EVIDENCE")
+
+    if (attempt.provider === "KUDA") {
+      const references = [evidence.identity]
+      if (evidence.reference && evidence.reference !== evidence.identity)
+        references.push(evidence.reference)
+      const payout = await tx.connectedBankPayout.findFirst({
+        where: {
+          tenantId: attempt.tenantId,
+          provider: "KUDA",
+          environment: attempt.environment,
+          sourceFingerprint: attempt.providerSourceFingerprint,
+          submissionClaimedAt: { not: null },
+          OR: [
+            { providerReference: { in: references } },
+            { providerTransferRef: { in: references } },
+          ],
+        },
+        select: { id: true },
+      })
+      if (payout) return review(tx, attempt, "PAYOUT_RETURN_REFERENCE")
+    }
 
     // The physical account scopes Kuda posting identities across reconnections.
     // Monnify transaction references identify payments across the provider.

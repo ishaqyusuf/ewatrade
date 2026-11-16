@@ -1,0 +1,95 @@
+/// Explicit mapping from one verified provider source to one existing bank ledger account.
+model ConnectedBankFinanceLink {
+  id                  String                    @id @default(cuid())
+  tenantId            String
+  connectionId        String
+  connectionVersion   Int
+  provider            ConnectedBankingProvider
+  environment         ConnectedBankingEnvironment
+  sourceFingerprint   String                    @db.Char(64)
+  bookId              String
+  bankAccountId       String?
+  activeAccountKey    String?                   @unique
+  revision            Int                       @default(1)
+  updatedByUserId     String
+  createdAt           DateTime                  @default(now())
+  updatedAt           DateTime                  @updatedAt
+  connection          BankConnection            @relation(fields: [tenantId, connectionId], references: [tenantId, id], onDelete: Restrict)
+  book                FinanceBook               @relation(fields: [tenantId, bookId], references: [tenantId, id], onDelete: Restrict)
+  bankAccount         FinanceAccount?           @relation(fields: [bookId, bankAccountId], references: [bookId, id], onDelete: Restrict)
+  postings            ConnectedPayoutFinancePosting[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, provider, environment, sourceFingerprint], map: "ConnectedBankFinanceLink_source_key")
+}
+
+/// Lineage from one app payout's evidence to its original Finance journal entries.
+model ConnectedPayoutFinancePosting {
+  id                        String                   @id @default(cuid())
+  tenantId                  String
+  payoutId                  String                   @unique
+  sourceLinkId              String
+  sourceLinkRevision        Int
+  bookId                    String
+  bankAccountId             String
+  principalAccountId        String
+  feeAccountId              String?
+  principalJournalId        String                   @unique
+  feeJournalId              String?                  @unique
+  principalStatementEntryId String                   @unique
+  feeStatementEntryId       String?                  @unique
+  amountMinor               BigInt
+  feeMinor                  BigInt?
+  effectiveAt               DateTime
+  evidenceObservedAt        DateTime
+  reviewedDigest            String                   @db.Char(64)
+  feeEffectiveAt            DateTime?
+  feeEvidenceObservedAt     DateTime?
+  feeReviewedDigest         String?                  @db.Char(64)
+  actorUserId               String
+  createdAt                 DateTime                 @default(now())
+  payout                    ConnectedBankPayout      @relation(fields: [tenantId, payoutId], references: [tenantId, id], onDelete: Restrict)
+  sourceLink                ConnectedBankFinanceLink @relation(fields: [tenantId, sourceLinkId], references: [tenantId, id], onDelete: Restrict)
+  principalJournal          FinanceJournalEntry      @relation("ConnectedPayoutPrincipalJournal", fields: [bookId, principalJournalId], references: [bookId, id], onDelete: Restrict)
+  feeJournal                FinanceJournalEntry?     @relation("ConnectedPayoutFeeJournal", fields: [bookId, feeJournalId], references: [bookId, id], onDelete: Restrict)
+  principalStatementEntry   BankStatementEntry       @relation("ConnectedPayoutPrincipalDebit", fields: [tenantId, principalStatementEntryId], references: [tenantId, id], onDelete: Restrict)
+  feeStatementEntry         BankStatementEntry?      @relation("ConnectedPayoutFeeDebit", fields: [tenantId, feeStatementEntryId], references: [tenantId, id], onDelete: Restrict)
+  corrections               ConnectedPayoutFinanceCorrection[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, payoutId])
+  @@unique([bookId, principalJournalId])
+  @@unique([bookId, feeJournalId])
+  @@unique([tenantId, principalStatementEntryId], map: "ConnectedPayoutFinancePosting_principal_debit_key")
+  @@unique([tenantId, feeStatementEntryId], map: "ConnectedPayoutFinancePosting_fee_debit_key")
+  @@index([tenantId, bookId, createdAt])
+}
+
+enum ConnectedPayoutFinanceCorrectionKind {
+  PRINCIPAL_RETURN
+  FEE_REFUND
+}
+
+/// A provider-evidenced return of an exact component of the original payout.
+model ConnectedPayoutFinanceCorrection {
+  id               String                               @id @default(cuid())
+  tenantId         String
+  postingId        String
+  kind             ConnectedPayoutFinanceCorrectionKind
+  statementEntryId String                               @unique
+  journalId        String                               @unique
+  bookId           String
+  amountMinor      BigInt
+  effectiveAt      DateTime
+  reviewedDigest   String                               @db.Char(64)
+  reason           String                               @db.VarChar(400)
+  actorUserId      String
+  createdAt        DateTime                             @default(now())
+  posting          ConnectedPayoutFinancePosting        @relation(fields: [tenantId, postingId], references: [tenantId, id], onDelete: Restrict)
+  statementEntry   BankStatementEntry                   @relation("ConnectedPayoutCorrectionCredit", fields: [tenantId, statementEntryId], references: [tenantId, id], onDelete: Restrict)
+  journal          FinanceJournalEntry                  @relation("ConnectedPayoutCorrectionJournal", fields: [bookId, journalId], references: [bookId, id], onDelete: Restrict)
+
+  @@unique([postingId, kind])
+  @@unique([tenantId, statementEntryId], map: "ConnectedPayoutFinanceCorrection_credit_key")
+  @@unique([bookId, journalId])
+}

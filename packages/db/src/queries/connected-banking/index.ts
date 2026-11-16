@@ -44,6 +44,20 @@ export {
 } from "./setup"
 export * from "./statement-activity"
 export * from "./order-payment"
+export {
+  listConnectedBankFinanceAccounts,
+  setConnectedBankFinanceLink,
+} from "./finance-source-link"
+export { listConnectedBankFinanceSources } from "./finance-source-catalog"
+export {
+  type ConnectedPayoutFinanceRequest,
+  connectedPayoutFinanceRequestSchema,
+  postConfirmedConnectedPayoutFinance,
+} from "./finance-posting"
+export {
+  findConnectedPayoutsForStatementEvidence,
+  postVerifiedConnectedPayoutFinanceCorrections,
+} from "./payout-finance-correction"
 export { listConnectedPayoutFinanceReview } from "./payout-finance-review"
 export {
   type ConnectedBankingVaultCredentials,

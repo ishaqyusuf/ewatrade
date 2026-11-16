@@ -46,6 +46,9 @@ model ConnectedBankPayout {
   providerAuthorizationClaimedAt DateTime?
   providerTransferRef      String?
   providerFeeMinor         BigInt?
+  financeConfirmedFeeMinor BigInt?
+  financeConfirmedFeeAt    DateTime?
+  financeInstruction       Json?
   lastObservedAt           DateTime?
   lastReconciliationAt     DateTime?
   settledAt                DateTime?
@@ -55,7 +58,9 @@ model ConnectedBankPayout {
   updatedAt                DateTime                  @updatedAt
   tenant                   Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   connection               BankConnection            @relation(fields: [tenantId, connectionId], references: [tenantId, id], onDelete: Restrict)
+  financePosting           ConnectedPayoutFinancePosting?
 
+  @@unique([tenantId, id])
   @@unique([tenantId, createdByUserId, clientIntentId])
   @@index([tenantId, connectionId, createdAt])
   @@index([tenantId, status, createdAt])

@@ -15,6 +15,7 @@ export type FinanceMoneyReversalInput = FinanceActor & {
 export async function reverseFinanceMoneyInTransaction(
   tx: Prisma.TransactionClient,
   input: FinanceMoneyReversalInput,
+  evidence?: { connectedPayoutPostingId: string },
 ) {
   const reason = input.reason.trim()
   if (!reason || reason.length > 400) {
@@ -42,6 +43,22 @@ export async function reverseFinanceMoneyInTransaction(
           "NOT_FOUND",
           "Money movement not found in this book.",
         )
+      const connectedPosting =
+        await tx.connectedPayoutFinancePosting.findUnique({
+          where: { principalJournalId: original.id },
+          select: { id: true, tenantId: true, bookId: true },
+        })
+      if (
+        connectedPosting?.id !== evidence?.connectedPayoutPostingId ||
+        (connectedPosting &&
+          (connectedPosting.tenantId !== input.tenantId ||
+            connectedPosting.bookId !== book.id))
+      ) {
+        throw new FinanceError(
+          "CONFLICT",
+          "Use the connected payout correction with verified bank statement evidence.",
+        )
+      }
       if (original.reversalOfId || original.reversal) {
         throw new FinanceError(
           "CONFLICT",

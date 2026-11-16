@@ -64,6 +64,7 @@ model BankConnection {
   statementSync             BankStatementSync?
   statementEntries          BankStatementEntry[]
   payouts                   ConnectedBankPayout[]
+  financeLinks              ConnectedBankFinanceLink[]
   connectedOrderPayments    ConnectedBankingPayment[]
 
   @@unique([tenantId, id])

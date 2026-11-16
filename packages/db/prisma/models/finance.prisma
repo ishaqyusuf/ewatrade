@@ -26,6 +26,7 @@ enum FinanceAccountPurpose {
 }
 
 model FinanceBook {
+  connectedBankFinanceLinks ConnectedBankFinanceLink[]
   shipments FinanceShipment[]
   businessActivityEvents BusinessActivityEvent[]
   payoutBeneficiaries PayoutBeneficiary[]
@@ -68,6 +69,7 @@ model FinanceBook {
 }
 
 model FinanceAccount {
+  connectedBankFinanceLinks ConnectedBankFinanceLink[]
   manualPaymentAlertSetting ManualPaymentAlertSetting?
   manualPaymentLinks          ManualPaymentLink[]
   payoutIntents PayoutIntent[]
@@ -126,6 +128,9 @@ model FinanceMoneyAccountPaymentEvent {
 }
 
 model FinanceJournalEntry {
+  connectedPayoutPrincipal ConnectedPayoutFinancePosting? @relation("ConnectedPayoutPrincipalJournal")
+  connectedPayoutFee ConnectedPayoutFinancePosting? @relation("ConnectedPayoutFeeJournal")
+  connectedPayoutCorrection ConnectedPayoutFinanceCorrection? @relation("ConnectedPayoutCorrectionJournal")
   settledPayout PayoutIntent? @relation("PayoutSettlement")
   correctedPayout PayoutIntent? @relation("PayoutCorrection")
   fiscalCloseJournal FinanceFiscalCloseJournal?

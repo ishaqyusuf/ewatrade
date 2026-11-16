@@ -4,6 +4,10 @@ import {
   type ConnectedBankingActor,
   assertConnectedBankingRole,
 } from "./access"
+import {
+  payoutFinanceSummary,
+  payoutFinanceSummarySelect,
+} from "./payout-finance-status"
 
 const pageSize = 20
 
@@ -66,10 +70,32 @@ export async function listConnectedPayoutFinanceReview(
           {
             OR: [
               {
-                status: {
-                  in: ["SUCCEEDED_UNPOSTED", "REVERSED_UNPOSTED", "UNKNOWN"],
-                },
+                status: "SUCCEEDED_UNPOSTED",
+                OR: [
+                  { financePosting: { is: null } },
+                  {
+                    financePosting: { is: { feeMinor: null } },
+                    OR: [
+                      { financeConfirmedFeeMinor: null },
+                      { financeConfirmedFeeMinor: { gt: 0n } },
+                    ],
+                  },
+                ],
               },
+              {
+                status: "REVERSED_UNPOSTED",
+                OR: [
+                  { financePosting: { is: null } },
+                  {
+                    financePosting: {
+                      is: {
+                        corrections: { none: { kind: "PRINCIPAL_RETURN" } },
+                      },
+                    },
+                  },
+                ],
+              },
+              { status: "UNKNOWN" },
               { needsReview: true },
             ],
           },
@@ -86,6 +112,8 @@ export async function listConnectedPayoutFinanceReview(
         currencyCode: true,
         amountMinor: true,
         providerFeeMinor: true,
+        financeConfirmedFeeMinor: true,
+        financePosting: { select: payoutFinanceSummarySelect },
         accountSuffix: true,
         settledAt: true,
         reversedAt: true,
@@ -132,11 +160,23 @@ export async function listConnectedPayoutFinanceReview(
 
   const rows = [
     ...payouts.map(
-      ({ amountMinor, providerFeeMinor, accountSuffix, ...row }) => ({
+      ({
+        amountMinor,
+        providerFeeMinor,
+        accountSuffix,
+        financePosting,
+        financeConfirmedFeeMinor,
+        ...row
+      }) => ({
         ...row,
         kind: "PAYOUT" as const,
         amountMinor: amountMinor.toString(),
         providerFeeMinor: providerFeeMinor?.toString() ?? null,
+        finance: payoutFinanceSummary({
+          status: row.status,
+          financePosting,
+          financeConfirmedFeeMinor,
+        }),
         accountSuffix: suffix(accountSuffix),
       }),
     ),

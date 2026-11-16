@@ -2,6 +2,7 @@ import {
   CONNECTED_BANKING_SETUP_STEPS,
   NOT_ELIGIBLE_REASON_MAX,
   connectedBankingCredentialsSchema,
+  connectedPayoutFinanceRequestSchema,
 } from "@ewatrade/db/connected-banking"
 import { z } from "zod"
 import { CONNECTED_BANKING_ACTIVITY_CURSOR_MAX } from "../banking/connected-banking-activity"
@@ -95,6 +96,22 @@ export const connectedBankingVersionSchema =
     cursor: true,
   })
 
+export const connectedBankingFinanceLinkSchema =
+  connectedBankingVersionSchema.extend({
+    bankAccountId: id.nullable(),
+    expectedRevision: z.number().int().positive().max(2_147_483_647).nullable(),
+  })
+export const connectedBankingFinanceSourcesSchema = z
+  .object({ bookId: id })
+  .strict()
+export const connectedBankingStatementAnnotationSchema =
+  connectedBankingVersionSchema.extend({
+    entryId: id,
+    purpose: z.string().trim().max(200).nullable(),
+    reviewed: z.boolean(),
+    expectedUpdatedAt: z.date().nullable(),
+  })
+
 const kobo = z.string().regex(/^[1-9]\d{0,17}$/)
 const operationId = z.string().uuid()
 
@@ -105,9 +122,11 @@ export const connectedPayoutPrepareSchema =
     accountNumber: z.string().regex(/^\d{10}$/),
     amountMinor: kobo,
     narration: z.string().trim().min(1).max(96).optional(),
+    finance: connectedPayoutFinanceRequestSchema.optional(),
   })
 
 export const connectedPayoutIdSchema = z.object({ payoutId: id }).strict()
+
 export const connectedPayoutApproveSchema = connectedPayoutIdSchema.extend({
   reviewDigest: z.string().regex(/^[a-f0-9]{64}$/),
 })

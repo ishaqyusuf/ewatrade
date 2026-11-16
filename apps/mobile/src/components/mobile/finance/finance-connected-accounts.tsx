@@ -149,7 +149,8 @@ export function FinanceConnectedAccounts({ offline }: { offline: boolean }) {
 
 export function FinanceConnectedAccountScreen({
   accountId,
-}: { accountId: string }) {
+  payoutId,
+}: { accountId: string; payoutId?: string }) {
   const { profile } = useAuthContext()
   return (
     <FinanceWorkspaceGate requireOnline>
@@ -160,15 +161,20 @@ export function FinanceConnectedAccountScreen({
             tenantId,
             profile?.storeId,
             accountId,
+            payoutId,
           ])}
           accountId={accountId}
+          payoutId={payoutId}
         />
       )}
     </FinanceWorkspaceGate>
   )
 }
 
-function AuthorizedAccount({ accountId }: { accountId: string }) {
+function AuthorizedAccount({
+  accountId,
+  payoutId,
+}: { accountId: string; payoutId?: string }) {
   const { availability, enabled, accounts } = useConnectedAccounts(true)
   const checkingAvailability =
     availability.isPending ||
@@ -207,13 +213,17 @@ function AuthorizedAccount({ accountId }: { accountId: string }) {
         connection.status,
       ])}
       connection={connection}
+      initialPayoutId={payoutId}
     />
   )
 }
 
-function AccountActivity({ connection }: { connection: Connection }) {
+function AccountActivity({
+  connection,
+  initialPayoutId,
+}: { connection: Connection; initialPayoutId?: string }) {
   const client = useTRPCClient()
-  const [showPayouts, setShowPayouts] = useState(false)
+  const [showPayouts, setShowPayouts] = useState(Boolean(initialPayoutId))
   const [updated, setUpdated] = useState<Connection>()
   const [activity, setActivity] = useState<Activity | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -290,6 +300,7 @@ function AccountActivity({ connection }: { connection: Connection }) {
       <FinanceConnectedPayouts
         connection={connection}
         source={`${provider.name} · ${sourceLabel(current)}`}
+        initialPayoutId={initialPayoutId}
         onBack={() => setShowPayouts(false)}
       />
     )

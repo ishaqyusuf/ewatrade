@@ -14,6 +14,7 @@ import {
   providerFromParam,
 } from "./connected-banking-model"
 import { PreviewBadge } from "./connected-banking-parts"
+import { ConnectedPayouts } from "./connected-payouts"
 import { GuidedSetup, SetupProgressBar } from "./guided-setup"
 import { ProviderChooser } from "./provider-chooser"
 import {
@@ -27,8 +28,7 @@ const CHOOSER_TITLE = "Connect business account"
 
 /**
  * Finance sheet mode "connect-bank": chooser, guided setup, connect form,
- * account detail and key replacement. The URL holds only the view, the
- * provider and a connection id.
+ * account detail, payout review and key replacement.
  */
 export function ConnectedBankingSheet({
   closeLockedRef,
@@ -37,7 +37,7 @@ export function ConnectedBankingSheet({
   closeLockedRef: { current: boolean }
   onClose: () => Promise<void>
 }) {
-  const { bankView, bankProvider, bankConnectionId, setParams } =
+  const { bankView, bankProvider, bankConnectionId, bankPayoutId, setParams } =
     useFinanceParams()
   const navigate = useConnectBankNavigation()
   const availability = useConnectedBankingAvailability()
@@ -49,7 +49,10 @@ export function ConnectedBankingSheet({
   const view =
     (bankView === "setup" || bankView === "connect") && !provider
       ? "choose"
-      : (bankView === "detail" || bankView === "replace") && !bankConnectionId
+      : (bankView === "detail" ||
+            bankView === "replace" ||
+            bankView === "payouts") &&
+          !bankConnectionId
         ? "choose"
         : (bankView ?? "choose")
   const needsProgress = view === "choose" || view === "setup"
@@ -60,7 +63,11 @@ export function ConnectedBankingSheet({
     }),
   )
   const connections = useBankConnections(
-    enabled && (view === "choose" || view === "detail" || view === "replace"),
+    enabled &&
+      (view === "choose" ||
+        view === "detail" ||
+        view === "replace" ||
+        view === "payouts"),
   )
   const onBusy = useCallback(
     (busy: boolean) => {
@@ -76,6 +83,7 @@ export function ConnectedBankingSheet({
       bankView: null,
       bankProvider: null,
       bankConnectionId: null,
+      bankPayoutId: null,
     })
 
   if (availability.pending)
@@ -163,7 +171,10 @@ export function ConnectedBankingSheet({
     )
   }
 
-  if ((view === "detail" || view === "replace") && bankConnectionId) {
+  if (
+    (view === "detail" || view === "replace" || view === "payouts") &&
+    bankConnectionId
+  ) {
     const connection = connections.data?.find(
       (row) => row.id === bankConnectionId,
     )
@@ -181,6 +192,16 @@ export function ConnectedBankingSheet({
               "This connection is no longer active. It may have been disconnected."}
           </FormFeedback>
         </Frame>
+      )
+    if (view === "payouts" && actor.canRefresh)
+      return (
+        <ConnectedPayouts
+          key={`${connection.id}:${bankPayoutId ?? ""}`}
+          connection={connection}
+          isOwner={actor.isOwner}
+          initialPayoutId={bankPayoutId}
+          onBack={() => navigate("detail", { connectionId: connection.id })}
+        />
       )
     if (view === "replace")
       return (
