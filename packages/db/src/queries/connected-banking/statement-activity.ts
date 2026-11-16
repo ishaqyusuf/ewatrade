@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto"
-import type { Prisma, PrismaClient } from "../../../generated/prisma/client"
+import { Prisma, type PrismaClient } from "../../../generated/prisma/client"
 import { connectedBankingSourceFingerprint } from "../../connected-banking-vault"
 import { runInOwnTransaction } from "../own-transaction"
 import {
@@ -175,6 +175,34 @@ export function bankStatementObservationFingerprint(
   })
 }
 
+/** Return-like credits need review before a financial correction. */
+export async function findStatementDebitsWithReturnEvidence(
+  db: Pick<Prisma.TransactionClient, "$queryRaw">,
+  scope: { tenantId: string; sourceFingerprint: string },
+  debitIds: string[],
+) {
+  if (!debitIds.length) return new Set<string>()
+  const rows = await db.$queryRaw<Array<{ id: string }>>`
+    SELECT debit."id"
+    FROM "BankStatementEntry" AS debit
+    WHERE debit."tenantId"=${scope.tenantId}
+      AND debit."sourceFingerprint"=${scope.sourceFingerprint}
+      AND debit."id" IN (${Prisma.join(debitIds)})
+      AND debit."direction"='DEBIT'
+      AND EXISTS (
+        SELECT 1 FROM "BankStatementEntry" AS credit
+        WHERE credit."tenantId"=debit."tenantId"
+          AND credit."sourceFingerprint"=debit."sourceFingerprint"
+          AND credit."providerReferenceFingerprint"=debit."providerReferenceFingerprint"
+          AND credit."direction"='CREDIT'
+          AND credit."identityStrength"='STABLE'
+          AND credit."currencyCode"=debit."currencyCode"
+          AND credit."amountMinor" >= debit."amountMinor"
+          AND credit."occurredAt" >= debit."occurredAt"
+      )`
+  return new Set(rows.map(({ id }) => id))
+}
+
 /** Commit evidence and the next cursor together under current source authority. */
 export async function completeBankStatementPage(
   db: PrismaClient,
@@ -326,21 +354,20 @@ export async function completeBankStatementPage(
         leaseId: null,
       },
     })
-    const recentCount = checkpoint.completedThrough
+    // After the initial backfill, first discovery is what matters. A delayed
+    // provider posting can have an older booking date inside the overlap.
+    const newActivityCount = checkpoint.completedThrough
       ? [...newEntries.values()].filter(
           (entry) =>
-            entry.identityStrength === "STABLE" &&
-            !entry.evidenceConflictAt &&
-            checkpoint.completedThrough &&
-            entry.occurredAt > checkpoint.completedThrough,
+            entry.identityStrength === "STABLE" && !entry.evidenceConflictAt,
         ).length
       : 0
-    if (recentCount)
+    if (newActivityCount)
       await recordConnectedStatementActivity(tx, {
         ...key,
         leaseId: input.leaseId,
         provider: source.provider,
-        count: recentCount,
+        count: newActivityCount,
         occurredAt: input.now,
       })
     return {
@@ -390,7 +417,7 @@ export async function readBankStatementEntries(
             },
             bankAccount: { archivedAt: null, kind: "ASSET", purpose: "BANK" },
           },
-          select: { id: true },
+          select: { id: true, bookId: true, bankAccountId: true },
         })
       : null
     const rows = await tx.bankStatementEntry.findMany({
@@ -421,7 +448,19 @@ export async function readBankStatementEntries(
         reviewedAt: true,
         annotationUpdatedAt: true,
         financeMatch: showFinanceMatching
-          ? { select: { journalLineId: true, sourceLinkId: true } }
+          ? {
+              select: {
+                journalLineId: true,
+                sourceLinkId: true,
+                bookId: true,
+                bankAccountId: true,
+                journalLine: {
+                  select: {
+                    entry: { select: { reversal: { select: { id: true } } } },
+                  },
+                },
+              },
+            }
           : false,
         connectedPayoutPrincipal: showFinanceMatching
           ? { select: { id: true } }
@@ -436,6 +475,13 @@ export async function readBankStatementEntries(
       select: { completedThrough: true, sourceFingerprint: true },
     })
     const page = rows.slice(0, ENTRY_PAGE_SIZE)
+    const returnedDebitIds = await findStatementDebitsWithReturnEvidence(
+      tx,
+      scope,
+      page.flatMap((row) =>
+        row.financeMatch && row.providerReferenceFingerprint ? [row.id] : [],
+      ),
+    )
     return {
       entries: page.map(
         ({
@@ -449,11 +495,21 @@ export async function readBankStatementEntries(
           ...row,
           amountMinor: amountMinor.toString(),
           hasProviderReference: providerReferenceFingerprint !== null,
-          financeMatch:
-            activeFinanceLink &&
-            financeMatch?.sourceLinkId === activeFinanceLink.id
-              ? { paymentId: financeMatch.journalLineId }
-              : null,
+          financeMatch: financeMatch
+            ? {
+                paymentId: financeMatch.journalLineId,
+                needsReview: Boolean(
+                  !activeFinanceLink ||
+                    financeMatch.sourceLinkId !== activeFinanceLink.id ||
+                    financeMatch.bookId !== activeFinanceLink.bookId ||
+                    financeMatch.bankAccountId !==
+                      activeFinanceLink.bankAccountId ||
+                    row.evidenceConflictAt ||
+                    financeMatch.journalLine.entry.reversal ||
+                    returnedDebitIds.has(row.id),
+                ),
+              }
+            : null,
           canMatchFinancePayment: Boolean(
             activeFinanceLink &&
               row.direction === "DEBIT" &&

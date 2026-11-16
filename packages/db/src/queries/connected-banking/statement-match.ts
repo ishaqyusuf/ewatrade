@@ -22,7 +22,10 @@ import {
   financeAccountMatchesBankSource,
   readConnectedFinanceSourceLink,
 } from "./finance-source-link"
-import { bankStatementObservationFingerprint } from "./statement-activity"
+import {
+  bankStatementObservationFingerprint,
+  findStatementDebitsWithReturnEvidence,
+} from "./statement-activity"
 
 const REVIEW_WINDOW_MS = 7 * 86_400_000
 const CANDIDATE_LIMIT = 50
@@ -53,7 +56,10 @@ type StatementScope = {
 
 type Reader = Pick<
   Prisma.TransactionClient,
-  "bankStatementEntry" | "connectedBankPayout" | "financeBankStatementLine"
+  | "$queryRaw"
+  | "bankStatementEntry"
+  | "connectedBankPayout"
+  | "financeBankStatementLine"
 >
 
 const paymentSelect = {
@@ -242,7 +248,7 @@ async function availableDebit(
     return false
 
   const nearbyFrom = new Date(entry.occurredAt.getTime() - REVIEW_WINDOW_MS)
-  const [csvDebits, payouts, returned] = await Promise.all([
+  const [csvDebits, payouts, returnedDebitIds] = await Promise.all([
     db.financeBankStatementLine.findMany({
       where: {
         bookId: account.bookId,
@@ -282,25 +288,16 @@ async function availableDebit(
       },
       take: EVIDENCE_LIMIT + 1,
     }),
-    entry.providerReferenceFingerprint
-      ? db.bankStatementEntry.findFirst({
-          where: {
-            ...statementSourceScope(source),
-            providerReferenceFingerprint: entry.providerReferenceFingerprint,
-            identityStrength: "STABLE",
-            direction: "CREDIT",
-            currencyCode: entry.currencyCode,
-            amountMinor: { gte: entry.amountMinor },
-            occurredAt: { gte: entry.occurredAt },
-          },
-          select: { id: true },
-        })
-      : null,
+    findStatementDebitsWithReturnEvidence(
+      db,
+      statementSourceScope(source),
+      entry.providerReferenceFingerprint ? [entry.id] : [],
+    ),
   ])
   if (
     csvDebits.length > EVIDENCE_LIMIT ||
     payouts.length > EVIDENCE_LIMIT ||
-    returned ||
+    returnedDebitIds.has(entry.id) ||
     csvDebits.some(({ externalId }) =>
       matchesProviderIdentity(source, entry, externalId),
     )

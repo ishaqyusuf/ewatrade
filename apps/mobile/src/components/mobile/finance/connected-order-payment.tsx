@@ -247,6 +247,11 @@ export function ConnectedOrderPayment({
               Open Monnify checkout
             </ActionButton>
           ) : null}
+          {checking && saved?.reviewReason === "CHECKOUT_UNCONFIRMED" ? (
+            <Text className="text-sm text-muted-foreground">
+              The checkout link is unavailable. You can still check this payment.
+            </Text>
+          ) : null}
         </>
       ) : (
         <>

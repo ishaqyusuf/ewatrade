@@ -175,7 +175,7 @@ function PayoutDetails({
   const client = useTRPCClient()
   const detail = useQuery(
     trpc.connectedBanking.payout.get.queryOptions(
-      { payoutId },
+      { payoutId, connectionId: connection.id },
       payoutReadOptions,
     ),
   )
@@ -184,12 +184,12 @@ function PayoutDetails({
   const request = useRef<AbortController | null>(null)
   useEffect(() => () => request.current?.abort(), [])
 
-  const fresh =
+  const payout =
     detail.isSuccess && detail.isFetchedAfterMount ? detail.data : null
-  const payout = fresh?.connectionId === connection.id ? fresh : null
   const sameConnection =
     connection.status === "CONNECTED" &&
-    payout?.connectionVersion === connection.connectionVersion
+    payout?.connectionId === connection.id &&
+    payout.connectionVersion === connection.connectionVersion
   const sameActiveSource = sameConnection && connection.readiness.payouts
   const canApprove = Boolean(
     payout?.status === "REVIEWED" &&
@@ -210,7 +210,7 @@ function PayoutDetails({
 
   const canSyncStatement = Boolean(
     payout?.hasFinanceIntent &&
-      sameConnection &&
+      connection.status === "CONNECTED" &&
       ((payout.status === "SUCCEEDED_UNPOSTED" &&
         (!payout.finance.principalJournalId ||
           payout.finance.feeNeedsReview)) ||

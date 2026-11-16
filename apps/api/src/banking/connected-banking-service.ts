@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@ewatrade/db"
 import {
   type BankConnectionView,
+  type BeginConnectionResult,
   CONNECTED_BANKING_FINANCE_ROLES,
   CONNECTED_BANKING_OWNER_ROLES,
   type ConnectedBankingActor,
@@ -44,12 +45,12 @@ import {
  * Connected business banking orchestration (KBP-04/05/09, CBP-03/05).
  *
  * Authority: owner-only for connect/replace/disconnect and eligibility; owner
- * or admin for balance refresh, setup checklist and reads. There is no
- * server-side fresh identity (step-up) mechanism in EwaTrade yet, so the
- * "after fresh identity verification" part of KBP-04 remains open.
+ * or admin for balance refresh, setup checklist and reads. The router checks
+ * for a recent personal session on connect and key replacement.
  *
  * Provider calls never run inside a database transaction: the attempt is
- * persisted first, the provider is called, then the outcome is recorded.
+ * persisted first, the provider is called, then verified keys and the outcome
+ * are recorded together.
  */
 
 export const BALANCE_COALESCE_MS = 30_000
@@ -238,12 +239,7 @@ export function createConnectedBankingService(
 
   async function verifyAttempt(
     actor: ConnectedBankingActor,
-    attempt: {
-      connectionId: string
-      connectionVersion: number
-      provider: ConnectedBankingProviderId
-      environment: ConnectedBankingEnvironment
-    },
+    attempt: BeginConnectionResult,
     credentials: ConnectedBankingVaultCredentials,
     origin: ConnectedBankingOrigin,
   ): Promise<ConnectedBankingConnectOutcome> {
@@ -274,6 +270,7 @@ export function createConnectedBankingService(
     const result = await queries.completeVerification(deps.db, {
       ...scope,
       identity,
+      sealedCredentials: attempt.sealedCredentials,
       // The account the merchant entered must be the one the provider verified.
       expectedAccountNumber:
         credentials.provider === "MONNIFY"
@@ -304,7 +301,7 @@ export function createConnectedBankingService(
   ) {
     authorize(actor, CONNECTED_BANKING_OWNER_ROLES)
     const origin = input.origin ?? "dashboard"
-    // Short transaction: seal + PENDING_VERIFICATION row + audit.
+    // Only the pending attempt and audit go to the database at this point.
     const attempt = await queries.beginConnection(deps.db, {
       ...actor,
       mode: input.mode,

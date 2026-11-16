@@ -121,7 +121,7 @@ export function ConnectedPayouts({
   )
   const detail = useQuery(
     trpc.connectedBanking.payout.get.queryOptions(
-      { payoutId: payoutId ?? "" },
+      { payoutId: payoutId ?? "", connectionId: connection.id },
       { enabled: Boolean(payoutId) },
     ),
   )
@@ -171,8 +171,11 @@ export function ConnectedPayouts({
     }),
   )
   const provider = PROVIDERS[connection.provider]
-  const payout =
-    detail.data?.connectionId === connection.id ? detail.data : undefined
+  const payout = detail.data
+  const sameConnection =
+    connection.status === "CONNECTED" &&
+    payout?.connectionId === connection.id &&
+    payout.connectionVersion === connection.connectionVersion
   const financeStatus = payout ? connectedPayoutAccountingStatus(payout) : null
   const canSyncStatement = Boolean(
     payout?.hasFinanceIntent &&
@@ -187,8 +190,7 @@ export function ConnectedPayouts({
   const canAuthorizeMonnify = Boolean(
     payout?.canAuthorizeProvider &&
       connection.readiness.payoutProviderAuthorization &&
-      payout.connectionId === connection.id &&
-      payout.connectionVersion === connection.connectionVersion,
+      sameConnection,
   )
   const payoutStopped = control.data?.stopped
   const busy =
@@ -408,6 +410,8 @@ export function ConnectedPayouts({
                 </p>
               ) : null}
               {payoutStopped === false &&
+              providerCanSend &&
+              sameConnection &&
               ((payout.status === "REVIEWED" &&
                 !payout.expired &&
                 payout.feeLimitMinor !== null &&
@@ -415,7 +419,9 @@ export function ConnectedPayouts({
                   (canUseFinance &&
                     providerCanSend &&
                     payout.hasFinanceIntent))) ||
-                payout.status === "APPROVED") ? (
+                (payout.status === "APPROVED" &&
+                  payout.dispatchDeadline &&
+                  new Date(payout.dispatchDeadline).getTime() > Date.now())) ? (
                 <Button
                   type="button"
                   disabled={busy}

@@ -55,13 +55,14 @@ const TOKEN_SKEW_MS = 60_000
 const COLLECTION_REFERENCE = /^[A-Za-z0-9_-]{8,100}$/
 const TRANSACTION_REFERENCE = /^[A-Za-z0-9|_:-]{1,160}$/
 
-export type MonnifyOrderCollection =
+export type MonnifyOrderCollection = { transactionReference: string } & (
   | { status: "PENDING" | "FAILED" | "EXPIRED" | "REVERSED" }
   | {
       status: "PAID" | "PARTIALLY_PAID" | "OVERPAID"
       amountMinor: bigint
       paidAt: Date
     }
+)
 
 /** Single-transfer states (docs: single transfers, status reference). */
 const TRANSFER_STATUS: Record<string, ConnectedBankingTransferStatus> = {
@@ -629,11 +630,12 @@ export class MonnifyProvider implements ConnectedBankingProvider {
 
   queryOrderCollection(input: {
     paymentReference: string
-    transactionReference: string
+    transactionReference?: string
   }): Promise<MonnifyOrderCollection> {
     if (
       !COLLECTION_REFERENCE.test(input.paymentReference) ||
-      !TRANSACTION_REFERENCE.test(input.transactionReference)
+      (input.transactionReference !== undefined &&
+        !TRANSACTION_REFERENCE.test(input.transactionReference))
     )
       throw new Error("Invalid Monnify collection reference.")
     return this.#parse(
@@ -646,9 +648,12 @@ export class MonnifyProvider implements ConnectedBankingProvider {
       },
       (data) => {
         const row = object(data)
+        const transactionReference = text(row.transactionReference)
         if (
           row.paymentReference !== input.paymentReference ||
-          row.transactionReference !== input.transactionReference ||
+          !TRANSACTION_REFERENCE.test(transactionReference) ||
+          (input.transactionReference !== undefined &&
+            transactionReference !== input.transactionReference) ||
           (row.contractCode != null && row.contractCode !== this.#contractCode)
         )
           throw new Error("Monnify collection identity changed.")
@@ -659,7 +664,7 @@ export class MonnifyProvider implements ConnectedBankingProvider {
           status === "EXPIRED" ||
           status === "REVERSED"
         )
-          return { status }
+          return { status, transactionReference }
         if (
           (status !== "PAID" &&
             status !== "PARTIALLY_PAID" &&
@@ -670,6 +675,7 @@ export class MonnifyProvider implements ConnectedBankingProvider {
           throw new Error("Unexpected Monnify collection status.")
         return {
           status,
+          transactionReference,
           amountMinor: koboFromNaira(row.amountPaid),
           paidAt: providerDate(row.paidOn, "+00:00"),
         }

@@ -43,6 +43,7 @@ export const CONNECTED_PAYOUT_SESSION_AGE_MS = 15 * 60_000
 const DISPATCH_TTL_MS = 2 * 60_000
 const BALANCE_MAX_AGE_MS = 20_000
 const RECONCILIATION_INTERVAL_MS = 2 * 60_000
+const PAYOUT_RECOVERY_LIMIT = 8
 const MAX_INT64 = 9_223_372_036_854_775_807n
 
 type ActorInput = ConnectedBankingActor & { payoutId: string }
@@ -86,6 +87,10 @@ type ViewRow = Prisma.ConnectedBankPayoutGetPayload<{
 }>
 
 function payoutView(row: ViewRow, now: Date, actorUserId: string) {
+  const approvalExpired =
+    row.status === "APPROVED" &&
+    !row.submissionClaimedAt &&
+    (!row.dispatchDeadline || row.dispatchDeadline <= now)
   return {
     id: row.id,
     connectionId: row.connectionId,
@@ -105,7 +110,7 @@ function payoutView(row: ViewRow, now: Date, actorUserId: string) {
     providerFeeMinor: row.providerFeeMinor?.toString() ?? null,
     hasFinanceIntent: row.financeInstruction !== null,
     finance: payoutFinanceSummary(row),
-    status: row.status,
+    status: approvalExpired ? ("BLOCKED" as const) : row.status,
     expiresAt: row.expiresAt,
     approvedAt: row.approvedAt,
     dispatchDeadline: row.dispatchDeadline,
@@ -146,17 +151,40 @@ function activeFinanceTenant(actorUserId: string) {
   } satisfies Prisma.TenantWhereInput
 }
 
+async function payoutSourceFilter(
+  db: PrismaClient,
+  input: { tenantId: string; connectionId: string },
+  tenant: Prisma.TenantWhereInput,
+) {
+  const source = await db.bankConnection.findFirst({
+    where: { id: input.connectionId, tenantId: input.tenantId, tenant },
+    select: { providerSourceFingerprint: true },
+  })
+  if (!source) throw connectedBankingRefusal.notFound()
+  return source.providerSourceFingerprint
+    ? { sourceFingerprint: source.providerSourceFingerprint }
+    : { connectionId: input.connectionId }
+}
+
 export async function getConnectedPayout(
   db: PrismaClient,
-  input: ActorInput,
+  input: ActorInput & { connectionId?: string },
   now = new Date(),
 ) {
   assertConnectedBankingRole(input, CONNECTED_BANKING_FINANCE_ROLES)
+  const tenant = activeFinanceTenant(input.actorUserId)
   const row = await db.connectedBankPayout.findFirst({
     where: {
       id: input.payoutId,
       tenantId: input.tenantId,
-      tenant: activeFinanceTenant(input.actorUserId),
+      tenant,
+      ...(input.connectionId
+        ? await payoutSourceFilter(
+            db,
+            { tenantId: input.tenantId, connectionId: input.connectionId },
+            tenant,
+          )
+        : {}),
     },
     select: viewSelect,
   })
@@ -171,18 +199,12 @@ export async function listConnectedPayouts(
 ) {
   assertConnectedBankingRole(input, CONNECTED_BANKING_FINANCE_ROLES)
   const tenant = activeFinanceTenant(input.actorUserId)
-  const source = await db.bankConnection.findFirst({
-    where: { id: input.connectionId, tenantId: input.tenantId, tenant },
-    select: { providerSourceFingerprint: true },
-  })
-  if (!source) throw connectedBankingRefusal.notFound()
+  const sourceFilter = await payoutSourceFilter(db, input, tenant)
   const rows = await db.connectedBankPayout.findMany({
     where: {
       tenantId: input.tenantId,
       tenant,
-      ...(source.providerSourceFingerprint
-        ? { sourceFingerprint: source.providerSourceFingerprint }
-        : { connectionId: input.connectionId }),
+      ...sourceFilter,
     },
     select: viewSelect,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -274,6 +296,32 @@ const unsettledFinanceObservation: Prisma.ConnectedBankPayoutWhereInput = {
   ],
 }
 
+/** Clear only expired, unclaimed approvals. Submitted references stay reserved. */
+export async function expireConnectedPayoutApprovals(
+  db: PrismaClient,
+  input: { tenantIds: string[]; environment: "TEST" | "LIVE"; now: Date },
+) {
+  if (!input.tenantIds.length) return 0
+  return db.$executeRaw`
+    WITH expired AS (
+      SELECT payout."id" FROM "ConnectedBankPayout" payout
+      JOIN "Tenant" tenant ON tenant."id" = payout."tenantId"
+      WHERE payout."tenantId" IN (${Prisma.join(input.tenantIds)})
+        AND payout."environment" = ${input.environment}::"ConnectedBankingEnvironment"
+        AND payout."status" = 'APPROVED'
+        AND payout."submissionClaimedAt" IS NULL
+        AND (payout."dispatchDeadline" IS NULL OR payout."dispatchDeadline" <= ${input.now})
+        AND tenant."isActive" = true AND tenant."dataClassification" = 'LIVE'
+        AND tenant."qaPurgeStartedAt" IS NULL
+      ORDER BY payout."dispatchDeadline" ASC NULLS FIRST, payout."id"
+      LIMIT ${PAYOUT_RECOVERY_LIMIT} FOR UPDATE OF payout SKIP LOCKED
+    )
+    UPDATE "ConnectedBankPayout" payout
+    SET "status" = 'BLOCKED', "destinationEnvelope" = NULL,
+        "destinationKeyId" = NULL, "updatedAt" = ${input.now}
+    FROM expired WHERE payout."id" = expired."id"`
+}
+
 /** A short recovery window for already claimed transfers. The payout API
  * still rechecks current identity, source and cooldown before contacting a bank. */
 export async function listConnectedPayoutObservationRecovery(
@@ -317,7 +365,7 @@ export async function listConnectedPayoutObservationRecovery(
       { submissionClaimedAt: "asc" },
       { id: "asc" },
     ],
-    take: 8,
+    take: PAYOUT_RECOVERY_LIMIT,
     select: { id: true, tenantId: true, lastReconciliationAt: true },
   })
 }

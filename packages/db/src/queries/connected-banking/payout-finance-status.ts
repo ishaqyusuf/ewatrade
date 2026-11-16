@@ -30,18 +30,19 @@ export function payoutFinanceSummary(row: {
   const feeRefund = posting?.corrections.find(
     (entry) => entry.kind === "FEE_REFUND",
   )
+  const feeRefundJournalId =
+    feeRefund?.journalId ?? principalReturn?.combinedFeeRefundJournalId ?? null
   return {
     principalJournalId: posting?.principalJournalId ?? null,
     feeJournalId: posting?.feeJournalId ?? null,
     principalReturnJournalId: principalReturn?.journalId ?? null,
-    feeRefundJournalId:
-      feeRefund?.journalId ??
-      principalReturn?.combinedFeeRefundJournalId ??
-      null,
+    feeRefundJournalId,
     feeNeedsReview: Boolean(
       posting &&
-        posting.feeMinor === null &&
-        row.financeConfirmedFeeMinor !== 0n,
+        ((posting.feeMinor === null && row.financeConfirmedFeeMinor !== 0n) ||
+          (row.status === "REVERSED_UNPOSTED" &&
+            posting.feeJournalId &&
+            !feeRefundJournalId)),
     ),
     principalReturnNeedsReview: Boolean(
       posting && row.status === "REVERSED_UNPOSTED" && !principalReturn,

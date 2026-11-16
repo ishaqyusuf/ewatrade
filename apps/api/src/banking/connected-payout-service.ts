@@ -132,7 +132,8 @@ export function createConnectedPayoutService(deps: {
         (posting.status === "REVIEW" ||
           (fee.status === "REVIEW" &&
             (input.observation.feeMinor ?? 0n) > 0n) ||
-          reversal?.principal.status === "BLOCKED")
+          reversal?.principal.status === "BLOCKED" ||
+          reversal?.fee?.status === "BLOCKED")
       ) {
         const saved = await getConnectedPayout(db, {
           ...financeSync.actor,
@@ -261,9 +262,13 @@ export function createConnectedPayoutService(deps: {
     return quote.expiresAt
   }
 
-  async function payoutFor(actor: ConnectedBankingActor, payoutId: string) {
+  async function payoutFor(
+    actor: ConnectedBankingActor,
+    payoutId: string,
+    connectionId?: string,
+  ) {
     authorize(actor)
-    return getConnectedPayout(db, { ...actor, payoutId }, now())
+    return getConnectedPayout(db, { ...actor, payoutId, connectionId }, now())
   }
 
   return {
@@ -382,8 +387,11 @@ export function createConnectedPayoutService(deps: {
       })
     },
 
-    async get(actor: ConnectedBankingActor, input: { payoutId: string }) {
-      return payoutFor(actor, input.payoutId)
+    async get(
+      actor: ConnectedBankingActor,
+      input: { payoutId: string; connectionId?: string },
+    ) {
+      return payoutFor(actor, input.payoutId, input.connectionId)
     },
 
     async list(actor: ConnectedBankingActor, input: { connectionId: string }) {

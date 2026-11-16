@@ -52,9 +52,11 @@ resumes verification and the provider credentials are available.
 | --- | --- |
 | Connection and activity | Verified and masked identity, correct balance, credit and debit from outside EwaTrade, stable amount/date/reference, paging, key replacement and disabled access. |
 | Order and service payments | Exact partial and full examples, pending recovery, duplicate consumption refusal, and an unchanged order for wrong amount, stale scope or ambiguous evidence. For Monnify sandbox, use the authoritative status check. |
+| Interrupted setup and checkout | Interrupt a connection before verification and retry the exact source. Confirm the pending row has no submitted credential envelope. Simulate a lost Monnify checkout response and resolve its original merchant reference through the status check without a second initialization. |
 | Payout and recovery | Review and personal approval of the exact amount, one provider submission, booked debit, reconciliation after a missed response, and terminal status after reopening. Include Monnify OTP and a verified return when available. |
+| Expiry and reconnection | Confirm an expired, unclaimed approval displays as stopped. Reconnect the same verified source, open the prior payout details and verify the historical view does not reauthorize the earlier approval or OTP. |
 | Finance | Linked canonical posting and bank date, opted-in fee evidence, one correction for the exact credit, and the banking-only outcome held for review. Preserve otherwise unmatched bank activity. |
-| External debit matching | Match one stable external debit to an existing posted payment from the saved dashboard or native feed. Capture explicit choice between same-amount candidates, match persistence after reload, refusal after a link change, and refusal to reuse the debit or payment through CSV or payout reconciliation. Verify the Finance journal is unchanged. |
+| External debit matching | Match one stable external debit to an existing posted payment from the saved dashboard or native feed. Capture explicit choice between same-amount candidates, match persistence after reload, review after a return or relink, and refusal to reuse the debit or payment through CSV or payout reconciliation. Verify the Finance journal is unchanged. |
 | Access and follow-up | Wrong workspace/role/session refusal, stop and disconnect, and the native and assistant handoffs relevant to the same candidate. Verify alerts only if enabled for the designated test audience. |
 
 Collect only sanitized references, amount in kobo, timestamps, statuses,

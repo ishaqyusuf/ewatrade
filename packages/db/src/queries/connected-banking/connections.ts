@@ -179,6 +179,8 @@ export async function listConnections(
   const rows = await db.bankConnection.findMany({
     where: {
       tenantId: input.tenantId,
+      environment: connectedBankingRuntimeEnvironment(),
+      tenant: activeFinanceMember(input.actorUserId),
       ...(input.includeDisconnected
         ? {}
         : { status: { in: [...ACTIVE_STATUSES] } }),
@@ -212,16 +214,17 @@ export type BeginConnectionResult = {
   connectionVersion: number
   provider: ConnectedBankingProviderKey
   environment: ConnectedBankingEnvironmentKey
+  sealedCredentials: ReturnType<typeof sealConnectedBankingCredentials>
 }
 
 /**
- * Narrow write path. Seals the credentials and records a PENDING_VERIFICATION
- * attempt in one short transaction; the provider is called afterwards.
+ * Records a PENDING_VERIFICATION attempt in one short transaction. Sealed
+ * credentials stay in the caller until the provider verifies the source.
  *
  * - connect: creates the tenant+provider+environment connection, or retries a
  *   PENDING_VERIFICATION/FAILED one on the same row. CONNECTED/PAUSED refuse.
- * - replace: the same row gets connectionVersion + 1 and a new envelope; the
- *   old envelope is overwritten, so stale credentials stop working at once.
+ * - replace: the same row gets connectionVersion + 1 and clears the old
+ *   envelope, so stale credentials stop working at once.
  *   The verified source must stay the same (completeVerification enforces it).
  */
 export async function beginConnection(
@@ -298,8 +301,8 @@ export async function beginConnection(
       }
       const attempt = {
         status: "PENDING_VERIFICATION" as const,
-        credentialEnvelope: sealed.envelope,
-        credentialKeyId: sealed.keyId,
+        credentialEnvelope: null,
+        credentialKeyId: null,
         connectionVersion,
         lastErrorCode: null,
         lastErrorAt: null,
@@ -342,6 +345,7 @@ export async function beginConnection(
         connectionVersion,
         provider: input.provider,
         environment: input.environment,
+        sealedCredentials: sealed,
       }
     })
   } catch (error) {
@@ -370,7 +374,8 @@ const bounded = (value: string, max: number) =>
   withoutControlCharacters(value).trim().slice(0, max) || null
 
 /**
- * Records a verified identity for the exact attempt (tenant, id, version).
+ * Stores the credentials and verified identity for the exact attempt
+ * (tenant, id, version) in the same transaction.
  * Refusals (environment/provider mismatch, wrong source, source bound to
  * another business) mark the attempt FAILED and drop its credentials.
  */
@@ -382,6 +387,7 @@ export async function completeVerification(
     connectionId: string
     connectionVersion: number
     identity: VerifiedSourceIdentity
+    sealedCredentials: BeginConnectionResult["sealedCredentials"]
     /** The account/wallet number the merchant entered; must match the provider. */
     expectedAccountNumber: string | null
     origin?: ConnectedBankingOrigin
@@ -460,6 +466,8 @@ export async function completeVerification(
         where: { id: row.id },
         data: {
           status: "CONNECTED",
+          credentialEnvelope: input.sealedCredentials.envelope,
+          credentialKeyId: input.sealedCredentials.keyId,
           accountName: bounded(identity.accountName, 160),
           accountNumberSuffix: suffix || null,
           bankName: bounded(identity.bankName, 120),

@@ -144,6 +144,9 @@ export const connectedPayoutPrepareSchema =
   })
 
 export const connectedPayoutIdSchema = z.object({ payoutId: id }).strict()
+export const connectedPayoutReadSchema = connectedPayoutIdSchema.extend({
+  connectionId: id.optional(),
+})
 
 export const connectedPayoutApproveSchema = connectedPayoutIdSchema.extend({
   reviewDigest: z.string().regex(/^[a-f0-9]{64}$/),

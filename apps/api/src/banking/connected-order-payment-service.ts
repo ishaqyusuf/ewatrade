@@ -95,12 +95,21 @@ export function createConnectedOrderPaymentService({
 
   async function recheck(
     actor: ConnectedBankingActor | VerifiedConnectedMonnifyWebhook,
-    input: AttemptScope & { checkingOnly?: boolean },
+    input: AttemptScope & {
+      checkingOnly?: boolean
+      monnifyTransactionHint?: string
+    },
   ) {
     const claim = await claimConnectedOrderPaymentCheck(db, actor, input)
     if (!claim.claimed) return claim.attempt
 
     const attempt = claim.attempt
+    if (
+      input.monnifyTransactionHint &&
+      attempt.monnifyTransactionReference &&
+      input.monnifyTransactionHint !== attempt.monnifyTransactionReference
+    )
+      return attempt
     const opened =
       "kind" in actor
         ? {
@@ -133,25 +142,28 @@ export function createConnectedOrderPaymentService({
             amountMinor: row.amountMinor,
             paidAt: row.occurredAt,
           }
-      } else if (
-        opened.credentials.provider === "MONNIFY" &&
-        attempt.monnifyTransactionReference
-      ) {
+      } else if (opened.credentials.provider === "MONNIFY") {
         const row = await new MonnifyProvider(
           opened.credentials,
           options,
         ).queryOrderCollection({
           paymentReference: attempt.collectionIntent.providerReference,
-          transactionReference: attempt.monnifyTransactionReference,
+          transactionReference:
+            attempt.monnifyTransactionReference ?? input.monnifyTransactionHint,
         })
-        if ("amountMinor" in row)
+        if ("amountMinor" in row) {
           evidence = {
             status: row.status === "PAID" ? "MATCHED" : "AMOUNT_MISMATCH",
-            identity: attempt.monnifyTransactionReference,
+            identity: row.transactionReference,
+            reference: attempt.collectionIntent.providerReference,
             amountMinor: row.amountMinor,
             paidAt: row.paidAt,
           }
-        else evidence = { status: row.status }
+        } else {
+          evidence = {
+            status: row.status === "PENDING" ? "CHECKING" : row.status,
+          }
+        }
       }
     } catch {
       // Only confirmed evidence can update the order. Keep unconfirmed reads retryable.
@@ -234,7 +246,10 @@ export function createConnectedOrderPaymentService({
         references,
       )
       if (!scope) return { retry: false }
-      const attempt = await recheck(authority, scope)
+      const attempt = await recheck(authority, {
+        ...scope,
+        monnifyTransactionHint: references.transactionReference,
+      })
       return { retry: attempt.status === "CHECKING" }
     },
   }

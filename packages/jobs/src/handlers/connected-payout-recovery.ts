@@ -1,5 +1,8 @@
 import { prisma } from "@ewatrade/db/client"
-import { listConnectedPayoutObservationRecovery } from "@ewatrade/db/connected-bank-payouts"
+import {
+  expireConnectedPayoutApprovals,
+  listConnectedPayoutObservationRecovery,
+} from "@ewatrade/db/connected-bank-payouts"
 import {
   connectedBankingPilotTenantIds,
   isConnectedBankingLaunchApproved,
@@ -15,12 +18,16 @@ export async function runConnectedPayoutObservationRecovery() {
       : process.env
   const tenantIds = connectedBankingPilotTenantIds(env)
   if (!tenantIds.length || !isConnectedBankingLaunchApproved(env))
-    return { queued: 0 }
-  const candidates = await listConnectedPayoutObservationRecovery(prisma, {
+    return { queued: 0, expired: 0 }
+  const scope = {
     tenantIds,
-    environment: live ? "LIVE" : "TEST",
+    environment: live ? ("LIVE" as const) : ("TEST" as const),
     now: new Date(),
-  })
+  }
+  const [candidates, expired] = await Promise.all([
+    listConnectedPayoutObservationRecovery(prisma, scope),
+    expireConnectedPayoutApprovals(prisma, scope),
+  ])
   const enqueued = await Promise.allSettled(
     candidates.map((payout) =>
       enqueueConnectedPayoutObservationRecovery(
@@ -30,6 +37,7 @@ export async function runConnectedPayoutObservationRecovery() {
     ),
   )
   return {
+    expired,
     queued: enqueued.filter(
       (result) => result.status === "fulfilled" && result.value,
     ).length,

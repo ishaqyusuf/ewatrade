@@ -3,13 +3,14 @@ import { ListSkeleton } from "@/components/mobile/loading-skeletons"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Text } from "@/components/ui/text"
 import { useAuthContext } from "@/hooks/use-auth"
+import { onboardingDashboardUrl } from "@/lib/onboarding-web-client"
 import { getDataCacheGeneration, useTRPC, useTRPCClient } from "@/trpc/client"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
 import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
 import { useQuery } from "@tanstack/react-query"
 import { type Href, useRouter } from "expo-router"
 import { useEffect, useRef, useState } from "react"
-import { FlatList, View } from "react-native"
+import { Alert, FlatList, Linking, View } from "react-native"
 import { HeroCard } from "../green-till/hero-card"
 import {
   ListCard,
@@ -59,6 +60,17 @@ function amount(connection: Connection) {
   return state === "UNAVAILABLE" || availableMinor === null
     ? "—"
     : formatFinanceMoney(availableMinor, currencyCode)
+}
+
+async function openDashboardBankSetup() {
+  try {
+    await Linking.openURL(onboardingDashboardUrl("/finance/accounts"))
+  } catch {
+    Alert.alert(
+      "Could not open bank setup",
+      "Open Money accounts on the EwaTrade dashboard and try again.",
+    )
+  }
 }
 
 function useConnectedAccounts(online: boolean) {
@@ -140,8 +152,10 @@ export function FinanceConnectedAccounts({ offline }: { offline: boolean }) {
         </ListCard>
       ) : (
         <StatusBanner
-          message="Connect Kuda Business or Monnify in Finance on the dashboard."
+          message="Connect Kuda Business or Monnify from Money accounts on the dashboard."
           tone="muted"
+          actionLabel="Open dashboard"
+          onActionPress={() => void openDashboardBankSetup()}
         />
       )}
     </View>

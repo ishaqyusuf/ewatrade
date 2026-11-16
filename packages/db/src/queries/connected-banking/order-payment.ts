@@ -232,8 +232,12 @@ export async function findConnectedMonnifyWebhookAttempt(
       connectionVersion: authority.connectionVersion,
       provider: "MONNIFY",
       environment: "LIVE",
-      monnifyTransactionReference: references.transactionReference,
+      checkoutClaimedAt: { not: null },
       collectionIntent: { providerReference: references.paymentReference },
+      OR: [
+        { monnifyTransactionReference: references.transactionReference },
+        { monnifyTransactionReference: null },
+      ],
     },
     select: { id: true, collectionIntent: { select: { storeId: true } } },
   })
@@ -389,7 +393,7 @@ export async function getConnectedPaymentRecoveryActor(
       },
       OR: [
         { provider: "KUDA", kudaPostingReference: { not: null } },
-        { provider: "MONNIFY", monnifyTransactionReference: { not: null } },
+        { provider: "MONNIFY", checkoutClaimedAt: { not: null } },
       ],
     },
     select: {
@@ -724,8 +728,7 @@ export async function claimConnectedOrderPaymentCheck(
     if (
       (attempt.status !== "CHECKING" && !priorReceiptCanReverse) ||
       (input.checkingOnly && attempt.collectionIntent.expiresAt <= now) ||
-      (attempt.provider === "MONNIFY" &&
-        !attempt.monnifyTransactionReference) ||
+      (attempt.provider === "MONNIFY" && !attempt.checkoutClaimedAt) ||
       (lastCheck && now.getTime() - lastCheck.getTime() < 30_000)
     )
       return { attempt, claimed: false as const }
@@ -792,8 +795,18 @@ export async function applyConnectedOrderEvidence(
       attempt.provider === "KUDA"
         ? attempt.kudaPostingReference
         : attempt.monnifyTransactionReference
+    // A durable checkout claim binds the generated reference to this credential
+    // version. The server may recover its transaction identity by that reference.
+    const recoveredMonnifyReference =
+      attempt.provider === "MONNIFY" &&
+      !expectedIdentity &&
+      attempt.checkoutClaimedAt &&
+      evidence.reference === attempt.collectionIntent.providerReference &&
+      /^[A-Za-z0-9|_:-]{1,160}$/.test(evidence.identity)
+        ? evidence.identity
+        : null
     if (
-      evidence.identity !== expectedIdentity ||
+      (evidence.identity !== expectedIdentity && !recoveredMonnifyReference) ||
       evidence.amountMinor <= 0n ||
       evidence.amountMinor > 9_223_372_036_854_775_807n ||
       !Number.isFinite(evidence.paidAt.getTime())
@@ -918,6 +931,9 @@ export async function applyConnectedOrderEvidence(
       where: { id: attempt.id },
       data: {
         status: "VERIFIED",
+        ...(recoveredMonnifyReference
+          ? { monnifyTransactionReference: recoveredMonnifyReference }
+          : {}),
         ...observation,
         evidenceKey,
         verifiedAmountMinor: expected,

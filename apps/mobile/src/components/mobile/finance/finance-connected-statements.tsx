@@ -240,9 +240,16 @@ export function FinanceConnectedStatements({
             meta={[
               financeDisplayDate(item.occurredAt, true),
               ...(item.reviewedAt ? ["Reviewed"] : []),
-              ...(item.financeMatch ? ["Matched to Finance payment"] : []),
-              ...(item.evidenceConflictAt ||
-              item.identityStrength === "PROVISIONAL"
+              ...(item.financeMatch
+                ? [
+                    item.financeMatch.needsReview
+                      ? "Finance match needs review"
+                      : "Matched to Finance payment",
+                  ]
+                : []),
+              ...(!item.financeMatch?.needsReview &&
+              (item.evidenceConflictAt ||
+                item.identityStrength === "PROVISIONAL")
                 ? ["Needs evidence review"]
                 : []),
             ]}

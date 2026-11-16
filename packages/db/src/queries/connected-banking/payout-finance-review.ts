@@ -100,6 +100,21 @@ export async function listConnectedPayoutFinanceReview(
                       },
                     },
                   },
+                  {
+                    financePosting: {
+                      is: {
+                        feeJournalId: { not: null },
+                        corrections: {
+                          none: {
+                            OR: [
+                              { kind: "FEE_REFUND" },
+                              { combinedFeeRefundJournalId: { not: null } },
+                            ],
+                          },
+                        },
+                      },
+                    },
+                  },
                 ],
               },
               { status: "UNKNOWN" },

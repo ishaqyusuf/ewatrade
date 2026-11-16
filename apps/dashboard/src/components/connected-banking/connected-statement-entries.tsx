@@ -37,12 +37,18 @@ export function ConnectedStatementEntries({
     expectedUpdatedAt: Date | null
   } | null>(null)
   const statement = useQuery(
-    trpc.connectedBanking.statementEntries.queryOptions({
-      ...scope,
-      cursor: cursors.at(-1),
-    }),
+    trpc.connectedBanking.statementEntries.queryOptions(
+      { ...scope, cursor: cursors.at(-1) },
+      {
+        gcTime: 0,
+        staleTime: 0,
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
+        trpc: { abortOnUnmount: true },
+      },
+    ),
   )
-  const result = statement.data
+  const result = statement.isFetchedAfterMount ? statement.data : undefined
   const next = result?.nextCursor
   const annotation = useMutation(
     trpc.connectedBanking.annotateStatementEntry.mutationOptions({
@@ -76,7 +82,7 @@ export function ConnectedStatementEntries({
       }}
       closeDisabled={match.isPending}
     >
-      {statement.isPending ? (
+      {!result && (statement.isPending || statement.isFetching) ? (
         <p className="text-sm">Loading saved activity…</p>
       ) : null}
       {statement.error ? (
@@ -113,11 +119,14 @@ export function ConnectedStatementEntries({
                       ) : null}
                       {entry.financeMatch ? (
                         <p className="text-muted-foreground">
-                          Matched to Finance payment
+                          {entry.financeMatch.needsReview
+                            ? "Finance match needs review"
+                            : "Matched to Finance payment"}
                         </p>
                       ) : null}
-                      {entry.evidenceConflictAt ||
-                      entry.identityStrength === "PROVISIONAL" ? (
+                      {!entry.financeMatch?.needsReview &&
+                      (entry.evidenceConflictAt ||
+                        entry.identityStrength === "PROVISIONAL") ? (
                         <p className="text-muted-foreground">
                           Needs evidence review
                         </p>

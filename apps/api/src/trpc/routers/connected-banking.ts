@@ -64,6 +64,7 @@ import {
   connectedPayoutIdSchema,
   connectedPayoutPrepareSchema,
   connectedPayoutProviderAuthorizationSchema,
+  connectedPayoutReadSchema,
 } from "../../schemas/connected-banking"
 import { assertFinanceAccess, financeProcedure } from "../finance-procedure"
 import { type TRPCContext, createTRPCRouter, protectedProcedure } from "../init"
@@ -364,10 +365,7 @@ export function createConnectedBankingRouter(
           assertStore(ctx, input.storeId)
           const scope = actor(ctx)
           const attempt = await mapped(() => payments(ctx).start(scope, input))
-          if (
-            attempt.status === "CHECKING" &&
-            (attempt.provider === "KUDA" || attempt.checkoutUrl)
-          )
+          if (attempt.status === "CHECKING")
             await enqueueConnectedPaymentRecovery({
               tenantId: scope.tenantId,
               attemptId: attempt.id,
@@ -443,7 +441,7 @@ export function createConnectedBankingRouter(
           )
         }),
       get: gated
-        .input(connectedPayoutIdSchema)
+        .input(connectedPayoutReadSchema)
         .query(({ ctx, input }) =>
           mapped(() => payouts(ctx).get(actor(ctx), input)),
         ),

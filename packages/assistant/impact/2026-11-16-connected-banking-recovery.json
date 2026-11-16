@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "2026-11-16-connected-banking-recovery",
+  "tickets": ["H02"],
+  "summary": "Harden connected banking setup and recover original checkout, payout and statement records through existing protected workflows.",
+  "noAssistantImpact": "Assistant drafting keeps its existing authority. Provider verification, credential setup, payout confirmation and statement matching remain protected app workflows.",
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/connected-business-banking.md"
+    },
+    {
+      "topic": "api",
+      "status": "local_only",
+      "path": ".brain/api/contracts.md"
+    },
+    {
+      "topic": "permissions",
+      "status": "local_only",
+      "path": ".brain/api/permissions.md"
+    }
+  ]
+}
