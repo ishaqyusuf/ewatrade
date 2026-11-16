@@ -8,6 +8,7 @@ import {
 import { runInOwnTransaction } from "../own-transaction"
 import { isConnectedBankingCapabilityEnabled } from "../connected-banking-launch-gate"
 import { lockFinanceBook } from "../finance/access"
+import { financePayloadHash } from "../finance/rules"
 import {
   CONNECTED_BANKING_FINANCE_ROLES,
   CONNECTED_BANKING_OWNER_ROLES,
@@ -276,8 +277,14 @@ async function getPayoutRunnerActor(
               {
                 status: "SUCCEEDED_UNPOSTED" as const,
                 financeInstruction: { not: Prisma.DbNull },
-                financePosting: { is: null },
                 needsReview: false,
+                OR: [
+                  { financePosting: { is: null } },
+                  {
+                    financeConfirmedFeeMinor: { gt: 0n },
+                    financePosting: { is: { feeJournalId: null } },
+                  },
+                ],
               },
             ]
           : []),
@@ -349,6 +356,10 @@ function fingerprint(input: ConnectedPayoutReviewRequest) {
           input.finance.kind === "TRANSFER"
             ? input.finance.destinationAccountId
             : "",
+          ...(input.finance.kind !== "TRANSFER" &&
+          input.finance.kind !== "OWNER_WITHDRAWAL"
+            ? [financePayloadHash(input.finance)]
+            : []),
         ]
       : []),
   ])

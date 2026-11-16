@@ -10,7 +10,9 @@ import {
 } from "../retail-ops-subscriptions"
 import {
   activeBusinessNotificationTypes,
+  bankingNotificationTenantSql,
   notificationAudienceSql,
+  notificationTypeSupported,
 } from "./state"
 
 const claimOptions = z
@@ -34,12 +36,13 @@ export async function claimBusinessNotificationFanout(
   const claimId = randomUUID()
   return db.$transaction(
     async (tx) => {
-      await tx.$executeRaw`UPDATE "BusinessActivityOutbox" SET status='FAILED',"failureCode"='ATTEMPTS_EXHAUSTED',"claimId"=NULL,"claimExpiresAt"=NULL,"updatedAt"=CURRENT_TIMESTAMP
-      WHERE consumer='in_app' AND "attemptCount">=5 AND ((status='PENDING' AND "nextAttemptAt"<=CURRENT_TIMESTAMP) OR (status='CLAIMED' AND "claimExpiresAt"<CURRENT_TIMESTAMP))`
+      const released = Prisma.sql`e."recordingOrigin"='snapshot' AND e.type IN (${Prisma.join(activeBusinessNotificationTypes)}) AND ${bankingNotificationTenantSql()}`
+      await tx.$executeRaw`UPDATE "BusinessActivityOutbox" o SET status='FAILED',"failureCode"='ATTEMPTS_EXHAUSTED',"claimId"=NULL,"claimExpiresAt"=NULL,"updatedAt"=CURRENT_TIMESTAMP
+      FROM "BusinessActivityEvent" e WHERE e.id=o."eventId" AND e."tenantId"=o."tenantId" AND ${released}
+      AND o.consumer='in_app' AND o."attemptCount">=5 AND ((o.status='PENDING' AND o."nextAttemptAt"<=CURRENT_TIMESTAMP) OR (o.status='CLAIMED' AND o."claimExpiresAt"<CURRENT_TIMESTAMP))`
       return tx.$queryRaw<Claim[]>`WITH due AS (
       SELECT o.id FROM "BusinessActivityOutbox" o JOIN "BusinessActivityEvent" e ON e.id=o."eventId" AND e."tenantId"=o."tenantId"
-      JOIN "Tenant" t ON t.id=e."tenantId" AND t."isActive"
-      WHERE o.consumer='in_app' AND o."attemptCount"<5 AND e."recordingOrigin"='snapshot' AND e.type IN (${Prisma.join(activeBusinessNotificationTypes)})
+      WHERE o.consumer='in_app' AND o."attemptCount"<5 AND ${released}
       AND ((o.status='PENDING' AND o."nextAttemptAt"<=CURRENT_TIMESTAMP) OR (o.status='CLAIMED' AND o."claimExpiresAt"<CURRENT_TIMESTAMP))
       ORDER BY o."nextAttemptAt",o.id LIMIT ${options.limit} FOR UPDATE OF o SKIP LOCKED
     ) UPDATE "BusinessActivityOutbox" o SET status='CLAIMED',"claimId"=${claimId},"claimExpiresAt"=CURRENT_TIMESTAMP+${options.leaseSeconds}*INTERVAL '1 second',"attemptCount"=o."attemptCount"+1,"updatedAt"=CURRENT_TIMESTAMP
@@ -75,6 +78,8 @@ export async function fanoutBusinessNotificationsInTransaction(
       tenant: {
         select: {
           isActive: true,
+          dataClassification: true,
+          qaPurgeStartedAt: true,
           metadata: true,
           subscription: {
             select: {
@@ -91,7 +96,10 @@ export async function fanoutBusinessNotificationsInTransaction(
   })
   if (
     event.recordingOrigin !== "snapshot" ||
-    !activeBusinessNotificationTypes.some((type) => type === event.type)
+    !activeBusinessNotificationTypes.some(
+      (type) =>
+        type === event.type && notificationTypeSupported(type, lease.tenantId),
+    )
   )
     throw new BusinessActivityError(
       "CONFLICT",
@@ -111,12 +119,15 @@ export async function fanoutBusinessNotificationsInTransaction(
   } catch (error) {
     if (!(error instanceof RetailOpsSubscriptionError)) throw error
   }
-  const members = !event.tenant.isActive
-    ? []
-    : await tx.$queryRaw<Array<{ id: string }>>`
+  const members =
+    !event.tenant.isActive ||
+    event.tenant.dataClassification !== "LIVE" ||
+    event.tenant.qaPurgeStartedAt
+      ? []
+      : await tx.$queryRaw<Array<{ id: string }>>`
     SELECT m.id FROM "Membership" m JOIN "BusinessActivityEvent" e ON e."tenantId"=m."tenantId" AND e.id=${event.id}
     WHERE m.status='ACTIVE'
-      AND ${notificationAudienceSql(Prisma.sql`m.id`, Prisma.sql`m.role::text`)}
+      AND ${notificationAudienceSql(Prisma.sql`m.id`, Prisma.sql`m.role::text`, true)}
       AND ((m.role IN ('OWNER','ADMIN') AND (e.category <> 'finance' OR ${finance})) OR
         (m.role IN ('MANAGER','CASHIER','OPERATOR') AND e.type IN ('order.recorded','payment.recorded','payment.refund_recorded')
           AND EXISTS (SELECT 1 FROM "CommercialOrder" co JOIN "Store" s ON s.id=co."storeId" AND s."tenantId"=co."tenantId" AND s.status='ACTIVE'

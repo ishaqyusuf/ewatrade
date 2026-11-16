@@ -87,6 +87,13 @@ export async function listConnectedPayoutFinanceReview(
                 OR: [
                   { financePosting: { is: null } },
                   {
+                    financePosting: { is: { feeMinor: null } },
+                    OR: [
+                      { financeConfirmedFeeMinor: null },
+                      { financeConfirmedFeeMinor: { gt: 0n } },
+                    ],
+                  },
+                  {
                     financePosting: {
                       is: {
                         corrections: { none: { kind: "PRINCIPAL_RETURN" } },

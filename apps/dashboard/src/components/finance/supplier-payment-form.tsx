@@ -16,6 +16,7 @@ import { parseFinanceMoney } from "@ewatrade/utils/finance-money"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { type ReactNode, useEffect, useMemo, useState } from "react"
 import { z } from "zod"
+import { ConnectedMoneyReview } from "./connected-money-review"
 import {
   FinanceDetails,
   FinanceField,
@@ -38,6 +39,7 @@ import {
 } from "./review-changes"
 import type { FinanceBook } from "./types"
 import { useCompleteFinanceForm } from "./use-complete-finance-form"
+import { useConnectedFinancePayout } from "./use-connected-finance-payout"
 
 const schema = z.object({
   billId: z.string().min(1, "Choose what you're paying."),
@@ -166,6 +168,12 @@ export function FinanceSupplierPaymentForm({
   })
   const selectedId = form.watch("billId")
   const selected = open.find((bill) => bill.id === selectedId)
+  const selectedAccountId = form.watch("accountId")
+  const payout = useConnectedFinancePayout(book.id, selectedAccountId)
+  const linkedConnectionId = payout.linked?.connectionId
+  useEffect(() => {
+    if (linkedConnectionId) form.resetField("date")
+  }, [form, linkedConnectionId])
   // One open bill is chosen for you; the amount starts at what is still to pay.
   useEffect(() => {
     if (!form.getValues("billId") && open.length === 1 && open[0])
@@ -194,6 +202,7 @@ export function FinanceSupplierPaymentForm({
     )
 
   function submit(values: Values) {
+    if (payout.linked || !payout.ready) return
     const bill = open.find((item) => item.id === values.billId)
     // A payment today is timed now; a past day is timed at its end.
     const effectiveAt =
@@ -235,7 +244,17 @@ export function FinanceSupplierPaymentForm({
     accounts.find((account) => account.id === id)?.name ?? ""
 
   let reviewDialog: ReactNode = null
-  if (review && chosen) {
+  if (payout.review) {
+    reviewDialog = (
+      <ConnectedMoneyReview
+        payout={payout.review}
+        sourceName={accountName(selectedAccountId)}
+        destinationName={supplierName}
+        description={selected?.description ?? "Supplier payment"}
+        onBack={payout.onBack}
+      />
+    )
+  } else if (review && chosen && !payout.linked) {
     const before = BigInt(chosen.outstandingMinor)
     reviewDialog = (
       <FinanceReview
@@ -301,7 +320,7 @@ export function FinanceSupplierPaymentForm({
     <>
       {reviewDialog}
       <form
-        onSubmit={form.handleSubmit((values) => {
+        onSubmit={form.handleSubmit(async (values) => {
           const bill = open.find((item) => item.id === values.billId)
           if (bill && minorOf(values.amount) > BigInt(bill.outstandingMinor)) {
             form.setError("amount", {
@@ -309,80 +328,119 @@ export function FinanceSupplierPaymentForm({
             })
             return
           }
+          if (!bill || !payout.ready || payout.pending) return
+          if (payout.linked) {
+            const base = {
+              bookId: book.id,
+              accountId: values.accountId,
+              description: (bill.id === OPENING
+                ? "Payment toward starting balance"
+                : `Payment for ${bill.description}`
+              ).slice(0, 400),
+            }
+            await payout.prepare({
+              finance:
+                bill.id === OPENING
+                  ? { ...base, kind: "SUPPLIER_OPENING_PAYMENT", supplierId }
+                  : {
+                      ...base,
+                      kind: "PURCHASE_PAYMENT",
+                      billId: bill.id,
+                      reference: values.reference.trim() || undefined,
+                    },
+              amountMinor: parseFinanceMoney(values.amount),
+            })
+            return
+          }
           setReview(values)
         })}
       >
-        <FieldGroup className="min-w-0 grid gap-5">
-          <p className="text-sm text-muted-foreground">
-            Record money you paid {supplierName}.
-          </p>
-          <FinanceField
-            label="What are you paying?"
-            error={errors.billId?.message}
-          >
-            {billChoices.length <= 4 ? (
-              <FormRadioChoices
-                control={form.control}
-                name="billId"
-                label="What are you paying?"
-                options={billChoices}
-              />
-            ) : (
-              <FormSelectControl
-                control={form.control}
-                name="billId"
-                placeholder="Choose what you're paying"
-                options={billChoices.map((choice) => ({
-                  value: choice.value,
-                  label: choice.label,
-                }))}
-              />
-            )}
-          </FinanceField>
-          <FinanceField
-            label="Amount"
-            description="The full amount still to pay. Change it to pay part."
-            error={errors.amount?.message}
-          >
-            <MoneyInput
-              currencyCode={currency}
-              inputMode="decimal"
-              placeholder="0.00"
-              {...form.register("amount")}
-            />
-          </FinanceField>
-          <FinanceField label="Paid from" error={errors.accountId?.message}>
-            <FormSelectControl
-              control={form.control}
-              name="accountId"
-              placeholder="Choose an account"
-              options={paidFromOptions(accounts, balances, currency, false)}
-            />
-          </FinanceField>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FinanceField label="Date paid" error={errors.date?.message}>
-              <FormDatePicker
-                control={form.control}
-                name="date"
-                min={
-                  selected
-                    ? dayIn(selected.incurredAt, book.timezone)
-                    : undefined
-                }
-                max={todayIn(book.timezone)}
+        <fieldset disabled={payout.pending || payout.review !== null}>
+          <FieldGroup className="min-w-0 grid gap-5">
+            <p className="text-sm text-muted-foreground">
+              {payout.linked
+                ? `Send payment to ${supplierName} from your connected account.`
+                : `Record money you paid ${supplierName}.`}
+            </p>
+            <FinanceField
+              label="What are you paying?"
+              error={errors.billId?.message}
+            >
+              {billChoices.length <= 4 ? (
+                <FormRadioChoices
+                  control={form.control}
+                  name="billId"
+                  label="What are you paying?"
+                  options={billChoices}
+                />
+              ) : (
+                <FormSelectControl
+                  control={form.control}
+                  name="billId"
+                  placeholder="Choose what you're paying"
+                  options={billChoices.map((choice) => ({
+                    value: choice.value,
+                    label: choice.label,
+                  }))}
+                />
+              )}
+            </FinanceField>
+            <FinanceField
+              label="Amount"
+              description="The full amount still to pay. Change it to pay part."
+              error={errors.amount?.message}
+            >
+              <MoneyInput
+                currencyCode={currency}
+                inputMode="decimal"
+                placeholder="0.00"
+                {...form.register("amount")}
               />
             </FinanceField>
-            {selectedId === OPENING ? null : (
-              <FinanceField label="Reference (optional)">
-                <Input {...form.register("reference")} />
-              </FinanceField>
-            )}
-          </div>
-          <FinanceFormFooter
-            onCancel={() => void close()}
-            submitLabel="Review"
-          />
-        </FieldGroup>
+            <FinanceField
+              label={payout.linked ? "Pay from" : "Paid from"}
+              error={errors.accountId?.message}
+            >
+              <FormSelectControl
+                control={form.control}
+                name="accountId"
+                placeholder="Choose an account"
+                options={paidFromOptions(accounts, balances, currency, false)}
+              />
+            </FinanceField>
+            {payout.fields}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {!payout.linked ? (
+                <FinanceField label="Date paid" error={errors.date?.message}>
+                  <FormDatePicker
+                    control={form.control}
+                    name="date"
+                    min={
+                      selected
+                        ? dayIn(selected.incurredAt, book.timezone)
+                        : undefined
+                    }
+                    max={todayIn(book.timezone)}
+                  />
+                </FinanceField>
+              ) : null}
+              {selectedId === OPENING ? null : (
+                <FinanceField label="Reference (optional)">
+                  <Input {...form.register("reference")} />
+                </FinanceField>
+              )}
+            </div>
+            {payout.error ? (
+              <FormFeedback appearance="dashboard">{payout.error}</FormFeedback>
+            ) : null}
+            <FinanceFormFooter
+              onCancel={() => void close()}
+              submitLabel="Review"
+              isSubmitting={payout.pending}
+              disabled={!payout.ready || payout.pending}
+            />
+          </FieldGroup>
+        </fieldset>
       </form>
     </>
   )

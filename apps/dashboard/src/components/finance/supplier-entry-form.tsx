@@ -24,6 +24,7 @@ import { useFinanceParams } from "@/hooks/use-finance-params"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { useTRPC } from "@/trpc/client"
 
+import { ConnectedMoneyReview } from "./connected-money-review"
 import {
   FinanceDetails,
   FinanceField,
@@ -42,6 +43,7 @@ import {
 } from "./review-changes"
 import type { FinanceBook } from "./types"
 import { useCompleteFinanceForm } from "./use-complete-finance-form"
+import { useConnectedFinancePayout } from "./use-connected-finance-payout"
 
 const utcDate = z
   .string()
@@ -157,6 +159,12 @@ export function FinanceSupplierEntryForm({
       date: opening ? startsAt : today,
     },
   })
+  const sourceId = form.watch("moneyAccountId")
+  const payout = useConnectedFinancePayout(book.id, sourceId, !opening)
+  const linkedConnectionId = payout.linked?.connectionId
+  useEffect(() => {
+    if (linkedConnectionId) form.resetField("date")
+  }, [form, linkedConnectionId])
 
   useEffect(() => {
     if (!opening && accountsQuery.data?.id === book.id) {
@@ -170,7 +178,7 @@ export function FinanceSupplierEntryForm({
   }, [accounts, accountsQuery.data?.id, book.id, form, opening])
 
   async function prepare(values: Values) {
-    if (preparing) return
+    if (preparing || payout.pending || !payout.ready) return
     if (!command.ready) {
       setPrepareError("Checking what you saved. Wait a moment, then try again.")
       return
@@ -220,6 +228,20 @@ export function FinanceSupplierEntryForm({
         }
         moneyAccountId = moneyAccount.id
         moneyAccountName = moneyAccount.name
+      }
+
+      if (payout.linked && moneyAccountId) {
+        await payout.prepare({
+          finance: {
+            kind: "SUPPLIER_ADVANCE",
+            bookId: book.id,
+            accountId: moneyAccountId,
+            supplierId,
+            description: values.description.trim(),
+          },
+          amountMinor: parseFinanceMoney(values.amount),
+        })
+        return
       }
 
       if (opening && startsAt !== values.date) {
@@ -279,7 +301,7 @@ export function FinanceSupplierEntryForm({
       })
       return
     }
-    if (!value.moneyAccountId) return
+    if (!value.moneyAccountId || !payout.ready || payout.linked) return
     const payload = { ...shared, moneyAccountId: value.moneyAccountId }
     void command.run({
       payload,
@@ -365,7 +387,20 @@ export function FinanceSupplierEntryForm({
     )
   }
 
-  if (review) {
+  if (payout.review)
+    return (
+      <ConnectedMoneyReview
+        payout={payout.review}
+        sourceName={
+          accounts.find((account) => account.id === sourceId)?.name ?? ""
+        }
+        destinationName={supplierQuery.data.supplier.name}
+        description={form.getValues("description")}
+        onBack={payout.onBack}
+      />
+    )
+
+  if (review && (opening || !payout.linked)) {
     const amount = moneyText(review.amountMinor, currency)
     const owed = opening && review.kind === "PAYABLE"
     const paidFrom = accounts.find(
@@ -429,7 +464,8 @@ export function FinanceSupplierEntryForm({
     )
   }
 
-  const disabled = preparing || !command.ready || command.pending
+  const disabled =
+    preparing || payout.pending || !command.ready || command.pending
   const noMoneyAccounts = !opening && accounts.length === 0
 
   return (
@@ -480,7 +516,7 @@ export function FinanceSupplierEntryForm({
         </FinanceField>
         {!opening && !noMoneyAccounts ? (
           <FinanceField
-            label="Paid from"
+            label={payout.linked ? "Pay from" : "Paid from"}
             error={form.formState.errors.moneyAccountId?.message}
           >
             <FormSelectControl
@@ -492,6 +528,7 @@ export function FinanceSupplierEntryForm({
             />
           </FinanceField>
         ) : null}
+        {payout.fields}
         <FinanceField
           label={opening ? "Note" : "What it's for"}
           error={form.formState.errors.description?.message}
@@ -510,7 +547,7 @@ export function FinanceSupplierEntryForm({
           <p className="text-sm text-muted-foreground">
             Dated {plainDay(startsAt)}, the day you started using Finance.
           </p>
-        ) : (
+        ) : !payout.linked ? (
           <FinanceField
             label="Date paid"
             error={form.formState.errors.date?.message}
@@ -523,7 +560,12 @@ export function FinanceSupplierEntryForm({
               name="date"
             />
           </FinanceField>
-        )}
+        ) : null}
+        {payout.error ? (
+          <Alert appearance="dashboard" variant="destructive">
+            <AlertDescription>{payout.error}</AlertDescription>
+          </Alert>
+        ) : null}
         {prepareError ? (
           <Alert
             appearance="dashboard"
@@ -548,7 +590,7 @@ export function FinanceSupplierEntryForm({
           onCancel={() => void close()}
           submitLabel="Review"
           isSubmitting={preparing}
-          disabled={disabled || noMoneyAccounts}
+          disabled={disabled || noMoneyAccounts || !payout.ready}
         />
       </FieldGroup>
     </form>

@@ -7,6 +7,7 @@ import {
   claimBankStatementPage,
   completeBankStatementPage,
   findConnectedPayoutsForStatementEvidence,
+  postConfirmedConnectedPayoutFee,
   postConfirmedConnectedPayoutFinance,
   postVerifiedConnectedPayoutFinanceCorrections,
   readBankStatementEntries,
@@ -118,6 +119,7 @@ export function createConnectedBankingActivitySync(deps: {
         payoutIds.slice(offset, offset + batchSize).map(async (payoutId) => {
           const payout = { tenantId: scope.tenantId, payoutId }
           await postConfirmedConnectedPayoutFinance(deps.db, payout)
+          await postConfirmedConnectedPayoutFee(deps.db, payout)
           await postVerifiedConnectedPayoutFinanceCorrections(deps.db, payout)
         }),
       )

@@ -11,7 +11,10 @@ import { getSession } from "@/lib/session-store"
 import { cn } from "@/lib/utils"
 import { useOperationalModeStore } from "@/store/operationalModeStore"
 import { useTRPC } from "@/trpc/client"
-import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
+import {
+  formatFinanceMoney,
+  parseFinanceMoney,
+} from "@ewatrade/utils/finance-money"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import { View } from "react-native"
@@ -38,6 +41,7 @@ import {
   prepareSupplierReversal,
 } from "./supplier-command-state"
 import { useMobileFinanceCommand } from "./use-mobile-finance-command"
+import { useConnectedFinancePayout } from "./use-connected-finance-payout"
 
 type Supplier = { id: string; code: string; name: string }
 type IdentityPayload = ReturnType<typeof prepareSupplierIdentity>
@@ -168,9 +172,22 @@ export function SupplierCommandForm({
   const startDate = new Date(book.startsAt).toISOString().slice(0, 10)
   const today = new Date().toISOString().slice(0, 10)
   const opening = entryMode === "opening"
+  const payout = useConnectedFinancePayout(
+    book.id,
+    moneyAccountId,
+    Boolean(supplier && !reversalEntry && !opening && !offline),
+  )
 
   async function prepare() {
-    if (preparing || !command.ready || command.pending || offline) return
+    if (
+      preparing ||
+      !command.ready ||
+      command.pending ||
+      offline ||
+      !payout.ready ||
+      payout.pending
+    )
+      return
     const preparation = beginSupplierCommandPreparation(authority.current, true)
     if (!preparation) return
     setPreparing(true)
@@ -263,6 +280,24 @@ export function SupplierCommandForm({
         throw new Error(
           "Choose a currently active cash, bank, or clearing account.",
         )
+      if (payout.linked) {
+        await payout.prepare(
+          {
+            finance: {
+              kind: "SUPPLIER_ADVANCE",
+              bookId: book.id,
+              accountId: account.id,
+              supplierId: supplier.id,
+              description: description.trim(),
+            },
+            amountMinor: parseFinanceMoney(amount),
+          },
+          () => {
+            if (isCurrent(preparation)) onBack()
+          },
+        )
+        return
+      }
       setReview({
         mode: "advance",
         payload: prepareSupplierEntry({
@@ -323,6 +358,10 @@ export function SupplierCommandForm({
         "Supplier entry reversal recorded.",
       )
     } else {
+      if (!payout.ready || payout.linked) {
+        setReview(null)
+        return
+      }
       const payload = review.payload
       accepted = await command.run(
         "recordSupplierAdvance",
@@ -339,7 +378,8 @@ export function SupplierCommandForm({
     if (isCurrent()) onRecorded()
   }
 
-  const disabled = !command.ready || command.pending || offline || preparing
+  const disabled =
+    !command.ready || command.pending || offline || preparing || payout.pending
   return (
     <KeyboardAwareScrollView
       className="flex-1"
@@ -375,6 +415,9 @@ export function SupplierCommandForm({
           message={formError}
           tone="destructive"
         />
+      ) : null}
+      {payout.error ? (
+        <StatusBanner message={payout.error} tone="destructive" />
       ) : null}
       {review ? (
         <View className="gap-4">
@@ -564,7 +607,7 @@ export function SupplierCommandForm({
           {!opening ? (
             <View className="gap-2">
               <Text className="px-0.5 text-xs font-bold text-muted-foreground">
-                Paid from
+                {payout.linked ? "Pay from" : "Paid from"}
               </Text>
               {accounts.length ? (
                 <View className="flex-row flex-wrap gap-2">
@@ -587,6 +630,7 @@ export function SupplierCommandForm({
               )}
             </View>
           ) : null}
+          {payout.fields}
           <FormField
             label="Description"
             value={description}
@@ -594,7 +638,7 @@ export function SupplierCommandForm({
             maxLength={400}
             multiline
           />
-          {!opening ? (
+          {!opening && !payout.linked ? (
             <FinanceBankDateField
               label="Date paid"
               value={date}
@@ -605,11 +649,13 @@ export function SupplierCommandForm({
             />
           ) : null}
           <ActionButton
-            disabled={disabled || (!opening && accounts.length === 0)}
+            disabled={
+              disabled || (!opening && (!moneyAccountId || !payout.ready))
+            }
             isLoading={preparing}
             onPress={() => void prepare()}
           >
-            Review entry
+            {payout.linked ? "Review payment" : "Review entry"}
           </ActionButton>
         </View>
       )}

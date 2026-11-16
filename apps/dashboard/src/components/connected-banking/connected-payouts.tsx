@@ -10,7 +10,7 @@ import {
   formatFinanceMoney,
   parseFinanceMoney,
 } from "@ewatrade/utils/finance-money"
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import {
   type BankConnection,
@@ -56,6 +56,7 @@ export function ConnectedPayouts({
 }) {
   const trpc = useTRPC()
   const client = useTRPCClient()
+  const queryClient = useQueryClient()
   const { setParams } = useFinanceParams()
   const [payoutId, setPayoutId] = useState(initialPayoutId)
   const [recipient, setRecipient] = useState({
@@ -106,6 +107,8 @@ export function ConnectedPayouts({
     await history.refetch()
     if (payoutId) await detail.refetch()
   }
+  const refreshFinance = () =>
+    queryClient.invalidateQueries({ queryKey: trpc.finance.pathKey() })
   const approve = useMutation(
     trpc.connectedBanking.payout.approve.mutationOptions({
       networkMode: "always",
@@ -115,7 +118,7 @@ export function ConnectedPayouts({
   )
   const reconcile = useMutation(
     trpc.connectedBanking.payout.reconcile.mutationOptions({
-      onSuccess: ({ reconciliation }) => {
+      onSuccess: async ({ reconciliation }) => {
         setNotice(
           reconciliation === "SOURCE_UNAVAILABLE"
             ? "Reconnect the same funding account to check this payout."
@@ -123,6 +126,24 @@ export function ConnectedPayouts({
               ? "No new status yet. Try again shortly."
               : null,
         )
+        if (reconciliation === "OBSERVED") await refreshFinance()
+      },
+      onSettled: refresh,
+    }),
+  )
+  const sync = useMutation(
+    trpc.connectedBanking.syncStatementPage.mutationOptions({
+      onSuccess: async (result) => {
+        setNotice(
+          result.status === "BUSY"
+            ? "Another statement sync is running. Try again shortly."
+            : result.status === "UNAVAILABLE"
+              ? "The bank statement is temporarily unavailable."
+              : result.hasMore
+                ? "More statement pages are ready to sync."
+                : null,
+        )
+        if (result.status === "IMPORTED") await refreshFinance()
       },
       onSettled: refresh,
     }),
@@ -131,6 +152,16 @@ export function ConnectedPayouts({
   const payout =
     detail.data?.connectionId === connection.id ? detail.data : undefined
   const financeStatus = payout ? connectedPayoutAccountingStatus(payout) : null
+  const canSyncStatement = Boolean(
+    payout?.hasFinanceIntent &&
+      connection.status === "CONNECTED" &&
+      ((payout.status === "SUCCEEDED_UNPOSTED" &&
+        (!payout.finance.principalJournalId ||
+          payout.finance.feeNeedsReview)) ||
+        (payout.status === "REVERSED_UNPOSTED" &&
+          (!payout.finance.principalReturnJournalId ||
+            payout.finance.feeNeedsReview))),
+  )
   const canAuthorizeMonnify = Boolean(
     payout?.canAuthorizeProvider &&
       connection.readiness.payoutProviderAuthorization &&
@@ -143,11 +174,13 @@ export function ConnectedPayouts({
     authorizingProvider ||
     approve.isPending ||
     reconcile.isPending ||
+    sync.isPending ||
     stop.isPending
   const failure =
     error ??
     approve.error?.message ??
     reconcile.error?.message ??
+    sync.error?.message ??
     stop.error?.message ??
     source.error?.message ??
     detail.error?.message
@@ -372,6 +405,16 @@ export function ConnectedPayouts({
                   onClick={() => reconcile.mutate({ payoutId: payout.id })}
                 >
                   {reconcile.isPending ? "Checking…" : "Check provider status"}
+                </Button>
+              ) : null}
+              {canSyncStatement ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => sync.mutate(scope)}
+                >
+                  {sync.isPending ? "Syncing…" : "Sync bank statement"}
                 </Button>
               ) : null}
             </>

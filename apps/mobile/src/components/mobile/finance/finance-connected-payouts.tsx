@@ -51,7 +51,9 @@ function statusLabel(payout: Payout) {
     payout.status === "REVERSED_UNPOSTED" &&
     payout.finance.principalReturnJournalId
   )
-    return "Reversed · corrected in Finance"
+    return payout.finance.feeNeedsReview
+      ? "Reversed · fee under review"
+      : "Reversed · corrected in Finance"
   return payout.status === "REVIEWED" && payout.expired
     ? "Review expired"
     : statusLabels[payout.status]
@@ -200,9 +202,11 @@ function PayoutDetails({
     payout?.hasFinanceIntent &&
       sameConnection &&
       ((payout.status === "SUCCEEDED_UNPOSTED" &&
-        !payout.finance.principalJournalId) ||
+        (!payout.finance.principalJournalId ||
+          payout.finance.feeNeedsReview)) ||
         (payout.status === "REVERSED_UNPOSTED" &&
-          !payout.finance.principalReturnJournalId)),
+          (!payout.finance.principalReturnJournalId ||
+            payout.finance.feeNeedsReview))),
   )
 
   async function submit(action: "approve" | "reconcile" | "statement") {

@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto"
 import type { Prisma, PrismaClient } from "../../../generated/prisma/client"
 import {
+  assertConnectedFinanceDebit,
+  assertNoOtherConnectedFinancePayment,
+} from "../connected-banking/finance-debit-authority"
+import {
   assertFinanceManager,
   lockFinanceBook,
   type FinanceActor,
@@ -294,6 +298,7 @@ async function verifyPurchaseBill(
 export async function payFinancePurchaseBillInTransaction(
   tx: Transaction,
   input: PayFinancePurchaseBillInput,
+  provider?: { connectedPayoutId: string },
 ) {
   const amount = financeAmount(input.amountMinor)
   requirePurchaseDate(input.effectiveAt)
@@ -309,6 +314,15 @@ export async function payFinancePurchaseBillInTransaction(
     "PAY_PURCHASE_BILL",
     { ...payload, description: description ?? null },
     async (book) => {
+      await assertConnectedFinanceDebit(tx, {
+        tenantId: input.tenantId,
+        bookId: book.id,
+        accountId: input.moneyAccountId,
+        amountMinor: input.amountMinor,
+        kind: "PURCHASE_PAYMENT",
+        payoutId: provider?.connectedPayoutId,
+        obligationKey: `bill:${input.billId}`,
+      })
       const { bill, supplierEntry, payable, money, supplierId } =
         await reviewPurchasePaymentSource(tx, input, book.id)
       const payment = await tx.financeBillPayment.create({
@@ -506,6 +520,7 @@ async function executeFinancePurchasePaymentReversal(
   preparedSource?: Awaited<
     ReturnType<typeof reviewPurchasePaymentReversalSource>
   >,
+  evidence?: { connectedPayoutPostingId: string },
 ) {
   requirePurchaseDate(input.effectiveAt)
   const reason = text(input.reason, "reversal reason")
@@ -519,6 +534,27 @@ async function executeFinancePurchasePaymentReversal(
       const { payment, source, journal } =
         preparedSource ??
         (await reviewPurchasePaymentReversalSource(tx, input, book.id))
+      const connectedPosting =
+        await tx.connectedPayoutFinancePosting.findUnique({
+          where: { principalJournalId: journal.id },
+          select: { id: true, tenantId: true, bookId: true, payoutId: true },
+        })
+      if (
+        connectedPosting?.id !== evidence?.connectedPayoutPostingId ||
+        (connectedPosting &&
+          (connectedPosting.tenantId !== input.tenantId ||
+            connectedPosting.bookId !== book.id))
+      )
+        throw new FinanceError(
+          "CONFLICT",
+          "Correct this connected payout using its verified bank statement return.",
+        )
+      await assertNoOtherConnectedFinancePayment(tx, {
+        tenantId: input.tenantId,
+        bookId: book.id,
+        obligationKey: `bill:${payment.billId}`,
+        excludingPayoutId: connectedPosting?.payoutId,
+      })
       const reversalDescription = `Purchase payment reversal: ${reason}`
       const posted = await postFinanceJournalInTransaction(tx, {
         ...input,
@@ -667,6 +703,11 @@ export async function allocateFinanceSupplierAdvanceInTransaction(
     "ALLOCATE_SUPPLIER_ADVANCE",
     { ...payload, description },
     async (book) => {
+      await assertNoOtherConnectedFinancePayment(tx, {
+        tenantId: input.tenantId,
+        bookId: book.id,
+        obligationKey: `bill:${input.billId}`,
+      })
       const {
         bill,
         billEntry,
@@ -864,6 +905,11 @@ async function executeFinanceSupplierAllocationRelease(
       const { allocation, bill, payable, advance } =
         preparedSource ??
         (await reviewSupplierAllocationReleaseSource(tx, input, book.id))
+      await assertNoOtherConnectedFinancePayment(tx, {
+        tenantId: input.tenantId,
+        bookId: book.id,
+        obligationKey: `bill:${bill.id}`,
+      })
       const releaseId = randomUUID()
       const posted = await postFinanceJournalInTransaction(tx, {
         ...input,
@@ -1420,8 +1466,9 @@ export async function getFinancePurchasePaymentReversalReview(
 export async function reverseFinancePurchasePaymentInTransaction(
   tx: Transaction,
   input: ReverseFinancePurchasePaymentInput,
+  evidence?: { connectedPayoutPostingId: string },
 ) {
-  return executeFinancePurchasePaymentReversal(tx, input)
+  return executeFinancePurchasePaymentReversal(tx, input, undefined, evidence)
 }
 /** Exact original payment proof is freshly checked under the Book lock; callers cannot supply it. */
 export async function prepareReviewedFinancePurchasePaymentReversalInTransaction(

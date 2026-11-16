@@ -62,11 +62,12 @@ async function lockConfig(tx: Tx, tenantId: string, type: string) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${JSON.stringify(["business-notifications", tenantId, type])},0))`
 }
 function assertMethods(
+  tenantId: string,
   type: BusinessEventType,
   inApp: boolean,
   email: boolean,
 ) {
-  if (email || (inApp && !notificationTypeSupported(type)))
+  if (email || (inApp && !notificationTypeSupported(type, tenantId)))
     throw new BusinessActivityError(
       "BAD_REQUEST",
       "This alert method is not available for this activity type yet.",
@@ -152,7 +153,7 @@ function subscriptionView(
     parsedScope.kind === "stores"
       ? parsedScope.storeIds.filter((id) => storeIds.includes(id))
       : storeIds
-  const category = notificationCatalog().find(
+  const category = notificationCatalog(context.scope.tenantId).find(
     (entry) => entry.type === type,
   )?.category
   const domain =
@@ -176,7 +177,7 @@ function subscriptionView(
             : "outside_store_scope"
         : parsedScope.kind === "stores" && effectiveStoreIds.length === 0
           ? "outside_store_scope"
-          : !notificationTypeSupported(type)
+          : !notificationTypeSupported(type, context.scope.tenantId)
             ? "unsupported_type"
             : !policy?.inAppAllowed
               ? "policy_disabled"
@@ -208,7 +209,7 @@ export async function readNotificationPolicy(
     where: { tenantId: viewer.tenantId },
   })
   return {
-    catalog: notificationCatalog(),
+    catalog: notificationCatalog(viewer.tenantId),
     items: businessEventTypes.map((type) =>
       policyView(
         type,
@@ -225,7 +226,12 @@ export async function updateNotificationPolicy(
   const input = businessNotificationPolicyInput.parse(raw)
   await lockConfig(tx, viewer.tenantId, input.type)
   await notificationAdminScope(tx, viewer)
-  assertMethods(input.type, input.allowed.inApp, input.allowed.email)
+  assertMethods(
+    viewer.tenantId,
+    input.type,
+    input.allowed.inApp,
+    input.allowed.email,
+  )
   if (input.recipientRoles.some((role) => !roles.has(role)))
     throw new BusinessActivityError(
       "BAD_REQUEST",
@@ -320,7 +326,12 @@ export async function updateNotificationSubscription(
   const input = businessNotificationSubscriptionInput.parse(raw)
   await lockConfig(tx, viewer.tenantId, input.type)
   const admin = await notificationAdminScope(tx, viewer)
-  assertMethods(input.type, input.allowed.inApp, input.allowed.email)
+  assertMethods(
+    viewer.tenantId,
+    input.type,
+    input.allowed.inApp,
+    input.allowed.email,
+  )
   await tx.$queryRaw`SELECT id FROM "Membership" WHERE id=${input.membershipId} AND "tenantId"=${viewer.tenantId} FOR SHARE`
   const member = await tx.membership.findFirst({
     where: { id: input.membershipId, tenantId: viewer.tenantId },
@@ -401,7 +412,7 @@ export async function readMyNotificationPreferences(
   viewer: BusinessActivityViewer,
 ) {
   const { member, scope } = await notificationScope(tx, viewer)
-  const catalog = notificationCatalog()
+  const catalog = notificationCatalog(viewer.tenantId)
   if (!scope)
     return { items: [] as BusinessNotificationPreferenceView[], catalog: [] }
   const policies = await tx.businessNotificationPolicy.findMany({

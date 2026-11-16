@@ -5,16 +5,8 @@ import {
   releaseFailedBusinessNotificationFanout,
 } from "@ewatrade/db/queries"
 
-/**
- * Source-only in-app sweep. No provider calls and no schedule registration until
- * canonical producer/privacy/concurrency acceptance releases the type list.
- */
+/** Existing shared cadence consumes only notification types released by the DB policy. */
 export async function runBusinessActivityFanout() {
-  if (
-    !["local", "dev"].includes(process.env.APP_ENV ?? "") ||
-    process.env.NODE_ENV !== "development"
-  )
-    return { claimed: 0, completed: 0, failed: 0, created: 0 }
   const claims = await claimBusinessNotificationFanout(prisma, {
     limit: 5,
     leaseSeconds: 300,

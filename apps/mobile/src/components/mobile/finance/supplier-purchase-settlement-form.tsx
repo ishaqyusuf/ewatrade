@@ -10,7 +10,10 @@ import type {
   RouterInputs,
   RouterOutputs,
 } from "@ewatrade/api/trpc/routers/_app"
-import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
+import {
+  formatFinanceMoney,
+  parseFinanceMoney,
+} from "@ewatrade/utils/finance-money"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import { View } from "react-native"
@@ -40,6 +43,7 @@ import {
   validateSupplierStatementPage,
 } from "./supplier-purchase-settlement-state"
 import { useMobileFinanceCommand } from "./use-mobile-finance-command"
+import { useConnectedFinancePayout } from "./use-connected-finance-payout"
 
 type Supplier = { id: string; code: string; name: string }
 export type PurchaseSettlementMode =
@@ -158,6 +162,11 @@ export function SupplierPurchaseSettlementForm({
   const [reason, setReason] = useState("")
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
   const [moneyAccountId, setMoneyAccountId] = useState("")
+  const payout = useConnectedFinancePayout(
+    book.id,
+    moneyAccountId,
+    mode === "pay" && !offline,
+  )
   const [advanceEntryId, setAdvanceEntryId] = useState(
     advanceToAllocate?.id ?? "",
   )
@@ -559,7 +568,15 @@ export function SupplierPurchaseSettlementForm({
   }
 
   async function prepare() {
-    if (preparing || !command.ready || command.pending || offline) return
+    if (
+      preparing ||
+      !command.ready ||
+      command.pending ||
+      offline ||
+      !payout.ready ||
+      payout.pending
+    )
+      return
     const preparation = beginSupplierCommandPreparation(authority.current, true)
     if (!preparation) return
     setPreparing(true)
@@ -604,6 +621,25 @@ export function SupplierPurchaseSettlementForm({
           throw new Error(
             "Choose a currently active cash, bank, or clearing account.",
           )
+        if (payout.linked) {
+          await payout.prepare(
+            {
+              finance: {
+                kind: "PURCHASE_PAYMENT",
+                bookId: book.id,
+                accountId: account.id,
+                billId: current.id,
+                description: description.trim(),
+                reference: reference.trim() || undefined,
+              },
+              amountMinor: parseFinanceMoney(amount),
+            },
+            () => {
+              if (isCurrent(preparation)) onBack()
+            },
+          )
+          return
+        }
         const payload = preparePurchasePayment({
           bookId: book.id,
           billId: current.id,
@@ -748,6 +784,10 @@ export function SupplierPurchaseSettlementForm({
     if (!preparation) return
     let accepted = false
     if (review.mode === "pay") {
+      if (!payout.ready || payout.linked) {
+        setReview(null)
+        return
+      }
       const payload = review.payload
       accepted = await command.run(
         "payPurchase",
@@ -796,7 +836,8 @@ export function SupplierPurchaseSettlementForm({
       !item.reversed &&
       BigInt(item.availableMinor) > 0n,
   )
-  const disabled = !command.ready || command.pending || offline || preparing
+  const disabled =
+    !command.ready || command.pending || offline || preparing || payout.pending
   const title = {
     pay: "Pay purchase",
     "reverse-payment": "Reverse payment",
@@ -1030,8 +1071,9 @@ export function SupplierPurchaseSettlementForm({
                   purchase.outstandingMinor,
                   book.currencyCode,
                 )}
-                . The payment is dated no earlier than the latest purchase
-                supplier entry.
+                {payout.linked
+                  ? ". Finance uses the booked date on the connected bank statement."
+                  : ". The payment is dated no earlier than the latest purchase supplier entry."}
               </Text>
               <MoneyField
                 currencyCode={book.currencyCode}
@@ -1063,6 +1105,7 @@ export function SupplierPurchaseSettlementForm({
                     </ActionButton>
                   ))}
               </View>
+              {payout.fields}
               <FormField
                 label="Reference (optional)"
                 value={reference}
@@ -1132,22 +1175,29 @@ export function SupplierPurchaseSettlementForm({
               multiline
             />
           ) : null}
-          <FormField
-            label="Date (YYYY-MM-DD, UTC)"
-            value={date}
-            onChangeText={setDate}
-            maxLength={10}
-            autoCapitalize="none"
-          />
-          <Text className="text-xs text-muted-foreground">
-            Dates must be on or after the original supplier source and its
-            latest related settlement, and cannot be in the future.
-          </Text>
+          {!payout.linked ? (
+            <>
+              <FormField
+                label="Date (YYYY-MM-DD, UTC)"
+                value={date}
+                onChangeText={setDate}
+                maxLength={10}
+                autoCapitalize="none"
+              />
+              <Text className="text-xs text-muted-foreground">
+                Dates must be on or after the original supplier source and its
+                latest related settlement, and cannot be in the future.
+              </Text>
+            </>
+          ) : null}
           {errorBanner}
+          {payout.error ? (
+            <StatusBanner message={payout.error} tone="destructive" />
+          ) : null}
           <ActionButton
             disabled={
               disabled ||
-              (mode === "pay" && !moneyAccountId) ||
+              (mode === "pay" && (!moneyAccountId || !payout.ready)) ||
               (mode === "allocate" && !selectedAdvance)
             }
             isLoading={preparing}

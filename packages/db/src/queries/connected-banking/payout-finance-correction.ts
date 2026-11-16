@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "../../../generated/prisma/client"
 import { lockFinanceBook } from "../finance/access"
+import { reverseFinanceBillPaymentInTransaction } from "../finance/bill-corrections"
 import { financePostingCommandId } from "../finance/commands"
 import { reverseFinanceMoneyInTransaction } from "../finance/money-reversals"
 import { postFinanceJournalInTransaction } from "../finance/posting"
@@ -15,6 +16,7 @@ import {
   assertConnectedFinanceAccess,
   connectedFinanceEnvironmentMatches,
 } from "./finance-source-link"
+import { reverseSupplierPayout } from "./finance-supplier-payout"
 import { bankStatementObservationFingerprint } from "./statement-activity"
 
 type ConnectedPayoutFinanceCorrectionKind = "PRINCIPAL_RETURN" | "FEE_REFUND"
@@ -154,12 +156,23 @@ async function reviewCorrection(
       id: journalId,
       bookId: book.id,
       sourceKind: principal
-        ? { in: ["TRANSFER", "OWNER_WITHDRAWAL"] }
+        ? {
+            in: [
+              "TRANSFER",
+              "OWNER_WITHDRAWAL",
+              "BILL_PAYMENT",
+              "PURCHASE_PAYMENT",
+              "SUPPLIER_ADVANCE",
+              "SUPPLIER_OPENING_PAYMENT",
+            ],
+          }
         : "connected_bank_payout_fee",
-      sourceId: principal ? `connected-payout:${payout.id}` : payout.id,
+      ...(principal ? {} : { sourceId: payout.id }),
       reversalOfId: null,
     },
     select: {
+      sourceKind: true,
+      sourceId: true,
       effectiveAt: true,
       reversal: { select: { id: true } },
       lines: {
@@ -170,6 +183,9 @@ async function reviewCorrection(
   })
   if (
     !original ||
+    ((original.sourceKind === "TRANSFER" ||
+      original.sourceKind === "OWNER_WITHDRAWAL") &&
+      original.sourceId !== `connected-payout:${payout.id}`) ||
     original.reversal ||
     original.lines.length !== 2 ||
     !original.lines.some(
@@ -302,6 +318,8 @@ async function reviewCorrection(
     amountMinor: amount.toString(),
     currencyCode: payout.currencyCode,
     originalJournalId: journalId,
+    originalSourceId: original.sourceId,
+    originalSourceKind: original.sourceKind,
     posting,
     originalAccountId,
   }
@@ -329,17 +347,7 @@ async function applyCorrection(
     clientCommandId: financePostingCommandId(posting.id, sourceKind),
     effectiveAt: review.effectiveAt,
   }
-  if (principal) {
-    await reverseFinanceMoneyInTransaction(
-      tx,
-      {
-        ...correction,
-        entryId: review.originalJournalId,
-        reason,
-      },
-      { connectedPayoutPostingId: posting.id },
-    )
-  } else {
+  if (!principal) {
     await postFinanceJournalInTransaction(tx, {
       ...correction,
       sourceId: posting.payoutId,
@@ -359,6 +367,31 @@ async function applyCorrection(
         },
       ],
     })
+  } else if (review.originalSourceKind === "BILL_PAYMENT") {
+    await reverseFinanceBillPaymentInTransaction(
+      tx,
+      { ...correction, paymentId: review.originalSourceId, reason },
+      { connectedPayoutId: posting.payoutId },
+    )
+  } else if (
+    review.originalSourceKind === "PURCHASE_PAYMENT" ||
+    review.originalSourceKind === "SUPPLIER_ADVANCE" ||
+    review.originalSourceKind === "SUPPLIER_OPENING_PAYMENT"
+  ) {
+    await reverseSupplierPayout(tx, {
+      ...correction,
+      originalJournalId: review.originalJournalId,
+      originalSourceId: review.originalSourceId,
+      sourceKind: review.originalSourceKind,
+      postingId: posting.id,
+      reason,
+    })
+  } else {
+    await reverseFinanceMoneyInTransaction(
+      tx,
+      { ...correction, entryId: review.originalJournalId, reason },
+      { connectedPayoutPostingId: posting.id },
+    )
   }
   const journal = await tx.financeJournalEntry.findUniqueOrThrow({
     where: { reversalOfId: review.originalJournalId },

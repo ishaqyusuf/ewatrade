@@ -6,6 +6,7 @@ import {
   ConnectedBankingDomainError,
   assertConnectedBankingRole,
   getConnection,
+  postConfirmedConnectedPayoutFee,
   postConfirmedConnectedPayoutFinance,
   postVerifiedConnectedPayoutFinanceCorrections,
   readCredentialsForProvider,
@@ -118,6 +119,7 @@ export function createConnectedPayoutService(deps: {
     const scope = { tenantId: input.tenantId, payoutId: input.payoutId }
     try {
       const posting = await postConfirmedConnectedPayoutFinance(db, scope)
+      const fee = await postConfirmedConnectedPayoutFee(db, scope)
       const reversal =
         input.observation.status === "REVERSED"
           ? await postVerifiedConnectedPayoutFinanceCorrections(db, scope)
@@ -125,6 +127,8 @@ export function createConnectedPayoutService(deps: {
       if (
         financeSync &&
         (posting.status === "REVIEW" ||
+          (fee.status === "REVIEW" &&
+            (input.observation.feeMinor ?? 0n) > 0n) ||
           reversal?.principal.status === "BLOCKED")
       ) {
         const saved = await getConnectedPayout(db, {

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import { assertNoOtherConnectedFinancePayment } from "../connected-banking/finance-debit-authority"
 import type {
   FinanceBook,
   Prisma,
@@ -150,6 +151,12 @@ async function executeFinancePurchaseRecognitionReversal(
       const { document, event, debit, credit } =
         preparedSource ??
         (await resolvePurchaseRecognitionReversalSource(tx, input, book))
+      if (event.invoiceBill)
+        await assertNoOtherConnectedFinancePayment(tx, {
+          tenantId: input.tenantId,
+          bookId: book.id,
+          obligationKey: `bill:${event.invoiceBill.id}`,
+        })
       const reversalId = randomUUID()
       const journal = await postFinanceJournalInTransaction(tx, {
         ...input,

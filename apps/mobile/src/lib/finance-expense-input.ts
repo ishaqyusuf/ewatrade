@@ -14,17 +14,20 @@ export function financeUtcDate(value: string, minimum: Date | string) {
   return date
 }
 
-export function prepareExpensePayment(input: {
-  bookId: string
-  billId: string
-  outstandingMinor: string
-  earliestDate: Date | string
-  fundingAccountId: string
-  activeAccountIds: string[]
-  amount: string
-  date: string
-  reference: string
-}) {
+export function prepareExpensePayment(
+  input: {
+    bookId: string
+    billId: string
+    outstandingMinor: string
+    earliestDate: Date | string
+    fundingAccountId: string
+    activeAccountIds: string[]
+    amount: string
+    date: string
+    reference: string
+  },
+  effectiveAt?: Date,
+) {
   const amountMinor = parseFinanceMoney(input.amount)
   if (BigInt(amountMinor) > BigInt(input.outstandingMinor))
     throw new Error(
@@ -37,7 +40,7 @@ export function prepareExpensePayment(input: {
     bookId: input.bookId,
     billId: input.billId,
     amountMinor,
-    effectiveAt: financeUtcDate(input.date, input.earliestDate),
+    effectiveAt: effectiveAt ?? financeUtcDate(input.date, input.earliestDate),
     ...(reference ? { reference } : {}),
   }
   if (input.fundingAccountId === "OWNER_CAPITAL")

@@ -16,6 +16,13 @@ import {
 } from "./access"
 import { ConnectedBankingDomainError } from "./errors"
 import {
+  billPaymentRequestSchema,
+  expensePaymentRequestSchema,
+  postBillPayout,
+  reviewBillPayout,
+} from "./finance-bill-payout"
+import { assertNoOtherConnectedFinancePayment } from "./finance-debit-authority"
+import {
   type ConnectedFinanceSource,
   assertConnectedFinanceAccess,
   connectedFinanceEnvironmentMatches,
@@ -23,6 +30,13 @@ import {
   financeAccountMatchesBankSource,
   readConnectedFinanceSourceLink,
 } from "./finance-source-link"
+import {
+  postSupplierPayout,
+  purchasePaymentRequestSchema,
+  reviewSupplierPayout,
+  supplierAdvanceRequestSchema,
+  supplierOpeningPaymentRequestSchema,
+} from "./finance-supplier-payout"
 import { bankStatementObservationFingerprint } from "./statement-activity"
 
 type Tx = Prisma.TransactionClient
@@ -37,6 +51,7 @@ const savedBase = {
   sourceLinkId: identifier,
   sourceLinkRevision: z.number().int().positive(),
 }
+const obligation = { obligationKey: z.string().min(1).max(160) }
 
 export const connectedPayoutFinanceRequestSchema = z.discriminatedUnion(
   "kind",
@@ -49,6 +64,11 @@ export const connectedPayoutFinanceRequestSchema = z.discriminatedUnion(
       })
       .strict(),
     z.object({ ...reviewBase, kind: z.literal("OWNER_WITHDRAWAL") }).strict(),
+    billPaymentRequestSchema,
+    expensePaymentRequestSchema,
+    purchasePaymentRequestSchema,
+    supplierAdvanceRequestSchema,
+    supplierOpeningPaymentRequestSchema,
   ],
 )
 export type ConnectedPayoutFinanceRequest = z.infer<
@@ -65,7 +85,61 @@ const financeInstructionSchema = z.discriminatedUnion("kind", [
     })
     .strict(),
   z.object({ ...savedBase, kind: z.literal("OWNER_WITHDRAWAL") }).strict(),
+  billPaymentRequestSchema.extend({ ...savedBase, ...obligation }),
+  expensePaymentRequestSchema.extend(savedBase),
+  purchasePaymentRequestSchema.extend({ ...savedBase, ...obligation }),
+  supplierAdvanceRequestSchema.extend(savedBase),
+  supplierOpeningPaymentRequestSchema.extend({ ...savedBase, ...obligation }),
 ])
+
+type FinanceDraft = ConnectedPayoutFinanceRequest
+
+function financeObligation(instruction: FinanceDraft) {
+  if (
+    instruction.kind === "BILL_PAYMENT" ||
+    instruction.kind === "PURCHASE_PAYMENT"
+  )
+    return `bill:${instruction.billId}`
+  if (instruction.kind === "SUPPLIER_OPENING_PAYMENT")
+    return `supplier-opening:${instruction.supplierId}`
+  return null
+}
+
+async function reviewFinancePayout(
+  tx: Tx,
+  book: Awaited<ReturnType<typeof lockFinanceBook>>,
+  instruction: FinanceDraft,
+  context: {
+    tenantId: string
+    actorUserId: string
+    amountMinor: string
+    effectiveAt: Date
+    excludingPayoutId?: string
+  },
+) {
+  const obligationKey = financeObligation(instruction)
+  if (obligationKey)
+    await assertNoOtherConnectedFinancePayment(tx, {
+      tenantId: context.tenantId,
+      bookId: book.id,
+      obligationKey,
+      excludingPayoutId: context.excludingPayoutId,
+      now: context.effectiveAt,
+    })
+  if (
+    instruction.kind === "TRANSFER" ||
+    instruction.kind === "OWNER_WITHDRAWAL"
+  ) {
+    await reviewFinanceMoneySources(tx, { ...instruction, ...context }, book)
+  } else if (
+    instruction.kind === "BILL_PAYMENT" ||
+    instruction.kind === "EXPENSE_PAYMENT"
+  ) {
+    await reviewBillPayout(tx, book, instruction, context)
+  } else {
+    await reviewSupplierPayout(tx, book, instruction, context)
+  }
+}
 
 export function requireConnectedPayoutFinanceInstruction(value: unknown) {
   if (value == null) return null
@@ -131,7 +205,7 @@ export async function assertUnlinkedPayoutSource(
   if (link?.bankAccountId)
     throw new ConnectedBankingDomainError(
       "SOURCE_MISMATCH",
-      "Start this payout from the linked Finance account in Move money.",
+      "Start this payout from its Finance form.",
     )
 }
 
@@ -142,6 +216,7 @@ export async function assertConnectedPayoutFinanceBinding(
     actorUserId: string
     amountMinor: bigint
     now: Date
+    id: string
   },
 ) {
   const instruction = requireConnectedPayoutFinanceInstruction(
@@ -167,17 +242,13 @@ export async function assertConnectedPayoutFinanceBinding(
       "The linked Finance account changed. Review this payout again.",
     )
 
-  await reviewFinanceMoneySources(
-    tx,
-    {
-      ...instruction,
-      tenantId: input.tenantId,
-      actorUserId: input.actorUserId,
-      amountMinor: input.amountMinor.toString(),
-      effectiveAt: input.now,
-    },
-    book,
-  )
+  await reviewFinancePayout(tx, book, instruction, {
+    tenantId: input.tenantId,
+    actorUserId: input.actorUserId,
+    amountMinor: input.amountMinor.toString(),
+    effectiveAt: input.now,
+    excludingPayoutId: input.id,
+  })
   if (instruction.kind === "TRANSFER") {
     const destination = await readDestination(
       tx,
@@ -239,23 +310,29 @@ export async function bindConnectedPayoutFinanceInstruction(
       "SOURCE_MISMATCH",
       "Choose the Finance account linked to this connected bank.",
     )
-  await reviewFinanceMoneySources(
-    tx,
-    {
-      ...draft,
-      tenantId: input.tenantId,
-      actorUserId: input.actorUserId,
-      amountMinor,
-      effectiveAt: input.now,
-    },
-    book,
-  )
+  await reviewFinancePayout(tx, book, draft, {
+    tenantId: input.tenantId,
+    actorUserId: input.actorUserId,
+    amountMinor,
+    effectiveAt: input.now,
+  })
   const base = {
     ...draft,
     sourceLinkId: link.id,
     sourceLinkRevision: link.revision,
   }
-  if (draft.kind === "OWNER_WITHDRAWAL") return { ...base, kind: draft.kind }
+  if (
+    draft.kind === "BILL_PAYMENT" ||
+    draft.kind === "PURCHASE_PAYMENT" ||
+    draft.kind === "SUPPLIER_OPENING_PAYMENT"
+  )
+    return {
+      ...draft,
+      sourceLinkId: link.id,
+      sourceLinkRevision: link.revision,
+      obligationKey: financeObligation(draft)!,
+    }
+  if (draft.kind !== "TRANSFER") return base
 
   const recipient = await readDestination(
     tx,
@@ -328,6 +405,7 @@ async function exactPrincipalDebit(tx: Tx, payout: Payout, now: Date) {
       ),
     ),
   ]
+  const total = payout.amountMinor + (payout.financeConfirmedFeeMinor ?? 0n)
   const where = {
     tenantId: payout.tenantId,
     sourceFingerprint: payout.sourceFingerprint,
@@ -335,11 +413,19 @@ async function exactPrincipalDebit(tx: Tx, payout: Payout, now: Date) {
     identityStrength: "STABLE",
     direction: "DEBIT",
     currencyCode: "NGN",
-    amountMinor: payout.amountMinor,
+    amountMinor:
+      total > payout.amountMinor && total <= 9_223_372_036_854_775_807n
+        ? { in: [payout.amountMinor, total] }
+        : payout.amountMinor,
     evidenceConflictAt: null,
     occurredAt: { gte: payout.approvedAt, lte: now },
   } satisfies Prisma.BankStatementEntryWhereInput
-  const select = { id: true, occurredAt: true, observedAt: true } as const
+  const select = {
+    id: true,
+    occurredAt: true,
+    observedAt: true,
+    providerReferenceFingerprint: true,
+  } as const
   const matches = await tx.bankStatementEntry.findMany({
     where,
     select,
@@ -355,6 +441,27 @@ async function exactPrincipalDebit(tx: Tx, payout: Payout, now: Date) {
   })
   const current = lockedMatches[0]
   if (lockedMatches.length !== 1 || current?.id !== first.id) return null
+  const reference = references.find(
+    (value) =>
+      bankStatementObservationFingerprint(payout, "reference", value) ===
+      current.providerReferenceFingerprint,
+  )
+  if (
+    !reference ||
+    (await tx.connectedBankPayout.findFirst({
+      where: {
+        id: { not: payout.id },
+        tenantId: payout.tenantId,
+        sourceFingerprint: payout.sourceFingerprint,
+        OR: [
+          { providerReference: reference },
+          { providerTransferRef: reference },
+        ],
+      },
+      select: { id: true },
+    }))
+  )
+    return null
   const used = await tx.connectedPayoutFinancePosting.findFirst({
     where: {
       tenantId: payout.tenantId,
@@ -368,9 +475,8 @@ async function exactPrincipalDebit(tx: Tx, payout: Payout, now: Date) {
   return used ? null : { ...current, references }
 }
 
-/** Provider observations never create a Finance command on their own. Only an
- * app-origin payout with a saved canonical instruction and exact saved debit
- * evidence can reach the existing Move Money command. */
+/** Route the saved instruction to its existing Finance command only after
+ * the provider outcome and the booked debit agree. */
 export async function postConfirmedConnectedPayoutFinance(
   db: PrismaClient,
   scope: PayoutScope,
@@ -477,34 +583,46 @@ export async function postConfirmedConnectedPayoutFinance(
       })
       if (alreadyMatched) return review
 
-      const clientCommandId = `connected-payout:${payout.id}`
-      const command = {
+      const effect = {
         ...actor,
-        bookId: book.id,
-        clientCommandId,
-        accountId: instruction.accountId,
+        payoutId: payout.id,
         amountMinor: payout.amountMinor.toString(),
-        description: instruction.description,
         effectiveAt: debit.occurredAt,
       }
-      await recordFinanceMoneyMovementInTransaction(
-        tx,
-        instruction.kind === "TRANSFER"
-          ? {
-              ...command,
-              kind: "TRANSFER",
-              destinationAccountId: instruction.destinationAccountId,
-            }
-          : { ...command, kind: "OWNER_WITHDRAWAL" },
-        { connectedPayoutId: payout.id },
-      )
-      const journal = await tx.financeJournalEntry.findUnique({
-        where: {
-          bookId_sourceKind_sourceId: {
-            bookId: book.id,
-            sourceKind: instruction.kind,
-            sourceId: clientCommandId,
+      let journalId: string
+      if (
+        instruction.kind === "TRANSFER" ||
+        instruction.kind === "OWNER_WITHDRAWAL"
+      ) {
+        const clientCommandId = `connected-payout:${payout.id}`
+        await recordFinanceMoneyMovementInTransaction(
+          tx,
+          { ...instruction, ...effect, clientCommandId },
+          { connectedPayoutId: payout.id },
+        )
+        const journal = await tx.financeJournalEntry.findUniqueOrThrow({
+          where: {
+            bookId_sourceKind_sourceId: {
+              bookId: book.id,
+              sourceKind: instruction.kind,
+              sourceId: clientCommandId,
+            },
           },
+          select: { id: true },
+        })
+        journalId = journal.id
+      } else if (
+        instruction.kind === "BILL_PAYMENT" ||
+        instruction.kind === "EXPENSE_PAYMENT"
+      ) {
+        journalId = await postBillPayout(tx, instruction, effect)
+      } else {
+        journalId = await postSupplierPayout(tx, instruction, effect)
+      }
+      const journal = await tx.financeJournalEntry.findFirst({
+        where: {
+          id: journalId,
+          bookId: book.id,
         },
         select: {
           id: true,

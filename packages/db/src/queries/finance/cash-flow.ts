@@ -23,6 +23,7 @@ export function calculateCashFlow(
       case "CUSTOMER_HELD_CREDIT_REFUND":
       case "COMMERCIAL_PAYMENT":
       case "BILL_PAYMENT":
+      case "connected_bank_payout_fee":
         category = "OPERATING"
         operating += group.netMinor
         break

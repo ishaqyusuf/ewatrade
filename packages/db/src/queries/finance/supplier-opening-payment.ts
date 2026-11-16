@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto"
 import type { Prisma, PrismaClient } from "../../../generated/prisma/client"
+import { assertConnectedFinanceDebit } from "../connected-banking/finance-debit-authority"
 import { type FinanceActor, assertFinanceManager } from "./access"
 import { financeDocumentCommand, financePostingCommandId } from "./commands"
 import { postFinanceJournalInTransaction } from "./posting"
@@ -101,9 +102,73 @@ export async function getFinanceSupplierOpeningBalance(
   })
 }
 
+/** Shared by connected payout review and the canonical Book-locked payment. */
+export async function reviewSupplierOpeningPaymentSource(
+  tx: Prisma.TransactionClient,
+  input: Omit<FinanceSupplierOpeningPaymentInput, "clientCommandId">,
+) {
+  const amount = financeAmount(input.amountMinor)
+  const description = normalizeFinanceSupplierDescription(input.description)
+  if (!Number.isFinite(input.effectiveAt.getTime()))
+    throw new FinanceError("INVALID_JOURNAL", "Enter a valid payment date.")
+  const supplier = await tx.financeSupplierAccount.findFirst({
+    where: { id: input.supplierId, bookId: input.bookId },
+    select: { id: true },
+  })
+  if (!supplier)
+    throw new FinanceError(
+      "NOT_FOUND",
+      "Supplier not found in this financial book.",
+    )
+  const opening = await readSupplierOpeningBalance(
+    tx,
+    input.bookId,
+    supplier.id,
+  )
+  if (!opening || opening.outstandingMinor <= BigInt(0))
+    throw new FinanceError(
+      "CONFLICT",
+      "This Supplier has no starting balance left to pay.",
+    )
+  if (amount > opening.outstandingMinor)
+    throw new FinanceError(
+      "INVALID_JOURNAL",
+      "That is more than the starting balance still owed.",
+    )
+  if (input.effectiveAt < opening.effectiveAt)
+    throw new FinanceError(
+      "INVALID_JOURNAL",
+      "A payment cannot be dated before the starting balance.",
+    )
+  const payable = await getPurchaseControlAccount(
+    tx,
+    input.bookId,
+    "2000",
+    "LIABILITY",
+    "PAYABLE",
+  )
+  const money = await tx.financeAccount.findFirst({
+    where: {
+      id: input.moneyAccountId,
+      bookId: input.bookId,
+      kind: "ASSET",
+      purpose: { in: ["CASH", "BANK", "CLEARING"] },
+      archivedAt: null,
+    },
+    select: { id: true },
+  })
+  if (!money)
+    throw new FinanceError(
+      "NOT_FOUND",
+      "Choose an active cash, bank, or clearing account.",
+    )
+  return { amount, description, money, payable, supplier }
+}
+
 export async function payFinanceSupplierOpeningInTransaction(
   tx: Prisma.TransactionClient,
   input: FinanceSupplierOpeningPaymentInput,
+  provider?: { connectedPayoutId: string },
 ) {
   const amount = financeAmount(input.amountMinor)
   const description = normalizeFinanceSupplierDescription(input.description)
@@ -116,53 +181,20 @@ export async function payFinanceSupplierOpeningInTransaction(
     "PAY_SUPPLIER_OPENING",
     { ...payload, description },
     async (book) => {
-      const supplier = await tx.financeSupplierAccount.findFirst({
-        where: { id: input.supplierId, bookId: book.id },
-        select: { id: true },
+      await assertConnectedFinanceDebit(tx, {
+        tenantId: input.tenantId,
+        bookId: book.id,
+        accountId: input.moneyAccountId,
+        amountMinor: input.amountMinor,
+        kind: "SUPPLIER_OPENING_PAYMENT",
+        payoutId: provider?.connectedPayoutId,
+        obligationKey: `supplier-opening:${input.supplierId}`,
       })
-      if (!supplier)
-        throw new FinanceError(
-          "NOT_FOUND",
-          "Supplier not found in this financial book.",
-        )
-      const opening = await readSupplierOpeningBalance(tx, book.id, supplier.id)
-      if (!opening || opening.outstandingMinor <= BigInt(0))
-        throw new FinanceError(
-          "CONFLICT",
-          "This Supplier has no starting balance left to pay.",
-        )
-      if (amount > opening.outstandingMinor)
-        throw new FinanceError(
-          "INVALID_JOURNAL",
-          "That is more than the starting balance still owed.",
-        )
-      if (input.effectiveAt < opening.effectiveAt)
-        throw new FinanceError(
-          "INVALID_JOURNAL",
-          "A payment cannot be dated before the starting balance.",
-        )
-      const payable = await getPurchaseControlAccount(
-        tx,
-        book.id,
-        "2000",
-        "LIABILITY",
-        "PAYABLE",
-      )
-      const money = await tx.financeAccount.findFirst({
-        where: {
-          id: input.moneyAccountId,
+      const { supplier, payable, money } =
+        await reviewSupplierOpeningPaymentSource(tx, {
+          ...input,
           bookId: book.id,
-          kind: "ASSET",
-          purpose: { in: ["CASH", "BANK", "CLEARING"] },
-          archivedAt: null,
-        },
-        select: { id: true },
-      })
-      if (!money)
-        throw new FinanceError(
-          "NOT_FOUND",
-          "Choose an active cash, bank, or clearing account.",
-        )
+        })
       const supplierEntryId = randomUUID()
       const journalResult = await postFinanceJournalInTransaction(tx, {
         ...input,

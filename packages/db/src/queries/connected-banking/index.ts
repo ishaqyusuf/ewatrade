@@ -54,6 +54,7 @@ export {
   connectedPayoutFinanceRequestSchema,
   postConfirmedConnectedPayoutFinance,
 } from "./finance-posting"
+export { postConfirmedConnectedPayoutFee } from "./finance-fee-posting"
 export {
   findConnectedPayoutsForStatementEvidence,
   postVerifiedConnectedPayoutFinanceCorrections,

@@ -1,7 +1,15 @@
-import { type Correction, correctionReason, readBillCorrectionPosting, readBillPaymentCorrectionSource, readExpenseVoidSource } from "./bill-correction-source"
+import {
+  type Correction,
+  correctionReason,
+  readBillCorrectionPosting,
+  readBillPaymentCorrectionSource,
+  readExpenseVoidSource,
+} from "./bill-correction-source"
 import type { Prisma, PrismaClient } from "../../../generated/prisma/client"
+import { assertNoOtherConnectedFinancePayment } from "../connected-banking/finance-debit-authority"
 import { financeDocumentCommand, financePostingCommandId } from "./commands"
 import { postFinanceJournalInTransaction } from "./posting"
+import { FinanceError } from "./rules"
 
 async function reverseBillSource(
   tx: Prisma.TransactionClient,
@@ -11,8 +19,29 @@ async function reverseBillSource(
     id: string
   },
   reason: string,
+  provider?: { connectedPayoutId: string },
 ) {
   const original = await readBillCorrectionPosting(tx, input, source)
+  const connectedPosting = await tx.connectedPayoutFinancePosting.findUnique({
+    where: { principalJournalId: original.id },
+    select: {
+      payoutId: true,
+      tenantId: true,
+      payout: { select: { status: true, reversedAt: true } },
+    },
+  })
+  if (
+    connectedPosting?.payoutId !== provider?.connectedPayoutId ||
+    (connectedPosting &&
+      (connectedPosting.tenantId !== input.tenantId ||
+        connectedPosting.payout.status !== "REVERSED_UNPOSTED" ||
+        !connectedPosting.payout.reversedAt))
+  ) {
+    throw new FinanceError(
+      "CONFLICT",
+      "A connected payout payment can be reversed with verified bank return evidence.",
+    )
+  }
   await postFinanceJournalInTransaction(tx, {
     ...input,
     clientCommandId: financePostingCommandId(
@@ -39,6 +68,7 @@ async function reverseBillSource(
 export async function reverseFinanceBillPaymentInTransaction(
   tx: Prisma.TransactionClient,
   input: Correction & { paymentId: string },
+  provider?: { connectedPayoutId: string },
 ) {
   const reason = correctionReason(input)
   return financeDocumentCommand(
@@ -48,6 +78,13 @@ export async function reverseFinanceBillPaymentInTransaction(
     { paymentId: input.paymentId, effectiveAt: input.effectiveAt, reason },
     async () => {
       const payment = await readBillPaymentCorrectionSource(tx, input)
+      if (!provider) {
+        await assertNoOtherConnectedFinancePayment(tx, {
+          tenantId: input.tenantId,
+          bookId: input.bookId,
+          obligationKey: `bill:${payment.billId}`,
+        })
+      }
       await reverseBillSource(
         tx,
         input,
@@ -59,6 +96,7 @@ export async function reverseFinanceBillPaymentInTransaction(
           id: payment.id,
         },
         reason,
+        provider,
       )
       await tx.financeBillPayment.update({
         where: { id: payment.id },
@@ -90,6 +128,11 @@ export async function voidFinanceExpenseInTransaction(
     { billId: input.billId, effectiveAt: input.effectiveAt, reason },
     async () => {
       const bill = await readExpenseVoidSource(tx, input)
+      await assertNoOtherConnectedFinancePayment(tx, {
+        tenantId: input.tenantId,
+        bookId: input.bookId,
+        obligationKey: `bill:${bill.id}`,
+      })
       await reverseBillSource(
         tx,
         input,

@@ -18,6 +18,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller"
 import type { MobileFinanceCommand } from "./finance-command-feedback"
 import type { ExpenseDetail, ExpensePayment } from "./finance-expense-screen"
 import type { FinanceWorkspace } from "./finance-workspace-gate"
+import { useConnectedFinancePayout } from "./use-connected-finance-payout"
 
 type FormProps = {
   book: FinanceWorkspace["book"]
@@ -72,12 +73,21 @@ export function FinanceExpensePaymentForm({
       (a) => ["CASH", "BANK", "CLEARING"].includes(a.purpose) && !a.archivedAt,
     ) ?? []
   const fundingAccountId = accountId || accounts[0]?.id || ""
-  function prepare() {
+  const payout = useConnectedFinancePayout(
+    book.id,
+    fundingAccountId,
+    accounts.some(
+      (account) =>
+        account.id === fundingAccountId && account.purpose === "BANK",
+    ),
+  )
+  async function prepare() {
+    if (!canSubmit || !payout.ready || payout.pending) return
     try {
       if (bill.voidedAt)
         throw new Error("This expense was cancelled. Return to its history.")
-      setReview(
-        prepareExpensePayment({
+      const payment = prepareExpensePayment(
+        {
           bookId: book.id,
           billId: bill.id,
           outstandingMinor: bill.outstandingMinor,
@@ -87,15 +97,34 @@ export function FinanceExpensePaymentForm({
           amount,
           date,
           reference,
-        }),
+        },
+        payout.linked ? new Date() : undefined,
       )
       setError(null)
+      if (payout.linked && payment.funding === "BUSINESS_ACCOUNT") {
+        await payout.prepare(
+          {
+            finance: {
+              kind: "BILL_PAYMENT",
+              bookId: book.id,
+              accountId: payment.accountId,
+              description: bill.description,
+              billId: bill.id,
+              reference: payment.reference,
+            },
+            amountMinor: payment.amountMinor,
+          },
+          onDone,
+        )
+        return
+      }
+      setReview(payment)
     } catch (e) {
       setError(e instanceof Error ? e.message : "Check payment details.")
     }
   }
   async function confirm() {
-    if (!review) return
+    if (!review || !payout.ready || payout.linked) return
     if (
       await command.run(
         "payBill",
@@ -110,16 +139,18 @@ export function FinanceExpensePaymentForm({
     <FormBody>
       {feedback}
       <Text className="text-xl font-bold">
-        {review ? "Review payment" : "Record payment"}
+        {review ? "Review payment" : "Pay expense"}
       </Text>
       <Text>
         {bill.payeeName} · Still owed{" "}
         {formatFinanceMoney(bill.outstandingMinor, book.currencyCode)}
       </Text>
       <Text className="text-sm text-muted-foreground">
-        Record a payment already made. This does not send money.
+        {payout.linked
+          ? "Review and approve the payout before your bank sends it."
+          : "Record a payment already made."}
       </Text>
-      {review ? (
+      {review && payout.ready && !payout.linked ? (
         <>
           <Text className="text-2xl font-bold">
             {formatFinanceMoney(review.amountMinor, book.currencyCode)}
@@ -151,12 +182,12 @@ export function FinanceExpensePaymentForm({
       ) : (
         <>
           <MoneyField
-            label="Amount paid"
+            label="Payment amount"
             currencyCode={book.currencyCode}
             value={amount}
             onChangeValue={setAmount}
           />
-          <Text className="font-bold">Paid from</Text>
+          <Text className="font-bold">Payment account</Text>
           {balances.isPending ? (
             <Text>Loading money accounts…</Text>
           ) : balances.isError ? (
@@ -180,6 +211,7 @@ export function FinanceExpensePaymentForm({
               accessibilityLabel={a.name}
               accessibilityState={{ selected: fundingAccountId === a.id }}
               className="min-h-12 justify-center border-b border-border py-3"
+              disabled={payout.pending}
               onPress={() => setAccountId(a.id)}
             >
               <Text
@@ -194,27 +226,36 @@ export function FinanceExpensePaymentForm({
               </Text>
             </Pressable>
           ))}
-          <FormField
-            label="Payment date (UTC)"
-            helper="YYYY-MM-DD"
-            maxLength={10}
-            value={date}
-            onChangeText={setDate}
-          />
+          {!payout.linked ? (
+            <FormField
+              label="Payment date (UTC)"
+              helper="YYYY-MM-DD"
+              maxLength={10}
+              value={date}
+              onChangeText={setDate}
+            />
+          ) : null}
           <FormField
             label="Payment reference (optional)"
             maxLength={160}
             value={reference}
             onChangeText={setReference}
           />
+          {payout.fields}
+          {payout.error ? (
+            <StatusBanner message={payout.error} tone="destructive" />
+          ) : null}
           {error ? <StatusBanner message={error} tone="destructive" /> : null}
           <ActionButton
             disabled={
               !canSubmit ||
               !fundingAccountId ||
+              !payout.ready ||
+              payout.pending ||
               (fundingAccountId !== "OWNER_CAPITAL" && balances.isError)
             }
-            onPress={prepare}
+            isLoading={payout.pending}
+            onPress={() => void prepare()}
           >
             Review payment
           </ActionButton>

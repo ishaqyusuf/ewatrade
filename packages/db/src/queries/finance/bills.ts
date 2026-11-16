@@ -1,6 +1,13 @@
-import { normalizeFinanceBillPayment, reviewFinanceBillPaymentSource } from "./bill-payment-source"
+import {
+  normalizeFinanceBillPayment,
+  reviewFinanceBillPaymentSource,
+} from "./bill-payment-source"
 import { normalizeFinanceExpense } from "./expense-input"
 import type { Prisma, PrismaClient } from "../../../generated/prisma/client"
+import {
+  assertConnectedFinanceDebit,
+  assertNoOtherConnectedFinancePayment,
+} from "../connected-banking/finance-debit-authority"
 import type { FinanceActor } from "./access"
 import { financeDocumentCommand, financePostingCommandId } from "./commands"
 import { postFinanceJournalInTransaction } from "./posting"
@@ -129,6 +136,10 @@ export type FinanceBillPaymentInput = FinanceActor & {
 export async function payFinanceBillInTransaction(
   tx: Prisma.TransactionClient,
   input: FinanceBillPaymentInput,
+  provider?: {
+    connectedPayoutId: string
+    kind: "BILL_PAYMENT" | "EXPENSE_PAYMENT"
+  },
 ) {
   const { amount, ownerFunded } = normalizeFinanceBillPayment(input)
   const { actorUserId: _actor, tenantId: _tenant, ...payload } = input
@@ -138,7 +149,29 @@ export async function payFinanceBillInTransaction(
     "PAY_BILL",
     payload,
     async (book) => {
-      const { bill, account, payable } = await reviewFinanceBillPaymentSource(tx, input, book)
+      const { bill, account, payable } = await reviewFinanceBillPaymentSource(
+        tx,
+        input,
+        book,
+      )
+      await assertNoOtherConnectedFinancePayment(tx, {
+        tenantId: input.tenantId,
+        bookId: input.bookId,
+        obligationKey: `bill:${bill.id}`,
+        excludingPayoutId: provider?.connectedPayoutId,
+      })
+      if (!ownerFunded) {
+        await assertConnectedFinanceDebit(tx, {
+          tenantId: input.tenantId,
+          bookId: book.id,
+          accountId: account.id,
+          amountMinor: input.amountMinor,
+          kind: provider?.kind ?? "BILL_PAYMENT",
+          payoutId: provider?.connectedPayoutId,
+          obligationKey:
+            provider?.kind === "BILL_PAYMENT" ? `bill:${bill.id}` : undefined,
+        })
+      }
       const payment = await tx.financeBillPayment.create({
         data: {
           bookId: book.id,

@@ -5,6 +5,10 @@ import type {
   PrismaClient,
 } from "../../../generated/prisma/client"
 import {
+  assertConnectedFinanceDebit,
+  assertNoOtherConnectedFinancePayment,
+} from "../connected-banking/finance-debit-authority"
+import {
   type FinanceActor,
   assertFinanceManager,
   lockFinanceBook,
@@ -252,6 +256,7 @@ export async function recordFinanceSupplierOpening(
 export async function recordFinanceSupplierAdvanceInTransaction(
   tx: Prisma.TransactionClient,
   input: FinanceSupplierAdvanceInput,
+  provider?: { connectedPayoutId: string },
 ) {
   const { amount, description } = normalizeSupplierAdvance(input)
   const { actorUserId: _actor, tenantId: _tenant, ...payload } = input
@@ -261,6 +266,14 @@ export async function recordFinanceSupplierAdvanceInTransaction(
     "RECORD_SUPPLIER_ADVANCE",
     { ...payload, description },
     async (book) => {
+      await assertConnectedFinanceDebit(tx, {
+        tenantId: input.tenantId,
+        bookId: book.id,
+        accountId: input.moneyAccountId,
+        amountMinor: input.amountMinor,
+        kind: "SUPPLIER_ADVANCE",
+        payoutId: provider?.connectedPayoutId,
+      })
       const { advance, moneyAccount } = await reviewSupplierAdvanceSource(tx, {
         ...input,
         bookId: book.id,
@@ -513,6 +526,7 @@ async function executeSupplierEntryReversal(
   preparedSource?: Awaited<
     ReturnType<typeof resolveSupplierEntryReversalSource>
   >,
+  evidence?: { connectedPayoutPostingId: string },
 ) {
   const reason = input.reason.trim()
   requireEffectiveDate(input.effectiveAt)
@@ -532,6 +546,31 @@ async function executeSupplierEntryReversal(
       const { original } =
         preparedSource ??
         (await resolveSupplierEntryReversalSource(tx, input, book))
+      const connectedPosting =
+        await tx.connectedPayoutFinancePosting.findUnique({
+          where: { principalJournalId: original.journalEntryId },
+          select: { id: true, tenantId: true, bookId: true, payoutId: true },
+        })
+      if (
+        connectedPosting?.id !== evidence?.connectedPayoutPostingId ||
+        (connectedPosting &&
+          (connectedPosting.tenantId !== input.tenantId ||
+            connectedPosting.bookId !== book.id))
+      )
+        throw new FinanceError(
+          "CONFLICT",
+          "Correct this connected payout using its verified bank statement return.",
+        )
+      if (
+        original.kind === "OPENING_PAYABLE" ||
+        original.kind === "OPENING_PAYMENT"
+      )
+        await assertNoOtherConnectedFinancePayment(tx, {
+          tenantId: input.tenantId,
+          bookId: book.id,
+          obligationKey: `supplier-opening:${original.supplierId}`,
+          excludingPayoutId: connectedPosting?.payoutId,
+        })
       const reversalDescription = `Reversal: ${reason}`
       const journalResult = await postFinanceJournalInTransaction(tx, {
         ...input,
@@ -679,8 +718,9 @@ export async function getFinanceSupplierEntryReversalReview(
 export async function reverseFinanceSupplierEntryInTransaction(
   tx: Prisma.TransactionClient,
   input: FinanceSupplierEntryReversalInput,
+  evidence?: { connectedPayoutPostingId: string },
 ) {
-  return executeSupplierEntryReversal(tx, input)
+  return executeSupplierEntryReversal(tx, input, undefined, evidence)
 }
 /** Fresh original proof stays private to the Book-locked transaction and one command. */
 export async function prepareReviewedFinanceSupplierEntryReversalInTransaction(

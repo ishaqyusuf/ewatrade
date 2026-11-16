@@ -78,7 +78,7 @@ export function ConnectedMoneyReview({
           reviewDigest: payout.reviewDigest,
         })
       }}
-      note="Finance records the movement after the provider confirms it and the bank statement shows the matching debit."
+      note="Finance records the payout after the provider confirms it and the bank statement shows the matching debit."
       warning={
         payout.expired
           ? "This payout review expired. Open a new review to send."
