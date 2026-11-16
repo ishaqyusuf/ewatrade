@@ -32,9 +32,11 @@ type FinanceTarget = {
 }
 
 export function AssistantPayoutSheet({
+  canUseFinance,
   draftId,
   isOwner,
 }: {
+  canUseFinance: boolean
   draftId: string | null
   isOwner: boolean
 }) {
@@ -54,13 +56,22 @@ export function AssistantPayoutSheet({
         <output>Loading payout draft…</output>
       </SheetFrame>
     )
-  return <PayoutDraft key={draftId} draft={draft.data} isOwner={isOwner} />
+  return (
+    <PayoutDraft
+      key={draftId}
+      canUseFinance={canUseFinance}
+      draft={draft.data}
+      isOwner={isOwner}
+    />
+  )
 }
 
 function PayoutDraft({
+  canUseFinance,
   draft,
   isOwner,
 }: {
+  canUseFinance: boolean
   draft: AssistantPayoutDraft
   isOwner: boolean
 }) {
@@ -91,7 +102,7 @@ function PayoutDraft({
   )
   const link = useQuery(
     trpc.connectedBanking.finance.accounts.queryOptions(scope, {
-      enabled: hasLink.data?.linked === true,
+      enabled: canUseFinance && hasLink.data?.linked === true,
     }),
   )
 
@@ -102,6 +113,7 @@ function PayoutDraft({
   if (source && draft.payout)
     return (
       <ConnectedPayouts
+        canUseFinance={canUseFinance}
         connection={source}
         isOwner={isOwner}
         initialPayoutId={draft.payout.id}
@@ -113,6 +125,7 @@ function PayoutDraft({
     return (
       <ConnectedPayouts
         key={source.id}
+        canUseFinance={canUseFinance}
         connection={source}
         isOwner={isOwner}
         assistantDraft={draft}
@@ -173,6 +186,11 @@ function PayoutDraft({
                 No connected account is available for payouts.
               </FormFeedback>
             )
+          ) : hasLink.data?.linked && !canUseFinance ? (
+            <FormFeedback appearance="dashboard">
+              This funding account is linked to Finance and requires Finance
+              access to send a payout.
+            </FormFeedback>
           ) : hasLink.isError ||
             link.isError ||
             (link.isSuccess && !link.data.link) ? (

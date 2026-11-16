@@ -18,6 +18,7 @@ import {
   StatusPill,
 } from "../green-till/kit"
 import { FinanceConnectedPayouts } from "./finance-connected-payouts"
+import { FinanceConnectedStatements } from "./finance-connected-statements"
 import { financeDisplayDate } from "./finance-display"
 import { FinanceWorkspaceGate } from "./finance-workspace-gate"
 
@@ -223,7 +224,9 @@ function AccountActivity({
   initialPayoutId,
 }: { connection: Connection; initialPayoutId?: string }) {
   const client = useTRPCClient()
-  const [showPayouts, setShowPayouts] = useState(Boolean(initialPayoutId))
+  const [view, setView] = useState<"activity" | "payouts" | "statements">(
+    initialPayoutId ? "payouts" : "activity",
+  )
   const [updated, setUpdated] = useState<Connection>()
   const [activity, setActivity] = useState<Activity | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -295,13 +298,23 @@ function AccountActivity({
     }
   }
 
-  if (showPayouts)
+  const source = `${provider.name} · ${sourceLabel(current)}`
+  if (view === "payouts")
     return (
       <FinanceConnectedPayouts
         connection={connection}
-        source={`${provider.name} · ${sourceLabel(current)}`}
+        source={source}
         initialPayoutId={initialPayoutId}
-        onBack={() => setShowPayouts(false)}
+        onBack={() => setView("activity")}
+      />
+    )
+  if (view === "statements" && active)
+    return (
+      <FinanceConnectedStatements
+        connectionId={connection.id}
+        connectionVersion={connection.connectionVersion}
+        source={source}
+        onBack={() => setView("activity")}
       />
     )
 
@@ -347,12 +360,19 @@ function AccountActivity({
               >
                 {activity ? "Refresh transactions" : "View transactions"}
               </ActionButton>
+              <ActionButton
+                variant="outline"
+                disabled={pending !== null}
+                onPress={() => setView("statements")}
+              >
+                Saved statement activity
+              </ActionButton>
             </>
           ) : null}
           <ActionButton
             variant="outline"
             disabled={pending !== null}
-            onPress={() => setShowPayouts(true)}
+            onPress={() => setView("payouts")}
           >
             View payouts
           </ActionButton>

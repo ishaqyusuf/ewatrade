@@ -67,7 +67,9 @@ export function ConnectBankHeaderButton() {
  * from recorded balances and manual bank details. Off (and silent) unless
  * connected banking is available for this business.
  */
-export function ConnectedAccountsSection() {
+export function ConnectedAccountsSection({
+  showRecordedBalances = true,
+}: { showRecordedBalances?: boolean }) {
   const { enabled } = useConnectedBankingAvailability()
   const connections = useBankConnections(enabled)
   const navigate = useConnectBankNavigation()
@@ -93,8 +95,9 @@ export function ConnectedAccountsSection() {
             Connect a business account <PreviewBadge />
           </b>
           <small className="text-sm text-muted-foreground">
-            See the real balance and activity from Kuda Business or Monnify next
-            to what you record.
+            {showRecordedBalances
+              ? "See the real balance and activity from Kuda Business or Monnify next to what you record."
+              : "See your balance and transactions from Kuda Business or Monnify."}
           </small>
         </span>
         <ConnectBankButton variant="default" className="max-sm:w-full" />
@@ -135,8 +138,10 @@ export function ConnectedAccountsSection() {
           className="size-3.5 shrink-0"
           aria-hidden="true"
         />
-        Connected balances come from Kuda and Monnify. Recorded balances below
-        are what EwaTrade counted.
+        Connected balances come from Kuda and Monnify.
+        {showRecordedBalances
+          ? " Recorded balances below are what EwaTrade counted."
+          : null}
       </p>
     </section>
   )

@@ -261,6 +261,67 @@ export async function getConnectedPayoutObservationActor(
   return getPayoutRunnerActor(db, input, RESERVING, true)
 }
 
+const unsettledFinanceObservation: Prisma.ConnectedBankPayoutWhereInput = {
+  status: "SUCCEEDED_UNPOSTED",
+  financeInstruction: { not: Prisma.DbNull },
+  needsReview: false,
+  OR: [
+    { financePosting: { is: null } },
+    {
+      financeConfirmedFeeMinor: { gt: 0n },
+      financePosting: { is: { feeJournalId: null } },
+    },
+  ],
+}
+
+/** A short recovery window for already claimed transfers. The payout API
+ * still rechecks current identity, source and cooldown before contacting a bank. */
+export async function listConnectedPayoutObservationRecovery(
+  db: PrismaClient,
+  input: { tenantIds: string[]; environment: "TEST" | "LIVE"; now: Date },
+) {
+  if (!input.tenantIds.length) return []
+  const dueBefore = new Date(input.now.getTime() - 5 * 60_000)
+  const since = new Date(input.now.getTime() - 30 * 60_000)
+  return db.connectedBankPayout.findMany({
+    where: {
+      tenantId: { in: input.tenantIds },
+      environment: input.environment,
+      approvedByUserId: { not: null },
+      submissionClaimedAt: { gte: since, lte: dueBefore },
+      tenant: {
+        isActive: true,
+        dataClassification: "LIVE",
+        qaPurgeStartedAt: null,
+      },
+      AND: [
+        {
+          OR: [
+            { lastReconciliationAt: null },
+            { lastReconciliationAt: { lte: dueBefore } },
+          ],
+        },
+        {
+          OR: [
+            { providerAuthorizationClaimedAt: null },
+            { providerAuthorizationClaimedAt: { lte: dueBefore } },
+          ],
+        },
+        {
+          OR: [{ status: { in: [...RESERVING] } }, unsettledFinanceObservation],
+        },
+      ],
+    },
+    orderBy: [
+      { lastReconciliationAt: { sort: "asc", nulls: "first" } },
+      { submissionClaimedAt: "asc" },
+      { id: "asc" },
+    ],
+    take: 8,
+    select: { id: true, tenantId: true, lastReconciliationAt: true },
+  })
+}
+
 async function getPayoutRunnerActor(
   db: PrismaClient,
   input: Scope,
@@ -273,22 +334,7 @@ async function getPayoutRunnerActor(
       tenantId: input.tenantId,
       OR: [
         { status: { in: [...states] } },
-        ...(includeUnpostedFinance
-          ? [
-              {
-                status: "SUCCEEDED_UNPOSTED" as const,
-                financeInstruction: { not: Prisma.DbNull },
-                needsReview: false,
-                OR: [
-                  { financePosting: { is: null } },
-                  {
-                    financeConfirmedFeeMinor: { gt: 0n },
-                    financePosting: { is: { feeJournalId: null } },
-                  },
-                ],
-              },
-            ]
-          : []),
+        ...(includeUnpostedFinance ? [unsettledFinanceObservation] : []),
       ],
       tenant: {
         isActive: true,
@@ -913,7 +959,10 @@ export async function claimConnectedPayoutProviderAuthorization(
 
 export async function claimConnectedPayoutReconciliation(
   db: PrismaClient,
-  input: ActorInput & { now: Date },
+  input: ActorInput & {
+    now: Date
+    expectedConnection?: { id: string; connectionVersion: number }
+  },
 ) {
   return runInOwnTransaction(db, async (tx) => {
     await lockPayoutActor(tx, input)
@@ -933,6 +982,12 @@ export async function claimConnectedPayoutReconciliation(
     const connection = await tx.bankConnection.findFirst({
       where: {
         tenantId: row.tenantId,
+        ...(input.expectedConnection
+          ? {
+              id: input.expectedConnection.id,
+              connectionVersion: input.expectedConnection.connectionVersion,
+            }
+          : {}),
         provider: row.provider,
         environment: row.environment,
         providerSourceFingerprint: row.sourceFingerprint,

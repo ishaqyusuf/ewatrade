@@ -128,7 +128,7 @@ export const SETUP_STEPS: Record<BankProvider, SetupStep[]> = {
     {
       key: "api_access_requested",
       title: "Ask Kuda for API access",
-      body: "Tap Help at the top right and send this message. You can also open Business API in the left menu and select Start Here. Kuda usually replies within a week.",
+      body: "Open Business API in the left menu and choose Start Here. You can also email sales@kuda.com with your use case and the APIs you need.",
       art: "kuda-help",
       extra: "message",
       confirm: "I have completed this step",
@@ -137,7 +137,7 @@ export const SETUP_STEPS: Record<BankProvider, SetupStep[]> = {
     {
       key: "api_key_generated",
       title: "Generate your API key",
-      body: "Once Kuda approves you, open Business API › API Keys. Check the bar says Live Mode, select Generate API Key once and copy it. Kuda shows the key only once.",
+      body: "Once Kuda approves you, open Business API › API Keys. For a test connection, use a Test Mode key. For a live connection, use a Live Mode key. Kuda shows the key only once. Generating a new key replaces your previous key.",
       art: "kuda-key",
       confirm: "Connect your account",
       final: true,
@@ -506,7 +506,7 @@ export function connectFailure(
     case "SOURCE_OWNERSHIP_UNPROVEN":
       return {
         title: "Kuda can't confirm this account yet",
-        body: "New Kuda accounts need some activity first. Make one small transaction on the account, like a transfer in, then try again.",
+        body: "EwaTrade needs a transaction in this account's history to confirm it belongs to the key. If you're connecting in Test Mode, ask Kuda for a test account with activity.",
         tone: "warn",
       }
     case "SOURCE_ACCOUNT_MISMATCH":

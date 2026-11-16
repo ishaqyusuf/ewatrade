@@ -21,11 +21,6 @@ import { bankStatementObservationFingerprint } from "./statement-activity"
 
 type ConnectedPayoutFinanceCorrectionKind = "PRINCIPAL_RETURN" | "FEE_REFUND"
 
-type CorrectionScope = {
-  payoutId: string
-  kind: ConnectedPayoutFinanceCorrectionKind
-}
-
 const payoutSelect = {
   id: true,
   provider: true,
@@ -37,8 +32,12 @@ const payoutSelect = {
   submissionClaimedAt: true,
   settledAt: true,
   reversedAt: true,
+  needsReview: true,
   currencyCode: true,
   amountMinor: true,
+  approvedByUserId: true,
+  financeConfirmedFeeMinor: true,
+  financeConfirmedFeeAt: true,
 } as const satisfies Prisma.ConnectedBankPayoutSelect
 
 const correctionSelect = {
@@ -46,6 +45,8 @@ const correctionSelect = {
   kind: true,
   statementEntryId: true,
   journalId: true,
+  combinedFeeRefundJournalId: true,
+  combinedFeeRefundMinor: true,
   amountMinor: true,
   effectiveAt: true,
   reviewedDigest: true,
@@ -56,19 +57,21 @@ function blocked(message: string) {
   return { status: "BLOCKED" as const, message }
 }
 
+type Correction = Prisma.ConnectedPayoutFinanceCorrectionGetPayload<{
+  select: typeof correctionSelect
+}>
 function corrected(
-  row: Prisma.ConnectedPayoutFinanceCorrectionGetPayload<{
-    select: typeof correctionSelect
-  }>,
+  row: Correction,
   currencyCode: string,
+  component?: { journalId: string; amountMinor: bigint },
 ) {
   return {
     status: "CORRECTED" as const,
     correctionId: row.id,
-    kind: row.kind,
+    kind: component ? ("FEE_REFUND" as const) : row.kind,
     statementEntryId: row.statementEntryId,
-    journalId: row.journalId,
-    amountMinor: row.amountMinor.toString(),
+    journalId: component?.journalId ?? row.journalId,
+    amountMinor: (component?.amountMinor ?? row.amountMinor).toString(),
     currencyCode,
     effectiveAt: row.effectiveAt,
     reviewedDigest: row.reviewedDigest,
@@ -76,10 +79,10 @@ function corrected(
   }
 }
 
-async function reviewCorrection(
+async function lockPayoutReturn(
   tx: Prisma.TransactionClient,
   actor: ConnectedBankingActor,
-  input: CorrectionScope,
+  payoutId: string,
 ) {
   assertConnectedFinanceAccess(actor)
   await lockConnectedBankingActor(tx, actor, CONNECTED_BANKING_FINANCE_ROLES)
@@ -89,15 +92,16 @@ async function reviewCorrection(
   })
   if (!tenant) throw connectedBankingRefusal.financeOnly()
 
-  const scope = { tenantId: tenant.id, payoutId: input.payoutId }
-  const posting = await tx.connectedPayoutFinancePosting.findFirst({
+  const scope = { tenantId: tenant.id, payoutId }
+  const before = await tx.connectedPayoutFinancePosting.findFirst({
     where: scope,
+    select: { bookId: true },
   })
   const payoutQuery = {
-    where: { id: input.payoutId, tenantId: tenant.id },
+    where: { id: payoutId, tenantId: tenant.id },
     select: payoutSelect,
   }
-  if (!posting) {
+  if (!before) {
     if (!(await tx.connectedBankPayout.findFirst(payoutQuery)))
       throw connectedBankingRefusal.notFound()
     return blocked(
@@ -106,35 +110,48 @@ async function reviewCorrection(
   }
 
   // Match the linked posting command's authority, Book and payout lock order.
-  const book = await lockFinanceBook(tx, { ...actor, bookId: posting.bookId })
+  const book = await lockFinanceBook(tx, { ...actor, bookId: before.bookId })
   await tx.$queryRaw`
     SELECT "id" FROM "ConnectedBankPayout"
-    WHERE "id"=${input.payoutId} AND "tenantId"=${tenant.id} FOR UPDATE`
-  const payout = await tx.connectedBankPayout.findFirst(payoutQuery)
+    WHERE "id"=${payoutId} AND "tenantId"=${tenant.id} FOR UPDATE`
+  const [payout, posting] = await Promise.all([
+    tx.connectedBankPayout.findFirst(payoutQuery),
+    tx.connectedPayoutFinancePosting.findFirst({ where: scope }),
+  ])
   if (!payout) throw connectedBankingRefusal.notFound()
   if (!connectedFinanceEnvironmentMatches(payout.environment))
     return blocked("The payout belongs to another provider environment.")
 
-  const existing = await tx.connectedPayoutFinanceCorrection.findFirst({
-    where: { tenantId: tenant.id, postingId: posting.id, kind: input.kind },
-    select: correctionSelect,
-  })
-  if (existing) return corrected(existing, payout.currencyCode)
-
   if (
     payout.status !== "REVERSED_UNPOSTED" ||
+    payout.approvedByUserId !== actor.actorUserId ||
     !payout.reversedAt ||
     !payout.submissionClaimedAt ||
     !payout.settledAt
   )
     return blocked("The provider has not confirmed a reversal for this payout.")
   if (
+    !posting ||
+    posting.bookId !== book.id ||
     book.currencyCode !== payout.currencyCode ||
     posting.amountMinor !== payout.amountMinor
   )
     return blocked("The original Finance posting does not match this payout.")
 
-  const principal = input.kind === "PRINCIPAL_RETURN"
+  return { status: "OPEN" as const, tenantId: tenant.id, payout, posting, book }
+}
+
+type LockedReturn = Extract<
+  Awaited<ReturnType<typeof lockPayoutReturn>>,
+  { status: "OPEN" }
+>
+
+async function reviewOriginalComponent(
+  tx: Prisma.TransactionClient,
+  { book, posting, payout }: LockedReturn,
+  kind: ConnectedPayoutFinanceCorrectionKind,
+) {
+  const principal = kind === "PRINCIPAL_RETURN"
   const journalId = principal
     ? posting.principalJournalId
     : posting.feeJournalId
@@ -146,11 +163,6 @@ async function reviewCorrection(
     return blocked(
       "There is no original Finance posting for this payout component.",
     )
-  if (posting.amountMinor === posting.feeMinor)
-    return blocked(
-      "The statement cannot distinguish the principal credit from an equal fee credit.",
-    )
-
   const original = await tx.financeJournalEntry.findFirst({
     where: {
       id: journalId,
@@ -205,6 +217,30 @@ async function reviewCorrection(
       "The original Finance posting changed or already has a correction.",
     )
 
+  return {
+    status: "AVAILABLE" as const,
+    kind,
+    amount,
+    originalJournalId: journalId,
+    originalSourceId: original.sourceId,
+    originalSourceKind: original.sourceKind,
+    originalEffectiveAt: original.effectiveAt,
+    originalAccountId,
+  }
+}
+
+type OriginalComponent = Extract<
+  Awaited<ReturnType<typeof reviewOriginalComponent>>,
+  { status: "AVAILABLE" }
+>
+
+async function lockReturnCredit(
+  tx: Prisma.TransactionClient,
+  { book, payout, tenantId }: LockedReturn,
+  from: Date,
+  amounts: bigint[],
+  combinedAmount?: bigint,
+) {
   const references = [
     payout.providerReference,
     payout.providerTransferRef,
@@ -213,44 +249,51 @@ async function reviewCorrection(
     bankStatementObservationFingerprint(payout, "reference", value),
   )
   const now = new Date()
-  const evidenceRows = await tx.bankStatementEntry.findMany({
-    where: {
-      tenantId: tenant.id,
-      sourceFingerprint: payout.sourceFingerprint,
-      providerReferenceFingerprint: { in: evidenceReferences },
-      direction: "CREDIT",
-      currencyCode: payout.currencyCode,
-      amountMinor: amount,
-      occurredAt: { gte: original.effectiveAt, lte: now },
-    },
-    select: { id: true },
-    take: 2,
-  })
-  if (evidenceRows.length !== 1 || !evidenceRows[0])
+  const where = {
+    tenantId,
+    sourceFingerprint: payout.sourceFingerprint,
+    providerReferenceFingerprint: { in: evidenceReferences },
+    direction: "CREDIT",
+    currencyCode: payout.currencyCode,
+    amountMinor: { in: amounts },
+    occurredAt: { gte: from, lte: now },
+  } satisfies Prisma.BankStatementEntryWhereInput
+  const candidates = () =>
+    tx.bankStatementEntry.findMany({
+      where,
+      orderBy: [{ amountMinor: "desc" }, { id: "asc" }],
+      select: { id: true, amountMinor: true },
+      take: 2,
+    })
+  const evidenceRows = await candidates()
+  const first = evidenceRows[0]
+  if (combinedAmount !== undefined && first?.amountMinor !== combinedAmount)
+    return { status: "NO_COMBINED_CREDIT" as const }
+  if (evidenceRows.length !== 1 || !first)
     return blocked(
-      "Sync one matching statement credit to confirm the returned amount.",
+      combinedAmount === undefined
+        ? "Sync one matching statement credit to confirm the returned amount."
+        : "The statement contains more than one possible credit for this combined return.",
     )
 
   // A concurrent statement sync can flag changed evidence. Read it again
   // after locking so no flagged or replaced proof can reach the journal.
   await tx.$queryRaw`
     SELECT "id" FROM "BankStatementEntry"
-    WHERE "id"=${evidenceRows[0].id} AND "tenantId"=${tenant.id} FOR UPDATE`
+    WHERE "id"=${first.id} AND "tenantId"=${tenantId} FOR UPDATE`
+  const lockedCandidates = await candidates()
+  if (lockedCandidates.length !== 1 || lockedCandidates[0]?.id !== first.id)
+    return blocked("The statement credits changed during reconciliation.")
   const evidence = await tx.bankStatementEntry.findFirst({
     where: {
-      id: evidenceRows[0].id,
-      tenantId: tenant.id,
-      sourceFingerprint: payout.sourceFingerprint,
-      direction: "CREDIT",
-      currencyCode: payout.currencyCode,
-      amountMinor: amount,
+      ...where,
+      id: first.id,
       identityStrength: "STABLE",
       evidenceConflictAt: null,
-      providerReferenceFingerprint: { in: evidenceReferences },
-      occurredAt: { gte: original.effectiveAt, lte: now },
     },
     select: {
       id: true,
+      amountMinor: true,
       occurredAt: true,
       providerTransactionFingerprint: true,
       providerReferenceFingerprint: true,
@@ -270,7 +313,7 @@ async function reviewCorrection(
     !matchedReference ||
     (await tx.connectedBankPayout.findFirst({
       where: {
-        tenantId: tenant.id,
+        tenantId,
         sourceFingerprint: payout.sourceFingerprint,
         id: { not: payout.id },
         OR: [
@@ -299,38 +342,57 @@ async function reviewCorrection(
       "The statement credit falls outside the open Finance period.",
     )
 
+  return { status: "AVAILABLE" as const, evidence }
+}
+
+type CreditEvidence = Extract<
+  Awaited<ReturnType<typeof lockReturnCredit>>,
+  { status: "AVAILABLE" }
+>["evidence"]
+
+function reviewComponent(
+  { payout, posting }: LockedReturn,
+  original: OriginalComponent,
+  evidence: CreditEvidence,
+  fee?: OriginalComponent,
+) {
   const reviewedDigest = financePayloadHash({
     payoutId: payout.id,
     postingId: posting.id,
-    kind: input.kind,
-    originalJournalId: journalId,
+    kind: original.kind,
+    originalJournalId: original.originalJournalId,
     sourceFingerprint: payout.sourceFingerprint,
-    amount,
+    amount: original.amount,
     currencyCode: payout.currencyCode,
     evidence,
+    ...(fee
+      ? {
+          combinedFee: {
+            originalJournalId: fee.originalJournalId,
+            amount: fee.amount,
+          },
+        }
+      : {}),
   })
   return {
     status: "AVAILABLE" as const,
-    kind: input.kind,
+    kind: original.kind,
     statementEntryId: evidence.id,
     effectiveAt: evidence.occurredAt,
     reviewedDigest,
-    amountMinor: amount.toString(),
+    amountMinor: original.amount.toString(),
     currencyCode: payout.currencyCode,
-    originalJournalId: journalId,
-    originalSourceId: original.sourceId,
-    originalSourceKind: original.sourceKind,
+    originalJournalId: original.originalJournalId,
+    originalSourceId: original.originalSourceId,
+    originalSourceKind: original.originalSourceKind,
     posting,
-    originalAccountId,
+    originalAccountId: original.originalAccountId,
   }
 }
 
-type AvailableCorrection = Extract<
-  Awaited<ReturnType<typeof reviewCorrection>>,
-  { status: "AVAILABLE" }
->
+type AvailableCorrection = ReturnType<typeof reviewComponent>
 
-async function applyCorrection(
+async function appendReversalJournal(
   tx: Prisma.TransactionClient,
   actor: ConnectedBankingActor,
   review: AvailableCorrection,
@@ -393,18 +455,39 @@ async function applyCorrection(
       { connectedPayoutPostingId: posting.id },
     )
   }
-  const journal = await tx.financeJournalEntry.findUniqueOrThrow({
+  return tx.financeJournalEntry.findUniqueOrThrow({
     where: { reversalOfId: review.originalJournalId },
     select: { id: true },
   })
-  const saved = await tx.connectedPayoutFinanceCorrection.create({
+}
+
+async function applyCorrection(
+  tx: Prisma.TransactionClient,
+  actor: ConnectedBankingActor,
+  review: AvailableCorrection,
+  combinedFee?: AvailableCorrection,
+) {
+  const reason = combinedFee
+    ? "Verified principal and fee return in one bank statement credit."
+    : "Verified return on the connected bank statement."
+  const journal = await appendReversalJournal(tx, actor, review, reason)
+  const feeJournal = combinedFee
+    ? await appendReversalJournal(tx, actor, combinedFee, reason)
+    : null
+  return tx.connectedPayoutFinanceCorrection.create({
     data: {
       tenantId: actor.tenantId,
-      postingId: posting.id,
-      bookId: posting.bookId,
+      postingId: review.posting.id,
+      bookId: review.posting.bookId,
       kind: review.kind,
       statementEntryId: review.statementEntryId,
       journalId: journal.id,
+      ...(combinedFee && feeJournal
+        ? {
+            combinedFeeRefundJournalId: feeJournal.id,
+            combinedFeeRefundMinor: BigInt(combinedFee.amountMinor),
+          }
+        : {}),
       amountMinor: BigInt(review.amountMinor),
       effectiveAt: review.effectiveAt,
       reviewedDigest: review.reviewedDigest,
@@ -413,7 +496,152 @@ async function applyCorrection(
     },
     select: correctionSelect,
   })
+}
+
+function combinedFeeOutcome(row: Correction, currencyCode: string) {
+  if (!row.combinedFeeRefundJournalId || row.combinedFeeRefundMinor === null)
+    return null
+  return corrected(row, currencyCode, {
+    journalId: row.combinedFeeRefundJournalId,
+    amountMinor: row.combinedFeeRefundMinor,
+  })
+}
+
+async function readSavedCorrections(
+  tx: Prisma.TransactionClient,
+  { tenantId, posting }: LockedReturn,
+) {
+  return tx.connectedPayoutFinanceCorrection.findMany({
+    where: { tenantId, postingId: posting.id },
+    select: correctionSelect,
+  })
+}
+
+async function postSeparateCorrection(
+  tx: Prisma.TransactionClient,
+  actor: ConnectedBankingActor,
+  context: LockedReturn,
+  kind: ConnectedPayoutFinanceCorrectionKind,
+) {
+  if (context.posting.amountMinor === context.posting.feeMinor)
+    return blocked(
+      "The statement cannot distinguish the principal credit from an equal fee credit.",
+    )
+  const original = await reviewOriginalComponent(tx, context, kind)
+  if (original.status !== "AVAILABLE") return original
+  const credit = await lockReturnCredit(
+    tx,
+    context,
+    original.originalEffectiveAt,
+    [original.amount],
+  )
+  if (credit.status === "BLOCKED") return credit
+  if (credit.status !== "AVAILABLE")
+    return blocked(
+      "Sync one matching statement credit to confirm the returned amount.",
+    )
+  const review = reviewComponent(context, original, credit.evidence)
+  const saved = await applyCorrection(tx, actor, review)
   return corrected(saved, review.currencyCode)
+}
+
+/** A single booked credit pays both reversals only when it is the exact
+ * principal plus an independently confirmed, already booked fee. */
+async function postCombinedCorrection(
+  tx: Prisma.TransactionClient,
+  actor: ConnectedBankingActor,
+  context: LockedReturn,
+  previous: Correction[],
+) {
+  const { payout, posting } = context
+  const feeMinor = posting.feeMinor
+  const combinedFee = previous.find(
+    (row) => row.combinedFeeRefundJournalId !== null,
+  )
+  if (combinedFee)
+    return {
+      principal: corrected(combinedFee, payout.currencyCode),
+      fee: combinedFeeOutcome(combinedFee, payout.currencyCode),
+    }
+  if (
+    feeMinor === null ||
+    feeMinor <= 0n ||
+    !posting.feeJournalId ||
+    !posting.feeEffectiveAt ||
+    !posting.feeStatementEntryId ||
+    !posting.feeReviewedDigest
+  )
+    return null
+
+  const total = posting.amountMinor + feeMinor
+  if (total > 9_223_372_036_854_775_807n) return null
+  const from =
+    posting.effectiveAt < posting.feeEffectiveAt
+      ? posting.effectiveAt
+      : posting.feeEffectiveAt
+  const credit = await lockReturnCredit(
+    tx,
+    context,
+    from,
+    [total, posting.amountMinor, feeMinor],
+    total,
+  )
+  if (credit.status === "NO_COMBINED_CREDIT") return null
+
+  const hold = async (outcome: ReturnType<typeof blocked>) => {
+    const principal = previous.find((row) => row.kind === "PRINCIPAL_RETURN")
+    const fee = previous.find((row) => row.kind === "FEE_REFUND")
+    // An unresolved fee normally leaves the queue once the principal is
+    // returned. Contradictory credits must keep a partial correction visible.
+    if (Boolean(principal) !== Boolean(fee) && !payout.needsReview)
+      await tx.connectedBankPayout.update({
+        where: { id: payout.id },
+        data: { needsReview: true },
+        select: { id: true },
+      })
+    return {
+      principal: principal
+        ? corrected(principal, payout.currencyCode)
+        : outcome,
+      fee: fee ? corrected(fee, payout.currencyCode) : outcome,
+    }
+  }
+  if (credit.status === "BLOCKED") return hold(credit)
+  if (previous.length)
+    return hold(
+      blocked("A component of this payout already has a separate correction."),
+    )
+  if (
+    payout.needsReview ||
+    payout.financeConfirmedFeeMinor !== feeMinor ||
+    !payout.financeConfirmedFeeAt
+  )
+    return hold(blocked("The combined credit needs a verified payout fee."))
+
+  const principal = await reviewOriginalComponent(
+    tx,
+    context,
+    "PRINCIPAL_RETURN",
+  )
+  if (principal.status !== "AVAILABLE") return hold(principal)
+  const fee = await reviewOriginalComponent(tx, context, "FEE_REFUND")
+  if (fee.status !== "AVAILABLE") return hold(fee)
+  if (
+    credit.evidence.occurredAt < principal.originalEffectiveAt ||
+    credit.evidence.occurredAt < fee.originalEffectiveAt
+  )
+    return hold(blocked("The combined credit predates an original journal."))
+
+  const saved = await applyCorrection(
+    tx,
+    actor,
+    reviewComponent(context, principal, credit.evidence, fee),
+    reviewComponent(context, fee, credit.evidence),
+  )
+  return {
+    principal: corrected(saved, payout.currencyCode),
+    fee: combinedFeeOutcome(saved, payout.currencyCode),
+  }
 }
 
 /** Internal recovery, using the original approver's current Finance authority. */
@@ -455,26 +683,44 @@ export async function postVerifiedConnectedPayoutFinanceCorrections(
     actorUserId: payout.approvedByUserId,
     role: membership.role,
   }
-  const postComponent = (kind: ConnectedPayoutFinanceCorrectionKind) =>
-    runInOwnTransaction(db, async (tx) => {
-      const review = await reviewCorrection(tx, actor, {
-        payoutId: input.payoutId,
-        kind,
-      })
-      if (review.status !== "AVAILABLE") return review
-      return applyCorrection(
-        tx,
-        actor,
-        review,
-        "Verified return on the connected bank statement.",
-      )
-    })
+  const first = await runInOwnTransaction(db, async (tx) => {
+    const context = await lockPayoutReturn(tx, actor, input.payoutId)
+    if (context.status !== "OPEN")
+      return { principal: context, fee: null, checkSeparateFee: false }
+    const previous = await readSavedCorrections(tx, context)
+    const combined = await postCombinedCorrection(tx, actor, context, previous)
+    if (combined) return { ...combined, checkSeparateFee: false }
 
-  const principal = await postComponent("PRINCIPAL_RETURN")
-  const fee = payout.financePosting.feeJournalId
-    ? await postComponent("FEE_REFUND")
-    : null
-  return { principal, fee }
+    const principal = previous.find((row) => row.kind === "PRINCIPAL_RETURN")
+    const fee = previous.find((row) => row.kind === "FEE_REFUND")
+    return {
+      principal: principal
+        ? corrected(principal, context.payout.currencyCode)
+        : await postSeparateCorrection(tx, actor, context, "PRINCIPAL_RETURN"),
+      fee: fee ? corrected(fee, context.payout.currencyCode) : null,
+      checkSeparateFee: Boolean(context.posting.feeJournalId && !fee),
+    }
+  })
+  if (!first.checkSeparateFee)
+    return { principal: first.principal, fee: first.fee }
+
+  // Preserve the existing separate fee recovery when the provider books two
+  // credits. Recheck for a combined credit added between those transactions.
+  return runInOwnTransaction(db, async (tx) => {
+    const context = await lockPayoutReturn(tx, actor, input.payoutId)
+    if (context.status !== "OPEN")
+      return { principal: first.principal, fee: context }
+    const previous = await readSavedCorrections(tx, context)
+    const combined = await postCombinedCorrection(tx, actor, context, previous)
+    if (combined) return combined
+    const fee = previous.find((row) => row.kind === "FEE_REFUND")
+    return {
+      principal: first.principal,
+      fee: fee
+        ? corrected(fee, context.payout.currencyCode)
+        : await postSeparateCorrection(tx, actor, context, "FEE_REFUND"),
+    }
+  })
 }
 
 /** Queue candidates only from reference data authenticated by a statement read. */

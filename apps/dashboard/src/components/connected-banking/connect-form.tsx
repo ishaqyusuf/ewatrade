@@ -2,7 +2,7 @@
 import { FormFeedback } from "@/components/forms/form-feedback"
 import { SheetFrame } from "@/components/sheets/sheet-frame"
 import { getDataCacheGeneration, useTRPCClient } from "@/trpc/client"
-import { Button, ControlField, Input, SubmitButton, cn } from "@ewatrade/ui"
+import { Button, ControlField, Input, SubmitButton } from "@ewatrade/ui"
 import {
   LockIcon,
   ServerStack01Icon,
@@ -50,6 +50,7 @@ type Mode =
 export function CredentialsSheet({
   provider,
   mode,
+  runtimeEnvironment,
   businessName,
   isOwner,
   onBusy,
@@ -60,6 +61,7 @@ export function CredentialsSheet({
 }: {
   provider: BankProvider
   mode: Mode
+  runtimeEnvironment: BankEnvironment
   businessName: string
   isOwner: boolean
   onBusy: (busy: boolean) => void
@@ -74,9 +76,9 @@ export function CredentialsSheet({
   const p = PROVIDERS[provider]
   const replacing = mode.kind === "replace"
   const [draft, setDraft] = useState<CredentialDraft>(emptyDraft)
-  const [environment, setEnvironment] = useState<BankEnvironment>(
-    replacing ? mode.connection.environment : "LIVE",
-  )
+  const environment = replacing
+    ? mode.connection.environment
+    : runtimeEnvironment
   const [errors, setErrors] = useState<CredentialErrors>({})
   const [failure, setFailure] = useState<ConnectFailure | null>(null)
   const [connected, setConnected] = useState<BankConnection | null>(null)
@@ -184,6 +186,22 @@ export function CredentialsSheet({
             You can see connected balances once it's set up.
           </Notice>
         </div>
+      </SheetFrame>
+    )
+
+  if (environment !== runtimeEnvironment)
+    return (
+      <SheetFrame
+        title={title}
+        header={header}
+        back={
+          onBack ? { label: "Back to account", onClick: onBack } : undefined
+        }
+      >
+        <FormFeedback appearance="dashboard">
+          This account belongs to a different environment. Use the app for that
+          environment to replace its keys.
+        </FormFeedback>
       </SheetFrame>
     )
 
@@ -346,7 +364,7 @@ export function CredentialsSheet({
               <SecretInput
                 label="API key"
                 value={draft.apiKey}
-                placeholder="MK_PROD_…"
+                placeholder={environment === "LIVE" ? "MK_PROD_…" : "MK_TEST_…"}
                 onChange={set("apiKey")}
               />
             </ControlField>
@@ -389,22 +407,16 @@ export function CredentialsSheet({
             </div>
           </>
         )}
-        {replacing ? (
-          <p className="text-sm">
-            <span className="text-muted-foreground">Environment:</span>{" "}
-            {environment === "LIVE" ? "Live" : "Test"}
+        <div className="grid gap-1.5 text-sm">
+          <p className="font-medium">
+            {environment === "LIVE" ? "Live environment" : "Test environment"}
           </p>
-        ) : (
-          <EnvironmentChoice
-            provider={provider}
-            value={environment}
-            onChange={(next) => {
-              setEnvironment(next)
-              if (failure?.title === "Wrong environment") setFailure(null)
-            }}
-          />
-        )}
-        {provider === "MONNIFY" ? (
+          <p className="text-muted-foreground">
+            Use the key {p.short} generated in{" "}
+            {environment === "LIVE" ? "Live" : "Test"} Mode.
+          </p>
+        </div>
+        {provider === "MONNIFY" && environment === "LIVE" ? (
           <div className="grid gap-2 rounded-lg border border-border p-3 text-sm">
             <span className="flex items-center gap-2 text-muted-foreground">
               <HugeiconsIcon
@@ -446,48 +458,6 @@ function ProviderHead({ provider }: { provider: BankProvider }) {
       </span>
       <KindBadge provider={provider} />
     </div>
-  )
-}
-
-function EnvironmentChoice({
-  provider,
-  value,
-  onChange,
-}: {
-  provider: BankProvider
-  value: BankEnvironment
-  onChange: (value: BankEnvironment) => void
-}) {
-  const p = PROVIDERS[provider]
-  return (
-    <fieldset className="grid gap-1.5">
-      <legend className="mb-1.5 text-sm font-medium">Environment</legend>
-      <div className="flex w-fit rounded-lg border border-border p-0.5">
-        {(
-          [
-            ["TEST", provider === "KUDA" ? "Test" : "Test (sandbox)"],
-            ["LIVE", "Live"],
-          ] as const
-        ).map(([option, label]) => (
-          <Button
-            key={option}
-            type="button"
-            size="sm"
-            variant={value === option ? "secondary" : "ghost"}
-            aria-pressed={value === option}
-            className={cn(value === option && "shadow-sm")}
-            onClick={() => onChange(option)}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
-      <span className="text-sm text-muted-foreground">
-        {value === "LIVE"
-          ? `Real money. Use the key ${p.short} generated in live mode.`
-          : "Practice only. Balances and transfers aren't real."}
-      </span>
-    </fieldset>
   )
 }
 

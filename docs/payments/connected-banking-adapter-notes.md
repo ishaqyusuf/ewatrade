@@ -59,11 +59,12 @@ documented read returns the account number from the key.
 | Transfer | `SINGLE_FUND_TRANSFER` (`beneficiaryAccount`, `beneficiaryBankCode`, `beneficiaryName`, `clientAccountNumber`, `amount` kobo string, `narration`, `nameEnquirySessionID`) | `requestRef` = EwaTrade reference; `transactionReference` is the provider reference |
 | Status | `TRANSACTION_STATUS_QUERY` (`isThirdPartyBankTransfer`, `transactionRequestReference`) | `responseCode` (table below); no amount is returned |
 
-verifySource (reads only, run in parallel after one token): balance, a
+verifySource (reads only): balance, a
 one-row history read whose `accountNumber` must equal the stated main account
 (`SOURCE_ACCOUNT_MISMATCH`; empty history fails closed as
-`SOURCE_OWNERSHIP_UNPROVEN`), and a name enquiry of the main account at Kuda's
-bank code for the account name.
+`SOURCE_OWNERSHIP_UNPROVEN`), and the active environment's bank list. A
+unique Kuda bank code from that list is used to look up the main account
+name. The name lookup does not replace account ownership evidence.
 
 Transfer submission: `00`/`2`/`01`/Pending/Processing returns `PENDING` (00
 means debit accepted; beneficiary credit is confirmed by the status query).
@@ -73,11 +74,14 @@ validation/permission/limit codes are `REJECTED PROVIDER_REFUSED`; `k26` is
 are `UNKNOWN` (status-query before any retry, at least 2 minutes after submit).
 
 Status query: `00`/`2` with `status: true` SUCCEEDED; `-4`, `k01` REVERSED;
-`-2` (failed, reversal pending), `-1`, `k06` FAILED; `01`, Pending,
+`-1`, `k06` FAILED; `-2` (failed, reversal pending), `01`, Pending,
 Processing, ManualConfirmationRequired, `91`/`k91` PENDING; `-5`/`k25`/`25`
 RecordNotFound is **not** definitive per the help centre and is
-`UNKNOWN RECORD_NOT_FOUND`. Without a bank-code hint the adapter queries
-inter-bank first, then intra-bank on not-found.
+`UNKNOWN RECORD_NOT_FOUND`. The bank-code hint chooses the first status
+route. On not-found only, the adapter tries the other route using the same
+original request reference. A returned `transactionReference` can match
+the transfer reference from submission. The bank's session ID does not
+occupy that field, so the two identifiers cannot conflict.
 
 Webhooks: no signature. Custom headers `username` (plain) and `password`
 (Base64 of the password only; not HTTP Basic), configured in Business API >
@@ -91,6 +95,7 @@ Sources:
   (MFA/OTP, status reference, error codes, wallet balance)
 - [Wallet statement](https://developers.monnify.com/docs/wallets/wallet-statement)
 - [Webhooks](https://developers.monnify.com/docs/webhooks)
+- [Webhook event types](https://developers.monnify.com/docs/webhooks/event-types)
 - [API reference](https://developers.monnify.com/api) and its OpenAPI file
   https://developers.monnify.com/collection/monnify-collection.yml
   (`/api/v1/auth/login`, `/api/v1/banks`,
@@ -116,6 +121,7 @@ refused before any call as `ENVIRONMENT_MISMATCH`.
 | Banks | `GET /api/v1/banks` | `name`, `code` |
 | Name enquiry | `GET /api/v2/disbursements/account/validate?accountNumber&bankCode` | `accountName`; echoed number/bank must match |
 | Transfer | `POST /api/v2/disbursements/single` (`amount`, `reference`, `narration`, `destinationBankCode`, `destinationAccountNumber`, `destinationAccountName`, `currency`, `sourceAccountNumber` = wallet, `async: true`) | echoed reference, amount, destination must match; `totalFee` to kobo |
+| Authorize submitted transfer | `POST /api/v2/disbursements/single/validate-otp` | same reference plus the six-digit authorization code; exact amount and matching destination echoes when present |
 | Status | `GET /api/v2/disbursements/single/summary?reference=` | 404 or `D02` is `NOT_FOUND` (documented "Transfer not found"); `sourceAccountNumber` must be the wallet |
 
 verifySource: one wallet-balance read for the stated wallet. A non-auth
@@ -137,11 +143,19 @@ Webhooks: `monnify-signature` = hex HMAC-SHA512 of the raw body with the client
 secret (the secret key). Production only; sandbox notifications are unsigned.
 Monnify also asks for allowlisting its webhook IP `35.242.133.146`.
 `verifyMonnifyWebhookSignature` is tested against Monnify's published sample.
+Monnify has separate Transaction Completion and Disbursement webhook settings.
+EwaTrade's live disbursement URL appends `/disbursement` to the collection
+webhook URL. A signed success, failure or reversal identifies an existing
+payout on that exact connection version and prompts an authoritative status
+read. Sandbox payouts use status checks and the existing recovery jobs.
 
 Go-live: disbursements must be enabled on the merchant's Monnify account; live
 disbursements only come from allowlisted static IPs (`D06` otherwise); MFA/OTP
-is on by default in sandbox and live (OTP goes to the merchant's email); OTP
-authorization (`/single/validate-otp`) is not implemented by the adapter.
+is on by default in sandbox and live. The original approver enters the code
+sent to the registered Monnify email on dashboard or mobile. The server
+rechecks the saved payout and may forward the code once through the
+separately gated authorization action. When Monnify cannot send the OTP,
+operators use Monnify's provider flow to recover and check the same payout.
 
 ## Unverified until KBP-01 / CBP-01 sandbox evidence
 
@@ -156,9 +170,12 @@ Kuda:
 - History `accountNumber` is the owner's main account (ownership proof), and
   `entryCode` C/D gives direction; `referenceNumber` is stable and unique.
 - `realDate` is Lagos time (zone-less); `startDate`/`endDate` inclusivity.
-- Kuda's bank code `999129` in LIVE for name enquiry and intra-bank detection.
+- Kuda's bank-list name and code in each environment. The published
+  `999129` code only gives a first choice for the status route.
 - `nameEnquirySessionID` required/accepted for intra-Kuda transfers.
 - TSQ not-found semantics, reversal codes, and `isThirdPartyBankTransfer` need.
+- Exact relationship among the submit/TSQ `transactionReference` and the
+  statement posting/reference and instrument identifiers.
 - Fees/VAT disclosure on transfers (adapter reports `feeMinor: null`).
 
 Monnify:
@@ -167,5 +184,10 @@ Monnify:
   the adapter validates the contract code format only).
 - `expiresIn` units (seconds), MK_PROD_ live key prefix.
 - Error HTTP statuses for D-codes; `async: true` response shape.
-- Wallet statement status values and whether pending settlement appears.
+- Sandbox OTP delivery and authorization for the same reference, including
+  failure and expiry, plus the subsequent status transition.
+- Wallet statement status values, transaction references, payout fee and
+  reversal rows, and whether pending settlement appears.
 - Main wallet account name/bank for display.
+- Hosted checkout, exact collection reference/status and separation of
+  collection from wallet or bank settlement.

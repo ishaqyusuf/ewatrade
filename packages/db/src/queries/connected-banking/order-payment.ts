@@ -76,11 +76,18 @@ export type VerifiedConnectedMonnifyWebhook = Readonly<{
   connectionId: string
   connectionVersion: number
 }>
-const verifiedWebhooks = new WeakSet<VerifiedConnectedMonnifyWebhook>()
+type MonnifyWebhookCapability = "payment_confirmation" | "payouts"
+const verifiedWebhooks = new WeakMap<
+  VerifiedConnectedMonnifyWebhook,
+  MonnifyWebhookCapability
+>()
 type CheckAuthority = ConnectedBankingActor | VerifiedConnectedMonnifyWebhook
 
-function requireVerifiedWebhook(authority: VerifiedConnectedMonnifyWebhook) {
-  if (!verifiedWebhooks.has(authority)) throw unavailable()
+function requireVerifiedWebhook(
+  authority: VerifiedConnectedMonnifyWebhook,
+  capability: MonnifyWebhookCapability = "payment_confirmation",
+) {
+  if (verifiedWebhooks.get(authority) !== capability) throw unavailable()
 }
 
 export type ConnectedOrderPaymentEvidence =
@@ -119,6 +126,7 @@ function requirePaymentEnabled(source: ProviderSource) {
 async function monnifyWebhookSource(
   db: PrismaClient,
   input: { connectionId: string; connectionVersion: number; tenantId?: string },
+  capability: MonnifyWebhookCapability,
 ) {
   const row = await db.bankConnection.findFirst({
     where: {
@@ -139,10 +147,11 @@ async function monnifyWebhookSource(
   if (
     !row?.credentialEnvelope ||
     !row.credentialKeyId ||
-    !paymentEnabled({
+    !isConnectedBankingCapabilityEnabled({
       tenantId: row.tenantId,
       provider: "MONNIFY",
       environment: "LIVE",
+      capability,
     })
   )
     return null
@@ -171,9 +180,11 @@ export async function authenticateConnectedMonnifyWebhook(
     connectionVersion: number
     rawBody: Uint8Array
     signature: string
+    capability?: MonnifyWebhookCapability
   },
 ): Promise<VerifiedConnectedMonnifyWebhook | null> {
-  const source = await monnifyWebhookSource(db, input)
+  const capability = input.capability ?? "payment_confirmation"
+  const source = await monnifyWebhookSource(db, input, capability)
   if (
     !source ||
     !verifyMonnifyWebhookSignature(
@@ -190,7 +201,7 @@ export async function authenticateConnectedMonnifyWebhook(
     connectionId: input.connectionId,
     connectionVersion: input.connectionVersion,
   })
-  verifiedWebhooks.add(authority)
+  verifiedWebhooks.set(authority, capability)
   return authority
 }
 
@@ -199,7 +210,11 @@ export async function readConnectedMonnifyWebhookCredentials(
   authority: VerifiedConnectedMonnifyWebhook,
 ) {
   requireVerifiedWebhook(authority)
-  const source = await monnifyWebhookSource(db, authority)
+  const source = await monnifyWebhookSource(
+    db,
+    authority,
+    "payment_confirmation",
+  )
   if (!source) throw unavailable()
   return source.credentials
 }
@@ -224,6 +239,61 @@ export async function findConnectedMonnifyWebhookAttempt(
   })
   return attempt
     ? { attemptId: attempt.id, storeId: attempt.collectionIntent.storeId }
+    : null
+}
+
+/** A signed callback may locate a submitted payout, never decide its outcome. */
+export async function findConnectedMonnifyWebhookPayout(
+  db: PrismaClient,
+  authority: VerifiedConnectedMonnifyWebhook,
+  references: { reference: string; transactionReference: string },
+) {
+  requireVerifiedWebhook(authority, "payouts")
+  const payout = await db.connectedBankPayout.findFirst({
+    where: {
+      tenantId: authority.tenantId,
+      connectionId: authority.connectionId,
+      connectionVersion: authority.connectionVersion,
+      provider: "MONNIFY",
+      environment: "LIVE",
+      providerReference: references.reference,
+      submissionClaimedAt: { not: null },
+      connection: {
+        connectionVersion: authority.connectionVersion,
+        status: "CONNECTED",
+      },
+      OR: [
+        { providerTransferRef: null },
+        { providerTransferRef: references.transactionReference },
+      ],
+    },
+    select: { id: true, approvedByUserId: true, status: true },
+  })
+  if (!payout?.approvedByUserId || payout.status === "BLOCKED") return null
+  const member = await db.membership.findFirst({
+    where: {
+      tenantId: authority.tenantId,
+      userId: payout.approvedByUserId,
+      status: "ACTIVE",
+      role: { in: [...CONNECTED_BANKING_FINANCE_ROLES] },
+      tenant: {
+        isActive: true,
+        dataClassification: "LIVE",
+        qaPurgeStartedAt: null,
+      },
+    },
+    select: { role: true },
+  })
+  return member
+    ? {
+        payoutId: payout.id,
+        status: payout.status,
+        actor: {
+          tenantId: authority.tenantId,
+          actorUserId: payout.approvedByUserId,
+          role: member.role,
+        },
+      }
     : null
 }
 

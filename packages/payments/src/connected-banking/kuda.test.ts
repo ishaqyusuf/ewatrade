@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { KUDA_BANK_CODE, KudaBusinessProvider } from "./kuda"
+import { KudaBusinessProvider } from "./kuda"
 import { ConnectedBankingError } from "./types"
 
 const credentials = {
@@ -111,6 +111,8 @@ const enquiry = (call: Call) =>
     beneficiaryBankCode: call.data?.beneficiaryBankCode,
     sessionID: "NA",
   })
+const uatBankList = () =>
+  ok({ banks: [{ bankCode: "123456", bankName: "Kuda Microfinance Bank" }] })
 
 const rejection = (promise: Promise<unknown>) =>
   promise.then(
@@ -182,6 +184,7 @@ describe("Kuda Business adapter", () => {
     const { provider, calls, tokenCalls } = kuda({
       ADMIN_RETRIEVE_MAIN_ACCOUNT_BALANCE: balance,
       ADMIN_MAIN_ACCOUNT_FILTERED_TRANSACTIONS: () => history([posting()]),
+      BANK_LIST: uatBankList,
       NAME_ENQUIRY: enquiry,
     })
     expect(await provider.verifySource()).toEqual({
@@ -204,11 +207,12 @@ describe("Kuda Business adapter", () => {
     ).toEqual([
       "ADMIN_MAIN_ACCOUNT_FILTERED_TRANSACTIONS",
       "ADMIN_RETRIEVE_MAIN_ACCOUNT_BALANCE",
+      "BANK_LIST",
       "NAME_ENQUIRY",
     ])
     expect(calls.find((c) => c.serviceType === "NAME_ENQUIRY")?.data).toEqual({
       beneficiaryAccountNumber: "3020806687",
-      beneficiaryBankCode: KUDA_BANK_CODE,
+      beneficiaryBankCode: "123456",
     })
   })
 
@@ -217,7 +221,7 @@ describe("Kuda Business adapter", () => {
       ADMIN_RETRIEVE_MAIN_ACCOUNT_BALANCE: balance,
       ADMIN_MAIN_ACCOUNT_FILTERED_TRANSACTIONS: () =>
         history([posting({ accountNumber: "2111155641" })]),
-      NAME_ENQUIRY: enquiry,
+      BANK_LIST: uatBankList,
     })
     expect(await rejection(provider.verifySource())).toMatchObject({
       outcome: "REJECTED",
@@ -229,7 +233,7 @@ describe("Kuda Business adapter", () => {
     const { provider } = kuda({
       ADMIN_RETRIEVE_MAIN_ACCOUNT_BALANCE: balance,
       ADMIN_MAIN_ACCOUNT_FILTERED_TRANSACTIONS: () => history([]),
-      NAME_ENQUIRY: enquiry,
+      BANK_LIST: uatBankList,
     })
     expect(await rejection(provider.verifySource())).toMatchObject({
       outcome: "REJECTED",
@@ -424,7 +428,7 @@ describe("Kuda Business adapter", () => {
     ["00", true, "SUCCEEDED"],
     ["-4", false, "REVERSED"],
     ["k01", false, "REVERSED"],
-    ["-2", false, "FAILED"],
+    ["-2", false, "PENDING"],
     ["-1", false, "FAILED"],
     ["k06", false, "FAILED"],
     ["01", true, "PENDING"],
@@ -449,7 +453,7 @@ describe("Kuda Business adapter", () => {
         await provider.queryTransfer("po20261116a1", { bankCode: "058" }),
       ).toEqual({
         reference: "po20261116a1",
-        providerReference: "240319490045",
+        providerReference: null,
         status: expected as never,
         amountMinor: null,
         feeMinor: null,

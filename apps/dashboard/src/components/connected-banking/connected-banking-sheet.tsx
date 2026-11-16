@@ -32,9 +32,11 @@ const CHOOSER_TITLE = "Connect business account"
  * account detail, payout review and key replacement.
  */
 export function ConnectedBankingSheet({
+  canUseFinance,
   closeLockedRef,
   onClose,
 }: {
+  canUseFinance: boolean
   closeLockedRef: { current: boolean }
   onClose: () => Promise<void>
 }) {
@@ -126,7 +128,11 @@ export function ConnectedBankingSheet({
         </Frame>
       )
     return (
-      <AssistantPayoutSheet draftId={bankDraftId} isOwner={actor.isOwner} />
+      <AssistantPayoutSheet
+        canUseFinance={canUseFinance}
+        draftId={bankDraftId}
+        isOwner={actor.isOwner}
+      />
     )
   }
 
@@ -137,6 +143,7 @@ export function ConnectedBankingSheet({
           key={`connect:${provider}`}
           provider={provider}
           mode={{ kind: "connect" }}
+          runtimeEnvironment={availability.environment}
           businessName={actor.businessName}
           isOwner={actor.isOwner}
           onBusy={onBusy}
@@ -193,7 +200,7 @@ export function ConnectedBankingSheet({
             onSetUpOther={(other: BankProvider) =>
               navigate("setup", { provider: other })
             }
-            onManual={manual}
+            onManual={canUseFinance ? manual : undefined}
           />
         )}
       </SheetFrame>
@@ -226,6 +233,7 @@ export function ConnectedBankingSheet({
       return (
         <ConnectedPayouts
           key={`${connection.id}:${bankPayoutId ?? ""}`}
+          canUseFinance={canUseFinance}
           connection={connection}
           isOwner={actor.isOwner}
           initialPayoutId={bankPayoutId}
@@ -238,6 +246,7 @@ export function ConnectedBankingSheet({
           key={`replace:${connection.id}`}
           provider={connection.provider}
           mode={{ kind: "replace", connection }}
+          runtimeEnvironment={availability.environment}
           businessName={actor.businessName}
           isOwner={actor.isOwner}
           onBusy={onBusy}
@@ -250,6 +259,7 @@ export function ConnectedBankingSheet({
     return (
       <ConnectedAccountDetail
         key={connection.id}
+        canUseFinance={canUseFinance}
         connection={connection}
         isOwner={actor.isOwner}
         canRefresh={actor.canRefresh}
@@ -286,7 +296,7 @@ export function ConnectedBankingSheet({
           onConnect={(next) => navigate("connect", { provider: next })}
           onSetup={(next) => navigate("setup", { provider: next })}
           onView={(connectionId) => navigate("detail", { connectionId })}
-          onManual={manual}
+          onManual={canUseFinance ? manual : undefined}
         />
       )}
     </SheetFrame>

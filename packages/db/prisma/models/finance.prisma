@@ -131,6 +131,7 @@ model FinanceJournalEntry {
   connectedPayoutPrincipal ConnectedPayoutFinancePosting? @relation("ConnectedPayoutPrincipalJournal")
   connectedPayoutFee ConnectedPayoutFinancePosting? @relation("ConnectedPayoutFeeJournal")
   connectedPayoutCorrection ConnectedPayoutFinanceCorrection? @relation("ConnectedPayoutCorrectionJournal")
+  connectedPayoutCombinedFeeRefund ConnectedPayoutFinanceCorrection? @relation("ConnectedPayoutCombinedFeeRefundJournal")
   settledPayout PayoutIntent? @relation("PayoutSettlement")
   correctedPayout PayoutIntent? @relation("PayoutCorrection")
   fiscalCloseJournal FinanceFiscalCloseJournal?

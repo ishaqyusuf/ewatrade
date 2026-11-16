@@ -94,6 +94,8 @@ export function createConnectedPayoutService(deps: {
   createProvider: CreateConnectedBankingProvider
   executionPolicy?: ConnectedPayoutExecutionPolicy
   now?: () => Date
+  providerTimeoutMs?: number
+  retryUnauthorizedRead?: boolean
 }) {
   const { db, executionPolicy } = deps
   const now = deps.now ?? (() => new Date())
@@ -187,7 +189,8 @@ export function createConnectedPayoutService(deps: {
     })
     return deps.createProvider(opened.credentials, {
       environment: opened.environment,
-      timeoutMs: PROVIDER_REQUEST_TIMEOUT_MS,
+      timeoutMs: deps.providerTimeoutMs ?? PROVIDER_REQUEST_TIMEOUT_MS,
+      retryUnauthorizedRead: deps.retryUnauthorizedRead,
     })
   }
 
@@ -619,7 +622,13 @@ export function createConnectedPayoutService(deps: {
       return payoutFor(actor, payout.id)
     },
 
-    async reconcile(actor: ConnectedBankingActor, input: { payoutId: string }) {
+    async reconcile(
+      actor: ConnectedBankingActor,
+      input: {
+        payoutId: string
+        expectedConnection?: { id: string; connectionVersion: number }
+      },
+    ) {
       const payout = await payoutFor(actor, input.payoutId)
       const observedAt = now()
       const claim = await claimConnectedPayoutReconciliation(db, {
@@ -662,7 +671,7 @@ export function createConnectedPayoutService(deps: {
           observation,
           observedAt,
         },
-        payout.hasFinanceIntent
+        payout.hasFinanceIntent && !input.expectedConnection
           ? {
               actor,
               source: {

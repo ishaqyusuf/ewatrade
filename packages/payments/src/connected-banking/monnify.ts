@@ -95,6 +95,7 @@ export class MonnifyProvider implements ConnectedBankingProvider {
   readonly #contractCode: string
   readonly #fetch: typeof fetch
   readonly #timeoutMs: number
+  readonly #retryUnauthorizedRead: boolean
   readonly #baseUrl: string
   readonly #now: () => number
   #token: { value: string; expiresAt: number } | null = null
@@ -129,6 +130,7 @@ export class MonnifyProvider implements ConnectedBankingProvider {
     this.environment = options.environment
     this.#fetch = options.fetch ?? fetch
     this.#timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
+    this.#retryUnauthorizedRead = options.retryUnauthorizedRead !== false
     this.#baseUrl = (
       options.baseUrl ?? MONNIFY_BASE_URLS[options.environment]
     ).replace(/\/$/, "")
@@ -209,7 +211,8 @@ export class MonnifyProvider implements ConnectedBankingProvider {
         return fail("MONNIFY", "REJECTED", operation, "IP_NOT_ALLOWLISTED")
       if (response.status === 401 || response.status === 403) {
         this.#token = null
-        if (!request.write && attempt === 0) continue
+        if (!request.write && this.#retryUnauthorizedRead && attempt === 0)
+          continue
         return fail("MONNIFY", "UNAUTHORIZED", operation)
       }
       if (

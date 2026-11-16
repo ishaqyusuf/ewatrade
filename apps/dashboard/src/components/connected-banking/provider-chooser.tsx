@@ -42,7 +42,7 @@ export function ProviderChooser({
   onConnect: (provider: BankProvider) => void
   onSetup: (provider: BankProvider) => void
   onView: (connectionId: string) => void
-  onManual: () => void
+  onManual?: () => void
 }) {
   const [open, setOpen] = useState<BankProvider | null>(initial)
   const transition = useRevealTransition()
@@ -170,37 +170,41 @@ export function ProviderChooser({
           </div>
         )
       })}
-      <div
-        className="flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border"
-        aria-hidden="true"
-      >
-        or
-      </div>
-      <button
-        type="button"
-        onClick={onManual}
-        className="flex w-full items-center gap-3 rounded-xl border border-border p-3.5 text-left hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-      >
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted">
-          <HugeiconsIcon
-            icon={PencilEdit02Icon}
-            className="size-4"
+      {onManual ? (
+        <>
+          <div
+            className="flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border"
             aria-hidden="true"
-          />
-        </span>
-        <span className="grid min-w-0 flex-1 gap-0.5">
-          <b className="font-semibold">Add bank details manually</b>
-          <small className="text-sm text-muted-foreground">
-            Customers transfer to you and you confirm each payment yourself.
-            Nothing connects.
-          </small>
-        </span>
-        <HugeiconsIcon
-          icon={ArrowRight01Icon}
-          className="size-4 text-muted-foreground"
-          aria-hidden="true"
-        />
-      </button>
+          >
+            or
+          </div>
+          <button
+            type="button"
+            onClick={onManual}
+            className="flex w-full items-center gap-3 rounded-xl border border-border p-3.5 text-left hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted">
+              <HugeiconsIcon
+                icon={PencilEdit02Icon}
+                className="size-4"
+                aria-hidden="true"
+              />
+            </span>
+            <span className="grid min-w-0 flex-1 gap-0.5">
+              <b className="font-semibold">Add bank details manually</b>
+              <small className="text-sm text-muted-foreground">
+                Customers transfer to you and you confirm each payment yourself.
+                Nothing connects.
+              </small>
+            </span>
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              className="size-4 text-muted-foreground"
+              aria-hidden="true"
+            />
+          </button>
+        </>
+      ) : null}
     </div>
   )
 }

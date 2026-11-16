@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "id": "2026-11-16-connected-banking-sandbox-readiness",
+  "tickets": ["H02"],
+  "summary": "Connected banking source preparation adds runtime environment isolation, provider status recovery, native controls, and exact combined payout refunds. Provider and client testing remain paused.",
+  "noAssistantImpact": "The existing assistant draft and signed-in payout handoff keep the same capability and gates. Credential environment, bank statements, authorization, reconciliation and fee refunds stay in the protected banking workflow.",
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/connected-business-banking.md"
+    },
+    {
+      "topic": "api",
+      "status": "local_only",
+      "path": ".brain/api/contracts.md"
+    },
+    {
+      "topic": "schema",
+      "status": "local_only",
+      "path": ".brain/database/schema.md"
+    },
+    {
+      "topic": "permissions",
+      "status": "local_only",
+      "path": ".brain/api/permissions.md"
+    }
+  ]
+}

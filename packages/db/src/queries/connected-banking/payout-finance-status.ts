@@ -2,7 +2,9 @@ export const payoutFinanceSummarySelect = {
   principalJournalId: true,
   feeJournalId: true,
   feeMinor: true,
-  corrections: { select: { kind: true, journalId: true } },
+  corrections: {
+    select: { kind: true, journalId: true, combinedFeeRefundJournalId: true },
+  },
 } as const
 
 type Posting = {
@@ -12,6 +14,7 @@ type Posting = {
   corrections: Array<{
     kind: "PRINCIPAL_RETURN" | "FEE_REFUND"
     journalId: string
+    combinedFeeRefundJournalId: string | null
   }>
 }
 
@@ -31,7 +34,10 @@ export function payoutFinanceSummary(row: {
     principalJournalId: posting?.principalJournalId ?? null,
     feeJournalId: posting?.feeJournalId ?? null,
     principalReturnJournalId: principalReturn?.journalId ?? null,
-    feeRefundJournalId: feeRefund?.journalId ?? null,
+    feeRefundJournalId:
+      feeRefund?.journalId ??
+      principalReturn?.combinedFeeRefundJournalId ??
+      null,
     feeNeedsReview: Boolean(
       posting &&
         posting.feeMinor === null &&

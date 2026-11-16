@@ -1,3 +1,4 @@
+import { ConnectedAccountsSection } from "@/components/connected-banking/connected-accounts-section"
 import {
   SettingsHeader,
   SettingsPage,
@@ -5,8 +6,10 @@ import {
   SettingsSection,
 } from "@/components/settings/settings-page"
 import { getDashboardRoleLabel } from "@/lib/navigation"
+import { getDashboardPlanFeatures } from "@/lib/plan-features"
 import { getServerSession } from "@/lib/session"
 import { getActiveTenant } from "@/lib/tenant"
+import { normalizeRole } from "@ewatrade/auth/roles"
 import { redirect } from "next/navigation"
 
 export const metadata = { title: "General settings | EwaTrade" }
@@ -45,6 +48,10 @@ export default async function GeneralSettingsPage() {
 
   const store = ctx.activeStore ?? ctx.stores[0]
   const currency = store?.currencyCode ?? ctx.tenant.currencyCode
+  const role = normalizeRole(ctx.membership.role)
+  const showConnectedAccounts =
+    (role === "OWNER" || role === "ADMIN") &&
+    (await getDashboardPlanFeatures(ctx.tenant))?.includes("finance") === false
 
   return (
     <SettingsPage>
@@ -67,6 +74,9 @@ export default async function GeneralSettingsPage() {
           </span>
         </SettingsRow>
       </SettingsSection>
+      {showConnectedAccounts ? (
+        <ConnectedAccountsSection showRecordedBalances={false} />
+      ) : null}
       <SettingsSection title="Your account">
         <SettingsRow label="Signed in as">
           <span className="grid min-w-0 text-right text-sm font-medium [overflow-wrap:anywhere]">

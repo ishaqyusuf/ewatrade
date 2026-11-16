@@ -20,6 +20,7 @@ export function useConnectedBankingAvailability() {
   )
   return {
     enabled: availability.data?.enabled === true,
+    environment: availability.data?.environment ?? "TEST",
     pending: availability.isPending,
   }
 }

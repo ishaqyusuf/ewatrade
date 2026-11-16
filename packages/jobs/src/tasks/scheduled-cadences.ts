@@ -18,6 +18,7 @@ import {
 } from "../assistant-whatsapp"
 import { recoverCatalogAiImages } from "../catalog-ai-images"
 import { runBusinessActivityFanout } from "../handlers/business-activity-fanout"
+import { runConnectedPayoutObservationRecovery } from "../handlers/connected-payout-recovery"
 import { isCommercialOrderDigestWindow } from "../handlers/commercial-order-reminder-digest"
 import { runGrowthLifecycleSweep } from "../lifecycle"
 import { runManualPaymentAlertSweep } from "../manual-payment-alerts"
@@ -107,6 +108,10 @@ export const SCHEDULED_CADENCES = {
     cron: "*/5 * * * *",
     steps: [
       sweep("business-activity.in-app-fanout", runBusinessActivityFanout),
+      sweep(
+        "banking.connected-payout.recovery",
+        runConnectedPayoutObservationRecovery,
+      ),
       sweep("catalog.ai-image.recovery", recoverCatalogAiImages),
       sweep("storefront.release-source-check", () =>
         runStorefrontReleaseChecks(),

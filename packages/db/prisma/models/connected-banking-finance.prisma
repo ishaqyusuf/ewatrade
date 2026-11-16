@@ -70,7 +70,7 @@ enum ConnectedPayoutFinanceCorrectionKind {
   FEE_REFUND
 }
 
-/// A provider-evidenced return of an exact component of the original payout.
+/// A provider-evidenced return of one component or both components in one credit.
 model ConnectedPayoutFinanceCorrection {
   id               String                               @id @default(cuid())
   tenantId         String
@@ -78,6 +78,8 @@ model ConnectedPayoutFinanceCorrection {
   kind             ConnectedPayoutFinanceCorrectionKind
   statementEntryId String                               @unique
   journalId        String                               @unique
+  combinedFeeRefundJournalId String?                    @unique
+  combinedFeeRefundMinor BigInt?
   bookId           String
   amountMinor      BigInt
   effectiveAt      DateTime
@@ -88,8 +90,10 @@ model ConnectedPayoutFinanceCorrection {
   posting          ConnectedPayoutFinancePosting        @relation(fields: [tenantId, postingId], references: [tenantId, id], onDelete: Restrict)
   statementEntry   BankStatementEntry                   @relation("ConnectedPayoutCorrectionCredit", fields: [tenantId, statementEntryId], references: [tenantId, id], onDelete: Restrict)
   journal          FinanceJournalEntry                  @relation("ConnectedPayoutCorrectionJournal", fields: [bookId, journalId], references: [bookId, id], onDelete: Restrict)
+  combinedFeeRefundJournal FinanceJournalEntry?         @relation("ConnectedPayoutCombinedFeeRefundJournal", fields: [bookId, combinedFeeRefundJournalId], references: [bookId, id], onDelete: Restrict)
 
   @@unique([postingId, kind])
   @@unique([tenantId, statementEntryId], map: "ConnectedPayoutFinanceCorrection_credit_key")
   @@unique([bookId, journalId])
+  @@unique([bookId, combinedFeeRefundJournalId], map: "ConnectedPayoutFinanceCorrection_combined_fee_journal_key")
 }

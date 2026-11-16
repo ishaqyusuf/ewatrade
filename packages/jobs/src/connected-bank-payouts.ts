@@ -20,3 +20,14 @@ export function enqueueConnectedPayoutObservation(payload: ConnectedPayoutJob) {
     delay: new Date(Date.now() + 120_000),
   })
 }
+
+/** Job data still contains only payout and tenant IDs. */
+export function enqueueConnectedPayoutObservationRecovery(
+  payload: ConnectedPayoutJob,
+  lastReconciliationAt: Date | null,
+) {
+  return triggerTaskOnce(CONNECTED_PAYOUT_OBSERVATION_JOB, payload, {
+    idempotencyKey: `connected-bank-payout-recovery:${payload.tenantId}:${payload.payoutId}:${lastReconciliationAt?.getTime() ?? "first"}`,
+    idempotencyKeyTTL: "10m",
+  })
+}

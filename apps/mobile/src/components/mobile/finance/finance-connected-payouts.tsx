@@ -1,4 +1,5 @@
 import { ActionButton } from "@/components/mobile/action-button"
+import { FormField } from "@/components/mobile/form-field"
 import { ListSkeleton } from "@/components/mobile/loading-skeletons"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Text } from "@/components/ui/text"
@@ -7,7 +8,13 @@ import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
 import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
-import { FlatList, RefreshControl, ScrollView, View } from "react-native"
+import {
+  FlatList,
+  Keyboard,
+  RefreshControl,
+  ScrollView,
+  View,
+} from "react-native"
 import { RecordRow, SectionHeader } from "../green-till/kit"
 import { useWorkflowHeader } from "../workflow-modal-screen"
 import { financeDisplayDate } from "./finance-display"
@@ -15,6 +22,7 @@ import { financeDisplayDate } from "./finance-display"
 type Banking = RouterOutputs["connectedBanking"]
 type Connection = Banking["connections"][number]
 type Payout = Banking["payout"]["get"]
+type PayoutAction = "approve" | "authorize" | "reconcile" | "statement"
 
 const statusLabels: Record<Payout["status"], string> = {
   REVIEWED: "Ready for review",
@@ -171,9 +179,7 @@ function PayoutDetails({
       payoutReadOptions,
     ),
   )
-  const [pending, setPending] = useState<
-    "approve" | "reconcile" | "statement" | null
-  >(null)
+  const [pending, setPending] = useState<PayoutAction | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
   const request = useRef<AbortController | null>(null)
   useEffect(() => () => request.current?.abort(), [])
@@ -197,6 +203,10 @@ function PayoutDetails({
       new Date(payout.dispatchDeadline).getTime() > Date.now() &&
       sameActiveSource,
   )
+  const canAuthorizeMonnify =
+    sameConnection &&
+    connection.readiness.payoutProviderAuthorization &&
+    payout?.canAuthorizeProvider === true
 
   const canSyncStatement = Boolean(
     payout?.hasFinanceIntent &&
@@ -209,9 +219,14 @@ function PayoutDetails({
             payout.finance.feeNeedsReview))),
   )
 
-  async function submit(action: "approve" | "reconcile" | "statement") {
+  async function submit(action: PayoutAction, authorizationCode = "") {
     if (!payout || request.current || detail.isFetching) return
     if (action === "approve" && !canApprove && !canRetrySubmission) return
+    if (
+      action === "authorize" &&
+      (!canAuthorizeMonnify || !/^\d{6}$/.test(authorizationCode))
+    )
+      return
     if (action === "statement" && !canSyncStatement) return
     if (
       action === "approve" &&
@@ -233,6 +248,15 @@ function PayoutDetails({
       if (action === "approve") {
         await client.connectedBanking.payout.approve.mutate(
           { payoutId: payout.id, reviewDigest: payout.reviewDigest },
+          { signal: controller.signal },
+        )
+      } else if (action === "authorize") {
+        await client.connectedBanking.payout.authorizeProvider.mutate(
+          {
+            payoutId: payout.id,
+            reviewDigest: payout.reviewDigest,
+            authorizationCode,
+          },
           { signal: controller.signal },
         )
       } else if (action === "reconcile") {
@@ -320,6 +344,7 @@ function PayoutDetails({
     <ScrollView
       className="flex-1"
       contentContainerClassName="gap-4 px-[18px] pb-12"
+      keyboardShouldPersistTaps="handled"
       refreshControl={
         <RefreshControl
           enabled={pending === null}
@@ -344,15 +369,24 @@ function PayoutDetails({
         ))}
       </View>
       {payout.status === "AWAITING_PROVIDER_AUTHORIZATION" ? (
-        <StatusBanner
-          message={
-            payout.providerAuthorizationClaimedAt
-              ? "Check Monnify for the authorization result."
-              : connection.readiness.payoutProviderAuthorization
-                ? "Open this payout on the Dashboard to enter Monnify's authorization code."
-                : "Complete authorization with Monnify, then check the status here."
-          }
-        />
+        canAuthorizeMonnify ? (
+          <MonnifyAuthorizationForm
+            disabled={pending !== null || detail.isFetching}
+            submitting={pending === "authorize"}
+            onAuthorize={(code) => void submit("authorize", code)}
+          />
+        ) : (
+          <StatusBanner
+            message={
+              payout.providerAuthorizationClaimedAt
+                ? "Check Monnify for the authorization result."
+                : connection.readiness.payoutProviderAuthorization &&
+                    sameConnection
+                  ? "Ask the original approver to check and authorize this payout."
+                  : "Complete authorization with Monnify, then check the status here."
+            }
+          />
+        )
       ) : null}
       {payout.needsReview ? (
         <StatusBanner message="This payout needs reconciliation review." />
@@ -395,5 +429,46 @@ function PayoutDetails({
         </ActionButton>
       ) : null}
     </ScrollView>
+  )
+}
+
+function MonnifyAuthorizationForm({
+  disabled,
+  submitting,
+  onAuthorize,
+}: {
+  disabled: boolean
+  submitting: boolean
+  onAuthorize: (code: string) => void
+}) {
+  const [code, setCode] = useState("")
+  const valid = /^\d{6}$/.test(code)
+  return (
+    <View className="gap-3">
+      <FormField
+        label="Monnify authorization code"
+        helper="Enter the six-digit code sent by Monnify."
+        value={code}
+        onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, 6))}
+        editable={!disabled}
+        inputMode="numeric"
+        autoComplete="off"
+        autoCorrect={false}
+        maxLength={6}
+        secureTextEntry
+      />
+      <ActionButton
+        disabled={disabled || !valid}
+        isLoading={submitting}
+        onPress={() => {
+          if (disabled || !valid) return
+          setCode("")
+          Keyboard.dismiss()
+          onAuthorize(code)
+        }}
+      >
+        Authorize at Monnify
+      </ActionButton>
+    </View>
   )
 }

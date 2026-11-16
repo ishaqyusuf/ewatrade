@@ -56,16 +56,19 @@ function FinanceSheetCodeFrame({ children }: { children: ReactNode }) {
 
 export function FinanceSheet({
   actorUserId,
+  canUseFinance = true,
   storeId,
   tenantId,
 }: {
   actorUserId: string
+  canUseFinance?: boolean
   storeId: string
   tenantId: string
 }) {
   const { financeSheet, close } = useFinanceParams()
   const lockedRef = useRef(false)
-  const open = Boolean(financeSheet)
+  const connectedBankingOpen = financeSheet === "connect-bank"
+  const open = connectedBankingOpen || (canUseFinance && Boolean(financeSheet))
   // Upload statement is a centred dialog (choose file → map columns → check).
   const Root = financeSheet === "bank-import" ? Dialog : Sheet
   const [closeError, setCloseError] = useState<string | null>(null)
@@ -94,8 +97,9 @@ export function FinanceSheet({
         })
       }}
     >
-      {financeSheet === "connect-bank" ? (
+      {connectedBankingOpen ? (
         <ConnectedBankingSheet
+          canUseFinance={canUseFinance}
           closeLockedRef={lockedRef}
           onClose={closeSheet}
         />

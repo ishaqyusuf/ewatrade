@@ -46,6 +46,10 @@ export function connectedBankingPilotTenantIds(env: GateEnv = process.env) {
   ]
 }
 
+export function connectedBankingRuntimeEnvironment(env: GateEnv = process.env) {
+  return env.APP_ENV === "production" ? "LIVE" : "TEST"
+}
+
 /** Runtime-level availability. Production also needs a tenant allowlist match. */
 export function isConnectedBankingLaunchApproved(env: GateEnv = process.env) {
   if (isProductionRuntime(env))
@@ -89,8 +93,8 @@ export function isConnectedBankingCapabilityEnabled(
   if (!connectedBankingPilotTenantIds(env).includes(input.tenantId))
     return false
 
-  const production = env.APP_ENV === "production"
-  if (input.environment === "LIVE" ? !production : production) return false
+  if (input.environment !== connectedBankingRuntimeEnvironment(env))
+    return false
 
   const approval = `${input.provider}:${input.environment}:${input.capability}`
   return (env.CONNECTED_BANKING_APPROVED_CAPABILITIES ?? "")

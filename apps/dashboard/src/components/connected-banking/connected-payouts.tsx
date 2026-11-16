@@ -46,12 +46,14 @@ const canReconcile = (status: Payout["status"]) =>
   status === "SUCCEEDED_UNPOSTED"
 
 export function ConnectedPayouts({
+  canUseFinance,
   connection,
   isOwner,
   initialPayoutId = null,
   assistantDraft,
   onBack,
 }: {
+  canUseFinance: boolean
   connection: BankConnection
   isOwner: boolean
   initialPayoutId?: string | null
@@ -86,29 +88,31 @@ export function ConnectedPayouts({
     connectionId: connection.id,
     connectionVersion: connection.connectionVersion,
   }
+  const providerCanSend =
+    connection.status === "CONNECTED" && connection.readiness.payouts
   const history = useQuery(
     trpc.connectedBanking.payout.list.queryOptions({
       connectionId: connection.id,
     }),
   )
-  const assistantSource = useQuery(
+  const hasLink = useQuery(
     trpc.connectedBanking.payout.hasFinanceLink.queryOptions(scope, {
-      enabled:
-        Boolean(assistantDraft) &&
-        connection.status === "CONNECTED" &&
-        connection.readiness.payouts,
-    }),
-  )
-  const source = useQuery(
-    trpc.connectedBanking.finance.accounts.queryOptions(scope, {
-      enabled:
-        !assistantDraft &&
-        connection.status === "CONNECTED" &&
-        connection.readiness.payouts,
+      enabled: providerCanSend,
       retry: false,
     }),
   )
-  const financeLink = source.data?.link
+  const canReadFinanceSource =
+    canUseFinance &&
+    !assistantDraft &&
+    providerCanSend &&
+    hasLink.data?.linked === true
+  const source = useQuery(
+    trpc.connectedBanking.finance.accounts.queryOptions(scope, {
+      enabled: canReadFinanceSource,
+      retry: false,
+    }),
+  )
+  const financeLink = canReadFinanceSource ? source.data?.link : undefined
   const control = useQuery(trpc.connectedBanking.payout.control.queryOptions())
   const stop = useMutation(
     trpc.connectedBanking.payout.setStopped.mutationOptions({
@@ -200,16 +204,11 @@ export function ConnectedPayouts({
     reconcile.error?.message ??
     sync.error?.message ??
     stop.error?.message ??
-    assistantSource.error?.message ??
-    source.error?.message ??
+    hasLink.error?.message ??
+    (canReadFinanceSource ? source.error?.message : null) ??
     detail.error?.message
-  const providerCanSend =
-    connection.status === "CONNECTED" && connection.readiness.payouts
   const canPrepare =
-    providerCanSend &&
-    (assistantDraft
-      ? assistantSource.isSuccess && !assistantSource.data.linked
-      : source.isSuccess && !financeLink)
+    providerCanSend && hasLink.isSuccess && !hasLink.data.linked
 
   async function prepare() {
     if (pendingReview.current || !canPrepare || assistantDraft?.payout) return
@@ -412,7 +411,10 @@ export function ConnectedPayouts({
               ((payout.status === "REVIEWED" &&
                 !payout.expired &&
                 payout.feeLimitMinor !== null &&
-                (canPrepare || (providerCanSend && payout.hasFinanceIntent))) ||
+                (canPrepare ||
+                  (canUseFinance &&
+                    providerCanSend &&
+                    payout.hasFinanceIntent))) ||
                 payout.status === "APPROVED") ? (
                 <Button
                   type="button"
@@ -506,10 +508,16 @@ export function ConnectedPayouts({
               </Button>
             ) : null}
             {providerCanSend &&
-            (assistantDraft ? assistantSource.isPending : source.isPending) ? (
+            (hasLink.isPending ||
+              (canReadFinanceSource && source.isPending)) ? (
               <output className="text-sm">Checking Finance link…</output>
             ) : null}
-            {assistantDraft && assistantSource.data?.linked ? (
+            {hasLink.data?.linked && !canUseFinance ? (
+              <FormFeedback appearance="dashboard">
+                This funding account is linked to Finance and requires Finance
+                access to send a payout.
+              </FormFeedback>
+            ) : assistantDraft && hasLink.data?.linked ? (
               <FormFeedback appearance="dashboard">
                 This funding account now has a Finance link. Go back to choose a
                 payment purpose.

@@ -137,6 +137,7 @@ export function ConnectedAccountDetail(props: ConnectedAccountDetailProps) {
 }
 
 type ConnectedAccountDetailProps = {
+  canUseFinance: boolean
   connection: BankConnection
   isOwner: boolean
   canRefresh: boolean
@@ -146,6 +147,7 @@ type ConnectedAccountDetailProps = {
 }
 
 function AccountDetail({
+  canUseFinance,
   connection,
   isOwner,
   canRefresh,
@@ -211,7 +213,7 @@ function AccountDetail({
   }
 
   const connected = connection.status === "CONNECTED"
-  if (connected && canRefresh && financeLinkOpen)
+  if (connected && canRefresh && canUseFinance && financeLinkOpen)
     return (
       <ConnectedFinanceAccountLink
         {...scope}
@@ -223,6 +225,7 @@ function AccountDetail({
   if (canRefresh && payoutsOpen)
     return (
       <ConnectedPayouts
+        canUseFinance={canUseFinance}
         connection={connection}
         isOwner={isOwner}
         onBack={() => setPayoutsOpen(false)}
@@ -423,7 +426,7 @@ function AccountDetail({
             ]}
           />
         </section>
-        {connected && canRefresh ? (
+        {connected && canRefresh && canUseFinance ? (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
             <h3 className="text-sm font-medium">Finance account</h3>
             <Button

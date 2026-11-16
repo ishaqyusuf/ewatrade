@@ -49,9 +49,13 @@ export function canUseRuntimeConnectedPayout(scope: {
   )
 }
 
-export function createRuntimeConnectedPayoutService(db: PrismaClient) {
+export function createRuntimeConnectedPayoutService(
+  db: PrismaClient,
+  options?: { providerTimeoutMs: number; retryUnauthorizedRead: boolean },
+) {
   return createConnectedPayoutService({
     db,
+    ...options,
     createProvider: createConnectedBankingProvider,
     executionPolicy: {
       isApprovedForExecution: canUseRuntimeConnectedPayout,

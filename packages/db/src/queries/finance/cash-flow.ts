@@ -24,6 +24,7 @@ export function calculateCashFlow(
       case "COMMERCIAL_PAYMENT":
       case "BILL_PAYMENT":
       case "connected_bank_payout_fee":
+      case "connected_bank_payout_fee_correction":
         category = "OPERATING"
         operating += group.netMinor
         break

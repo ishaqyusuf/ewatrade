@@ -28,8 +28,6 @@ const params = {
   catalogEditItem: catalogItemParamParsers.catalogEditItem,
   domainMode: domainParams.domainMode,
   financeSheet: parseAsStringLiteral(financeSheetModes),
-  bankView: parseAsString,
-  bankDraftId: parseAsString,
   serviceSheet: serviceWorkParams.serviceSheet,
   requestId: serviceWorkParams.requestId,
   messageSheet: customerMessageParams.messageSheet,
@@ -64,14 +62,11 @@ export function useGlobalSheetIntents() {
     AssistantCashCountSheet: Boolean(p.assistantCashCount),
     AssistantDayCloseSheet: Boolean(p.assistantDayCloseBook),
     AssistantManualMessageSheet: p.assistantManualMessage !== null,
-    AssistantPayoutDraftSheet:
-      p.financeSheet === "connect-bank" &&
-      p.bankView === "assistant-payout" &&
-      Boolean(p.bankDraftId),
     AssistantQuoteApprovalSheet: p.assistantQuoteApproval !== null,
     AssistantServiceRequestSheet: p.assistantServiceRequest !== null,
     BusinessReportSheet: p.businessReport !== null,
     CloseoutSheet: Boolean(p.inventoryCloseout),
+    ConnectedBankingSheet: p.financeSheet === "connect-bank",
     CustomerDetailsSheet: Boolean(p.customerDetail),
     CustomerLedgerSheet: Boolean(p.ledgerAction && p.ledgerAccount),
     CustomerMessageSheet:

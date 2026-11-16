@@ -7,6 +7,7 @@ import {
   openConnectedBankingCredentials,
   sealConnectedBankingCredentials,
 } from "../../connected-banking-vault"
+import { connectedBankingRuntimeEnvironment } from "../connected-banking-launch-gate"
 import { runInOwnTransaction } from "../own-transaction"
 import {
   CONNECTED_BANKING_FINANCE_ROLES,
@@ -237,6 +238,11 @@ export async function beginConnection(
   },
 ): Promise<BeginConnectionResult> {
   assertConnectedBankingRole(input, CONNECTED_BANKING_OWNER_ROLES)
+  if (input.environment !== connectedBankingRuntimeEnvironment(input.config))
+    throw new ConnectedBankingDomainError(
+      "ENVIRONMENT_MISMATCH",
+      "Use bank credentials for this app’s environment.",
+    )
   const credentials = connectedBankingCredentialsSchema.safeParse(
     input.credentials,
   )
@@ -756,6 +762,11 @@ export async function readCredentialsForProvider(
     throw connectedBankingRefusal.notConnected()
   if (row.connectionVersion !== input.connectionVersion)
     throw connectedBankingRefusal.stale()
+  if (row.environment !== connectedBankingRuntimeEnvironment(input.config))
+    throw new ConnectedBankingDomainError(
+      "ENVIRONMENT_MISMATCH",
+      "This bank connection belongs to a different environment.",
+    )
   let credentials: ConnectedBankingVaultCredentials
   try {
     credentials = openConnectedBankingCredentials(

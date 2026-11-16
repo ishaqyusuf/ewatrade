@@ -14,6 +14,7 @@ import {
   setConnectedPayoutControl,
 } from "@ewatrade/db/connected-bank-payouts"
 import {
+  connectedBankingRuntimeEnvironment,
   isConnectedBankingCapabilityEnabled,
   isConnectedBankingEnabledForTenant,
 } from "@ewatrade/db/connected-banking-launch-gate"
@@ -242,6 +243,7 @@ export function createConnectedBankingRouter(
     /** Lets the apps hide connected banking before calling anything else. */
     availability: protectedProcedure.query(({ ctx }) => ({
       enabled: isEnabled(ctx.tenantContext.tenant.id),
+      environment: connectedBankingRuntimeEnvironment(),
       providers: [...CONNECTED_BANKING_PROVIDERS],
     })),
     connections: gated

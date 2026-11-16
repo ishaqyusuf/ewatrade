@@ -73,7 +73,7 @@ export function GuidedSetup({
   isOwner: boolean
   onConnect: () => void
   onSetUpOther: (provider: BankProvider) => void
-  onManual: () => void
+  onManual?: () => void
 }) {
   const trpc = useTRPC()
   const queryClient = useQueryClient()

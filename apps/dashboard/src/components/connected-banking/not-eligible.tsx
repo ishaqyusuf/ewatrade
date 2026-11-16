@@ -45,7 +45,7 @@ export function NotEligiblePanel({
   onFixed: () => void
   onBackTo: (index: number) => void
   onAlternative: () => void
-  onManual: () => void
+  onManual?: () => void
 }) {
   const id = useId()
   const guide = notEligibleGuide(provider, reason)
@@ -116,14 +116,16 @@ export function NotEligiblePanel({
                     <Button type="button" size="sm" onClick={onAlternative}>
                       Set up {other.name} instead
                     </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={onManual}
-                    >
-                      Add bank details manually
-                    </Button>
+                    {onManual ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={onManual}
+                      >
+                        Add bank details manually
+                      </Button>
+                    ) : null}
                   </>
                 ) : (
                   <>

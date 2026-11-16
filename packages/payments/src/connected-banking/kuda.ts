@@ -52,7 +52,7 @@ export const KUDA_BASE_URLS: Record<ConnectedBankingEnvironment, string> = {
   TEST: "https://kuda-openapi-uat.kudabank.com/v2.1",
   LIVE: "https://kuda-openapi.kuda.com/v2.1",
 }
-/** Kuda's own bank code in Kuda's BANK_LIST examples. Unverified for LIVE. */
+/** Published Kuda bank code, used only to choose which TSQ route to try first. */
 export const KUDA_BANK_CODE = "999129"
 const KUDA_BANK_NAME = "Kuda Microfinance Bank"
 /** Kuda returns zone-less timestamps; read them as Lagos time (WAT). */
@@ -102,8 +102,8 @@ const TSQ_STATUS: Record<string, ConnectedBankingTransferStatus> = {
   k01: "REVERSED",
   failedandreversed: "REVERSED",
   transactionreversed: "REVERSED",
-  "-2": "FAILED",
-  failedandreversalpending: "FAILED",
+  "-2": "PENDING",
+  failedandreversalpending: "PENDING",
   "-1": "FAILED",
   debitfailed: "FAILED",
   k06: "FAILED",
@@ -293,8 +293,8 @@ export class KudaBusinessProvider implements ConnectedBankingProvider {
 
   async verifySource(): Promise<ConnectedBankingSourceIdentity> {
     // Balance proves the key reads money; history ties the key to the stated
-    // account number; name enquiry supplies the registered account name.
-    const [, owner, enquiry] = await Promise.all([
+    // account number. Name enquiry alone cannot prove that the key owns it.
+    const [, owner, banks] = await Promise.all([
       this.readBalance(),
       this.#read(
         "ADMIN_MAIN_ACCOUNT_FILTERED_TRANSACTIONS",
@@ -307,10 +307,7 @@ export class KudaBusinessProvider implements ConnectedBankingProvider {
             : null
         },
       ),
-      this.nameEnquiry({
-        bankCode: KUDA_BANK_CODE,
-        accountNumber: this.#account,
-      }),
+      this.listBanks(),
     ])
     if (owner === null)
       return fail(
@@ -326,6 +323,24 @@ export class KudaBusinessProvider implements ConnectedBankingProvider {
         "verify_source",
         "SOURCE_ACCOUNT_MISMATCH",
       )
+    const bankCodes = new Set(
+      banks
+        .filter(
+          ({ code, name }) =>
+            isBankCode(code) &&
+            /^kuda(?: (?:microfinance bank|mfb|bank))?(?: (?:ltd|limited)\.?)?$/i.test(
+              name.replace(/\s+/g, " "),
+            ),
+        )
+        .map(({ code }) => code),
+    )
+    const [bankCode] = bankCodes
+    if (bankCodes.size !== 1 || !bankCode)
+      return fail("KUDA", "UNKNOWN", "verify_source")
+    const enquiry = await this.nameEnquiry({
+      bankCode,
+      accountNumber: this.#account,
+    })
     return {
       provider: "KUDA",
       environment: this.environment,
@@ -595,11 +610,10 @@ export class KudaBusinessProvider implements ConnectedBankingProvider {
   ): Promise<ConnectedBankingTransferResult> {
     if (!/^[A-Za-z0-9_-]{8,50}$/.test(reference))
       throw new Error("Enter a valid transfer reference.")
-    const order =
-      hint?.bankCode == null
-        ? [true, false]
-        : [hint.bankCode !== KUDA_BANK_CODE]
-    for (const thirdParty of order) {
+    const thirdPartyFirst = hint?.bankCode !== KUDA_BANK_CODE
+    // Bank codes can vary by environment. Only "not found" permits trying
+    // the other read route with the same original transfer reference.
+    for (const thirdParty of [thirdPartyFirst, !thirdPartyFirst]) {
       const result = await this.#statusQuery(reference, thirdParty)
       if (result) return result
     }
@@ -636,13 +650,18 @@ export class KudaBusinessProvider implements ConnectedBankingProvider {
       (status === "SUCCEEDED" && !isTrue(field(envelope, "status")))
     )
       return fail("KUDA", "UNKNOWN", "transaction_status_query")
-    const session = optionalText(
-      field(envelope, "sessionID") ?? field(inner, "sessionID"),
+    // A bank session ID is distinct from the transfer reference returned at
+    // submission. Passing it here would make one payout's own IDs conflict.
+    const transactionReference = optionalText(
+      field(envelope, "transactionReference") ??
+        field(inner, "transactionReference"),
     )
     return {
       reference,
       providerReference:
-        session && session.toUpperCase() !== "NA" ? session : null,
+        transactionReference && transactionReference.toUpperCase() !== "NA"
+          ? transactionReference
+          : null,
       status,
       amountMinor: null,
       feeMinor: null,
