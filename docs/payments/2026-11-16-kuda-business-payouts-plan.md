@@ -1,5 +1,9 @@
 # Kuda Business connection, payments and payouts in EwaTrade
 
+The shared provider chooser, Monnify adapter and public launch copy are
+covered by the [connected banking scope extension](2026-11-16-connected-business-banking-plan.md).
+Use it alongside this plan when working on shared surfaces.
+
 Implementation plan prepared 16 November 2026. The merchant owns their Full
 Kuda Business account, generates their own API key in Kuda, and connects that
 account from the EwaTrade dashboard. Customers can pay into the merchant's
