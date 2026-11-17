@@ -17,15 +17,8 @@
 
 ## Owner actions (only you can do these)
 
-1. Paystack: finish company compliance for ZEROES AND ONE TECH HUB NIG LIMITED,
-   merchant 2096714, and switch the account to Live. Paystack confirmed the
-   Profile, Contact, matching registered and office addresses, and registration
-   numbers were saved. Paystack confirmed all three CAC documents were saved,
-   displays BVN Provided for the director, and lists Account Details and Service
-   Agreement as complete. Paystack saved the CAC-listed director as 100% owner
-   on the same People entry. The residential address proof slot is empty.
-   Business Address Verification, Business Owner(s), and Owner(s) Verification
-   are incomplete in the recap, and activation is disabled.
+1. Done 17 Nov: Paystack approved company compliance for ZEROES AND ONE TECH HUB
+   NIG LIMITED, merchant 2096714. Confirm the dashboard shows Live mode.
 2. Paystack Live: create monthly NGN plans, unlimited invoices —
    Starter 5,000 / Growth 15,000 / Pro 30,000. Add 6,000 / 18,000 / 36,000 only
    to sell outside Africa. Send the `PLN_…` codes (not secret).
@@ -51,8 +44,7 @@
    Leave `PAYSTACK_INTERNATIONAL_ENABLED`, `PAYSTACK_USD_ENABLED` and the QA
    adapter off. Native Apple/Google billing stays deferred.
 3. Curated squash of the billing changes onto origin/main (confirm before push).
-   Candidate 5b19283c5 built on origin/main b0e29c66d, typechecked and tested,
-   not pushed; rebuild if origin/main has moved,
-   then `bun release --production --mobile skip` from `../ewatrade-release`.
+   17 Nov: the billing code and published Terms are already on origin/main, so
+   no squash is needed; the old candidate 5b19283c5 is obsolete. Run `bun release --production --mobile skip` from `../ewatrade-release`.
 4. Check Production shows the plans and opens a real Paystack checkout. The
    owner makes the first real payment.
