@@ -302,7 +302,10 @@ export function QaWebAccelerator({ children }: { children: ReactNode }) {
   return (
     <QaWebContext.Provider value={value}>
       {children}
-      <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-40">
+      <div
+        data-qa-dock
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-40"
+      >
         <QaAuthorizationDialog />
         <QaWebAccountChooser />
       </div>

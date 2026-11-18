@@ -17,6 +17,10 @@
   font: 600 14px / 1.2 var(--ew-text);
   cursor: pointer;
 }
+/* Dev/preview QA control owns the corner; the assistant stacks above it. */
+body:has([data-qa-dock] > *) .w-guide-fab {
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 56px);
+}
 .w-guide-mark {
   display: grid;
   place-items: center;

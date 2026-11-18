@@ -112,7 +112,8 @@
   z-index: 90;
   color: var(--ew-on-green);
   --ew-text: EwmInter, system-ui, sans-serif;
-  --ew-on-green-line: #3a4558;
+  /* Tint of the pill text so the icon disc reads in both themes. */
+  --ew-on-green-line: color-mix(in srgb, currentColor 18%, transparent);
   --ew-shadow-lg: 0 12px 32px -12px #0005;
 }
 .ewm .w-guide-mark svg {
