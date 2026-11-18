@@ -18,13 +18,19 @@
 ## Owner actions (only you can do these)
 
 1. Done 17 Nov: Paystack approved company compliance for ZEROES AND ONE TECH HUB
-   NIG LIMITED, merchant 2096714. Confirm the dashboard shows Live mode.
-2. Paystack Live: create monthly NGN plans, unlimited invoices —
-   Starter 5,000 / Growth 15,000 / Pro 30,000. Add 6,000 / 18,000 / 36,000 only
-   to sell outside Africa. Send the `PLN_…` codes (not secret).
-3. Vercel → project ewatrade-api → Production: add `PAYSTACK_SUBSCRIPTION_SECRET_KEY`
-   = your `sk_live_…` key. Never paste it in chat.
-4. Paystack Live → Settings → API Keys & Webhooks → Webhook URL:
+   NIG LIMITED, merchant 2096714. 18 Nov: the dashboard is in Live mode and shows
+   "Pre-Approved" (can accept real payments; further reviews may follow).
+2. Done 18 Nov: Live monthly NGN plans, unlimited payments, Nigeria only
+   (outside-Nigeria checkout stays off, so no international plans yet):
+   - Starter 5,000 — `PLN_bmk6fqkq7yuj2yq` (4536045)
+   - Growth 15,000 — `PLN_eze519j5hcgktia` (4536046)
+   - Pro 30,000 — `PLN_gdijfla5o5kmych` (4536047)
+3. Open: Paystack Live shows "No secret key: this account uses restricted keys",
+   and the Live public key is empty. Create (or ask Paystack for) a live key that
+   can read plans, initialize and verify transactions, and read subscriptions
+   and their manage links. Then in Vercel → ewatrade-api → Production add
+   `PAYSTACK_SUBSCRIPTION_SECRET_KEY` with it. Never paste it in chat.
+4. Done 18 Nov: Live webhook URL saved:
    `https://api.ewatrade.com/api/billing/webhooks/paystack`.
    (Test Mode webhook: `https://preview-api.ewatrade.com/api/billing/webhooks/paystack`.)
 5. Done 12 Nov: Terms approved and published (c45752c5c).
@@ -36,7 +42,9 @@
 ## Agent steps after the owner actions
 
 1. Done: Terms published as `2026-11-12-web-subscriptions-1` (c45752c5c).
-2. Set Production on ewatrade-api: `WEB_BILLING_PRODUCTS` (from the PLN codes),
+2. Done 18 Nov: Production `WEB_BILLING_PRODUCTS` holds the three Live NG plans
+   (readable, validated by `webBillingProducts`). After the live key exists, set
+   on ewatrade-api:
    `WEB_BILLING_ENVIRONMENT=production`,
    `WEB_BILLING_RETURN_URL=https://dash.ewatrade.com/settings/billing`,
    `WEB_BILLING_RECONCILIATION_ENABLED=true`, `WEB_BILLING_ENABLED=true`,
