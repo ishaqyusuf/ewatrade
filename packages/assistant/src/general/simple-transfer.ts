@@ -3,6 +3,7 @@ import { z } from "zod"
 import { belowZeroQuestion, belowZeroWarningSchema } from "./below-zero"
 import { collectedDetailsText } from "./collected-details"
 import { isMoneyAccountCreateIntent } from "./money-account-create"
+import { receiptSourceSchema } from "./receipt-source"
 import { saleFactsFromText } from "./simple-sale"
 const name = z.string().trim().min(1).max(200)
 const id = z.string().trim().min(1).max(128)
@@ -35,6 +36,8 @@ export const simpleTransferAction = z
     summaryPrompt: z.enum(["ask", "adding"]).optional(),
     /** The source account would go below zero; omitted otherwise. */
     belowZero: belowZeroWarningSchema.optional(),
+    /** Read from a bank receipt in chat (21q, 21r); omitted otherwise. */
+    receipt: receiptSourceSchema.optional(),
   })
   .strict()
 export type SimpleTransfer = z.infer<typeof simpleTransferAction>

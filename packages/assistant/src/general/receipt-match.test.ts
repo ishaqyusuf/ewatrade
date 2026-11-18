@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test"
 import {
   type ReceiptFacts,
+  isReceiptSelfName,
   matchReceipt,
   matchReceiptAccount,
   matchReceiptOrder,
+  receiptCaptionFacts,
   receiptNameMatches,
   receiptPurpose,
 } from "./receipt-match"
@@ -235,7 +237,7 @@ describe("matching a receipt", () => {
       to: { id: "main" },
     })
   })
-  test("19f money out by remark", () => {
+  test("19f money out by remark: a payment out with the remark as its type", () => {
     const out = (narration: string) =>
       match({
         amountMinor: 1_500_000,
@@ -247,14 +249,26 @@ describe("matching a receipt", () => {
         narration,
       })
     expect(out("transport goods yaba")).toMatchObject({
-      kind: "money_out",
+      kind: "payment_out",
+      from: { id: "main" },
       purpose: { type: "expense", categoryName: "Transport" },
     })
     expect(out("personal use")).toMatchObject({
-      kind: "money_out",
+      kind: "payment_out",
       purpose: { type: "owner_withdrawal" },
     })
-    expect(out("misc")).toMatchObject({ kind: "money_out", purpose: null })
+    expect(out("misc")).toMatchObject({ kind: "payment_out", purpose: null })
+    // No printed recipient keeps the old money-out question.
+    expect(
+      match({
+        amountMinor: 1_500_000,
+        senderAccount: "0123454417",
+        recipientName: null,
+        recipientAccount: null,
+        recipientBank: null,
+        narration: "misc",
+      }),
+    ).toMatchObject({ kind: "money_out", account: { id: "main" } })
   })
   test("19h paid into an account that isn't the business's", () => {
     expect(
@@ -283,5 +297,189 @@ describe("purpose words", () => {
     expect(receiptPurpose("for my upkeep", [])).toEqual({
       type: "owner_withdrawal",
     })
+  })
+})
+
+describe("outgoing receipts (family 21)", () => {
+  const self = ["Mama Ada Provisions", "Ada Okafor", "Bisi Ojo"]
+  const zenith = {
+    id: "zenith",
+    name: "Zenith Main",
+    bankAccountNumber: "1012345678",
+    bankName: "Zenith Bank",
+  }
+  const out = (over: Partial<ReceiptFacts>, extra = {}) =>
+    matchReceipt({
+      facts: facts({
+        amountMinor: 2_000_000,
+        senderName: "MAMA ADA PROVISIONS",
+        senderAccount: "0123454417",
+        senderBank: "GTBank",
+        recipientName: "ALAJA BABATUNDE",
+        recipientAccount: "221****210",
+        recipientBank: "Zenith",
+        narration: "fuel money",
+        ...over,
+      }),
+      accounts: [...accounts, zenith],
+      orders,
+      categoryNames: ["Rent"],
+      selfNames: self,
+      ...extra,
+    })
+
+  test("21o a debit to someone outside is a payment out from the matched account", () => {
+    // The built-in word only becomes the type when the category is saved (server side).
+    expect(out({})).toMatchObject({
+      kind: "payment_out",
+      from: { id: "main" },
+      purpose: { type: "expense", categoryName: "Generator fuel" },
+    })
+    expect(out({ narration: "misc" })).toMatchObject({ purpose: null })
+  })
+  test("21o the owner's name with an unsaved number: the one account at that bank", () => {
+    expect(
+      out({ senderAccount: "0987****21", senderName: "ADA OKAFOR" }),
+    ).toMatchObject({ kind: "payment_out", from: { id: "main" } })
+    // Two accounts at the bank (or none named): asked later, never guessed.
+    expect(
+      out({
+        senderAccount: null,
+        senderName: "ADA OKAFOR",
+        senderBank: "Access Bank",
+      }),
+    ).toMatchObject({ kind: "payment_out", from: null })
+  })
+  test("21p the caption wins for the paying account", () => {
+    expect(out({ caption: "from Bisi Opay, yesterday" })).toMatchObject({
+      kind: "payment_out",
+      from: { id: "bisi" },
+    })
+  })
+  test("21p a caption purpose sets the type before the narration", () => {
+    expect(out({ caption: "personal use" })).toMatchObject({
+      purpose: { type: "owner_withdrawal" },
+    })
+    expect(out({ caption: "shop rent" })).toMatchObject({
+      purpose: { type: "expense", categoryName: "Rent" },
+    })
+  })
+  test("21q the recipient's number is one of your accounts: a transfer", () => {
+    expect(
+      out({
+        recipientName: "OKAFOR ADAEZE",
+        recipientAccount: "101****678",
+        recipientBank: "Zenith",
+        narration: "to zenith",
+      }),
+    ).toMatchObject({
+      kind: "own_transfer",
+      from: { id: "main" },
+      to: { id: "zenith" },
+    })
+    // Not a transfer: the same receipt as a payment out.
+    expect(
+      out(
+        {
+          recipientName: "OKAFOR ADAEZE",
+          recipientAccount: "101****678",
+          recipientBank: "Zenith",
+        },
+        { outside: true },
+      ),
+    ).toMatchObject({ kind: "payment_out", from: { id: "main" } })
+  })
+  test("21r the owner's name or 'my new …' at an unsaved account asks to add it", () => {
+    const palmpay = {
+      recipientName: "ADA OKAFOR",
+      recipientAccount: "8031234567",
+      recipientBank: "PalmPay",
+    }
+    expect(out(palmpay)).toMatchObject({
+      kind: "new_own_account",
+      from: { id: "main" },
+    })
+    expect(
+      out({ recipientName: "TOLU ADEYEMI", caption: "my new palmpay" }),
+    ).toMatchObject({ kind: "new_own_account" })
+    // Someone I paid.
+    expect(out(palmpay, { outside: true })).toMatchObject({
+      kind: "payment_out",
+    })
+  })
+  test("incoming customer payments still match orders first", () => {
+    expect(
+      matchReceipt({
+        facts: facts({ senderName: "MUSA IBRAHIM", caption: "from Musa" }),
+        accounts,
+        orders,
+        categoryNames: categories,
+        selfNames: self,
+      }),
+    ).toMatchObject({ kind: "order_payment", order: { id: "o38" } })
+    // Not the business's account, not sent by the business: ask which account got it.
+    expect(
+      matchReceipt({
+        facts: facts({
+          senderName: "MUSA IBRAHIM",
+          recipientAccount: "0228812000",
+          recipientName: "TUNDE BAKARE",
+          caption: "from Musa",
+        }),
+        accounts,
+        orders,
+        categoryNames: categories,
+        selfNames: self,
+      }),
+    ).toMatchObject({ kind: "unknown_account" })
+  })
+  test("21t an unreadable debit says so", () => {
+    expect(out({ amountMinor: null })).toEqual({
+      kind: "unreadable",
+      outgoing: true,
+    })
+    expect(match({ amountMinor: null })).toEqual({ kind: "unreadable" })
+  })
+})
+
+describe("receipt captions", () => {
+  test("21p summary and date", () => {
+    expect(receiptCaptionFacts("for generator diesel, yesterday")).toEqual({
+      own: false,
+      outside: false,
+      date: { kind: "yesterday" },
+      summary: "generator diesel",
+    })
+    expect(receiptCaptionFacts("generator diesel")).toMatchObject({
+      summary: "generator diesel",
+    })
+    expect(receiptCaptionFacts("")).toEqual({ own: false, outside: false })
+  })
+  test("21s amount and recipient, never a summary", () => {
+    expect(receiptCaptionFacts("10k to Alaja")).toEqual({
+      own: false,
+      outside: false,
+      amountMinor: 1_000_000,
+      recipientName: "Alaja",
+    })
+    // Counts that aren't money stay out.
+    expect(receiptCaptionFacts("2 bags").amountMinor).toBeUndefined()
+  })
+  test("21r own and outside", () => {
+    expect(receiptCaptionFacts("my new palmpay")).toMatchObject({
+      own: true,
+      outside: false,
+    })
+    expect(receiptCaptionFacts("my new palmpay").summary).toBeUndefined()
+    expect(receiptCaptionFacts("for my upkeep").own).toBe(false)
+    expect(receiptCaptionFacts("someone I paid")).toMatchObject({
+      own: false,
+      outside: true,
+    })
+  })
+  test("self names need two words", () => {
+    expect(isReceiptSelfName("ADA OKAFOR", ["Ada Okafor"])).toBe(true)
+    expect(isReceiptSelfName("ADA BELLO", ["Ada"])).toBe(false)
+    expect(isReceiptSelfName("ADA", ["Ada Okafor"])).toBe(false)
   })
 })

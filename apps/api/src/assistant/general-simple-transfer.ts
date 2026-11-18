@@ -8,6 +8,8 @@ import {
   generalReviewPresentationSchema,
   moneyDateLabel,
   normalizedSaleName,
+  receiptDate,
+  receiptSourceLine,
   similarSaleNames,
   simpleTransferQuestion,
   simpleTransferStep,
@@ -273,6 +275,21 @@ export function simpleTransferReviewPresentation(
         ],
         note: `Summary: ${input.note || "None"}`,
       },
+      ...(input.receipt
+        ? [
+            {
+              title: "Receipt",
+              rows: receiptTransferLines(
+                input,
+                facts.to?.name,
+                facts.timezone,
+              ).map((line) => ({
+                label: "Receipt",
+                value: line.slice(0, 240),
+              })),
+            },
+          ]
+        : []),
       ...(facts.balances?.length
         ? [
             {
@@ -289,6 +306,29 @@ export function simpleTransferReviewPresentation(
   }
   const parsed = generalReviewPresentationSchema.safeParse(presentation)
   return parsed.success ? parsed.data : undefined
+}
+/**
+ * 21q/21r: who the receipt named and where the facts came from:
+ * "OKAFOR ADAEZE at Zenith ··5678 is your Zenith Main.", the receipt's own
+ * time when the caption moved the day, and "Read from the receipt."
+ */
+function receiptTransferLines(
+  input: SimpleTransfer,
+  toName: string | undefined,
+  timezone: string,
+) {
+  const receipt = input.receipt
+  if (!receipt) return []
+  const party = [receipt.party, receipt.account].filter(Boolean).join(" at ")
+  const to = toName ?? input.toAccountName
+  const date = input.effectiveAt
+    ? receiptDate(receipt, input.effectiveAt, timezone).receipt
+    : undefined
+  return [
+    ...(party && to ? [`${party} is your ${to}.`] : []),
+    ...(date ? [`${date}.`] : []),
+    receiptSourceLine(receipt),
+  ]
 }
 /** Both accounts' recorded balances before → after this move. */
 async function transferBalances(
@@ -451,6 +491,7 @@ export const simpleTransferRecord = {
         ...(input.note ? [`Summary: ${input.note}`] : []),
         ...balances,
         ...(warning ? [warning] : []),
+        ...receiptTransferLines(input, info.to?.name, book.timezone),
       ],
       presentation: simpleTransferReviewPresentation(input, {
         businessName: ctx.tenantContext.tenant.name,

@@ -7,12 +7,13 @@ import {
   generalMoney,
   generalReviewPresentationSchema,
   maskAccountNumber,
-  moneyDateLabel,
   normalizedSaleName,
   paymentOutQuestion,
   paymentOutStep,
   paymentOutType,
   paymentOutTypeLabel,
+  receiptDate,
+  receiptSourceLine,
   similarSaleNames,
 } from "@ewatrade/assistant/general/contracts"
 import {
@@ -260,18 +261,20 @@ export function paymentOutReviewPresentation(
     (type !== "OWNER_WITHDRAWAL" && !facts.category)
   )
     return undefined
-  const date = moneyDateLabel(input.effectiveAt, facts.timezone)
+  const date = receiptDate(input.receipt, input.effectiveAt, facts.timezone)
   const presentation: GeneralReviewPresentation = {
     summary: {
       party: `Payment out · ${input.recipientName}`,
-      context: "Not one of your accounts",
+      context: input.receipt?.account
+        ? `${input.receipt.account} · Not one of your accounts`
+        : "Not one of your accounts",
       amount: generalMoney(input.amountMinor ?? 0, facts.currencyCode),
       amountLabel: "Paid out",
     },
     facts: [
       { label: "Type", value: paymentOutTypeLabel[type] },
       { label: "From", value: moneyAccountLabel(facts.from) },
-      { label: "Date", value: date },
+      { label: "Date", value: date.value },
       ...(facts.warning
         ? [
             {
@@ -316,6 +319,23 @@ export function paymentOutReviewPresentation(
                       : "Payment out · recorded as a paid expense",
                 },
               ]),
+          // 21p: the caption's day, with the receipt's own time under it.
+          ...(date.receipt
+            ? [{ label: "Date", value: date.value, detail: date.receipt }]
+            : []),
+          ...(input.receipt
+            ? [
+                {
+                  label: "Source",
+                  value: receiptSourceLine(input.receipt).replace(/\.$/, ""),
+                  ...(input.receipt.receiptAmountMinor
+                    ? {
+                        detail: `The receipt shows ${generalMoney(input.receipt.receiptAmountMinor, facts.currencyCode)}`,
+                      }
+                    : {}),
+                },
+              ]
+            : []),
           ...(facts.balance
             ? [
                 {
@@ -476,6 +496,13 @@ export const paymentOutRecord = {
           )
         : undefined
     const type = paymentOutType(input)
+    const date = input.effectiveAt
+      ? receiptDate(
+          input.receipt,
+          input.effectiveAt,
+          info.options.book.timezone,
+        )
+      : undefined
     const warning =
       step === "review" && input.belowZero?.acknowledged
         ? belowZeroReviewLine(
@@ -489,13 +516,20 @@ export const paymentOutRecord = {
       question: ask?.question,
       choices,
       lines: [
-        `${amount} to ${input.recipientName ?? "someone outside"} · Not one of your accounts`,
+        `${amount} to ${input.recipientName ?? "someone outside"}${input.receipt?.account ? ` · ${input.receipt.account}` : ""} · Not one of your accounts`,
         `Type: ${paymentOutTypeLabel[type]}${type === "EXPENSE" && info.category ? ` · ${info.category.name}` : ""}`,
         `From: ${info.from ? moneyAccountLabel(info.from) : (input.fromAccountName ?? "pending")}`,
-        `Date: ${input.effectiveAt ? moneyDateLabel(input.effectiveAt, info.options.book.timezone) : "pending"}`,
+        `Date: ${date ? `${date.value}${date.receipt ? ` (${date.receipt.replace(/^Receipt says/, "receipt says")})` : ""}` : "pending"}`,
         ...(input.summary ? [`Summary: ${input.summary}`] : []),
         ...(balance ? [balance] : []),
         ...(warning ? [warning] : []),
+        // 21o–21s: where the facts came from.
+        ...(input.receipt?.receiptAmountMinor
+          ? [
+              `The receipt shows ${generalMoney(input.receipt.receiptAmountMinor, currencyCode)}.`,
+            ]
+          : []),
+        ...(input.receipt ? [receiptSourceLine(input.receipt)] : []),
       ],
       presentation: paymentOutReviewPresentation(input, {
         businessName: ctx.tenantContext.tenant.name,

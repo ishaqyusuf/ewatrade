@@ -422,6 +422,8 @@ async function handleCarriedMove(
       toAccountName: account.data.name,
       note: move.note ?? "",
       ...(move.effectiveAt ? { effectiveAt: move.effectiveAt } : {}),
+      // Read from a receipt (21r): the move keeps its source line.
+      ...(move.receipt ? { receipt: move.receipt } : {}),
       attachmentIds: [],
       // No summary carried: ask once, as any new move does.
       ...(move.note ? {} : { summaryPrompt: "ask" }),

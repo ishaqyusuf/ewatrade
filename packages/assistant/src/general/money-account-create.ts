@@ -1,6 +1,7 @@
 import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
 import { z } from "zod"
 import { collectedDetailsText } from "./collected-details"
+import { receiptSourceSchema } from "./receipt-source"
 import { saleFactsFromText } from "./simple-sale"
 
 /** Bank and mobile money (BANK purpose, `mobileMoney`) or a cash drawer. */
@@ -51,6 +52,8 @@ export const moneyAccountCreateAction = z
         fromMoneyAccountId: z.string().trim().min(1).max(128).optional(),
         note: z.string().trim().min(1).max(400).optional(),
         effectiveAt: z.iso.datetime().optional(),
+        /** The move was read from a bank receipt (21r): its balance is asked as "before this". */
+        receipt: receiptSourceSchema.optional(),
       })
       .strict()
       .optional(),
@@ -443,7 +446,10 @@ export function applyMoneyAccountCreateReply(
 }
 
 /** The one question for an unfinished draft, worded as in the Workshop scenes. */
-export function moneyAccountCreateQuestion(draft: MoneyAccountCreate):
+export function moneyAccountCreateQuestion(
+  draft: MoneyAccountCreate,
+  currencyCode = "NGN",
+):
   | {
       question: string
       choices: Array<{ label: string; text: string }>
@@ -499,6 +505,12 @@ export function moneyAccountCreateQuestion(draft: MoneyAccountCreate):
         choices: [choice("Skip number")],
       }
     case "balance":
+      // Added from a receipt (21r): the balance before the receipt's money came in.
+      if (draft.thenMove?.receipt)
+        return {
+          question: `How much was in ${draft.thenMove.receipt.account ?? `${name}${masked}`} before this ${formatFinanceMoney(String(draft.thenMove.amountMinor), currencyCode || "NGN")}? Send 0 if it was empty.`,
+          choices: [],
+        }
       return {
         question:
           draft.kind === "CASH"

@@ -245,6 +245,86 @@ test("review: To Alaja, not your account, From, Date, Summary and balance", asyn
     expect(projection.review.title).toBe("🧾 Review payment out")
 })
 
+test("review from a receipt (21o–21s): masked account, receipt date and source", async () => {
+  const ctx = context()
+  const printedAt = new Date(Date.now() - 60_000).toISOString()
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString()
+  const receipt = {
+    attachmentId: "attachment",
+    party: "ALAJA BABATUNDE",
+    account: "Zenith ··2210",
+  }
+  const fromReceipt = await paymentOutRecord.prepare(ctx, {
+    ...draft,
+    recipientName: "Alaja Babatunde",
+    effectiveAt: printedAt,
+    receipt,
+  })
+  expect(fromReceipt.receipt).toEqual(receipt)
+  const read = await paymentOutRecord.review(ctx, fromReceipt)
+  expect(read.lines[0]).toBe(
+    "₦20,000.00 to Alaja Babatunde · Zenith ··2210 · Not one of your accounts",
+  )
+  expect(read.lines[3]).toMatch(/^Date: Today, \d{1,2}:\d{2} [ap]m$/)
+  expect(read.lines.at(-1)).toBe("Read from the receipt.")
+  // 21p: the caption moved the day; the receipt's time stays visible.
+  const captioned = await paymentOutRecord.prepare(ctx, {
+    ...fromReceipt,
+    effectiveAt: yesterday,
+    receipt: { ...receipt, caption: true, receiptAt: printedAt },
+  })
+  const moved = await paymentOutRecord.review(ctx, captioned)
+  expect(moved.lines[3]).toMatch(
+    /^Date: Yesterday, \d+ \w+ \(receipt says Today, \d{1,2}:\d{2} [ap]m\)$/,
+  )
+  expect(moved.lines.at(-1)).toBe("Read from the receipt and your caption.")
+  const rows = moved.presentation?.sections?.[0]?.rows ?? []
+  expect(rows.find((row) => row.label === "Date")?.detail).toMatch(
+    /^Receipt says Today, /,
+  )
+  // 21s: the caption's amount, with the receipt's shown.
+  const smaller = await paymentOutRecord.review(
+    ctx,
+    await paymentOutRecord.prepare(ctx, {
+      ...fromReceipt,
+      amountMinor: 1_000_000,
+      receipt: { ...receipt, caption: true, receiptAmountMinor: 2_000_000 },
+    }),
+  )
+  expect(smaller.lines).toContain("The receipt shows ₦20,000.00.")
+  // The native WhatsApp/Telegram review stays complete with the receipt lines.
+  const expiresAt = new Date(Date.now() + 10 * 60_000)
+  const projection = projectChannelProposalReview(
+    {
+      id: "proposal",
+      revision: 1,
+      payloadHash: proposalDigest(captioned),
+      status: "PENDING",
+      action: "money_payment_out",
+      actionVersion: 1,
+      expiresAt,
+    },
+    {
+      id: "proposal",
+      revision: 1,
+      payload: captioned,
+      status: "PENDING",
+      expiresAt: expiresAt.toISOString(),
+      receipt: null,
+      approvalToken: "token",
+      review: moved.lines,
+      presentation: moved.presentation,
+      choices: [],
+    },
+    {
+      businessName: "Mama Ada Provisions",
+      storeName: "Yaba",
+      currencyCode: "NGN",
+    },
+  )
+  expect(projection.kind).toBe("review")
+})
+
 test("questions come with choices: paying account, summary, who and sent", async () => {
   const ctx = context()
   const noAccount: PaymentOut = paymentOutAction.parse({

@@ -3,6 +3,7 @@ import { z } from "zod"
 import { belowZeroQuestion, belowZeroWarningSchema } from "./below-zero"
 import { collectedDetailsText } from "./collected-details"
 import { isMoneyAccountCreateIntent } from "./money-account-create"
+import { receiptSourceSchema } from "./receipt-source"
 import { normalizedSaleName, saleFactsFromText } from "./simple-sale"
 import { summaryChoices } from "./simple-transfer"
 
@@ -56,6 +57,8 @@ export const paymentOutAction = z
     ask: z.enum(["sent", "who", "date", "summary", "summary_text"]).optional(),
     /** The paying account would go below zero; omitted otherwise. */
     belowZero: belowZeroWarningSchema.optional(),
+    /** Read from a bank receipt in chat (21o–21t); omitted otherwise. */
+    receipt: receiptSourceSchema.optional(),
   })
   .strict()
 export type PaymentOut = z.infer<typeof paymentOutAction>
@@ -408,6 +411,7 @@ export function paymentOutFromForm(
       bookId: initial.bookId,
       // Kept only for the same account and amount when prepared again.
       belowZero: initial.belowZero,
+      receipt: initial.receipt,
     }),
   )
   return parsed.success

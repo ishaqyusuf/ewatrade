@@ -51,6 +51,7 @@ type Kind = Extract<
   | "money_transfer_simple"
   | "expense_record_simple"
   | "money_movement"
+  | "money_payment_out"
 >
 const LABEL: Record<Kind, { header: string; noun: string; plural: string }> = {
   payment_record: {
@@ -72,6 +73,11 @@ const LABEL: Record<Kind, { header: string; noun: string; plural: string }> = {
     header: "💸 Withdrawal to approve",
     noun: "withdrawal",
     plural: "withdrawals",
+  },
+  money_payment_out: {
+    header: "💸 Payment out to approve",
+    noun: "payment out",
+    plural: "payments out",
   },
 }
 const labelFor = (action: string) =>

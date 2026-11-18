@@ -216,6 +216,50 @@ test("summary prompt, dated review and both balances before → after", async ()
   ).rejects.toThrow("Transfers can't be dated after today.")
 })
 
+test("a move read from a receipt (21q) names the printed account and its source", async () => {
+  const ctx = context()
+  const printedAt = new Date(Date.now() - 60_000).toISOString()
+  const prepared = await simpleTransferRecord.prepare(
+    ctx,
+    simpleTransferAction.parse({
+      action: "money_transfer_simple",
+      amountMinor: 1000000,
+      fromMoneyAccountId: "cash",
+      fromAccountName: "Shop cash",
+      toMoneyAccountId: "bank",
+      toAccountName: "Ishaq PalmPay",
+      note: "to palmpay",
+      effectiveAt: printedAt,
+      receipt: {
+        attachmentId: "attachment",
+        party: "ISHAQ YUSUF",
+        account: "PalmPay ··4567",
+      },
+    }),
+  )
+  const review = await simpleTransferRecord.review(ctx, prepared)
+  expect(review.lines.slice(-2)).toEqual([
+    "ISHAQ YUSUF at PalmPay ··4567 is your Ishaq PalmPay.",
+    "Read from the receipt.",
+  ])
+  expect(JSON.stringify(review.presentation)).toContain(
+    "Read from the receipt.",
+  )
+  // The caption moved it to yesterday: the receipt's own time is kept.
+  const moved = await simpleTransferRecord.review(ctx, {
+    ...prepared,
+    effectiveAt: new Date(Date.now() - 86_400_000).toISOString(),
+    receipt: {
+      ...prepared.receipt,
+      attachmentId: "attachment",
+      caption: true,
+      receiptAt: printedAt,
+    },
+  })
+  expect(moved.lines.at(-2)).toMatch(/^Receipt says Today, /)
+  expect(moved.lines.at(-1)).toBe("Read from the receipt and your caption.")
+})
+
 test("the receipt shows both new balances", async () => {
   movements.length = 0
   const receipt = await simpleTransferRecord.execute(

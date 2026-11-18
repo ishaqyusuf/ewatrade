@@ -84,7 +84,7 @@ export async function handleMoneyAccountCreateChat(
     const cancel = /^cancel/i.test(text)
     if (!cancel && moneyAccountCreateStep(draft) !== "review")
       return {
-        text: moneyAccountCreateQuestion(draft)?.question ?? "",
+        text: moneyAccountCreateQuestion(draft, currency)?.question ?? "",
         proposalId: pending.id,
       }
     if (linked) return null
@@ -138,7 +138,7 @@ export async function handleMoneyAccountCreateChat(
       ? linked
         ? whatsAppDraftCollectionReply(prepared)
         : `Add ${moneyAccountCreateLabel(prepared)} with an opening balance of ${generalMoney(prepared.openingBalanceMinor ?? 0, currency)}? Confirm or change anything.`
-      : (moneyAccountCreateQuestion(prepared)?.question ?? "")
+      : (moneyAccountCreateQuestion(prepared, currency)?.question ?? "")
   return {
     text: lead ? `${lead}\n\n${next}` : next,
     proposalId,

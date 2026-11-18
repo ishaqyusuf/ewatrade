@@ -6,6 +6,7 @@ import {
   createFinanceMoneyAccountInTransaction,
   getActiveTenantForUser,
   listCommercialOrderActivity,
+  recordFinanceMoneyMovementInTransaction,
 } from "@ewatrade/db/queries"
 import type {
   ChatReceiptExtraction,
@@ -193,6 +194,18 @@ if (enabled) setDefaultTimeout(240_000)
             name: "Bisi Opay",
             purpose: "BANK",
           })
+          // The day's sales are in Bisi's account before she sweeps them
+          // (an approval can't answer the below-zero question).
+          await recordFinanceMoneyMovementInTransaction(tx, {
+            ...actor,
+            bookId: book.id,
+            accountId: bisi.id,
+            kind: "OPENING_BALANCE",
+            amountMinor: "50000000",
+            description: "Opening balance",
+            effectiveAt: new Date("2026-01-01T00:00:00.000Z"),
+            clientCommandId: `rc-bisi-opening-${marker}`,
+          })
           return { bank, bisi }
         })
         await db.financeAccount.update({
@@ -379,7 +392,9 @@ if (enabled) setDefaultTimeout(240_000)
           toMoneyAccountId: bank.id,
         })
 
-        // 19f: money out with a remark is an expense; without one it asks.
+        // 19f → 21o: money out to a named person is a payment out (paid
+        // expense with the payee); the remark is its summary. Without one it
+        // asks for a summary once.
         const expense = await send({
           amountText: "15,000",
           senderName: "RECEIPT QA STORES",
@@ -390,11 +405,12 @@ if (enabled) setDefaultTimeout(240_000)
           narration: "transport goods",
         })
         expect((await proposal(expense?.proposalId)).payload).toMatchObject({
-          action: "expense_record_simple",
+          action: "money_payment_out",
           amountMinor: 1_500_000,
-          moneyAccountId: bank.id,
-          paid: true,
-          payeeName: "IKEDI MOTORS",
+          fromMoneyAccountId: bank.id,
+          recipientName: "Ikedi Motors",
+          summary: "transport goods",
+          receipt: { account: "Zenith ··1111" },
         })
         const unclear = await send({
           amountText: "50,000",
@@ -405,7 +421,11 @@ if (enabled) setDefaultTimeout(240_000)
           recipientBank: "Access",
           narration: null,
         })
-        expect(unclear?.text).toContain("What was it for?")
+        expect(unclear?.text).toContain("Add a summary?")
+        expect((await proposal(unclear?.proposalId)).payload).toMatchObject({
+          action: "money_payment_out",
+          ask: "summary",
+        })
 
         // 19h: paid into an account that isn't the business's.
         const unknown = await send({

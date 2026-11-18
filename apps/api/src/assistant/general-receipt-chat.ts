@@ -1,7 +1,29 @@
 import { capabilityForAction } from "@ewatrade/assistant/capabilities/manifest"
 import {
   type GeneralAction,
+  type PaymentOutType,
+  type ReceiptSource,
+  compactMoneyAccountCreate,
+  compactPaymentOut,
   generalMoney,
+  isMyAccountReply,
+  isSomeoneIPaidReply,
+  knownMoneyProvider,
+  moneyAccountCreateAction,
+  moneyAccountCreateQuestion,
+  moneyDateLabel,
+  paymentOutAction,
+  paymentOutFactsFromText,
+  paymentOutQuestion,
+  paymentOutStep,
+  paymentOutTypeLabel,
+  readableReceiptName,
+  receiptAccountLabel,
+  receiptTimeLabel,
+  resolveMoneyDate,
+  simpleTransferAction,
+  simpleTransferQuestion,
+  simpleTransferStep,
 } from "@ewatrade/assistant/general/contracts"
 import {
   type ReceiptAccount,
@@ -12,6 +34,7 @@ import {
   matchReceipt,
   matchReceiptAccount,
   matchReceiptOrder,
+  receiptCaptionFacts,
   receiptNameMatches,
   receiptPurpose,
 } from "@ewatrade/assistant/general/receipt-match"
@@ -34,12 +57,18 @@ import {
   setupAttachmentStorage,
   setupAttachmentTarget,
 } from "./attachment-storage"
+import { isLinkedAssistantIdentity } from "./channel-principal"
 import {
   type GeneralContext,
   canDraftGeneralCapability,
   requireGeneralScope,
 } from "./general-context"
-import { draftGeneralProposal } from "./general-proposals"
+import { moneyBookTimezone } from "./general-money-balances"
+import { moneyAccountLabel as savedAccountLabel } from "./general-payment-out"
+import {
+  decideGeneralProposal,
+  draftGeneralProposal,
+} from "./general-proposals"
 import {
   handleReceiptApprovalReply,
   offerReceiptApproval,
@@ -240,6 +269,173 @@ function captionAsksForOrder(caption: string | null) {
   )
 }
 
+/**
+ * Printed names that mean "us": the business, its owners and the holders saved
+ * on its accounts. A debit by one of them is outgoing even when the account
+ * number isn't saved, and a credit to one of them may be a new own account.
+ */
+async function businessSelfNames(
+  ctx: GeneralContext,
+  accounts: ReceiptAccount[],
+) {
+  const scope = requireGeneralScope(ctx)
+  const owners = await ctx.db.membership.findMany({
+    where: { tenantId: scope.tenantId, status: "ACTIVE", role: "OWNER" },
+    select: {
+      user: {
+        select: {
+          name: true,
+          firstName: true,
+          lastName: true,
+          displayName: true,
+        },
+      },
+    },
+    take: 5,
+  })
+  const names = [
+    ctx.tenantContext.tenant.name,
+    ...owners.flatMap(({ user }) => [
+      user.name,
+      user.displayName,
+      [user.firstName, user.lastName].filter(Boolean).join(" "),
+    ]),
+    ...accounts.map((account) => account.bankAccountHolder),
+  ]
+  return {
+    names,
+    firstNames: owners.flatMap(({ user }) =>
+      [user.firstName, user.name?.split(/\s+/)[0]].filter(
+        (name): name is string => Boolean(name?.trim()),
+      ),
+    ),
+  }
+}
+
+/** Outgoing receipts: what was decided, and the facts every review shows. */
+type ReceiptPlan = {
+  caption: string | null
+  amountMinor: number
+  effectiveAt?: string
+  summary?: string
+  /** A caption account name that isn't saved: the payment-out flow asks. */
+  fromAccountName?: string
+  recipientName?: string
+  type?: PaymentOutType
+  source: ReceiptSource
+}
+type PlanOverrides = {
+  /** "₦10,000" picked over the receipt's amount (21s). */
+  amountMinor?: number
+  /** "Someone I paid" / "Not a transfer". */
+  outside?: boolean
+  /** Picked from the Not a transfer type list. */
+  type?: PaymentOutType
+}
+
+/**
+ * The caption wins over the receipt (21p): summary, date, paying account,
+ * recipient and amount. The receipt's own time is kept only when the caption
+ * moved it to another day, so reviews can strike it through.
+ */
+async function receiptPlan(
+  ctx: GeneralContext,
+  row: { attachmentId: string; amountMinor: bigint | null },
+  extraction: ChatReceiptExtraction,
+  caption: string | null,
+  over: PlanOverrides,
+  party: { name: string | null; bank: string | null; account: string | null },
+): Promise<ReceiptPlan> {
+  const said = receiptCaptionFacts(caption)
+  const printedMinor = Number(row.amountMinor ?? 0)
+  const amountMinor = over.amountMinor ?? printedMinor
+  const printedAt = effectiveAt(extraction)
+  let at = printedAt
+  let receiptAt: string | undefined
+  if (said.date && said.date.kind !== "vague") {
+    const timezone = await moneyBookTimezone(ctx)
+    const resolved = resolveMoneyDate(said.date, timezone)
+    if (
+      !("future" in resolved) &&
+      (!printedAt ||
+        moneyDateLabel(printedAt, timezone) !==
+          moneyDateLabel(resolved.effectiveAt, timezone))
+    ) {
+      at = resolved.effectiveAt
+      receiptAt = printedAt
+    }
+  }
+  const narration = title(extraction.narration)
+  const summary =
+    said.summary ??
+    ((/[a-z]/.test(narration) ? narration : narration.toLowerCase()).slice(
+      0,
+      200,
+    ) ||
+      undefined)
+  // A caption name for the same person keeps the fuller printed one.
+  const printedName = readableReceiptName(party.name)
+  const recipientName =
+    said.recipientName &&
+    !(party.name && receiptNameMatches(said.recipientName, party.name))
+      ? said.recipientName
+      : printedName
+  const captionAmount = amountMinor !== printedMinor
+  const provider = knownProvider(party.bank)
+  return {
+    caption,
+    amountMinor,
+    effectiveAt: at,
+    summary,
+    fromAccountName: said.fromAccountName,
+    recipientName,
+    type: over.type,
+    source: {
+      attachmentId: row.attachmentId,
+      ...(said.summary ||
+      said.date ||
+      said.fromAccountName ||
+      said.own ||
+      said.outside ||
+      captionAmount
+        ? { caption: true as const }
+        : {}),
+      ...(receiptAt ? { receiptAt } : {}),
+      ...(captionAmount && printedMinor > 0
+        ? { receiptAmountMinor: printedMinor }
+        : {}),
+      ...(title(party.name) ? { party: title(party.name).slice(0, 160) } : {}),
+      ...(() => {
+        const account = receiptAccountLabel(
+          provider?.name ?? party.bank,
+          party.account,
+        )
+        return account ? { account } : {}
+      })(),
+    },
+  }
+}
+
+/** "Main bank ··4417" when its 10-digit number is saved. */
+const accountLabel = (account: ReceiptAccount) =>
+  savedAccountLabel({
+    name: account.name,
+    bankAccountNumber: account.bankAccountNumber ?? null,
+  })
+
+/** "PalmPay", "Zenith Bank": a known provider in a printed bank name. */
+function knownProvider(bank: string | null) {
+  const value = title(bank)
+  if (!value) return undefined
+  return (
+    knownMoneyProvider(value) ??
+    value
+      .split(/\s+/)
+      .map((word) => knownMoneyProvider(word))
+      .find(Boolean)
+  )
+}
+
 function source(result: {
   proposalId: string
   revision: number
@@ -276,25 +472,36 @@ async function act(
   bookId: string | null,
   accounts: ReceiptAccount[],
   categoryNames: string[] = [],
+  plan?: ReceiptPlan,
 ): Promise<ReceiptChatReply> {
   const currency =
     ctx.tenantContext.activeStore?.currencyCode ??
     ctx.tenantContext.tenant.currencyCode
-  const amount = Number(row.amountMinor ?? 0)
+  const linked = isLinkedAssistantIdentity(ctx.session)
+  const amount = plan?.amountMinor ?? Number(row.amountMinor ?? 0)
   const money = naira(amount, currency)
   const from = title(extraction.senderName) || "the sender"
   const to = title(extraction.recipientName) || "the recipient"
-  const draft = async (payload: unknown, reply: string, extra = {}) => {
+  // Follow-ups re-decide from the same caption and picked amount.
+  const stored = {
+    ...outcome,
+    ...(plan ? { caption: plan.caption, chosenAmountMinor: amount } : {}),
+  }
+  const draft = async (
+    payload: unknown,
+    reply: string | ((prepared: unknown) => string),
+    extra = {},
+  ) => {
     try {
       const result = await draftGeneralProposal(ctx, conversationId, payload)
       await setRow(ctx, row.id, {
         status: "DRAFTED",
         proposalId: result.proposalId,
-        outcome: outcome as never,
+        outcome: stored as never,
         ...extra,
       })
       return {
-        text: reply,
+        text: typeof reply === "string" ? reply : reply(result.payload),
         proposalId: result.proposalId,
         proposalSource: source(result),
       }
@@ -329,7 +536,9 @@ async function act(
     case "unreadable":
       await setRow(ctx, row.id, { status: "UNREADABLE" })
       return {
-        text: "⚠️ I can't read the amount on this receipt.\nSend a clearer photo, or type it like `62000 from Musa`.",
+        text: outcome.outgoing
+          ? "⚠️ I can't read this receipt.\nSend a clearer photo, or type the amount and who got it, like `20k to Alaja`."
+          : "⚠️ I can't read the amount on this receipt.\nSend a clearer photo, or type it like `62000 from Musa`.",
       }
     case "unknown_account": {
       await setRow(ctx, row.id, {
@@ -437,27 +646,80 @@ async function act(
       )
     }
     case "own_transfer": {
-      const transfer = {
+      // The S2 move: summary from the narration or caption, else asked once.
+      const summary = plan?.summary
+      const transfer = simpleTransferAction.parse({
         action: "money_transfer_simple",
         amountMinor: amount,
         fromMoneyAccountId: outcome.from.id,
         fromAccountName: outcome.from.name,
         toMoneyAccountId: outcome.to.id,
         toAccountName: outcome.to.name,
-        note: (
-          title(extraction.narration) || receiptNote(extraction, currency)
-        ).slice(0, 400),
-        effectiveAt: effectiveAt(extraction),
-      } as GeneralAction
+        note: summary ?? "",
+        ...(plan?.effectiveAt ? { effectiveAt: plan.effectiveAt } : {}),
+        ...(summary ? {} : { summaryPrompt: "ask" }),
+        ...(plan ? { receipt: plan.source } : {}),
+      })
       if (!can("money_transfer_simple"))
         return askOwner(
-          transfer,
+          {
+            ...transfer,
+            note: (summary ?? receiptNote(extraction, currency)).slice(0, 400),
+            summaryPrompt: undefined,
+          },
           `${money} · ${outcome.from.name} → ${outcome.to.name}`,
         )
-      return draft(
-        transfer,
-        `🔁 ${money} from ${outcome.from.name} to ${outcome.to.name}.`,
-      )
+      return draft(transfer, (payload) => {
+        const prepared = simpleTransferAction.parse(payload)
+        const step = simpleTransferStep(prepared)
+        if (step === "summary" || step === "balance")
+          return (
+            simpleTransferQuestion(prepared, {
+              currencyCode: currency,
+              channel: linked,
+            })?.question ?? ""
+          )
+        const label = accountLabel
+        return linked
+          ? [
+              `🔁 *Transfer between your accounts* · ${money}`,
+              `${label(outcome.from)} → ${label(outcome.to)}`,
+              "",
+              "Not a transfer? Reply *Not a transfer*.",
+            ].join("\n")
+          : `🔁 ${money} from ${label(outcome.from)} to ${label(outcome.to)}. Not a transfer? Reply Not a transfer.`
+      })
+    }
+    case "payment_out":
+      return paymentOut(outcome.from, outcome.purpose)
+    case "new_own_account": {
+      // 21r: Add as my account / Someone I paid, answered by the next message.
+      await setRow(ctx, row.id, {
+        status: "AWAITING_ACCOUNT",
+        outcome: stored as never,
+      })
+      const account =
+        plan?.source.account ??
+        (title(extraction.recipientBank) || "This account")
+      const date = plan?.effectiveAt
+        ? receiptTimeLabel(plan.effectiveAt, await moneyBookTimezone(ctx))
+        : undefined
+      return {
+        text: linked
+          ? [
+              `🧾 *${money}* to ${to} · ${account}`,
+              [outcome.from ? `From ${accountLabel(outcome.from)}` : "", date]
+                .filter(Boolean)
+                .join(" · "),
+              "",
+              `${account} isn't one of your accounts yet. Add it?`,
+              "",
+              "Reply *Add as my account* or *Someone I paid*.",
+            ]
+              .filter((line, index) => index !== 1 || line)
+              .join("\n")
+          : `${account} (${to}) isn't one of your accounts yet. Add it as yours? Reply Add as my account or Someone I paid.`,
+      }
     }
     case "money_out": {
       if (!outcome.purpose) {
@@ -476,6 +738,68 @@ async function act(
       }
       return moneyOut(outcome.account, outcome.purpose)
     }
+  }
+  /**
+   * 21o: money paid to a named person outside, as the S3 payment out. The
+   * remark or caption only sets the type when it clearly says so: an owner
+   * withdrawal, or an expense category the business already has.
+   */
+  async function paymentOut(
+    account: ReceiptAccount | null,
+    purpose: ReceiptPurpose | null,
+  ) {
+    const recipient =
+      plan?.recipientName ?? readableReceiptName(extraction.recipientName)
+    if (!recipient) return needsOwner
+    const saved =
+      purpose?.type === "expense"
+        ? categoryNames.find(
+            (name) => name.toLowerCase() === purpose.categoryName.toLowerCase(),
+          )
+        : undefined
+    const type: PaymentOutType | undefined =
+      plan?.type ??
+      (purpose?.type === "owner_withdrawal"
+        ? "OWNER_WITHDRAWAL"
+        : saved
+          ? "EXPENSE"
+          : undefined)
+    const summary = plan?.summary
+    const payload = compactPaymentOut(
+      paymentOutAction.parse({
+        action: "money_payment_out",
+        amountMinor: amount,
+        recipientName: recipient,
+        ...(account
+          ? { fromMoneyAccountId: account.id, fromAccountName: account.name }
+          : plan?.fromAccountName
+            ? { fromAccountName: plan.fromAccountName }
+            : {}),
+        ...(type && type !== "PAYMENT_OUT" ? { type } : {}),
+        ...(type === "EXPENSE" && saved ? { categoryName: saved } : {}),
+        ...(summary ? { summary } : { ask: "summary" }),
+        ...(plan?.effectiveAt ? { effectiveAt: plan.effectiveAt } : {}),
+        ...(plan ? { receipt: plan.source } : {}),
+      }),
+    )
+    const kind = paymentOutTypeLabel[type ?? "PAYMENT_OUT"]
+    if (!can("money_payment_out"))
+      return askOwner(
+        { ...payload, ask: undefined } as GeneralAction,
+        `${money} to ${recipient} · ${kind}`,
+        account ? `From ${account.name}` : undefined,
+      )
+    return draft(payload, (prepared) => {
+      const next = paymentOutAction.parse(prepared)
+      if (paymentOutStep(next) !== "review")
+        return (
+          paymentOutQuestion(next, { currencyCode: currency, channel: linked })
+            ?.question ?? ""
+        )
+      return linked
+        ? `💸 *${kind}* · ${recipient}`
+        : `💸 ${kind} · ${money} to ${recipient}${next.fromAccountName ? ` from ${next.fromAccountName}` : ""}.`
+    })
   }
   async function moneyOut(account: ReceiptAccount, purpose: ReceiptPurpose) {
     const description = (
@@ -652,36 +976,145 @@ export async function handleReceiptChat(
       text: `⚠️ This receipt is in ${extraction.currencyCode}, and your books are in ${currency}. Record it in the app.`,
     }
   }
-  if (row.bankReference) {
-    const earlier = await ctx.db.assistantReceiptRead.findFirst({
-      where: {
-        tenantId: scope.tenantId,
-        bankReference: row.bankReference,
-        id: { not: row.id },
-        proposalId: { not: null },
-      },
-      orderBy: { createdAt: "desc" },
-    })
-    const done = earlier?.proposalId
+  const duplicate = await recordedEarlier(ctx, row, extraction)
+  if (duplicate) {
+    await setRow(ctx, row.id, { status: "DUPLICATE" })
+    return duplicate
+  }
+  return decide(ctx, input.conversationId, row, extraction, caption)
+}
+
+/**
+ * 21t / 19i: the same transfer already recorded from an earlier receipt, by
+ * bank reference, else by amount, printed time and both accounts.
+ */
+async function recordedEarlier(
+  ctx: GeneralContext,
+  row: NonNullable<ReadRow>,
+  extraction: ChatReceiptExtraction,
+): Promise<ReceiptChatReply | null> {
+  const scope = requireGeneralScope(ctx)
+  const currency =
+    ctx.tenantContext.activeStore?.currencyCode ??
+    ctx.tenantContext.tenant.currencyCode
+  const digits = (value: string | null) => (value ?? "").replace(/\D/g, "")
+  const candidates = row.bankReference
+    ? await ctx.db.assistantReceiptRead.findMany({
+        where: {
+          tenantId: scope.tenantId,
+          bankReference: row.bankReference,
+          id: { not: row.id },
+          proposalId: { not: null },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 5,
+      })
+    : extraction.dateTimeIso && row.amountMinor
+      ? (
+          await ctx.db.assistantReceiptRead.findMany({
+            where: {
+              tenantId: scope.tenantId,
+              amountMinor: row.amountMinor,
+              bankReference: null,
+              id: { not: row.id },
+              proposalId: { not: null },
+            },
+            orderBy: { createdAt: "desc" },
+            take: 20,
+          })
+        ).filter((earlier) => {
+          const seen = earlier.extraction
+            ? parseChatReceiptExtraction(earlier.extraction)
+            : null
+          return (
+            seen?.dateTimeIso === extraction.dateTimeIso &&
+            digits(seen.senderAccount) === digits(extraction.senderAccount) &&
+            digits(seen.recipientAccount) ===
+              digits(extraction.recipientAccount)
+          )
+        })
+      : []
+  for (const earlier of candidates) {
+    const done = earlier.proposalId
       ? await ctx.db.assistantActionProposal.findFirst({
           where: { id: earlier.proposalId, status: "COMPLETED" },
           select: { updatedAt: true },
         })
       : null
-    if (earlier && done) {
-      await setRow(ctx, row.id, { status: "DUPLICATE" })
-      return {
-        text: [
-          "This receipt is already recorded.",
-          `${naira(Number(earlier.amountMinor ?? 0), currency)} from ${title(extraction.senderName) || "the sender"} · ${done.updatedAt.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: ctx.tenantContext.tenant.timezone ?? "Africa/Lagos" })}`,
-          "_Nothing was changed._",
-        ].join("\n"),
-      }
+    if (!done) continue
+    const kind = (earlier.outcome as { kind?: string } | null)?.kind ?? ""
+    const outgoing = [
+      "payment_out",
+      "money_out",
+      "own_transfer",
+      "new_own_account",
+    ].includes(kind)
+    const amount = naira(Number(earlier.amountMinor ?? 0), currency)
+    const reference = title(extraction.bankReference).slice(0, 60)
+    const when = done.updatedAt.toLocaleString("en-GB", {
+      day: "numeric",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: ctx.tenantContext.tenant.timezone ?? "Africa/Lagos",
+    })
+    return {
+      text: [
+        "🧾 This receipt is already recorded.",
+        "",
+        `${amount} ${
+          outgoing
+            ? `to ${readableReceiptName(extraction.recipientName) ?? "the recipient"}`
+            : `from ${title(extraction.senderName) || "the sender"}`
+        }${reference ? ` · Ref ${reference}` : ""}`,
+        `Recorded on ${when}`,
+        "_Nothing was changed._",
+      ].join("\n"),
     }
   }
+  return null
+}
+
+const OUTGOING = new Set([
+  "payment_out",
+  "new_own_account",
+  "own_transfer",
+  "money_out",
+])
+
+/**
+ * Matches the read receipt with its caption and drafts or asks. Outgoing money
+ * (a business account or the owner paid) goes to a payment out, a move, or a
+ * new own account; incoming money keeps the family 19 order matching, and an
+ * order caption hands the facts to the model.
+ */
+async function decide(
+  ctx: GeneralContext,
+  conversationId: string,
+  row: NonNullable<ReadRow>,
+  extraction: ChatReceiptExtraction,
+  caption: string | null,
+  over: PlanOverrides = {},
+): Promise<ReceiptChatReply> {
+  const currency =
+    ctx.tenantContext.activeStore?.currencyCode ??
+    ctx.tenantContext.tenant.currencyCode
   const { bookId, accounts } = await businessAccounts(ctx)
   const facts = factsOf(extraction, caption)
-  if (captionAsksForOrder(caption)) {
+  const categoryNames = await simpleExpenseOptions(ctx)
+    .then((options) => options.categories.map((category) => category.name))
+    .catch(() => [] as string[])
+  const self = await businessSelfNames(ctx, accounts)
+  const outcome = matchReceipt({
+    facts,
+    accounts,
+    orders: await owingOrders(ctx),
+    categoryNames,
+    selfNames: self.names,
+    outside: over.outside,
+  })
+  const outgoing = OUTGOING.has(outcome.kind)
+  if (!outgoing && captionAsksForOrder(caption)) {
     const to = matchReceiptAccount(
       {
         account: facts.recipientAccount,
@@ -703,24 +1136,67 @@ export async function handleReceiptChat(
       ].join("\n"),
     }
   }
-  const categoryNames = await simpleExpenseOptions(ctx)
-    .then((options) => options.categories.map((category) => category.name))
-    .catch(() => [] as string[])
-  const outcome = matchReceipt({
-    facts,
-    accounts,
-    orders: await owingOrders(ctx),
-    categoryNames,
-  })
+  if (!outgoing)
+    return act(
+      ctx,
+      conversationId,
+      row,
+      extraction,
+      outcome,
+      bookId,
+      accounts,
+      categoryNames,
+    )
+  // 21s: money is never guessed; the caption and the receipt disagree.
+  const said = receiptCaptionFacts(caption)
+  const printed = facts.amountMinor ?? 0
+  if (
+    over.amountMinor === undefined &&
+    said.amountMinor !== undefined &&
+    said.amountMinor !== printed
+  ) {
+    await setRow(ctx, row.id, {
+      status: "AWAITING_PURPOSE",
+      outcome: {
+        kind: "choose_amount",
+        caption,
+        outside: over.outside ?? false,
+        receiptMinor: printed,
+        captionMinor: said.amountMinor,
+      } as never,
+    })
+    const receiptAmount = naira(printed, currency)
+    const captionAmount = naira(said.amountMinor, currency)
+    return {
+      text: isLinkedAssistantIdentity(ctx.session)
+        ? [
+            `⚠️ The receipt says *${receiptAmount}*. Your caption says ${captionAmount}.`,
+            "Which amount?",
+            "",
+            `Reply *${receiptAmount} (receipt)* or *${captionAmount}*.`,
+          ].join("\n")
+        : `The receipt says ${receiptAmount}. Your message says ${captionAmount}. Which amount? Reply ${receiptAmount} (receipt) or ${captionAmount}.`,
+    }
+  }
+  // The other side as printed; a matched own account shows its saved number.
+  const party = {
+    name: extraction.recipientName,
+    bank: extraction.recipientBank,
+    account:
+      (outcome.kind === "own_transfer" && outcome.to.bankAccountNumber) ||
+      extraction.recipientAccount,
+  }
+  const plan = await receiptPlan(ctx, row, extraction, caption, over, party)
   return act(
     ctx,
-    input.conversationId,
+    conversationId,
     row,
     extraction,
     outcome,
     bookId,
     accounts,
     categoryNames,
+    plan,
   )
 }
 
@@ -768,20 +1244,98 @@ export async function handleReceiptFollowUp(
     ctx.tenantContext.activeStore?.currencyCode ??
     ctx.tenantContext.tenant.currencyCode
   const amount = Number(row.amountMinor ?? 0)
-  if (row.status === "DRAFTED")
+  const stored = (row.outcome ?? {}) as {
+    kind?: string
+    account?: ReceiptAccount
+    orders?: ReceiptOrder[]
+    from?: ReceiptAccount | null
+    caption?: string | null
+    chosenAmountMinor?: number
+    outside?: boolean
+    receiptMinor?: number
+    captionMinor?: number
+  }
+  const caption = stored.caption ?? null
+  const words = text.split(/\s+/).length
+  if (row.status === "DRAFTED") {
+    // 21q: the matched move was something else; pick what it was instead.
+    if (
+      /^not\s+a\s+transfer[.!]?$/i.test(text) &&
+      stored.kind === "own_transfer"
+    )
+      return notATransfer(ctx, row, stored)
     return /^(?:credit|keep (?:it )?as credit|keep as (?:his|her|their) credit)[.!]*$/i.test(
       text,
     )
       ? excessCredit(ctx, input.conversationId, row, extraction)
       : null
+  }
+  if (row.status === "AWAITING_ACCOUNT" && stored.kind === "new_own_account") {
+    // 21r: Add as my account / Someone I paid.
+    if (isSomeoneIPaidReply(text))
+      return decide(ctx, input.conversationId, row, extraction, caption, {
+        outside: true,
+        amountMinor: stored.chosenAmountMinor,
+      })
+    if (
+      isMyAccountReply(text) ||
+      /^(?:add(?:\s+(?:it|as\s+(?:my|our)\s+account|(?:my\s+)?account))?|yes,?\s+add(?:\s+it)?)[.!]?$/i.test(
+        text,
+      )
+    )
+      return addOwnAccount(ctx, input.conversationId, row, extraction, stored)
+    return words <= 4
+      ? { text: "Reply Add as my account or Someone I paid." }
+      : null
+  }
+  if (row.status === "AWAITING_PURPOSE" && stored.kind === "choose_amount") {
+    // 21s: the receipt's amount or the caption's.
+    const receiptMinor = stored.receiptMinor ?? amount
+    const captionMinor = stored.captionMinor ?? amount
+    const typed = paymentOutFactsFromText(
+      `amount ${text.replace(/\(.*\)/g, "").trim()}`,
+    ).amountMinor
+    const picked = /\breceipt\b/i.test(text)
+      ? receiptMinor
+      : typed === receiptMinor || typed === captionMinor
+        ? typed
+        : undefined
+    if (picked === undefined)
+      return words <= 4
+        ? {
+            text: `Reply ${naira(receiptMinor, currency)} (receipt) or ${naira(captionMinor, currency)}.`,
+          }
+        : null
+    return decide(ctx, input.conversationId, row, extraction, caption, {
+      amountMinor: picked,
+      outside: stored.outside,
+    })
+  }
+  if (row.status === "AWAITING_PURPOSE" && stored.kind === "choose_type") {
+    const choice = text
+      .toLowerCase()
+      .replace(/[.!]+$/, "")
+      .trim()
+    const type: PaymentOutType | undefined =
+      choice === "1" || /^payment\s+out$/.test(choice)
+        ? "PAYMENT_OUT"
+        : choice === "2" || /^(?:an?\s+)?expense$/.test(choice)
+          ? "EXPENSE"
+          : choice === "3" || /^(?:owner(?:'?s)?\s+)?withdrawal$/.test(choice)
+            ? "OWNER_WITHDRAWAL"
+            : undefined
+    if (!type)
+      return words <= 4
+        ? { text: "Reply Payment out, Expense or Owner withdrawal." }
+        : null
+    return decide(ctx, input.conversationId, row, extraction, caption, {
+      outside: true,
+      type,
+      amountMinor: stored.chosenAmountMinor,
+    })
+  }
   const { bookId, accounts } = await businessAccounts(ctx)
   const facts = factsOf(extraction, null)
-  const stored = (row.outcome ?? {}) as {
-    kind?: string
-    account?: ReceiptAccount
-    orders?: ReceiptOrder[]
-  }
-  const words = text.split(/\s+/).length
   if (row.status === "AWAITING_ACCOUNT") {
     const index = /^\d{1,2}$/.test(text) ? Number(text) - 1 : -1
     const account =
@@ -919,6 +1473,164 @@ export async function handleReceiptFollowUp(
       if (error instanceof Error) return { text: `⚠️ ${error.message}` }
       throw error
     }
+  }
+}
+
+/** 21q "Not a transfer": cancels the drafted move and asks what it was (family 19 type list). */
+async function notATransfer(
+  ctx: GeneralContext,
+  row: NonNullable<ReadRow>,
+  stored: {
+    from?: ReceiptAccount | null
+    caption?: string | null
+    chosenAmountMinor?: number
+  },
+): Promise<ReceiptChatReply> {
+  const currency =
+    ctx.tenantContext.activeStore?.currencyCode ??
+    ctx.tenantContext.tenant.currencyCode
+  const move = row.proposalId
+    ? await ctx.db.assistantActionProposal.findUnique({
+        where: { id: row.proposalId },
+        select: { id: true, revision: true, status: true, expiresAt: true },
+      })
+    : null
+  if (move?.status === "COMPLETED")
+    return { text: "This transfer is already recorded. Nothing was changed." }
+  if (move?.status === "PENDING")
+    await decideGeneralProposal(ctx, {
+      proposalId: move.id,
+      revision: move.revision,
+      decision: "cancel",
+    })
+  await setRow(ctx, row.id, {
+    status: "AWAITING_PURPOSE",
+    outcome: { ...(row.outcome as object), kind: "choose_type" } as never,
+  })
+  const amount = naira(
+    stored.chosenAmountMinor ?? Number(row.amountMinor ?? 0),
+    currency,
+  )
+  return {
+    text: [
+      `What was the ${amount}?`,
+      "1. Payment out",
+      "2. Expense",
+      "3. Owner withdrawal",
+      "",
+      "Reply with the number or the type.",
+    ].join("\n"),
+  }
+}
+
+/**
+ * 21r "Add as my account": the S1 create flow prefilled with the printed bank
+ * and number, asking only the balance before this money; the receipt's move is
+ * carried (S4 `thenMove`) and offered once the account is added.
+ */
+async function addOwnAccount(
+  ctx: GeneralContext,
+  conversationId: string,
+  row: NonNullable<ReadRow>,
+  extraction: ChatReceiptExtraction,
+  stored: {
+    from?: ReceiptAccount | null
+    caption?: string | null
+    chosenAmountMinor?: number
+  },
+): Promise<ReceiptChatReply> {
+  if (
+    !canDraftGeneralCapability(ctx, capabilityForAction("money_account_create"))
+  )
+    return { text: "Adding an account needs an owner or admin." }
+  const currency =
+    ctx.tenantContext.activeStore?.currencyCode ??
+    ctx.tenantContext.tenant.currencyCode
+  const caption = stored.caption ?? null
+  const plan = await receiptPlan(
+    ctx,
+    row,
+    extraction,
+    caption,
+    { amountMinor: stored.chosenAmountMinor },
+    {
+      name: extraction.recipientName,
+      bank: extraction.recipientBank,
+      account: extraction.recipientAccount,
+    },
+  )
+  const provider = knownProvider(extraction.recipientBank)
+  const bankName =
+    provider?.name ?? (title(extraction.recipientBank) || undefined)
+  const kind = provider?.mobileMoney ? "MOBILE_MONEY" : "BANK"
+  // Only an unmasked printed number is saved; a masked one is skipped.
+  const printed = title(extraction.recipientAccount)
+  const digits = printed.replace(/\D/g, "")
+  const number =
+    /[*•#xX]/.test(printed) || !digits
+      ? undefined
+      : digits.length === 10
+        ? digits
+        : kind === "MOBILE_MONEY" &&
+            digits.length === 11 &&
+            digits.startsWith("0")
+          ? digits.slice(1)
+          : undefined
+  // "Ada PalmPay": the owner's first name on the receipt, then the provider.
+  const { accounts } = await businessAccounts(ctx)
+  const self = await businessSelfNames(ctx, accounts)
+  const holder = (readableReceiptName(extraction.recipientName) ?? "").split(
+    " ",
+  )
+  const first =
+    holder.find((word) =>
+      self.firstNames.some((name) => name.toLowerCase() === word.toLowerCase()),
+    ) ?? holder[0]
+  const name = [first, bankName ?? plan.source.account]
+    .filter(Boolean)
+    .join(" ")
+    .slice(0, 120)
+  try {
+    const result = await draftGeneralProposal(
+      ctx,
+      conversationId,
+      compactMoneyAccountCreate(
+        moneyAccountCreateAction.parse({
+          action: "money_account_create",
+          ...(name ? { name } : {}),
+          kind,
+          ...(bankName ? { bankName: bankName.slice(0, 100) } : {}),
+          ...(number ? { accountNumber: number } : { skipNumber: true }),
+          thenMove: {
+            amountMinor: plan.amountMinor,
+            ...(stored.from
+              ? {
+                  fromMoneyAccountId: stored.from.id,
+                  fromAccountName: stored.from.name,
+                }
+              : plan.fromAccountName
+                ? { fromAccountName: plan.fromAccountName }
+                : {}),
+            ...(plan.summary ? { note: plan.summary.slice(0, 400) } : {}),
+            ...(plan.effectiveAt ? { effectiveAt: plan.effectiveAt } : {}),
+            receipt: plan.source,
+          },
+        }),
+      ),
+    )
+    await setRow(ctx, row.id, {
+      status: "DRAFTED",
+      proposalId: result.proposalId,
+    })
+    const prepared = moneyAccountCreateAction.parse(result.payload)
+    return {
+      text: moneyAccountCreateQuestion(prepared, currency)?.question ?? "",
+      proposalId: result.proposalId,
+      proposalSource: source(result),
+    }
+  } catch (error) {
+    if (error instanceof Error) return { text: `⚠️ ${error.message}` }
+    throw error
   }
 }
 

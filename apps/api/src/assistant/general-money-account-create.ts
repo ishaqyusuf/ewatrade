@@ -11,6 +11,7 @@ import {
   moneyAccountKindLabel,
   moneyAccountMoveOffer,
   normalizedSaleName,
+  receiptSourceLine,
 } from "@ewatrade/assistant/general/contracts"
 import {
   createFinanceMoneyAccountInTransaction,
@@ -252,7 +253,7 @@ export const moneyAccountCreateRecord = {
   },
   async review(ctx, input) {
     const info = await current(ctx, input)
-    const ask = moneyAccountCreateQuestion(input)
+    const ask = moneyAccountCreateQuestion(input, info.options.currencyCode)
     const opening = input.openingBalanceMinor
     return {
       target: info.target,
@@ -267,6 +268,10 @@ export const moneyAccountCreateRecord = {
           ? [
               `Then: move ${generalMoney(input.thenMove.amountMinor, info.options.currencyCode)}${input.thenMove.fromAccountName ? ` from ${input.thenMove.fromAccountName}` : ""} into it (asked after you confirm)`,
             ]
+          : []),
+        // 21r: added from a receipt; its money is the move asked next.
+        ...(input.thenMove?.receipt
+          ? [receiptSourceLine(input.thenMove.receipt)]
           : []),
       ],
       presentation: moneyAccountCreateReviewPresentation(input, {

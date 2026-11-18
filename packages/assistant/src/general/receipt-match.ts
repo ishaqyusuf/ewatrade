@@ -3,6 +3,9 @@
  * accounts and owing orders. Pure and deterministic: the model only read the
  * printed text, and every result still goes through a reviewed draft.
  */
+import { type MoneyDateFact, moneyDateFact } from "./money-dates"
+import { isSomeoneIPaidReply, paymentOutFactsFromText } from "./payment-out"
+
 export type ReceiptAccount = {
   id: string
   name: string
@@ -38,7 +41,8 @@ export type ReceiptPurpose =
   | { type: "owner_withdrawal" }
   | { type: "expense"; categoryName: string }
 export type ReceiptOutcome =
-  | { kind: "unreadable" }
+  /** `outgoing`: a business account or the owner sent it (21t wording). */
+  | { kind: "unreadable"; outgoing?: boolean }
   | {
       kind: "order_payment"
       account: ReceiptAccount
@@ -55,6 +59,14 @@ export type ReceiptOutcome =
       account: ReceiptAccount
       purpose: ReceiptPurpose | null
     }
+  /** Paid to a named person outside the business (21o); `from` null asks which account. */
+  | {
+      kind: "payment_out"
+      from: ReceiptAccount | null
+      purpose: ReceiptPurpose | null
+    }
+  /** Sent to what looks like the owner's own account that isn't saved yet (21r). */
+  | { kind: "new_own_account"; from: ReceiptAccount | null }
   | { kind: "unknown_account" }
 
 const words = (value: string | null | undefined) =>
@@ -271,15 +283,127 @@ export function receiptPurpose(
   return { type: "expense", categoryName: existing ?? known[0] }
 }
 
+/** Facts a caption adds to a receipt; the caption wins over what is printed. */
+export type ReceiptCaptionFacts = {
+  amountMinor?: number
+  recipientName?: string
+  fromAccountName?: string
+  summary?: string
+  date?: MoneyDateFact
+  /** "my new palmpay": the recipient is the owner's own account. */
+  own: boolean
+  /** "someone I paid", "not a transfer": the recipient is outside. */
+  outside: boolean
+}
+
+const OWN_CAPTION =
+  /\b(?:my|our)\s+(?:(?:new|own|other|second)\s+)?(?:\p{L}+\s+)?(?:account|acct|wallet|savings|o-?pay|palm\s*pay|monie\s*point|kuda|momo|bank)\b|\b(?:to|into)\s+my(?:self|\s+account)\b|^(?:mine|my\s+account|it'?s\s+mine)[.!]?$/iu
+const OUTSIDE_CAPTION =
+  /\b(?:not\s+(?:my|our)\s+(?:own\s+)?account|someone\s+(?:i|we)\s+paid|payment\s+out|not\s+a\s+transfer)\b/i
+/** A caption amount must look like money: ₦, k, naira, thousands or 3+ digits. */
+const MONEY_WORD =
+  /₦|\bngn\b|\bnaira\b|\d\s*(?:k|m)\b|\d{1,3}(?:,\d{3})+|\d{3,}/i
+const DATE_WORDS =
+  /\b(?:(?:on\s+)?(?:today|yesterday|this\s+morning)|(?:on\s+)?\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?)\b/gi
+const cleanSummary = (value: string) =>
+  value
+    .replace(DATE_WORDS, " ")
+    .replace(/^\s*(?:for|summary\s*:?)\s+/i, "")
+    .replace(/[\s,;:.!-]+$/g, "")
+    .replace(/^[\s,;:.!-]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 200)
+
+/**
+ * "for generator diesel, yesterday" → summary and date; "10k to Alaja" →
+ * amount and recipient; "from Savings" → the paying account; "my new palmpay"
+ * → the owner's own account. Pure; dates resolve in the Book's time zone later.
+ */
+export function receiptCaptionFacts(
+  caption: string | null | undefined,
+): ReceiptCaptionFacts {
+  const text = (caption ?? "").replace(/\s+/g, " ").trim()
+  const facts: ReceiptCaptionFacts = { own: false, outside: false }
+  if (!text) return facts
+  facts.outside = OUTSIDE_CAPTION.test(text) || isSomeoneIPaidReply(text)
+  facts.own = !facts.outside && OWN_CAPTION.test(text)
+  const date = moneyDateFact(text)
+  if (date && date.kind !== "vague" && date.kind !== "future") facts.date = date
+  const typed = paymentOutFactsFromText(text)
+  if (typed.amountMinor !== undefined && MONEY_WORD.test(text))
+    facts.amountMinor = typed.amountMinor
+  if (typed.recipientName && !facts.own)
+    facts.recipientName = typed.recipientName
+  if (typed.fromAccountName) facts.fromAccountName = typed.fromAccountName
+  const said = typed.summary ? cleanSummary(typed.summary) : ""
+  if (said && !/^(?:my|our)\b/i.test(said)) facts.summary = said
+  else if (
+    !facts.own &&
+    !facts.outside &&
+    facts.amountMinor === undefined &&
+    !facts.recipientName &&
+    !facts.fromAccountName
+  ) {
+    // A bare caption is what it was for: "generator diesel", "personal use".
+    const rest = cleanSummary(text)
+    if (/\p{L}{2,}/u.test(rest)) facts.summary = rest
+  }
+  return facts
+}
+
+/** Whether a printed name is the business, its owner or a saved account holder. */
+export function isReceiptSelfName(
+  name: string | null | undefined,
+  selfNames: Array<string | null | undefined>,
+) {
+  if (words(name).length < 2) return false
+  return selfNames.some(
+    (self) =>
+      words(self).length >= 2 && receiptNameMatches(name ?? "", self ?? ""),
+  )
+}
+
+/** One account the caption names ("from Savings"), by its saved name. */
+function accountNamed(name: string, accounts: ReceiptAccount[]) {
+  const found = accounts.filter((account) =>
+    receiptNameMatches(name, account.name),
+  )
+  return found.length === 1 ? (found[0] ?? null) : null
+}
+
+const BANK_FILLER = new Set(
+  "bank plc ltd limited mfb microfinance of nigeria digital services the".split(
+    " ",
+  ),
+)
+
+/** The owner's own unsaved account: one business account at the printed bank. */
+function accountAtBank(bank: string | null, accounts: ReceiptAccount[]) {
+  const distinct = (value: string | null | undefined) =>
+    words(value).filter((word) => !BANK_FILLER.has(word))
+  if (!distinct(bank).length) return null
+  const found = accounts.filter((account) =>
+    distinct(bank).some((word) =>
+      distinct(account.bankName).some((other) => sameWord(word, other)),
+    ),
+  )
+  return found.length === 1 ? (found[0] ?? null) : null
+}
+
 export function matchReceipt(input: {
   facts: ReceiptFacts
   accounts: ReceiptAccount[]
   orders: ReceiptOrder[]
   categoryNames: string[]
+  /** The business, its owners and saved account holders: printed names that mean "us". */
+  selfNames?: Array<string | null | undefined>
+  /** "Someone I paid" / "Not a transfer": the recipient is outside. */
+  outside?: boolean
 }): ReceiptOutcome {
   const { facts, accounts, orders } = input
-  const amount = facts.amountMinor
-  if (!amount || amount <= 0) return { kind: "unreadable" }
+  const selfNames = input.selfNames ?? []
+  const caption = receiptCaptionFacts(facts.caption)
   const to = matchReceiptAccount(
     {
       account: facts.recipientAccount,
@@ -288,7 +412,7 @@ export function matchReceipt(input: {
     },
     accounts,
   )
-  const from = matchReceiptAccount(
+  let from = matchReceiptAccount(
     {
       account: facts.senderAccount,
       name: facts.senderName,
@@ -296,18 +420,46 @@ export function matchReceipt(input: {
     },
     accounts,
   )
-  if (to && from && to.id !== from.id) return { kind: "own_transfer", from, to }
-  if (from && !to)
-    return {
-      kind: "money_out",
-      account: from,
-      purpose: receiptPurpose(
-        [facts.narration, facts.caption].filter(Boolean).join(" · ") || null,
-        input.categoryNames,
-      ),
-    }
-  if (!to) return { kind: "unknown_account" }
-  return matchReceiptOrder({ account: to, amountMinor: amount, facts, orders })
+  // The caption wins for the paying account: "from Savings".
+  const named = caption.fromAccountName
+    ? accountNamed(caption.fromAccountName, accounts)
+    : null
+  if (named && named.id !== to?.id) from = named
+  // Sent from a business account (printed, or named in the caption) or by the owner or business by name.
+  const outgoing =
+    Boolean(from) || isReceiptSelfName(facts.senderName, selfNames)
+  const amount = facts.amountMinor
+  if (!amount || amount <= 0)
+    return { kind: "unreadable", ...(outgoing && !to ? { outgoing } : {}) }
+  const outside = Boolean(input.outside || caption.outside)
+  const purpose =
+    receiptPurpose(caption.summary ?? null, input.categoryNames) ??
+    receiptPurpose(facts.narration, input.categoryNames)
+  if (to && from && to.id !== from.id)
+    return outside
+      ? { kind: "payment_out", from, purpose }
+      : { kind: "own_transfer", from, to }
+  if (to || !outgoing) {
+    if (!to) return { kind: "unknown_account" }
+    return matchReceiptOrder({
+      account: to,
+      amountMinor: amount,
+      facts,
+      orders,
+    })
+  }
+  from ??= isReceiptSelfName(facts.senderName, selfNames)
+    ? accountAtBank(facts.senderBank, accounts)
+    : null
+  if (
+    !outside &&
+    (caption.own || isReceiptSelfName(facts.recipientName, selfNames))
+  )
+    return { kind: "new_own_account", from }
+  if (facts.recipientName || caption.recipientName)
+    return { kind: "payment_out", from, purpose }
+  if (from) return { kind: "money_out", account: from, purpose }
+  return { kind: "unknown_account" }
 }
 
 /** Money in: order number, then remark, caption, then the sender's name. */

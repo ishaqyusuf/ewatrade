@@ -29,7 +29,8 @@ export function whatsAppDraftCollectionReply(
   // A new account asks one question at a time, as in the Workshop scenes.
   if (draft.action === "money_account_create")
     return (
-      moneyAccountCreateQuestion(draft)?.question ?? "Draft ready for review."
+      moneyAccountCreateQuestion(draft, currencyCode)?.question ??
+      "Draft ready for review."
     )
   // A payment out asks one question at a time, as in the Workshop scenes.
   if (draft.action === "money_payment_out")
