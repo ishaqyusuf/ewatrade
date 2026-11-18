@@ -37,6 +37,7 @@ import { GeneralCustomerCreditEditor } from "./general-customer-credit-editor"
 import { GeneralCustomerReceiptEditor } from "./general-customer-receipt-editor"
 import { GeneralExpenseEditor } from "./general-expense-editor"
 import { GeneralHeldCreditRefundEditor } from "./general-held-credit-refund-editor"
+import { GeneralMoneyAccountEditor } from "./general-money-account-editor"
 import { GeneralMoneyMovementEditor } from "./general-money-movement-editor"
 import { GeneralOrderAmendmentEditor } from "./general-order-amendment-editor"
 import { GeneralPaymentLinksEditor } from "./general-payment-links-editor"
@@ -123,6 +124,16 @@ export function GeneralProposalEditor(props: {
   if (props.proposal.payload.action === "expense_record_simple")
     return (
       <GeneralSimpleExpenseEditor
+        key={`${props.proposal.id}:${props.proposal.revision}`}
+        initial={props.proposal.payload}
+        disabled={props.disabled}
+        onSave={props.onSave}
+        onCancel={props.onCancel}
+      />
+    )
+  if (props.proposal.payload.action === "money_account_create")
+    return (
+      <GeneralMoneyAccountEditor
         key={`${props.proposal.id}:${props.proposal.revision}`}
         initial={props.proposal.payload}
         disabled={props.disabled}

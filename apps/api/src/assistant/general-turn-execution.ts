@@ -26,6 +26,7 @@ import { hasCurrentWhatsAppEdit } from "./channel-proposal-edit"
 import { streamGeneralReply } from "./general-announced-action"
 import { type GeneralContext, canUseCapability } from "./general-context"
 import { hasCurrentTelegramEdit } from "./general-current-draft"
+import { handleMoneyAccountCreateChat } from "./general-money-account-create-chat"
 import { generalProposalReferencePart } from "./general-persistence"
 import {
   handleReceiptChat,
@@ -201,7 +202,9 @@ export async function executeGeneralTurn({
       return
     }
   }
+  // Creating an account wins over money-in ("add bank account …, 450k") and transfers.
   const handlers = [
+    ["money_account_create", handleMoneyAccountCreateChat],
     ["money_transfer_simple", handleSimpleTransferChat],
     ["expense_record_simple", handleSimpleExpenseChat],
     ["money_in_record", handleSimpleMoneyInChat],

@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { collectedDetailsText } from "./collected-details"
+import { isMoneyAccountCreateIntent } from "./money-account-create"
 import { saleFactsFromText } from "./simple-sale"
 const name = z.string().trim().min(1).max(200)
 const id = z.string().trim().min(1).max(128)
@@ -34,6 +35,7 @@ export function simpleTransferStep(input: SimpleTransfer) {
   return "review"
 }
 export function isSimpleTransferIntent(text: string) {
+  if (isMoneyAccountCreateIntent(text)) return false
   if (
     /\b(?:stock|inventory|product|loan|refund|sale|order|expense|supplier|fees?|charges?|conversion|exchange|will|tomorrow|planning|schedule)\b/i.test(
       text,

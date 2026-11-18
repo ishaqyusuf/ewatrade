@@ -76,6 +76,7 @@ import { customerCreditApply } from "./general-customer-credit-apply"
 import { customerReceipt } from "./general-customer-receipt"
 import { expenseRecord } from "./general-expense"
 import { heldCreditRefund } from "./general-held-credit-refund"
+import { moneyAccountCreateRecord } from "./general-money-account-create"
 import { moneyMovement } from "./general-money-movement"
 import {
   isNativeCatalogOrder,
@@ -1215,6 +1216,7 @@ const adapters: {
   money_transfer_simple: simpleTransferRecord,
   expense_record_simple: simpleExpenseRecord,
   money_in_record: simpleMoneyInRecord,
+  money_account_create: moneyAccountCreateRecord,
   cash_count_record: cashCountRecord,
   expense_record: expenseRecord,
   bill_payment: billPayment,

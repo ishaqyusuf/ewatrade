@@ -26,6 +26,7 @@ import { QaQuickFillButton } from "../qa-quick-fill-button"
 import { SearchFooterSpacer } from "../search-footer-scope"
 import { GeneralCashCountEditor } from "./general-cash-count-editor"
 import { GeneralChangeEditor } from "./general-change-editor"
+import { GeneralMoneyAccountEditor } from "./general-money-account-editor"
 import { GeneralMoneyOperationEditor } from "./general-money-operation-editor"
 import { GeneralOrderOperationEditor } from "./general-order-operation-editor"
 import { GeneralPaymentLinksEditor } from "./general-payment-links-editor"
@@ -149,6 +150,15 @@ export function GeneralProposalEditor(props: {
     return (
       <GeneralStaffAccessEditor
         initial={initial}
+        disabled={props.disabled}
+        onSave={props.onSave}
+      />
+    )
+  if (initial.action === "money_account_create")
+    return (
+      <GeneralMoneyAccountEditor
+        initial={initial}
+        currencyCode={props.currencyCode}
         disabled={props.disabled}
         onSave={props.onSave}
       />

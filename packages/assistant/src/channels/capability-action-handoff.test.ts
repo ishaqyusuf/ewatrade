@@ -46,6 +46,7 @@ test("current native actions and other eligible writes receive explicit honest c
     "customer_create",
     "customer_update",
     "expense_record_simple",
+    "money_account_create",
     "money_in_record",
     "money_transfer_simple",
     "order_attachment_add",

@@ -1,10 +1,15 @@
 import { catalogFreeLineDescriptionError } from "@ewatrade/utils/catalog-free-lines"
+import {
+  type MoneyAccountCreate,
+  moneyAccountCreateQuestion,
+} from "../general/money-account-create"
 import type { SimpleExpense } from "../general/simple-expense"
 import type { SimpleMoneyIn } from "../general/simple-money-in"
 import type { SimpleSale } from "../general/simple-sale"
 import type { SimpleTransfer } from "../general/simple-transfer"
 
 type CollectableDraft =
+  | MoneyAccountCreate
   | SimpleExpense
   | SimpleMoneyIn
   | SimpleSale
@@ -12,6 +17,11 @@ type CollectableDraft =
 
 /** Rendering only: these existing partial drafts keep their canonical preparation and validation. */
 export function whatsAppDraftCollectionReply(draft: CollectableDraft) {
+  // A new account asks one question at a time, as in the Workshop scenes.
+  if (draft.action === "money_account_create")
+    return (
+      moneyAccountCreateQuestion(draft)?.question ?? "Draft ready for review."
+    )
   const missing: string[] = []
   if (draft.action === "sale_record") {
     if (draft.receivedMinor === undefined)

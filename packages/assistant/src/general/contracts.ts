@@ -26,6 +26,25 @@ export {
   expenseFactsFromText,
 } from "./simple-expense"
 export type { SimpleExpense } from "./simple-expense"
+import {
+  moneyAccountCreateAction,
+  moneyAccountCreateLabel,
+} from "./money-account-create"
+export {
+  moneyAccountCreateAction,
+  moneyAccountCreateStep,
+  moneyAccountCreateQuestion,
+  moneyAccountCreateLabel,
+  moneyAccountFactsFromText,
+  applyMoneyAccountCreateReply,
+  isMoneyAccountCreateIntent,
+  maskAccountNumber,
+  compactMoneyAccountCreate,
+  moneyAccountKindLabel,
+  moneyAccountCreateFromForm,
+  moneyAccountCreateKinds,
+} from "./money-account-create"
+export type { MoneyAccountCreate } from "./money-account-create"
 import { simpleMoneyInAction } from "./simple-money-in"
 export {
   simpleMoneyInAction,
@@ -523,6 +542,7 @@ export const generalActionSchema = z.discriminatedUnion("action", [
   simpleMoneyInAction,
   simpleExpenseAction,
   simpleTransferAction,
+  moneyAccountCreateAction,
   z
     .object({
       action: z.literal("payment_links_create"),
@@ -563,6 +583,7 @@ const generalRecordReceiptSchema = z
       "finance_supplier",
       "finance_bill",
       "finance_movement",
+      "finance_money_account",
       "finance_cash_count",
       "customer",
       "product",
@@ -588,6 +609,7 @@ const generalRecordReceiptSchema = z
     (value) =>
       ![
         "finance_movement",
+        "finance_money_account",
         "finance_cash_count",
         "finance_bill",
         "finance_supplier",
@@ -998,6 +1020,8 @@ export function generalActionSummary(
       return `${action.amountMinor === undefined ? "Amount pending" : generalMoney(action.amountMinor, currencyCode)} on ${action.description ?? "an expense"}`
     case "money_transfer_simple":
       return `${action.amountMinor === undefined ? "Amount pending" : amount(action.amountMinor)} from ${action.fromAccountName ?? "an account"} to ${action.toAccountName ?? "an account"}`
+    case "money_account_create":
+      return `New money account · ${moneyAccountCreateLabel(action)} · ${action.openingBalanceMinor === undefined ? "Balance pending" : `Opening balance ${amount(action.openingBalanceMinor)}`}`
     case "money_in_record":
       return `Money in · ${action.accountName ?? "Choose account"} · ${action.amountMinor === undefined ? "Amount pending" : amount(action.amountMinor)}`
     case "sale_record":

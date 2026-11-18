@@ -88,6 +88,11 @@ export function generalReceiptRoute(
         kind: receipt.kind,
         eventId: receipt.recordId,
       })
+    case "finance_money_account":
+      return {
+        pathname: "/finance-account/[accountId]" as const,
+        params: { accountId: receipt.recordId },
+      }
     case "finance_movement":
       return receipt.bookId?.trim()
         ? {

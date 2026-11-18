@@ -102,6 +102,10 @@ export function useAssistantReceipt() {
           financeSheet: "bill",
           billId: receipt.recordId,
         })
+      case "finance_money_account":
+        return router.push(
+          `/finance/accounts?financeAccountId=${encodeURIComponent(receipt.recordId)}`,
+        )
       case "finance_movement":
         return setParams({
           ...closed,

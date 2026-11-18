@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { collectedDetailsText } from "./collected-details"
+import { isMoneyAccountCreateIntent } from "./money-account-create"
 import { saleFactsFromText } from "./simple-sale"
 export const simpleMoneyInAction = z
   .object({
@@ -26,6 +27,8 @@ export function simpleMoneyInStep(input: SimpleMoneyIn) {
   return "review"
 }
 export function isSimpleMoneyInIntent(text: string) {
+  // "add bank account Zenith Main, …, 450k" creates the account with an opening balance.
+  if (isMoneyAccountCreateIntent(text)) return false
   if (
     /\b(?:customer deposit|loan|borrow|refund|expense|opening balance|transfer between|from .* to |withdraw|take money out)\b/i.test(
       text,

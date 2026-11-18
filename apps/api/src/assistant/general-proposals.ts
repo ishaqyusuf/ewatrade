@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { capabilityForAction } from "@ewatrade/assistant/capabilities/manifest"
 import { simpleExpenseStep } from "@ewatrade/assistant/general/contracts"
 import { simpleMoneyInStep } from "@ewatrade/assistant/general/contracts"
+import { moneyAccountCreateStep } from "@ewatrade/assistant/general/contracts"
 import { simpleTransferStep } from "@ewatrade/assistant/general/contracts"
 import { simpleSaleStep } from "@ewatrade/assistant/general/contracts"
 import {
@@ -79,11 +80,13 @@ export function generalProposalForApp(
           ? simpleExpenseStep(payload) === "review"
           : payload.action === "money_in_record"
             ? simpleMoneyInStep(payload) === "review"
-            : payload.action === "order_create"
-              ? !generalOrderDescriptionError(payload) &&
-                orderPreparationIssues(payload).length === 0
-              : payload.action !== "sale_record" ||
-                simpleSaleStep(payload) === "review"
+            : payload.action === "money_account_create"
+              ? moneyAccountCreateStep(payload) === "review"
+              : payload.action === "order_create"
+                ? !generalOrderDescriptionError(payload) &&
+                  orderPreparationIssues(payload).length === 0
+                : payload.action !== "sale_record" ||
+                  simpleSaleStep(payload) === "review"
   const token =
     pending && ready ? proposalApprovalToken(row, signingKey()) : undefined
   return {

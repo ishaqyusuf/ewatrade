@@ -13,6 +13,8 @@ import {
   type GeneralProposal,
   generalMoney,
   generalProposalSchema,
+  maskAccountNumber,
+  moneyAccountCreateStep,
   simpleExpenseStep,
   simpleMoneyInStep,
   simpleSaleQuestions,
@@ -301,6 +303,19 @@ function completeFacts(
         bookTimezone &&
         /\bowner funds\b/i.test(shown)
       )
+    case "money_account_create":
+      // Name, bank and masked number (never the full number), the opening balance and its Book.
+      return (
+        moneyAccountCreateStep(payload) === "review" &&
+        has(payload.name) &&
+        has(payload.bankName) &&
+        (!payload.accountNumber ||
+          (shown.includes(maskAccountNumber(payload.accountNumber)) &&
+            !shown.includes(payload.accountNumber))) &&
+        has(generalMoney(payload.openingBalanceMinor ?? 0, currencyCode)) &&
+        scopedBook === true &&
+        /\bopening balance\b/i.test(shown)
+      )
     case "sale_record":
       return (
         simpleSaleStep(payload) === "review" &&
@@ -523,6 +538,7 @@ const titles: Partial<Record<GeneralAction["action"], string>> = {
   money_transfer_simple: "Record money transfer already made",
   expense_record_simple: "Record simple expense",
   money_in_record: "Record owner funds already received",
+  money_account_create: "🧾 Review new account",
   sale_record: "Record simple sale",
   stock_receive: "🧾 Review stock received",
   order_create: "🧾 Review sale",

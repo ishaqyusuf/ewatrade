@@ -55,6 +55,9 @@ mock.module("./general-simple-transfer", () => ({
 mock.module("./general-simple-money-in", () => ({
   moneyInOptions: async () => ({ accounts: [] }),
 }))
+mock.module("./general-money-account-create", () => ({
+  moneyAccountCreatedText: () => "Added.",
+}))
 mock.module("./general-simple-expense", () => ({
   simpleExpenseOptions: async () => ({ accounts: [], categories: [] }),
 }))
@@ -194,6 +197,7 @@ for (const action of [
   "money_transfer_simple",
   "expense_record_simple",
   "money_in_record",
+  "money_account_create",
 ])
   test(`a payment-link request leaves an unrelated pending ${action} untouched`, async () => {
     const pending: Pending =
