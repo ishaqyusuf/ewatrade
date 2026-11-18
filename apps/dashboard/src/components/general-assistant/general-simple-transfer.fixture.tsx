@@ -149,7 +149,7 @@ test("the editor offers amount, from, to, date, note and receipt", () => {
   expect(html).toContain('value="palmpay 02"')
   expect(html).toContain(">Bank account<")
   expect(html).toContain('min="2026-10-01"')
-  expect(html).toContain("Note (optional)")
+  expect(html).toContain("Summary (optional)")
   expect(html).toContain('aria-label="Remove receipt"')
   expect(html).not.toContain("New account type")
   // Each side never offers the account chosen on the other side.

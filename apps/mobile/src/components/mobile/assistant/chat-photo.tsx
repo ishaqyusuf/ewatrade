@@ -59,3 +59,32 @@ export function ChatPhotoThumb({ attachmentId }: { attachmentId: string }) {
     />
   )
 }
+
+/**
+ * A money draft's bank receipt in an editor: the original beside where its
+ * facts came from, and its own time when the caption moved the day.
+ */
+export function ReceiptSourceBlock({
+  attachmentId,
+  source,
+  receiptSays,
+}: {
+  attachmentId: string
+  source: string
+  receiptSays?: string
+}) {
+  return (
+    <View className="gap-2">
+      <Text className="text-sm font-medium">Receipt</Text>
+      <View className="flex-row items-center gap-3">
+        <ChatPhotoThumb attachmentId={attachmentId} />
+        <View className="flex-1 gap-0.5">
+          {receiptSays ? (
+            <Text className="text-xs text-muted-foreground">{receiptSays}</Text>
+          ) : null}
+          <Text className="text-xs text-muted-foreground">{source}</Text>
+        </View>
+      </View>
+    </View>
+  )
+}

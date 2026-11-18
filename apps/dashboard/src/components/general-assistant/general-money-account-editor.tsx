@@ -10,6 +10,7 @@ import {
 import { Button, Input } from "@ewatrade/ui"
 import { minorToMajorInput } from "@ewatrade/utils/currency"
 import { useId, useState } from "react"
+import { GeneralReceiptSourceBlock } from "./general-receipt-source"
 
 /** Name, type, bank, number and opening balance of a new account draft. */
 export function GeneralMoneyAccountEditor({
@@ -116,6 +117,9 @@ export function GeneralMoneyAccountEditor({
           onChange={(event) => setBalance(event.target.value)}
         />
       </label>
+      {initial.thenMove?.receipt ? (
+        <GeneralReceiptSourceBlock receipt={initial.thenMove.receipt} />
+      ) : null}
       <p className="text-xs text-muted-foreground">
         Counts as an opening balance, not income. Nothing changes until you
         confirm the refreshed review.

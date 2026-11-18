@@ -6,6 +6,10 @@ import {
 import { Button } from "@ewatrade/ui"
 import { GeneralChatPhotoThumb } from "./general-chat-photo"
 import { moneyInDay } from "./general-money-in-review"
+import {
+  GeneralReceiptSays,
+  GeneralReceiptSourceLine,
+} from "./general-receipt-source"
 
 type Choice = { label: string; text: string }
 
@@ -35,7 +39,13 @@ export function GeneralSimpleTransferReview({
   disabled: boolean
   onChoice?: (choice: Choice) => void
 }) {
-  const photo = transfer.attachmentIds[0]
+  const { receipt } = transfer
+  // A read bank receipt shows as the original, though it is not filed.
+  const photo = transfer.attachmentIds[0] ?? receipt?.attachmentId
+  // 21q: who the receipt named: "OKAFOR ADAEZE at Zenith ··5678".
+  const printed = [receipt?.party, receipt?.account]
+    .filter(Boolean)
+    .join(" at ")
   const fresh = transfer.newToAccount && !transfer.toMoneyAccountId
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -72,19 +82,31 @@ export function GeneralSimpleTransferReview({
               ) : null}
             </p>
           ) : null}
+          {printed ? (
+            <p className="text-xs text-muted-foreground">{printed}</p>
+          ) : null}
         </div>
         {photo ? (
           <GeneralChatPhotoThumb attachmentId={photo} className="size-12" />
         ) : null}
       </div>
-      <p className="text-xs text-muted-foreground">
-        {moneyInDay(transfer.effectiveAt)} · by you
-      </p>
+      <div className="flex flex-col">
+        <p className="text-xs text-muted-foreground">
+          {moneyInDay(transfer.effectiveAt)} · by you
+        </p>
+        {receipt ? (
+          <GeneralReceiptSays
+            receipt={receipt}
+            effectiveAt={transfer.effectiveAt}
+          />
+        ) : null}
+      </div>
       {transfer.note ? (
         <p className="text-sm text-muted-foreground">
           Summary: {transfer.note}
         </p>
       ) : null}
+      {receipt ? <GeneralReceiptSourceLine receipt={receipt} /> : null}
       {choices?.length && onChoice ? (
         <div className="flex flex-wrap gap-2 pt-1">
           {choices.map((choice) => (

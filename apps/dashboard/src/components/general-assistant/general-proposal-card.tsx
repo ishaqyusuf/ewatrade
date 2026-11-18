@@ -23,6 +23,11 @@ import {
   paymentLinksConfirmLabel,
 } from "./general-payment-links"
 import { GeneralProductPicture } from "./general-product-picture"
+import {
+  GeneralReceiptSays,
+  GeneralReceiptSourceLine,
+  draftReceipt,
+} from "./general-receipt-source"
 import { GeneralReviewPresentationBody } from "./general-review-presentation"
 import { GeneralSaleReview } from "./general-sale-review"
 import { GeneralSimpleExpenseReview } from "./general-simple-expense-review"
@@ -74,10 +79,16 @@ const PAIR_VALUE_MAX = 40
 const COLLAPSE_AFTER = 8
 const PREVIEW_LINES = 6
 
-/** A file going onto an order shows as the photo itself. */
+/** A file going onto an order, or a read bank receipt, shows as the photo itself. */
 function filedAttachment(proposal: GeneralProposal) {
   if (proposal.payload.action === "sale_record")
     return proposal.payload.attachmentIds[0] ?? null
+  // Payment out and new account reviews (MA15–MA18); transfers show their own.
+  if (
+    proposal.payload.action === "money_payment_out" ||
+    proposal.payload.action === "money_account_create"
+  )
+    return draftReceipt(proposal.payload)?.receipt.attachmentId ?? null
   return proposal.payload.action === "order_attachment_add"
     ? proposal.payload.attachmentId
     : null
@@ -183,6 +194,8 @@ export function GeneralProposalCard({
       : null
   const paymentLinks =
     proposal.payload.action === "payment_links_create" ? proposal.payload : null
+  // The structured review folds its Source row; review lines already say it.
+  const read = transfer ? null : draftReceipt(proposal.payload)
   // Quick chat records: compact review, plain buttons, no status badge.
   const quick = !!sale || !!moneyIn || !!expense || !!transfer
   const reply = (choice: { label: string; text: string }) =>
@@ -277,6 +290,15 @@ export function GeneralProposalCard({
                 presentation={proposal.presentation}
                 expanded={expanded}
               />
+              {read ? (
+                <div className="mt-2 flex flex-col">
+                  <GeneralReceiptSays
+                    receipt={read.receipt}
+                    effectiveAt={read.effectiveAt}
+                  />
+                  <GeneralReceiptSourceLine receipt={read.receipt} />
+                </div>
+              ) : null}
             </div>
           </div>
         ) : (

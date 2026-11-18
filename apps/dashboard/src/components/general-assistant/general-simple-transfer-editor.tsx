@@ -14,6 +14,10 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { useQuery } from "@tanstack/react-query"
 import { useId, useState } from "react"
 import { GeneralChatPhotoThumb } from "./general-chat-photo"
+import {
+  GeneralReceiptSays,
+  GeneralReceiptSourceBlock,
+} from "./general-receipt-source"
 import { localDay, moneyInEffectiveAt } from "./general-simple-money-in-editor"
 
 type Account = { id: string; name: string }
@@ -281,6 +285,12 @@ export function GeneralSimpleTransferEditor({
           disabled={disabled}
           onChange={(event) => setDay(event.target.value)}
         />
+        {initial.receipt ? (
+          <GeneralReceiptSays
+            receipt={initial.receipt}
+            effectiveAt={initial.effectiveAt}
+          />
+        ) : null}
       </label>
       <label htmlFor={`${fieldId}-note`} className="grid gap-2 text-sm">
         Summary (optional)
@@ -322,6 +332,10 @@ export function GeneralSimpleTransferEditor({
             ))}
           </ul>
         </div>
+      ) : null}
+      {/* A read bank receipt is shown, not filed, so it has no Remove. */}
+      {initial.receipt ? (
+        <GeneralReceiptSourceBlock receipt={initial.receipt} />
       ) : null}
       {error ? (
         <p role="alert" className="text-sm text-destructive">

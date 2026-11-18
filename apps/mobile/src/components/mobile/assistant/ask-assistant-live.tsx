@@ -64,6 +64,7 @@ import { GeneralProductThumb } from "./general-product-picture"
 import { GeneralProposalEditor } from "./general-proposal-editor"
 import { MoneyAccountActivityRows } from "./money-account-activity-rows"
 import { paymentLinksReviewLine } from "./native-payment-links-values"
+import { draftReceipt } from "./native-receipt-source"
 import {
   useAssistantPrefillFocus,
   useAssistantStarterQuestion,
@@ -675,6 +676,14 @@ export function AskAssistantLive() {
                               proposal.payload.attachmentIds[0] ? (
                               <ChatPhotoThumb
                                 attachmentId={proposal.payload.attachmentIds[0]}
+                              />
+                            ) : draftReceipt(proposal.payload) ? (
+                              // A read bank receipt (MA15–MA18); its source line is in the review.
+                              <ChatPhotoThumb
+                                attachmentId={
+                                  draftReceipt(proposal.payload)?.receipt
+                                    .attachmentId ?? ""
+                                }
                               />
                             ) : undefined
                           }

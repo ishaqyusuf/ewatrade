@@ -13,6 +13,10 @@ import { Button, Input } from "@ewatrade/ui"
 import { minorToMajorInput } from "@ewatrade/utils/currency"
 import { useQuery } from "@tanstack/react-query"
 import { useId, useState } from "react"
+import {
+  GeneralReceiptSays,
+  GeneralReceiptSourceBlock,
+} from "./general-receipt-source"
 import { localDay, moneyInEffectiveAt } from "./general-simple-money-in-editor"
 
 /** Amount, recipient, paying account, type, date and summary of a payment out. */
@@ -167,6 +171,12 @@ export function GeneralPaymentOutEditor({
           disabled={disabled}
           onChange={(event) => setDay(event.target.value)}
         />
+        {initial.receipt ? (
+          <GeneralReceiptSays
+            receipt={initial.receipt}
+            effectiveAt={initial.effectiveAt}
+          />
+        ) : null}
       </label>
       <label htmlFor={`${fieldId}-summary`} className="grid gap-2 text-sm">
         Summary (optional)
@@ -179,6 +189,9 @@ export function GeneralPaymentOutEditor({
           onChange={(event) => setSummary(event.target.value)}
         />
       </label>
+      {initial.receipt ? (
+        <GeneralReceiptSourceBlock receipt={initial.receipt} />
+      ) : null}
       <p className="text-xs text-muted-foreground">
         Records money already paid. Nothing changes until you confirm the
         refreshed review.

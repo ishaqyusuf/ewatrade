@@ -20,6 +20,8 @@ import { useState } from "react"
 import { ActionButton } from "../action-button"
 import { FormField } from "../form-field"
 import { MoneyField } from "../money-field"
+import { ReceiptSourceBlock } from "./chat-photo"
+import { receiptSourceNote } from "./native-receipt-source"
 
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
 
@@ -87,6 +89,9 @@ export function GeneralPaymentOutEditor(props: {
   const [error, setError] = useState<string | null>(null)
   const accounts = options.data?.accounts ?? []
   const categories = options.data?.categories ?? []
+  const read = initial.receipt
+    ? receiptSourceNote(initial.receipt, initial.effectiveAt, zone())
+    : undefined
   const save = () => {
     if (disabled) return
     if (type === "EXPENSE" && !category.id)
@@ -201,6 +206,11 @@ export function GeneralPaymentOutEditor(props: {
           disabled={disabled}
           onPick={setDate}
         />
+        {read?.receiptSays ? (
+          <Text className="-mt-2 text-xs text-muted-foreground">
+            {read.receiptSays}
+          </Text>
+        ) : null}
         <FormField
           label="Summary (optional)"
           value={summary}
@@ -209,6 +219,12 @@ export function GeneralPaymentOutEditor(props: {
           maxLength={200}
           onChangeText={setSummary}
         />
+        {initial.receipt && read ? (
+          <ReceiptSourceBlock
+            attachmentId={initial.receipt.attachmentId}
+            source={read.source}
+          />
+        ) : null}
         <Text className="text-xs text-muted-foreground">
           Records money already paid. Nothing changes until you confirm the
           refreshed review.

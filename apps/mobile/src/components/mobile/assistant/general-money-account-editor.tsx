@@ -15,6 +15,8 @@ import { useState } from "react"
 import { ActionButton } from "../action-button"
 import { FormField } from "../form-field"
 import { MoneyField } from "../money-field"
+import { ReceiptSourceBlock } from "./chat-photo"
+import { receiptSourceNote } from "./native-receipt-source"
 
 /** Name, type, bank, number and opening balance of a new account draft. */
 export function GeneralMoneyAccountEditor(props: {
@@ -112,6 +114,15 @@ export function GeneralMoneyAccountEditor(props: {
           onChangeValue={setBalance}
           editable={!disabled}
         />
+        {initial.thenMove?.receipt ? (
+          <ReceiptSourceBlock
+            attachmentId={initial.thenMove.receipt.attachmentId}
+            {...receiptSourceNote(
+              initial.thenMove.receipt,
+              initial.thenMove.effectiveAt,
+            )}
+          />
+        ) : null}
         <Text className="text-xs text-muted-foreground">
           Counts as an opening balance, not income. Nothing changes until you
           confirm the refreshed review.

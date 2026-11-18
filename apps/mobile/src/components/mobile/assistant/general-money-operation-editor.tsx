@@ -20,11 +20,12 @@ import { useState } from "react"
 import { ActionButton } from "../action-button"
 import { FormField } from "../form-field"
 import { MoneyField } from "../money-field"
-import { ChatPhotoThumb } from "./chat-photo"
+import { ChatPhotoThumb, ReceiptSourceBlock } from "./chat-photo"
 import {
   type NativeMoneyAction,
   nativeMoneyCandidate,
 } from "./native-money-values"
+import { receiptSourceNote } from "./native-receipt-source"
 
 type Props = {
   initial: NativeMoneyAction
@@ -385,6 +386,13 @@ function MoneyEditor({ initial, currencyCode, disabled, onSave }: Props) {
                 />
               </>
             )}
+            {/* A read bank receipt is shown, not retained, so it has no Remove. */}
+            {draft.action === "money_transfer_simple" && draft.receipt ? (
+              <ReceiptSourceBlock
+                attachmentId={draft.receipt.attachmentId}
+                {...receiptSourceNote(draft.receipt, draft.effectiveAt)}
+              />
+            ) : null}
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ expanded: details }}
