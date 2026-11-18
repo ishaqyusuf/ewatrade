@@ -317,3 +317,41 @@ test("editor fields become a draft without exposing or losing the number", async
     moneyAccountCreateFromForm(initial, { ...form, balance: "-5" }),
   ).toEqual({ ok: false, error: "Enter how much is in it now, or 0." })
 })
+
+test("a move carried from My account is offered once the account is added", async () => {
+  const { isMoveItReply, moneyAccountMoveOffer, moneyAccountCreateFromForm } =
+    await import("./money-account-create")
+  const draft = moneyAccountCreateAction.parse({
+    action: "money_account_create",
+    name: "Alaja",
+    kind: "BANK",
+    thenMove: { amountMinor: 2000000, fromAccountName: "Main bank" },
+  })
+  expect(moneyAccountCreateStep(draft)).toBe("bank")
+  expect(moneyAccountMoveOffer(draft, "NGN")).toBe(
+    "Move ₦20,000.00 from Main bank to Alaja now? Reply Move it.",
+  )
+  expect(
+    moneyAccountMoveOffer(
+      { ...draft, thenMove: { amountMinor: 2000000 } },
+      "NGN",
+      true,
+    ),
+  ).toBe("Move ₦20,000.00 to *Alaja* now?\n\nReply *Move it*.")
+  expect(
+    moneyAccountMoveOffer({ ...draft, thenMove: undefined }, "NGN"),
+  ).toBeUndefined()
+  for (const text of ["Move it", "move it now", "Yes, move it", "move now"])
+    expect(isMoveItReply(text)).toBe(true)
+  expect(isMoveItReply("move 20k to Alaja")).toBe(false)
+  // Answers and form edits keep the carried move.
+  expect(reply(draft, "GTBank").draft.thenMove).toEqual(draft.thenMove)
+  const edited = moneyAccountCreateFromForm(draft, {
+    name: "Alaja",
+    kind: "BANK",
+    bankName: "GTBank",
+    accountNumber: "skip",
+    balance: "0",
+  })
+  expect(edited.ok && edited.payload.thenMove).toEqual(draft.thenMove)
+})

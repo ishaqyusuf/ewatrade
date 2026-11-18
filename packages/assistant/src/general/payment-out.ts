@@ -1,5 +1,6 @@
 import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
 import { z } from "zod"
+import { belowZeroQuestion, belowZeroWarningSchema } from "./below-zero"
 import { collectedDetailsText } from "./collected-details"
 import { isMoneyAccountCreateIntent } from "./money-account-create"
 import { normalizedSaleName, saleFactsFromText } from "./simple-sale"
@@ -53,6 +54,8 @@ export const paymentOutAction = z
      * `summary_text`: the one-time Add summary / Skip question.
      */
     ask: z.enum(["sent", "who", "date", "summary", "summary_text"]).optional(),
+    /** The paying account would go below zero; omitted otherwise. */
+    belowZero: belowZeroWarningSchema.optional(),
   })
   .strict()
 export type PaymentOut = z.infer<typeof paymentOutAction>
@@ -67,6 +70,7 @@ export function paymentOutStep(draft: PaymentOut) {
   if (draft.amountMinor === undefined) return "amount"
   if (!draft.recipientName) return "recipient"
   if (!draft.fromMoneyAccountId) return "from"
+  if (draft.belowZero && !draft.belowZero.acknowledged) return "balance"
   if (
     paymentOutType(draft) !== "OWNER_WITHDRAWAL" &&
     (!draft.expenseCategoryId || !draft.bookId)
@@ -296,6 +300,14 @@ export function paymentOutQuestion(
           : `${who} isn't one of your accounts. Which account did the ${amount} leave?`,
         choices: [],
       }
+    case "balance":
+      return draft.belowZero
+        ? belowZeroQuestion(draft.belowZero, {
+            accountName: draft.fromAccountName ?? "This account",
+            currencyCode: options.currencyCode,
+            channel: options.channel,
+          })
+        : undefined
     case "category":
       return {
         question: options.channel
@@ -394,6 +406,8 @@ export function paymentOutFromForm(
       // Unset means now: the server dates it when preparing.
       effectiveAt: form.effectiveAt,
       bookId: initial.bookId,
+      // Kept only for the same account and amount when prepared again.
+      belowZero: initial.belowZero,
     }),
   )
   return parsed.success

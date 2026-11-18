@@ -1,14 +1,17 @@
 import { whatsAppDraftCollectionReply } from "@ewatrade/assistant/channels/collection"
 import {
   type PaymentOut,
+  acknowledgeBelowZero,
   compactMoneyAccountCreate,
   compactPaymentOut,
   generalMoney,
   isAddSummaryReply,
   isAlreadySentReply,
+  isChangeAccountReply,
   isMyAccountReply,
   isNotYetReply,
   isOwnMoneyAccountName,
+  isRecordAnywayReply,
   isSkipSummaryReply,
   isSomeoneIPaidReply,
   moneyAccountCreateAction,
@@ -25,6 +28,7 @@ import {
   resolveMoneyDate,
 } from "@ewatrade/assistant/general/contracts"
 import { generalProposalWhere } from "@ewatrade/db/assistant-general"
+import { TRPCError } from "@trpc/server"
 import { isLinkedAssistantIdentity } from "./channel-principal"
 import type { GeneralContext } from "./general-context"
 import { assertGeneralAction, requireGeneralScope } from "./general-context"
@@ -123,12 +127,31 @@ export async function handlePaymentOutChat(
       return { text: ask(draft), proposalId: pending.id }
     if (linked) return null
     const app = generalProposalForApp(pending)
-    const saved = await decideGeneralProposal(ctx, {
-      proposalId: pending.id,
-      revision: pending.revision,
-      decision: cancelling ? "cancel" : "confirm",
-      approvalToken: app.approvalToken,
-    })
+    let saved: Awaited<ReturnType<typeof decideGeneralProposal>>
+    try {
+      saved = await decideGeneralProposal(ctx, {
+        proposalId: pending.id,
+        revision: pending.revision,
+        decision: cancelling ? "cancel" : "confirm",
+        approvalToken: app.approvalToken,
+      })
+    } catch (error) {
+      // The paying account newly goes below zero: prepare again, which asks once more.
+      if (
+        !(error instanceof TRPCError) ||
+        !/would go below zero/.test(error.message)
+      )
+        throw error
+      const asked = await editGeneralProposal(ctx, {
+        proposalId: pending.id,
+        revision: pending.revision,
+        payload: draft,
+      })
+      return {
+        text: ask(paymentOutAction.parse(asked.payload)),
+        proposalId: pending.id,
+      }
+    }
     if (saved.status === "CANCELLED")
       return { text: "Cancelled. Nothing was changed.", proposalId: pending.id }
     return {
@@ -192,7 +215,8 @@ export async function handlePaymentOutChat(
     } else if (step === "who" && isSomeoneIPaidReply(text))
       draft = afterQuestion(draft)
     else if (step === "who" && isMyAccountReply(text)) {
-      // "My account": add it as a new account (the create flow, name filled in).
+      // "My account": add it as a new account (the create flow, name filled
+      // in), carrying the move so it's offered once the account is added.
       await cancel(pending)
       assertGeneralAction(ctx, "money_account_create")
       const created = await draftGeneralProposal(
@@ -203,11 +227,27 @@ export async function handlePaymentOutChat(
             action: "money_account_create",
             name: draft.recipientName,
             kind: "BANK",
+            ...(draft.amountMinor !== undefined
+              ? {
+                  thenMove: {
+                    amountMinor: draft.amountMinor,
+                    ...(draft.fromAccountName
+                      ? { fromAccountName: draft.fromAccountName }
+                      : {}),
+                    ...(draft.fromMoneyAccountId
+                      ? { fromMoneyAccountId: draft.fromMoneyAccountId }
+                      : {}),
+                    ...(draft.summary ? { note: draft.summary } : {}),
+                    ...(draft.effectiveAt
+                      ? { effectiveAt: draft.effectiveAt }
+                      : {}),
+                  },
+                }
+              : {}),
           }),
         ),
       )
-      const proposalId =
-        "proposalId" in created ? created.proposalId : created.id
+      const proposalId = created.proposalId
       const account = moneyAccountCreateAction.parse(created.payload)
       const next = moneyAccountCreateQuestion(account)?.question ?? ""
       return {
@@ -219,7 +259,28 @@ export async function handlePaymentOutChat(
           payloadHash: proposalDigest(created.payload),
         },
       }
-    } else if (step === "date") {
+    } else if (
+      (step === "balance" || step === "review") &&
+      isRecordAnywayReply(text)
+    )
+      draft = {
+        ...draft,
+        belowZero: acknowledgeBelowZero(draft.belowZero, {
+          accountId: draft.fromMoneyAccountId,
+          amountMinor: draft.amountMinor,
+        }),
+      }
+    else if (
+      (step === "balance" || step === "review") &&
+      isChangeAccountReply(text)
+    )
+      draft = {
+        ...draft,
+        fromMoneyAccountId: undefined,
+        fromAccountName: undefined,
+        belowZero: undefined,
+      }
+    else if (step === "date") {
       const date = /^today[.!]?$/i.test(text)
         ? dateFrom("today")
         : dateFrom(text)

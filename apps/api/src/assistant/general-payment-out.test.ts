@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, expect, mock, test } from "bun:test"
 import {
   type PaymentOut,
   paymentOutAction,
+  paymentOutStep,
 } from "@ewatrade/assistant/general/contracts"
 import type { GeneralTransactionContext } from "./general-actions"
 
@@ -379,4 +380,45 @@ test("confirm: payment out and expense post a paid expense; withdrawal a movemen
       },
     },
   ])
+})
+
+test("below zero: the paying account warns once and Record anyway still records", async () => {
+  // Main bank holds ₦10,000; paying ₦20,000 leaves −₦10,000.
+  const ctx = context("OWNER", 1000000n)
+  const warned = await paymentOutRecord.prepare(ctx, draft)
+  expect(warned.belowZero).toEqual({
+    accountId: "main",
+    amountMinor: 2000000,
+    balanceMinor: "1000000",
+  })
+  expect(paymentOutStep(warned)).toBe("balance")
+  const asked = await paymentOutRecord.review(ctx, warned)
+  expect(asked.question).toBe(
+    "Main bank would go below zero. It has ₦10,000.00. Taking out ₦20,000.00 leaves −₦10,000.00.",
+  )
+  expect(asked.choices.map((choice) => choice.label)).toEqual([
+    "Record anyway",
+    "Change account",
+  ])
+  if (!warned.belowZero) throw Error("Expected a below-zero warning")
+  const anyway = await paymentOutRecord.prepare(ctx, {
+    ...warned,
+    belowZero: { ...warned.belowZero, acknowledged: true },
+  })
+  expect(paymentOutStep(anyway)).toBe("review")
+  const review = await paymentOutRecord.review(ctx, anyway)
+  expect(review.lines).toContain(
+    "⚠️ Below zero: Main bank ··4417 goes to −₦10,000.00",
+  )
+  await paymentOutRecord.validate(ctx, anyway, true)
+  await paymentOutRecord.execute(ctx, anyway, "below-zero")
+  expect(writes).toHaveLength(1)
+  // Another amount isn't covered by that Record anyway.
+  await expect(
+    paymentOutRecord.validate(ctx, { ...anyway, amountMinor: 3000000 }, true),
+  ).rejects.toThrow("Reply Record anyway or Change account.")
+  // With enough money there is no warning at all.
+  expect(
+    "belowZero" in (await paymentOutRecord.prepare(context(), anyway)),
+  ).toBe(false)
 })

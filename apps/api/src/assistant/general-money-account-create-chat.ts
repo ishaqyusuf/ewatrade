@@ -9,6 +9,7 @@ import {
   moneyAccountCreateQuestion,
   moneyAccountCreateStep,
   moneyAccountFactsFromText,
+  moneyAccountMoveOffer,
 } from "@ewatrade/assistant/general/contracts"
 import { generalProposalWhere } from "@ewatrade/db/assistant-general"
 import { isLinkedAssistantIdentity } from "./channel-principal"
@@ -94,11 +95,12 @@ export async function handleMoneyAccountCreateChat(
       decision: cancel ? "cancel" : "confirm",
       approvalToken: app.approvalToken,
     })
+    const offer = moneyAccountMoveOffer(draft, currency)
     return {
       text:
         saved.status === "CANCELLED"
           ? "Cancelled. Nothing was changed."
-          : moneyAccountCreatedText(draft, currency),
+          : `${moneyAccountCreatedText(draft, currency)}${offer ? `\n\n${offer}` : ""}`,
       proposalId: pending.id,
     }
   }

@@ -1,4 +1,9 @@
-import { generalMoney } from "@ewatrade/assistant/general/contracts"
+import {
+  type BelowZeroWarning,
+  belowZeroNeedsAnswer,
+  generalMoney,
+  nextBelowZeroWarning,
+} from "@ewatrade/assistant/general/contracts"
 import type { GeneralTransactionContext } from "./general-actions"
 import { requireGeneralScope } from "./general-context"
 
@@ -52,4 +57,34 @@ export async function moneyBookTimezone(ctx: GeneralTransactionContext) {
     select: { timezone: true },
   })
   return book?.timezone || ctx.tenantContext.tenant.timezone || "Africa/Lagos"
+}
+
+/**
+ * The paying account's recorded balance against a draft's amount: the
+ * below-zero warning to keep on the draft, and whether a fresh Record anyway
+ * is needed (a new negative, or another account or amount than acknowledged).
+ */
+export async function moneyBelowZero(
+  ctx: GeneralTransactionContext,
+  bookId: string | undefined,
+  draft: {
+    accountId?: string
+    amountMinor?: number
+    belowZero?: BelowZeroWarning
+  },
+) {
+  const { accountId, amountMinor } = draft
+  if (!bookId || !accountId || amountMinor === undefined)
+    return { warning: undefined, needsAnswer: false }
+  const fresh = {
+    accountId,
+    amountMinor,
+    balanceMinor:
+      (await moneyAccountBalances(ctx, bookId, [accountId])).get(accountId) ??
+      0n,
+  }
+  return {
+    warning: nextBelowZeroWarning(draft.belowZero, fresh),
+    needsAnswer: belowZeroNeedsAnswer(draft.belowZero, fresh),
+  }
 }

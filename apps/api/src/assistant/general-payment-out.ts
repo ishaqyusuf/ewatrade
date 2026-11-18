@@ -1,6 +1,8 @@
 import {
   type GeneralReviewPresentation,
   type PaymentOut,
+  belowZeroQuestion,
+  belowZeroReviewLine,
   compactPaymentOut,
   generalMoney,
   generalReviewPresentationSchema,
@@ -33,10 +35,11 @@ import { requireGeneralScope } from "./general-context"
 import {
   balanceChangeLine,
   moneyAccountBalances,
+  moneyBelowZero,
 } from "./general-money-balances"
 import { proposalDigest } from "./proposal-security"
 
-const refuse = (message: string): never => {
+function refuse(message: string): never {
   throw new TRPCError({ code: "BAD_REQUEST", message })
 }
 const sameName = (a: string, b: string) =>
@@ -196,16 +199,41 @@ async function current(ctx: GeneralTransactionContext, input: PaymentOut) {
         ? await getFinanceMoneyMovementReview(ctx.db, command.input)
         : await getFinanceExpenseReview(ctx.db, command.input)
   }
+  // A new negative (or another account or amount than acknowledged) needs Record anyway again.
+  const belowZero =
+    paymentOutStep(input) === "review" && from
+      ? await moneyBelowZero(ctx, options.book.id, {
+          accountId: from.id,
+          amountMinor: input.amountMinor,
+          belowZero: input.belowZero,
+        })
+      : { warning: undefined, needsAnswer: false }
   return {
     scope,
     options,
     from,
     category,
+    belowZero,
     target: {
       id: options.book.id,
-      revision: proposalDigest({ book: options.book, from, category, review }),
+      revision: proposalDigest({
+        book: options.book,
+        from,
+        category,
+        review,
+        needsRecordAnyway: belowZero.needsAnswer,
+      }),
     },
   }
+}
+
+/** Refuses a save that newly takes the paying account below zero, with the same warning. */
+function assertBelowZeroAnswered(info: Awaited<ReturnType<typeof current>>) {
+  const warning = info.belowZero.warning
+  if (info.belowZero.needsAnswer && warning)
+    refuse(
+      `${belowZeroQuestion(warning, { accountName: info.from ? moneyAccountLabel(info.from) : "This account", currencyCode: info.options.book.currencyCode }).question} Reply Record anyway or Change account.`,
+    )
 }
 
 /** Full card facts for a reviewable payment out; never a sent-money claim. */
@@ -219,6 +247,8 @@ export function paymentOutReviewPresentation(
     from?: Pick<Account, "name" | "purpose" | "bankAccountNumber">
     category?: { name: string }
     balance?: string
+    /** "⚠️ Below zero: Main bank goes to −₦3,800.00" after Record anyway. */
+    warning?: string
   },
 ): GeneralReviewPresentation | undefined {
   const type = paymentOutType(input)
@@ -242,6 +272,14 @@ export function paymentOutReviewPresentation(
       { label: "Type", value: paymentOutTypeLabel[type] },
       { label: "From", value: moneyAccountLabel(facts.from) },
       { label: "Date", value: date },
+      ...(facts.warning
+        ? [
+            {
+              label: "Warning",
+              value: facts.warning.replace(/^⚠️ /, "").slice(0, 160),
+            },
+          ]
+        : []),
       { label: "Currency", value: facts.currencyCode },
       { label: "Effective at (UTC)", value: input.effectiveAt },
       { label: "Book timezone", value: facts.timezone },
@@ -376,6 +414,14 @@ export const paymentOutRecord = {
         : { ...draft, expenseCategoryId: undefined }
     }
     if (draft.type === "PAYMENT_OUT") draft.type = undefined
+    // Warn once when the paying account's recorded balance would go below zero.
+    draft.belowZero = (
+      await moneyBelowZero(ctx, options.book.id, {
+        accountId: draft.fromMoneyAccountId,
+        amountMinor: draft.amountMinor,
+        belowZero: draft.belowZero,
+      })
+    ).warning
     if (
       draft.summary &&
       (draft.ask === "summary" || draft.ask === "summary_text")
@@ -386,7 +432,9 @@ export const paymentOutRecord = {
   async validate(ctx, input, lock) {
     if (lock && paymentOutStep(input) !== "review")
       refuse("Answer the payment questions first.")
-    return (await current(ctx, input)).target
+    const info = await current(ctx, input)
+    if (lock) assertBelowZeroAnswered(info)
+    return info.target
   },
   async review(ctx, input) {
     const info = await current(ctx, input)
@@ -428,6 +476,14 @@ export const paymentOutRecord = {
           )
         : undefined
     const type = paymentOutType(input)
+    const warning =
+      step === "review" && input.belowZero?.acknowledged
+        ? belowZeroReviewLine(
+            input.belowZero,
+            info.from ? moneyAccountLabel(info.from) : "From",
+            currencyCode,
+          )
+        : undefined
     return {
       target: info.target,
       question: ask?.question,
@@ -439,6 +495,7 @@ export const paymentOutRecord = {
         `Date: ${input.effectiveAt ? moneyDateLabel(input.effectiveAt, info.options.book.timezone) : "pending"}`,
         ...(input.summary ? [`Summary: ${input.summary}`] : []),
         ...(balance ? [balance] : []),
+        ...(warning ? [warning] : []),
       ],
       presentation: paymentOutReviewPresentation(input, {
         businessName: ctx.tenantContext.tenant.name,
@@ -448,11 +505,13 @@ export const paymentOutRecord = {
         from: info.from,
         category: info.category,
         balance,
+        warning,
       }),
     }
   },
   async execute(ctx, input, key) {
     const info = await current(ctx, input)
+    assertBelowZeroAnswered(info)
     const from = info.from ?? refuse("Choose the account it left.")
     const command = canonical(ctx, input)
     if (command.kind === "movement")

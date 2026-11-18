@@ -243,3 +243,70 @@ test("the receipt shows both new balances", async () => {
     "₦10,000.00 from Shop cash to Ishaq PalmPay. Summary: XYZ. Shop cash: ₦184,500.00 · Ishaq PalmPay: ₦1,240,000.00.",
   )
 })
+
+test("below zero: warn once, Record anyway reviews with a warning, a new amount asks again", async () => {
+  const ctx = context()
+  // Shop cash holds ₦184,500; moving ₦200,000 leaves −₦15,500.
+  const warned = await simpleTransferRecord.prepare(
+    ctx,
+    simpleTransferAction.parse({
+      action: "money_transfer_simple",
+      amountMinor: 20000000,
+      fromAccountName: "Shop cash",
+      toAccountName: "Ishaq PalmPay",
+      note: "end of day",
+    }),
+  )
+  expect(warned.belowZero).toEqual({
+    accountId: "cash",
+    amountMinor: 20000000,
+    balanceMinor: "18450000",
+  })
+  const asked = await simpleTransferRecord.review(ctx, warned)
+  expect(asked.question).toBe(
+    "Shop cash would go below zero. It has ₦184,500.00. Taking out ₦200,000.00 leaves −₦15,500.00.",
+  )
+  expect(asked.choices.map((choice) => choice.label)).toEqual([
+    "Record anyway",
+    "Change account",
+  ])
+  await expect(
+    simpleTransferRecord.validate(ctx, warned, true),
+  ).rejects.toThrow("Enter the amount and both accounts first.")
+  if (!warned.belowZero) throw Error("Expected a below-zero warning")
+  const anyway = await simpleTransferRecord.prepare(ctx, {
+    ...warned,
+    belowZero: { ...warned.belowZero, acknowledged: true },
+  })
+  expect(anyway.belowZero?.acknowledged).toBe(true)
+  const review = await simpleTransferRecord.review(ctx, anyway)
+  expect(review.question).toBeUndefined()
+  expect(review.lines).toContain("⚠️ Below zero: Shop cash goes to −₦15,500.00")
+  expect(JSON.stringify(review.presentation)).toContain(
+    '"label":"Warning","value":"Below zero: Shop cash goes to −₦15,500.00"',
+  )
+  // Never blocked: the acknowledged move records.
+  movements.length = 0
+  await simpleTransferRecord.validate(ctx, anyway, true)
+  await simpleTransferRecord.execute(ctx, anyway, "below-zero")
+  expect(movements).toHaveLength(1)
+  // The same acknowledgement doesn't cover a bigger amount: asked again at confirm.
+  const bigger = { ...anyway, amountMinor: 30000000 }
+  await expect(
+    simpleTransferRecord.validate(ctx, bigger, true),
+  ).rejects.toThrow(
+    "Shop cash would go below zero. It has ₦184,500.00. Taking out ₦300,000.00 leaves −₦115,500.00. Reply Record anyway or Change account.",
+  )
+  const again = await simpleTransferRecord.prepare(ctx, bigger)
+  expect(again.belowZero).toEqual({
+    accountId: "cash",
+    amountMinor: 30000000,
+    balanceMinor: "18450000",
+  })
+  // Within the balance, the warning disappears.
+  const within = await simpleTransferRecord.prepare(ctx, {
+    ...again,
+    amountMinor: 1000000,
+  })
+  expect("belowZero" in within).toBe(false)
+})

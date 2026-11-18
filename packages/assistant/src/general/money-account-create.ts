@@ -1,3 +1,4 @@
+import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
 import { z } from "zod"
 import { collectedDetailsText } from "./collected-details"
 import { saleFactsFromText } from "./simple-sale"
@@ -38,6 +39,20 @@ export const moneyAccountCreateAction = z
       .int()
       .min(0)
       .max(100_000_000_000_000)
+      .optional(),
+    /**
+     * "move 20k to Alaja" → My account: the move offered once this account is
+     * added (Workshop 21j). Recorded only after its own review and Confirm.
+     */
+    thenMove: z
+      .object({
+        amountMinor: z.number().int().positive().max(100_000_000_000_000),
+        fromAccountName: z.string().trim().min(1).max(200).optional(),
+        fromMoneyAccountId: z.string().trim().min(1).max(128).optional(),
+        note: z.string().trim().min(1).max(400).optional(),
+        effectiveAt: z.iso.datetime().optional(),
+      })
+      .strict()
       .optional(),
   })
   .strict()
@@ -543,6 +558,7 @@ export function moneyAccountCreateFromForm(
         name,
         kind: "CASH",
         openingBalanceMinor,
+        thenMove: initial.thenMove,
       }),
     }
   const bankName = form.bankName.trim()
@@ -570,6 +586,32 @@ export function moneyAccountCreateFromForm(
       bankName: known?.name ?? bankName,
       ...number,
       openingBalanceMinor,
+      thenMove: initial.thenMove,
     }),
   }
 }
+
+/**
+ * After an account added from "move 20k to Alaja" → My account, the move is
+ * offered once: "Move ₦20,000.00 from Main bank to Alaja now?" (21j).
+ */
+export function moneyAccountMoveOffer(
+  draft: MoneyAccountCreate,
+  currencyCode: string,
+  channel = false,
+) {
+  const move = draft.thenMove
+  if (!move || !draft.name) return undefined
+  const amount = formatFinanceMoney(
+    String(move.amountMinor),
+    currencyCode || "NGN",
+  )
+  const from = move.fromAccountName ? ` from ${move.fromAccountName}` : ""
+  return channel
+    ? `Move ${amount}${from} to *${draft.name}* now?\n\nReply *Move it*.`
+    : `Move ${amount}${from} to ${draft.name} now? Reply Move it.`
+}
+export const isMoveItReply = (text: string) =>
+  /^(?:(?:yes,?\s+)?move\s+it(?:\s+now)?|move\s+(?:the\s+money\s+)?now)[.!]?$/i.test(
+    text.trim(),
+  )

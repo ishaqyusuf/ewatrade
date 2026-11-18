@@ -9,6 +9,7 @@ import {
   moneyAccountCreateQuestion,
   moneyAccountCreateStep,
   moneyAccountKindLabel,
+  moneyAccountMoveOffer,
   normalizedSaleName,
 } from "@ewatrade/assistant/general/contracts"
 import {
@@ -262,6 +263,11 @@ export const moneyAccountCreateRecord = {
         opening === undefined
           ? "Opening balance pending"
           : `Opening balance: ${generalMoney(opening, info.options.currencyCode)} · as of today`,
+        ...(input.thenMove
+          ? [
+              `Then: move ${generalMoney(input.thenMove.amountMinor, info.options.currencyCode)}${input.thenMove.fromAccountName ? ` from ${input.thenMove.fromAccountName}` : ""} into it (asked after you confirm)`,
+            ]
+          : []),
       ],
       presentation: moneyAccountCreateReviewPresentation(input, {
         businessName: ctx.tenantContext.tenant.name,
@@ -352,7 +358,13 @@ export const moneyAccountCreateRecord = {
       recordId: account.id,
       bookId,
       title: `${name} added`,
-      detail: `${moneyAccountCreatedText(input, locked.currencyCode)} ${bank}${kind === "MOBILE_MONEY" ? " · Mobile money" : ""}.`,
+      detail: [
+        `${moneyAccountCreatedText(input, locked.currencyCode)} ${bank}${kind === "MOBILE_MONEY" ? " · Mobile money" : ""}.`,
+        // The carried move (21j) is offered, never recorded here.
+        moneyAccountMoveOffer(input, locked.currencyCode),
+      ]
+        .filter(Boolean)
+        .join(" "),
     }
   },
 } satisfies GeneralActionAdapter<MoneyAccountCreate>

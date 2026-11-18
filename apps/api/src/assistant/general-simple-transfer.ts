@@ -2,6 +2,8 @@ import { createHash } from "node:crypto"
 import {
   type GeneralReviewPresentation,
   type SimpleTransfer,
+  belowZeroQuestion,
+  belowZeroReviewLine,
   generalMoney,
   generalReviewPresentationSchema,
   moneyDateLabel,
@@ -28,6 +30,7 @@ import { requireGeneralScope } from "./general-context"
 import {
   balanceChangeLine,
   moneyAccountBalances,
+  moneyBelowZero,
 } from "./general-money-balances"
 import { generalReviewTime } from "./general-review-time"
 import { proposalDigest } from "./proposal-security"
@@ -145,11 +148,21 @@ async function current(ctx: GeneralTransactionContext, input: SimpleTransfer) {
     simpleTransferStep(input) === "review" && to
       ? await getFinanceMoneyMovementReview(ctx.db, movement(ctx, input, to.id))
       : null
+  // A new negative (or another account or amount than acknowledged) needs Record anyway again.
+  const belowZero =
+    simpleTransferStep(input) === "review" && from
+      ? await moneyBelowZero(ctx, options.bookId, {
+          accountId: from.id,
+          amountMinor: input.amountMinor,
+          belowZero: input.belowZero,
+        })
+      : { warning: undefined, needsAnswer: false }
   return {
     scope,
     options,
     from,
     to,
+    belowZero,
     target: {
       id: options.bookId,
       revision: proposalDigest({
@@ -157,10 +170,22 @@ async function current(ctx: GeneralTransactionContext, input: SimpleTransfer) {
         from,
         to,
         review,
+        needsRecordAnyway: belowZero.needsAnswer,
         files: files.map((f) => ({ id: f.id, digest: f.contentDigest })),
       }),
     },
   }
+}
+/** Refuses a save that newly takes the source below zero, with the same warning. */
+function assertBelowZeroAnswered(
+  info: Awaited<ReturnType<typeof current>>,
+  input: SimpleTransfer,
+) {
+  const warning = info.belowZero.warning
+  if (info.belowZero.needsAnswer && warning)
+    refuse(
+      `${belowZeroQuestion(warning, { accountName: info.from?.name ?? input.fromAccountName ?? "This account", currencyCode: info.options.currencyCode }).question} Reply Record anyway or Change account.`,
+    )
 }
 export async function validateTransferAttachmentConversation(
   ctx: GeneralTransactionContext,
@@ -187,6 +212,8 @@ export function simpleTransferReviewPresentation(
     to?: { name: string; purpose: string }
     /** "Main bank: ₦1,240,000.00 → ₦1,250,000.00", when read. */
     balances?: string[]
+    /** "⚠️ Below zero: Cash till Surulere goes to −₦3,800.00" after Record anyway. */
+    warning?: string
   },
 ): GeneralReviewPresentation | undefined {
   if (
@@ -209,6 +236,14 @@ export function simpleTransferReviewPresentation(
         label: "Date",
         value: moneyDateLabel(input.effectiveAt, facts.timezone),
       },
+      ...(facts.warning
+        ? [
+            {
+              label: "Warning",
+              value: facts.warning.replace(/^⚠️ /, "").slice(0, 160),
+            },
+          ]
+        : []),
       { label: "Currency", value: facts.currencyCode },
       { label: "Effective at (UTC)", value: input.effectiveAt },
       { label: "Book timezone", value: facts.timezone },
@@ -335,6 +370,14 @@ export const simpleTransferRecord = {
           kind: /\bcash\b/i.test(draft.toAccountName) ? "CASH" : "BANK",
         }
     }
+    // Warn once when the source's recorded balance would go below zero.
+    draft.belowZero = (
+      await moneyBelowZero(ctx, draft.bookId, {
+        accountId: draft.fromMoneyAccountId,
+        amountMinor: draft.amountMinor,
+        belowZero: draft.belowZero,
+      })
+    ).warning
     return Object.fromEntries(
       Object.entries(draft).filter(([, value]) => value !== undefined),
     ) as typeof draft
@@ -342,7 +385,9 @@ export const simpleTransferRecord = {
   async validate(ctx, input, lock) {
     if (lock && simpleTransferStep(input) !== "review")
       refuse("Enter the amount and both accounts first.")
-    return (await current(ctx, input)).target
+    const info = await current(ctx, input)
+    if (lock) assertBelowZeroAnswered(info, input)
+    return info.target
   },
   async review(ctx, input) {
     const info = await current(ctx, input)
@@ -368,10 +413,18 @@ export const simpleTransferRecord = {
         text: "Create destination account",
       })
     const summary =
-      step === "summary"
+      step === "summary" || step === "balance"
         ? simpleTransferQuestion(input, {
             currencyCode: info.options.currencyCode,
           })
+        : undefined
+    const warning =
+      step === "review" && input.belowZero?.acknowledged
+        ? belowZeroReviewLine(
+            input.belowZero,
+            input.fromAccountName ?? info.from?.name ?? "From",
+            info.options.currencyCode,
+          )
         : undefined
     const balances =
       step === "review" && input.amountMinor !== undefined
@@ -397,6 +450,7 @@ export const simpleTransferRecord = {
           : "Posting date pending",
         ...(input.note ? [`Summary: ${input.note}`] : []),
         ...balances,
+        ...(warning ? [warning] : []),
       ],
       presentation: simpleTransferReviewPresentation(input, {
         businessName: ctx.tenantContext.tenant.name,
@@ -406,6 +460,7 @@ export const simpleTransferRecord = {
         from: info.from,
         to: info.to,
         balances,
+        warning,
       }),
     }
   },
@@ -413,6 +468,7 @@ export const simpleTransferRecord = {
     if (simpleTransferStep(input) !== "review")
       refuse("Enter the amount and both accounts first.")
     const info = await current(ctx, input)
+    assertBelowZeroAnswered(info, input)
     let toId = input.toMoneyAccountId
     if (!toId) {
       const newAccount =

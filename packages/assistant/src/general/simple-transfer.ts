@@ -1,5 +1,6 @@
 import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
 import { z } from "zod"
+import { belowZeroQuestion, belowZeroWarningSchema } from "./below-zero"
 import { collectedDetailsText } from "./collected-details"
 import { isMoneyAccountCreateIntent } from "./money-account-create"
 import { saleFactsFromText } from "./simple-sale"
@@ -32,6 +33,8 @@ export const simpleTransferAction = z
      * reviewable drafts keep parsing in older installed apps.
      */
     summaryPrompt: z.enum(["ask", "adding"]).optional(),
+    /** The source account would go below zero; omitted otherwise. */
+    belowZero: belowZeroWarningSchema.optional(),
   })
   .strict()
 export type SimpleTransfer = z.infer<typeof simpleTransferAction>
@@ -39,6 +42,7 @@ export function simpleTransferStep(input: SimpleTransfer) {
   if (input.amountMinor === undefined) return "amount"
   if (!input.fromMoneyAccountId) return "from"
   if (!input.toMoneyAccountId && !input.newToAccount) return "to"
+  if (input.belowZero && !input.belowZero.acknowledged) return "balance"
   if (input.summaryPrompt && !input.note) return "summary"
   return "review"
 }
@@ -69,6 +73,14 @@ export function simpleTransferQuestion(
       return { question: "Which account is it moving from?", choices: [] }
     case "to":
       return { question: "Which account is it going to?", choices: [] }
+    case "balance":
+      return draft.belowZero
+        ? belowZeroQuestion(draft.belowZero, {
+            accountName: draft.fromAccountName ?? "This account",
+            currencyCode: options.currencyCode,
+            channel: options.channel,
+          })
+        : undefined
     case "summary":
       return draft.summaryPrompt === "adding"
         ? {

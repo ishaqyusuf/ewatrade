@@ -386,3 +386,25 @@ test("names are rechecked when confirming; closed first periods and cashiers are
   ).rejects.toBeDefined()
   expect(writes).toEqual([])
 })
+
+test("an account added for a move offers that move once it's confirmed (21j)", async () => {
+  const forMove = {
+    ...zenith,
+    name: "Alaja",
+    thenMove: { amountMinor: 2000000, fromAccountName: "Main bank" },
+  }
+  const review = await moneyAccountCreateRecord.review(context(), forMove)
+  expect(review.lines).toContain(
+    "Then: move ₦20,000.00 from Main bank into it (asked after you confirm)",
+  )
+  const receipt = await moneyAccountCreateRecord.execute(
+    context(),
+    forMove,
+    "assistant_move",
+  )
+  // Only the account and its opening balance are written; the move is offered.
+  expect(writes.filter((write) => write.name === "movement")).toHaveLength(1)
+  expect(receipt.detail).toBe(
+    "Alaja added with ₦450,000.00. Zenith Bank ··5678. Move ₦20,000.00 from Main bank to Alaja now? Reply Move it.",
+  )
+})

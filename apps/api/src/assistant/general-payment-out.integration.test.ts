@@ -8,7 +8,7 @@ import {
 import type { GeneralContext } from "./general-context"
 
 const enabled = process.env.RUN_DATABASE_INTEGRATION_TESTS === "1"
-if (enabled) setDefaultTimeout(240_000)
+if (enabled) setDefaultTimeout(600_000)
 const lagosDay = (at: Date) =>
   at.toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" })
 ;(enabled ? describe : describe.skip)("payment out on Neon Development", () => {
@@ -147,9 +147,9 @@ const lagosDay = (at: Date) =>
           where: { bookId: book.id, name: { contains: "Alaja" } },
         })
 
-      // An own account stays a move.
+      // An own account stays a move; empty Shop cash warns below zero first (21l).
       expect(await send("move 5k from Shop cash to Main bank")).toBe(
-        "Add a summary?",
+        "Shop cash would go below zero. It has ₦0.00. Taking out ₦5,000.00 leaves −₦5,000.00.",
       )
       expect(await send("cancel")).toBe("Cancelled.")
 
@@ -249,6 +249,115 @@ const lagosDay = (at: Date) =>
       ).toBe(1)
       expect(await bills()).toHaveLength(2)
       expect(await alajaAccounts()).toBe(0)
+      const balance = async (accountId: string) => {
+        const sum = await db.financeJournalLine.aggregate({
+          where: { bookId: book.id, accountId },
+          _sum: { debitMinor: true, creditMinor: true },
+        })
+        return (sum._sum.debitMinor ?? 0n) - (sum._sum.creditMinor ?? 0n)
+      }
+      expect(await balance(main.id)).toBe(118000000n)
+
+      // 21l: a payment that takes Main bank below zero warns once; Change
+      // account asks again for the next account; Record anyway still records.
+      expect(
+        await send("2m transfer to Alaja from Main bank for shop fit-out"),
+      ).toBe(
+        "Main bank would go below zero. It has ₦1,180,000.00. Taking out ₦2,000,000.00 leaves −₦820,000.00.",
+      )
+      expect(await send("Change account")).toBe(
+        "Alaja isn't one of your accounts. Which account did the ₦2,000,000.00 leave?",
+      )
+      expect(await send("Shop cash")).toBe(
+        "Shop cash would go below zero. It has ₦0.00. Taking out ₦2,000,000.00 leaves −₦2,000,000.00.",
+      )
+      expect(await send("Change account")).toContain("Which account")
+      expect(await send("Main bank")).toContain("Main bank would go below zero")
+      expect(await bills()).toHaveLength(2)
+      expect(await send("Record anyway")).toBe(
+        "Record ₦2,000,000.00 paid to Alaja from Main bank (Payment out) for shop fit-out? Confirm or change anything.",
+      )
+      expect(await send("confirm")).toContain("Main bank ··4417: -₦820,000.00")
+      expect(await balance(main.id)).toBe(-82000000n)
+      expect(await bills()).toHaveLength(3)
+
+      // A move that newly goes below zero at Confirm asks again, then records.
+      await recordFinanceMoneyMovement(db, {
+        tenantId,
+        actorUserId: user.id,
+        bookId: book.id,
+        accountId: main.id,
+        kind: "OWNER_CONTRIBUTION",
+        amountMinor: "100000000",
+        description: "Top up",
+        effectiveAt: new Date(Date.now() - 60_000),
+        clientCommandId: `top-up-${marker}`,
+      })
+      const shopCash = await db.financeAccount.findFirstOrThrow({
+        where: { bookId: book.id, code: "1000" },
+      })
+      expect(await send("move 10k from Main bank to Shop cash for float")).toBe(
+        "Record ₦10,000.00 from Main bank to Shop cash for float. Proceed or change anything?",
+      )
+      await recordFinanceMoneyMovement(db, {
+        tenantId,
+        actorUserId: user.id,
+        bookId: book.id,
+        accountId: main.id,
+        kind: "OWNER_WITHDRAWAL",
+        amountMinor: "17500000",
+        description: "Owner took cash",
+        effectiveAt: new Date(Date.now() - 30_000),
+        clientCommandId: `withdrawal-${marker}`,
+      })
+      // Main bank now holds ₦5,000, so ₦10,000 leaves −₦5,000.
+      expect(await send("confirm")).toBe(
+        "Main bank would go below zero. It has ₦5,000.00. Taking out ₦10,000.00 leaves −₦5,000.00.",
+      )
+      expect(await balance(shopCash.id)).toBe(0n)
+      expect(await send("Record anyway")).toBe(
+        "Record ₦10,000.00 from Main bank to Shop cash for float. Proceed or change anything?",
+      )
+      expect(await send("confirm")).toBe(
+        "Recorded ₦10,000.00 from Main bank to Shop cash.",
+      )
+      expect(await balance(main.id)).toBe(-500000n)
+      expect(await balance(shopCash.id)).toBe(1000000n)
+
+      // 21j: "move 20k to Alaja" → My account adds Alaja, then offers the
+      // move; Move it drafts it into Alaja with its usual questions.
+      expect(await send("move 20k to Alaja")).toContain("Is Alaja one")
+      expect(await send("My account")).toBe(
+        "Alaja will be added as your account.\n\nWhich bank is Alaja with?",
+      )
+      expect(await send("GTBank")).toContain("number")
+      expect(await send("skip")).toContain("How much")
+      expect(await send("0")).toContain("Confirm or change anything")
+      expect(await send("confirm")).toBe(
+        "Alaja added. No opening balance.\n\nMove ₦20,000.00 to Alaja now? Reply Move it.",
+      )
+      expect(await alajaAccounts()).toBe(1)
+      const alaja = await db.financeAccount.findFirstOrThrow({
+        where: { bookId: book.id, name: "Alaja" },
+      })
+      expect(await send("Move it")).toBe("Which account is it moving from?")
+      // Asking again returns the same draft, never a second one.
+      expect(await send("Move it")).toBe("Which account is it moving from?")
+      // Shop cash holds ₦10,000: warned before the summary question.
+      expect(await send("Shop cash")).toBe(
+        "Shop cash would go below zero. It has ₦10,000.00. Taking out ₦20,000.00 leaves −₦10,000.00.",
+      )
+      expect(await send("Record anyway")).toBe("Add a summary?")
+      expect(await send("Skip")).toBe(
+        "Record ₦20,000.00 from Shop cash to Alaja. Proceed or change anything?",
+      )
+      expect(await send("confirm")).toBe(
+        "Recorded ₦20,000.00 from Shop cash to Alaja.",
+      )
+      expect(await send("Move it")).toBe("Already recorded.")
+      expect(await balance(alaja.id)).toBe(2000000n)
+      expect(await balance(shopCash.id)).toBe(-1000000n)
+      expect(await alajaAccounts()).toBe(1)
     } finally {
       if (tenantId)
         await db.$transaction(

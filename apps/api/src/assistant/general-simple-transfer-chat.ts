@@ -1,10 +1,16 @@
 import { whatsAppDraftCollectionReply } from "@ewatrade/assistant/channels/collection"
 import {
   type SimpleTransfer,
+  acknowledgeBelowZero,
   generalMoney,
+  generalReceiptSchema,
   isAddSummaryReply,
+  isChangeAccountReply,
+  isMoveItReply,
+  isRecordAnywayReply,
   isSimpleTransferIntent,
   isSkipSummaryReply,
+  moneyAccountCreateAction,
   moneyDateFact,
   normalizedSaleName,
   resolveMoneyDate,
@@ -14,6 +20,7 @@ import {
   transferFactsFromText,
 } from "@ewatrade/assistant/general/contracts"
 import { generalProposalWhere } from "@ewatrade/db/assistant-general"
+import { TRPCError } from "@trpc/server"
 import { isLinkedAssistantIdentity } from "./channel-principal"
 import type { GeneralContext } from "./general-context"
 import { assertGeneralAction, requireGeneralScope } from "./general-context"
@@ -49,6 +56,14 @@ export async function handleSimpleTransferChat(
   )
     return null
   if (!text && !input.imageIds.length) return null
+  // "Move it" right after adding the account a move was meant for (21j).
+  if (!input.choice && !input.imageIds.length && isMoveItReply(text)) {
+    const carried = await handleCarriedMove(ctx, input.conversationId, {
+      linked,
+      currencyCode: ctx.tenantContext.tenant.currencyCode,
+    })
+    if (carried) return carried
+  }
   const scope = requireGeneralScope(ctx)
   const intent = isSimpleTransferIntent(text)
   const proceeding = /^(?:proceed|confirm|go ahead|save|yes)[.!]?$/i.test(text)
@@ -98,12 +113,31 @@ export async function handleSimpleTransferChat(
       return { text: ask(draft), proposalId: pending.id }
     const app = generalProposalForApp(pending)
     if (isLinkedAssistantIdentity(ctx.session)) return null
-    const saved = await decideGeneralProposal(ctx, {
-      proposalId: pending.id,
-      revision: pending.revision,
-      decision: /^cancel/i.test(text) ? "cancel" : "confirm",
-      approvalToken: app.approvalToken,
-    })
+    let saved: Awaited<ReturnType<typeof decideGeneralProposal>>
+    try {
+      saved = await decideGeneralProposal(ctx, {
+        proposalId: pending.id,
+        revision: pending.revision,
+        decision: /^cancel/i.test(text) ? "cancel" : "confirm",
+        approvalToken: app.approvalToken,
+      })
+    } catch (error) {
+      // The source newly goes below zero: prepare again, which asks once more.
+      if (
+        !(error instanceof TRPCError) ||
+        !/would go below zero/.test(error.message)
+      )
+        throw error
+      const asked = await editGeneralProposal(ctx, {
+        proposalId: pending.id,
+        revision: pending.revision,
+        payload: draft,
+      })
+      return {
+        text: ask(simpleTransferAction.parse(asked.payload)),
+        proposalId: pending.id,
+      }
+    }
     return {
       text:
         saved.status === "CANCELLED"
@@ -160,6 +194,33 @@ export async function handleSimpleTransferChat(
       answered = true
     }
   }
+  // The below-zero warning takes Record anyway / Change account, also after a refused save.
+  if (
+    pending &&
+    !answered &&
+    !intent &&
+    !input.imageIds.length &&
+    (step === "balance" || step === "review")
+  ) {
+    if (isRecordAnywayReply(text)) {
+      draft = {
+        ...draft,
+        belowZero: acknowledgeBelowZero(draft.belowZero, {
+          accountId: draft.fromMoneyAccountId,
+          amountMinor: draft.amountMinor,
+        }),
+      }
+      answered = true
+    } else if (isChangeAccountReply(text)) {
+      draft = {
+        ...draft,
+        fromMoneyAccountId: undefined,
+        fromAccountName: undefined,
+        belowZero: undefined,
+      }
+      answered = true
+    }
+  }
   const facts = answered ? {} : transferFactsFromText(text)
   // "today", "this morning", "yesterday", "16 Nov" in the Book's time zone.
   const date = answered || facts.effectiveAt ? undefined : moneyDateFact(text)
@@ -192,7 +253,7 @@ export async function handleSimpleTransferChat(
     draft.attachmentIds = []
   const picked = text.match(/^Use (from|to) account:\s*(\S+)$/i)
   if (answered) {
-    // Answered the summary question above.
+    // Answered the summary or below-zero question above.
   } else if (picked) {
     const options = await simpleTransferOptions(ctx)
     const account = options.accounts.find((a) => a.id === picked[2])
@@ -252,17 +313,33 @@ export async function handleSimpleTransferChat(
         payload: draft,
       })
     : await draftGeneralProposal(ctx, input.conversationId, draft)
-  const proposalId = "proposalId" in result ? result.proposalId : result.id
+  return transferDraftReply(
+    "proposalId" in result ? result.proposalId : result.id,
+    result,
+    { linked, currencyCode },
+  )
+}
+
+/** The next question, or the review line, for a saved move draft. */
+function transferDraftReply(
+  proposalId: string,
+  result: { payload: unknown; revision: number },
+  options: { linked: boolean; currencyCode: string },
+) {
+  const { linked, currencyCode } = options
   const prepared = simpleTransferAction.parse(result.payload)
   const next = simpleTransferStep(prepared)
+  const ask =
+    simpleTransferQuestion(prepared, { currencyCode, channel: linked })
+      ?.question ?? ""
   return {
     text:
-      next === "summary"
-        ? ask(prepared)
+      next === "summary" || next === "balance"
+        ? ask
         : linked
-          ? whatsAppDraftCollectionReply(prepared)
+          ? whatsAppDraftCollectionReply(prepared, currencyCode)
           : next !== "review"
-            ? ask(prepared)
+            ? ask
             : `Record ${generalMoney(prepared.amountMinor ?? 0, currencyCode)} from ${prepared.fromAccountName} to ${prepared.toAccountName}${prepared.newToAccount ? " (new account)" : ""}${prepared.note ? ` for ${prepared.note}` : ""}. Proceed or change anything?`,
     proposalId,
     proposalSource: {
@@ -271,4 +348,84 @@ export async function handleSimpleTransferChat(
       payloadHash: proposalDigest(result.payload),
     },
   }
+}
+
+const CARRIED_MOVE_MS = 30 * 60_000
+
+/**
+ * "Move it" after an account added from "move 20k to Alaja" → My account
+ * (21j): drafts that move into the new account with the amount, source and
+ * summary carried over. It then asks its usual summary and review questions.
+ */
+async function handleCarriedMove(
+  ctx: GeneralContext,
+  conversationId: string,
+  options: { linked: boolean; currencyCode: string },
+) {
+  const scope = requireGeneralScope(ctx)
+  const added = await ctx.db.assistantActionProposal.findFirst({
+    where: {
+      ...generalProposalWhere(scope),
+      conversationId,
+      action: "money_account_create",
+      status: "COMPLETED",
+      decidedAt: { gt: new Date(Date.now() - CARRIED_MOVE_MS) },
+    },
+    orderBy: { decidedAt: "desc" },
+  })
+  if (!added?.decidedAt) return null
+  const account = moneyAccountCreateAction.safeParse(added.payload)
+  const receipt = generalReceiptSchema.safeParse(added.executedResult)
+  const move = account.success ? account.data.thenMove : undefined
+  if (
+    !move ||
+    !account.success ||
+    !receipt.success ||
+    receipt.data.kind !== "finance_money_account"
+  )
+    return null
+  const toMoneyAccountId = receipt.data.recordId
+  // Offered once: a move already drafted into this account answers instead.
+  const earlier = (
+    await ctx.db.assistantActionProposal.findMany({
+      where: {
+        ...generalProposalWhere(scope),
+        conversationId,
+        action: "money_transfer_simple",
+        createdAt: { gte: added.decidedAt },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+    })
+  ).find((row) => {
+    const parsed = simpleTransferAction.safeParse(row.payload)
+    return parsed.success && parsed.data.toMoneyAccountId === toMoneyAccountId
+  })
+  if (earlier?.status === "COMPLETED")
+    return { text: "Already recorded.", proposalId: earlier.id }
+  if (earlier?.status === "PENDING" && earlier.expiresAt > new Date())
+    return transferDraftReply(earlier.id, earlier, options)
+  assertGeneralAction(ctx, "money_transfer_simple")
+  const result = await draftGeneralProposal(
+    ctx,
+    conversationId,
+    simpleTransferAction.parse({
+      action: "money_transfer_simple",
+      amountMinor: move.amountMinor,
+      ...(move.fromMoneyAccountId
+        ? { fromMoneyAccountId: move.fromMoneyAccountId }
+        : {}),
+      ...(move.fromAccountName
+        ? { fromAccountName: move.fromAccountName }
+        : {}),
+      toMoneyAccountId,
+      toAccountName: account.data.name,
+      note: move.note ?? "",
+      ...(move.effectiveAt ? { effectiveAt: move.effectiveAt } : {}),
+      attachmentIds: [],
+      // No summary carried: ask once, as any new move does.
+      ...(move.note ? {} : { summaryPrompt: "ask" }),
+    }),
+  )
+  return transferDraftReply(result.proposalId, result, options)
 }
