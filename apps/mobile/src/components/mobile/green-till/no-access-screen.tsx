@@ -14,7 +14,7 @@ export type NoAccessPresentationProps = {
   email?: string
   onStart: () => void
   onShareEmail: () => void
-  onPrivacy: () => void
+  onAccount: () => void
   onCheck: () => void
   onSignOut: () => void
   checking?: boolean
@@ -25,7 +25,7 @@ export function ClassicNoAccessScreen({
   email,
   onStart,
   onShareEmail,
-  onPrivacy,
+  onAccount,
   onCheck,
   onSignOut,
   checking,
@@ -62,13 +62,13 @@ export function ClassicNoAccessScreen({
           title="Waiting for an invite?"
         />
         <AuthListRow
-          accessibilityLabel="Account and privacy. Terms, data and deletion"
+          accessibilityLabel="Account. Sign-in, data and deletion"
           chevron
-          icon="ShieldCheck"
-          onPress={onPrivacy}
-          subtitle="Terms, data and deletion"
+          icon="User"
+          onPress={onAccount}
+          subtitle="Sign-in, data and deletion"
           tint="sky"
-          title="Account and privacy"
+          title="Account"
         />
       </AuthListCard>
       {savedSales}

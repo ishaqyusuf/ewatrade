@@ -461,10 +461,7 @@ function SetupAssistantLive({
               ))}
             </View>
             <SetupPrerequisites
-              terms={!!vm.data?.prerequisites?.termsRequired}
               finance={!!vm.data?.prerequisites?.financeBookMissing}
-              disabled={disabled}
-              onReady={() => void vm.refresh().catch(() => {})}
             />
             {vm.pending?.startsWith("Adding") ? (
               <HeroCard

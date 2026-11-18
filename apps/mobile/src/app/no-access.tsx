@@ -26,7 +26,7 @@ export default function NoAccessRoute() {
         if (auth.profile?.email)
           void Clipboard.setStringAsync(auth.profile.email)
       }}
-      onPrivacy={() => router.push("/account-privacy")}
+      onAccount={() => router.push("/account-privacy")}
       onCheck={() => router.replace("/")}
       onSignOut={auth.onLogout}
       savedSales={<NoAccessSavedSales />}

@@ -203,10 +203,7 @@ const InitialLayout = ({
             name="account-privacy"
             options={{ headerShown: false }}
           />
-          <Stack.Screen
-            name="account-privacy-terms"
-            options={{ headerShown: false }}
-          />
+          <Stack.Screen name="about" options={{ headerShown: false }} />
           <Stack.Screen
             name="account-privacy-delete"
             options={{ headerShown: false }}

@@ -41,6 +41,8 @@ export type AdminMoreItemId =
   | "sync-offline"
   | "app-updates"
   | "assistant-whatsapp"
+  | "account"
+  | "about"
   | "sign-out"
 
 export type AdminMoreItem = {
@@ -351,6 +353,18 @@ export function buildAccountSections(): AdminMoreSection[] {
           icon: "Download",
           id: "app-updates",
           label: "App updates",
+        },
+        {
+          action: { href: "/account-privacy", kind: "route" },
+          icon: "User",
+          id: "account",
+          label: "Account",
+        },
+        {
+          action: { href: "/about", kind: "route" },
+          icon: "Info",
+          id: "about",
+          label: "About ẸwáTrade",
         },
         {
           action: { kind: "sign-out" },

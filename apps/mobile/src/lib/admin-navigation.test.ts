@@ -101,6 +101,8 @@ describe("admin mobile navigation", () => {
       "app-theme",
       "app-lock",
       "app-updates",
+      "account",
+      "about",
       "sign-out",
     ])
     expect(ownerItems.find((item) => item.id === "inventory")?.disabled).toBe(
@@ -175,6 +177,8 @@ test("account access has no management tools", () => {
     "app-theme",
     "app-lock",
     "app-updates",
+    "account",
+    "about",
     "sign-out",
   ])
   expect(items.some((i) => i.id === "finance" || i.id === "team")).toBe(false)

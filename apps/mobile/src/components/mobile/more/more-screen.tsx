@@ -409,15 +409,6 @@ function MoreContent({
             />
           </ListCard>
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          className="min-h-12 justify-center px-5"
-          onPress={() => router.push("/account-privacy")}
-        >
-          <Text className="font-semibold text-primary">
-            Account, privacy and deletion
-          </Text>
-        </Pressable>
       </ClassicMoreFrame>
 
       <MoreThemeSheet

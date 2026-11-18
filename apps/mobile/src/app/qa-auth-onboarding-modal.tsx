@@ -159,7 +159,7 @@ function AuthQa() {
           setStep(0)
         }}
         onShareEmail={() => {}}
-        onPrivacy={() => {}}
+        onAccount={() => {}}
         onCheck={() => setError(true)}
         onSignOut={() => setView("login")}
       />

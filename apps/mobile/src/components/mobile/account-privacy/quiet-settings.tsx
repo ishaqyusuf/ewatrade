@@ -17,7 +17,8 @@ export function QuietHeader({
 }: {
   backLabel: string
   onBack: () => void
-  title: string
+  /** Omit for screens that bring their own heading, like About. */
+  title?: string
 }) {
   const colors = useColors()
   return (
@@ -39,12 +40,14 @@ export function QuietHeader({
           {backLabel}
         </Text>
       </Pressable>
-      <Text
-        accessibilityRole="header"
-        className="text-[30px] font-extrabold tracking-tight text-foreground"
-      >
-        {title}
-      </Text>
+      {title ? (
+        <Text
+          accessibilityRole="header"
+          className="text-[30px] font-extrabold tracking-tight text-foreground"
+        >
+          {title}
+        </Text>
+      ) : null}
     </View>
   )
 }

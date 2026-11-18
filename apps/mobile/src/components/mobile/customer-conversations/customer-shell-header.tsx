@@ -111,8 +111,8 @@ export function CustomerShellHeader({
         {accountControl}
         {showAccountPrivacy ? (
           <Pressable
-            accessibilityHint="Open account-wide privacy and deletion options"
-            accessibilityLabel="Account and privacy"
+            accessibilityHint="Open sign-in, data and deletion options"
+            accessibilityLabel="Account"
             accessibilityRole="button"
             className="size-11 items-center justify-center rounded-full bg-card shadow-sm active:bg-accent"
             haptic
