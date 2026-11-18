@@ -1,6 +1,9 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test"
 import { createHash, randomUUID } from "node:crypto"
-import { getActiveTenantForUser } from "@ewatrade/db/queries"
+import {
+  getActiveTenantForUser,
+  recordFinanceMoneyMovement,
+} from "@ewatrade/db/queries"
 import {
   setupAttachmentStorage,
   setupAttachmentTarget,
@@ -141,6 +144,12 @@ if (enabled) setDefaultTimeout(240_000)
                   purpose: "PAYABLE",
                 },
                 {
+                  code: "3900",
+                  name: "Opening equity",
+                  kind: "EQUITY",
+                  purpose: "OPENING_EQUITY",
+                },
+                {
                   code: "6000",
                   name: "Operating expenses",
                   kind: "EXPENSE",
@@ -149,6 +158,22 @@ if (enabled) setDefaultTimeout(240_000)
               ],
             },
           },
+        })
+        // Shop cash holds enough for every move, so no below-zero warning.
+        await recordFinanceMoneyMovement(db, {
+          tenantId,
+          actorUserId: user.id,
+          bookId: book.id,
+          accountId: (
+            await db.financeAccount.findFirstOrThrow({
+              where: { bookId: book.id, code: "1000" },
+            })
+          ).id,
+          kind: "OPENING_BALANCE",
+          amountMinor: "2000000",
+          description: "Opening balance",
+          effectiveAt: book.startsAt,
+          clientCommandId: `opening-${marker}`,
         })
         const { handleSimpleTransferChat } = await import(
           "./general-simple-transfer-chat"
@@ -182,7 +207,9 @@ if (enabled) setDefaultTimeout(240_000)
           }),
         ).toBe(0)
         expect(
-          await db.financeJournalEntry.count({ where: { bookId: book.id } }),
+          await db.financeJournalEntry.count({
+            where: { bookId: book.id, sourceKind: "TRANSFER" },
+          }),
         ).toBe(0)
         await send("amount 6k")
         const saved = await send("proceed")
