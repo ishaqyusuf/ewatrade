@@ -7,7 +7,6 @@ import {
   approveCommerceQuoteVersion,
   assertCommerceQuoteCustomerTextScreened,
   assertCommerceQuoteSource,
-  assertQuoteAuthorTermsAccepted,
   assertQuoteVersionAcceptable,
   assertQuotedSourceQuoteIdentity,
   getCommerceQuoteAcceptanceContext,
@@ -338,42 +337,6 @@ describe("Commerce Quote caller-owned issuance preparation", () => {
 })
 
 describe("Commerce Quote invariants", () => {
-  test("requires exact effective Quote-author Terms and permits retry after acceptance", async () => {
-    let acceptedHash: string | null = null
-    const tx = {
-      legalAcceptance: {
-        findUnique: async () =>
-          acceptedHash ? { documentHash: acceptedHash } : null,
-      },
-    }
-    await expect(
-      assertQuoteAuthorTermsAccepted(tx as never, "author-1", null),
-    ).rejects.toMatchObject({ code: "QUOTE_RELEASE_FORBIDDEN" })
-    await expect(
-      assertQuoteAuthorTermsAccepted(
-        tx as never,
-        "author-1",
-        quoteTermsPublication,
-      ),
-    ).rejects.toMatchObject({ code: "QUOTE_RELEASE_FORBIDDEN" })
-    acceptedHash = "b".repeat(64)
-    await expect(
-      assertQuoteAuthorTermsAccepted(
-        tx as never,
-        "author-1",
-        quoteTermsPublication,
-      ),
-    ).rejects.toMatchObject({ code: "QUOTE_RELEASE_FORBIDDEN" })
-    acceptedHash = quoteTermsPublication.documentHash
-    await expect(
-      assertQuoteAuthorTermsAccepted(
-        tx as never,
-        "author-1",
-        quoteTermsPublication,
-      ),
-    ).resolves.toBeUndefined()
-  })
-
   test("rejects an unsafe standalone option label before any Quote transaction", async () => {
     let transactions = 0
     const db = {
@@ -1045,7 +1008,7 @@ describe("Commerce Quote invariants", () => {
     expect(persistedLines[0]?.catalogPriceEvaluationAt).toBeInstanceOf(Date)
   })
 
-  test("prepared Prescription release retains original Terms and protected callback across async input mutation", async () => {
+  test("prepared Prescription release reads no staff Terms and retains the protected callback across async input mutation", async () => {
     const events: string[] = []
     const observedTerms: unknown[] = []
     const offering = {
@@ -1213,17 +1176,8 @@ describe("Commerce Quote invariants", () => {
       "intent:quote-ready",
     ])
     expect(protectedCalls).toBe(3)
-    expect(observedTerms).toEqual([
-      {
-        where: {
-          userId_version: {
-            userId: "actor-1",
-            version: quoteTermsPublication.version,
-          },
-        },
-        select: { documentHash: true },
-      },
-    ])
+    // Staff agree to Terms at sign-up; Quote release never re-checks them.
+    expect(observedTerms).toEqual([])
   })
 
   test("keeps an approval-required Quote private and leaves its source pre-Quote", async () => {
@@ -1370,7 +1324,8 @@ describe("Commerce Quote invariants", () => {
     const events: string[] = []
     let actionMessages = 0
     const termsUsers: string[] = []
-    let authorTermsHash: string | null = null
+    // The Quote author has never accepted these Terms; staff are not gated.
+    const authorTermsHash: string | null = null
     const approval = {
       decidedByMembershipId: null,
       decisionClientId: null,
@@ -1586,13 +1541,6 @@ describe("Commerce Quote invariants", () => {
       storeId: "store-1",
       tenantId: "tenant-1",
     }
-    await expect(
-      approveCommerceQuoteVersion(client, decision, quoteTermsPublication),
-    ).rejects.toMatchObject({ code: "QUOTE_RELEASE_FORBIDDEN" })
-    expect(events).toEqual([])
-    authorTermsHash = quoteTermsPublication.documentHash
-    termsUsers.length = 0
-
     const result = await approveCommerceQuoteVersion(
       client,
       decision,
@@ -1605,7 +1553,7 @@ describe("Commerce Quote invariants", () => {
     })
     expect(result.token).toBeString()
     expect(actionMessages).toBe(0)
-    expect(termsUsers).toEqual(["approver-user", "author-user"])
+    expect(termsUsers).toEqual([])
     expect(events).toEqual([
       "approval:approved",
       "version:issued",

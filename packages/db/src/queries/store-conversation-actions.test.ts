@@ -408,7 +408,6 @@ describe("Store Conversation Quote action messages", () => {
         storeId: "store_1",
         tenantId: "tenant_1",
       },
-      effectiveTerms,
     )
 
     expect(locked).toEqual([
@@ -573,7 +572,6 @@ describe("Store Conversation Quote action messages", () => {
         storeId: "store_1",
         tenantId: "tenant_1",
       },
-      effectiveTerms,
     )
     existing.payloadHash = firstAttempt[0]?.payloadHash ?? ""
 

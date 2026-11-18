@@ -60,7 +60,7 @@ describe("structured service intake before free-form chat", () => {
           }),
         },
         storeConversationGuestLegalAcceptance: {
-          findUnique: async () =>
+          findFirst: async () =>
             failure === "missing_terms"
               ? null
               : { documentHash: publication?.documentHash },

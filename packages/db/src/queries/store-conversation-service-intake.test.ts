@@ -35,10 +35,10 @@ describe("Store Conversation Service intake safety", () => {
     },
   )
 
-  it("rejects a missing current Terms acceptance before writing a Store-visible request", async () => {
+  it("rejects a Guest with no Terms acceptance before writing a Store-visible request", async () => {
     let writes = 0
     const tx = {
-      storeConversationGuestLegalAcceptance: { findUnique: async () => null },
+      storeConversationGuestLegalAcceptance: { findFirst: async () => null },
       storeConversationGuestCredential: {
         findFirst: async () => ({
           guestIdentity: { id: "guest_1", status: "ACTIVE" },
@@ -47,7 +47,7 @@ describe("Store Conversation Service intake safety", () => {
       },
       customerEntryPoint: {
         findFirst: () => {
-          throw new Error("entry lookup must follow exact Terms")
+          throw new Error("entry lookup must follow Terms acceptance")
         },
       },
     }
@@ -58,7 +58,11 @@ describe("Store Conversation Service intake safety", () => {
 
     await expect(
       submitStoreConversationServiceRequest(db, input),
-    ).rejects.toMatchObject({ code: "NOT_READY" })
+    ).rejects.toMatchObject({
+      code: "NOT_READY",
+      message:
+        "Agree to the EwaTrade Terms before posting in this Store conversation.",
+    })
     expect(writes).toBe(0)
   })
 })

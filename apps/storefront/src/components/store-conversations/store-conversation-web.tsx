@@ -6,18 +6,16 @@ import {
   storeConversationWhatsAppObservedStatusLabel,
 } from "@ewatrade/service-commerce"
 import { useRouter } from "next/navigation"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { OpenInAppButton } from "./open-in-app-button"
 import { StoreConversationAccountInvitation } from "./store-conversation-account-invitation"
 import { StoreConversationAccountSecurity } from "./store-conversation-account-security"
-import { StoreConversationAccountTerms } from "./store-conversation-account-terms"
 import { StoreConversationAge } from "./store-conversation-age"
 import { StoreConversationAttachment } from "./store-conversation-attachment"
 import {
   StoreConversationAttachmentTray,
   StoreConversationRestoredAttachmentAvatar,
 } from "./store-conversation-attachment-draft"
-import { StoreConversationGuestTerms } from "./store-conversation-guest-terms"
 import { StoreConversationNotificationControls } from "./store-conversation-notification-controls"
 import { StoreConversationQuoteMessage } from "./store-conversation-quote-message"
 import {
@@ -25,6 +23,10 @@ import {
   StoreConversationRequestRail,
 } from "./store-conversation-request-ui"
 import { StoreConversationSafety } from "./store-conversation-safety"
+import {
+  StoreConversationTerms,
+  type StoreConversationTermsState,
+} from "./store-conversation-terms"
 import { useStoreConversation } from "./use-store-conversation"
 import {
   formatStoreConversationVoiceElapsed,
@@ -52,8 +54,11 @@ export function StoreConversationWeb({
   const router = useRouter()
   const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false)
   const [reportMessageId, setReportMessageId] = useState<string | null>(null)
-  const [guestTermsAllowed, setGuestTermsAllowed] = useState(false)
-  const [accountTermsAllowed, setAccountTermsAllowed] = useState(false)
+  const [terms, setTerms] = useState<StoreConversationTermsState>({
+    accepted: false,
+    ready: false,
+  })
+  const acceptTermsRef = useRef<(() => Promise<void>) | null>(null)
   const [ageState, setAgeState] = useState({ allowed: false, scope: "" })
   const {
     applyCustomerBlocked,
@@ -100,7 +105,7 @@ export function StoreConversationWeb({
     state.channelMode.composerEnabled &&
     !state.conversation.customerBlocked &&
     ageAllowed &&
-    (state.access === "account" ? accountTermsAllowed : guestTermsAllowed)
+    terms.ready
   const serviceRequestHref =
     state.kind === "ready"
       ? serviceRequestFormHref({
@@ -112,15 +117,26 @@ export function StoreConversationWeb({
   const canOpenService =
     state.kind === "ready" &&
     state.availableRequestKinds.includes("service") &&
-    (state.access === "account" ? accountTermsAllowed : guestTermsAllowed) &&
+    terms.ready &&
     state.channelMode.composerEnabled &&
     !state.conversation.customerBlocked &&
     state.conversation.moderation.state !== "restricted"
   useEffect(() => {
-    if (serviceOfferingId && canOpenService && serviceRequestHref) {
+    if (
+      serviceOfferingId &&
+      canOpenService &&
+      terms.accepted &&
+      serviceRequestHref
+    ) {
       router.replace(serviceRequestHref)
     }
-  }, [serviceOfferingId, canOpenService, serviceRequestHref, router])
+  }, [
+    serviceOfferingId,
+    canOpenService,
+    terms.accepted,
+    serviceRequestHref,
+    router,
+  ])
   const voiceCanRecord = Boolean(
     state.kind === "ready" &&
       state.conversation.state === "active" &&
@@ -397,32 +413,39 @@ export function StoreConversationWeb({
         {state.kind === "ready" ? (
           <form
             className="sticky bottom-0 border-t border-border bg-background p-3 sm:p-4"
-            onSubmit={
-              composerEnabled ? sendMessage : (event) => event.preventDefault()
-            }
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (!composerEnabled) return
+              // The first send records the "By sending, you agree" Terms.
+              void (acceptTermsRef.current?.() ?? Promise.resolve())
+                .then(() => sendMessage(event))
+                .catch(() => {})
+            }}
           >
             <StoreConversationAge
               key={`${state.conversation.id}:${state.access}:age`}
               access={state.access}
               onAllowedChange={setAgeAllowed}
             />
-            {state.access === "guest" ? (
-              <StoreConversationGuestTerms
-                key={state.conversation.id}
-                onAllowedChange={setGuestTermsAllowed}
-              />
-            ) : (
-              <StoreConversationAccountTerms
-                key={state.conversation.id}
-                onAllowedChange={setAccountTermsAllowed}
-              />
-            )}
+            <StoreConversationTerms
+              key={`${state.conversation.id}:${state.access}`}
+              access={state.access}
+              acceptRef={acceptTermsRef}
+              onStateChange={setTerms}
+            />
             {state.availableRequestKinds.includes("service") ? (
               <div className="mx-auto mb-3 max-w-3xl">
                 {canOpenService && serviceRequestHref ? (
                   <a
                     className="inline-flex min-h-11 items-center rounded-full border border-border px-5 text-sm font-medium"
                     href={serviceRequestHref}
+                    onClick={(event) => {
+                      if (terms.accepted) return
+                      event.preventDefault()
+                      void (acceptTermsRef.current?.() ?? Promise.resolve())
+                        .then(() => router.push(serviceRequestHref))
+                        .catch(() => {})
+                    }}
                   >
                     Request a service
                   </a>

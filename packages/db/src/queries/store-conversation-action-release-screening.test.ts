@@ -291,11 +291,10 @@ test("new linked presentation refuses an unscreened persisted label before any c
     w.state.option.label = "Unscreened persisted label"
     production()
     await expect(
-      appendReleasedQuoteActionMessagesInTransaction(
-        w.tx,
-        { ...linkedInput, screenedTexts: proof },
-        publication,
-      ),
+      appendReleasedQuoteActionMessagesInTransaction(w.tx, {
+        ...linkedInput,
+        screenedTexts: proof,
+      }),
     ).rejects.toMatchObject({
       code: "NOT_READY",
       message:
@@ -320,11 +319,10 @@ test("linked release accepts only genuine opaque proof and actual saved normaliz
     if (!w.state.option) throw Error("Missing persisted option")
     w.state.option.label = "  Quote  "
     expect(
-      await appendReleasedQuoteActionMessagesInTransaction(
-        w.tx,
-        { ...linkedInput, screenedTexts: proof },
-        publication,
-      ),
+      await appendReleasedQuoteActionMessagesInTransaction(w.tx, {
+        ...linkedInput,
+        screenedTexts: proof,
+      }),
     ).toMatchObject([{ replayed: true }])
     const before = JSON.stringify([
       w.messages,
@@ -343,7 +341,7 @@ test("linked release accepts only genuine opaque proof and actual saved normaliz
         Reflect.apply(
           appendReleasedQuoteActionMessagesInTransaction,
           undefined,
-          [w.tx, { ...linkedInput, screenedTexts: evidence }, publication],
+          [w.tx, { ...linkedInput, screenedTexts: evidence }],
         ),
       ).rejects.toMatchObject({
         code: "NOT_READY",
@@ -370,21 +368,16 @@ test("omitted proof preserves mandatory configured screening for legacy/default 
       w.writes(),
     ])
     await expect(
-      appendReleasedQuoteActionMessagesInTransaction(
-        w.tx,
-        linkedInput,
-        publication,
-      ),
+      appendReleasedQuoteActionMessagesInTransaction(w.tx, linkedInput),
     ).rejects.toMatchObject({ code: "NOT_READY" })
     w.state.option.label = "Quote"
     production()
     for (const extra of [{}, { screenedTexts: undefined }])
       await expect(
-        appendReleasedQuoteActionMessagesInTransaction(
-          w.tx,
-          { ...linkedInput, ...extra },
-          publication,
-        ),
+        appendReleasedQuoteActionMessagesInTransaction(w.tx, {
+          ...linkedInput,
+          ...extra,
+        }),
       ).rejects.toMatchObject({
         code: "NOT_READY",
         message: "Messages are paused while safety screening is unavailable.",

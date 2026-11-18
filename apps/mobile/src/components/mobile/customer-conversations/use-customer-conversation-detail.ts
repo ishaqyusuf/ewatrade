@@ -114,6 +114,8 @@ export function useCustomerConversationDetail(input: {
   bootstrap: boolean
   conversationId: string | null
   entryAgeBand?: "AGE_13_TO_15" | "AGE_16_TO_17" | "ADULT"
+  /** Records the Terms agreement on the first send ("By sending, you agree"). */
+  ensureTermsAccepted?: () => Promise<void>
   postingTermsAccepted: boolean
   publicToken: string | null
   targetCredentialToken: string | null
@@ -724,6 +726,7 @@ export function useCustomerConversationDetail(input: {
     )
     setNotice(null)
     try {
+      await input.ensureTermsAccepted?.()
       const result = await send.mutateAsync({
         clientOperationId: sendOperation.current.id,
         conversationId,

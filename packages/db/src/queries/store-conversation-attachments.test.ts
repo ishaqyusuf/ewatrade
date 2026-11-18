@@ -182,7 +182,7 @@ test("resolves an exact current generic target without exposing guest or private
       update: async () => ({}),
     },
     storeConversationGuestLegalAcceptance: {
-      findUnique: async () => ({
+      findFirst: async () => ({
         documentHash: approvedTermsFixture.documentHash,
       }),
     },
@@ -441,7 +441,7 @@ describe("conversation attachment commit", () => {
         update: async () => ({}),
       },
       storeConversationGuestLegalAcceptance: {
-        findUnique: async () => ({
+        findFirst: async () => ({
           documentHash: approvedTermsFixture.documentHash,
         }),
       },

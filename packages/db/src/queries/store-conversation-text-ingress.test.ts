@@ -149,17 +149,13 @@ describe("Store Conversation text ingress", () => {
       storeConversationMessage: { create: async () => writes++ },
     }
     await expect(
-      appendReleasedQuoteActionMessagesInTransaction(
-        tx as never,
-        {
-          actorUserId: "staff_1",
-          quoteVersionId: "quote_version_1",
-          source: { id: "request_1", kind: "COMMERCE_INQUIRY" as never },
-          storeId: "store_1",
-          tenantId: "tenant_1",
-        },
-        null,
-      ),
+      appendReleasedQuoteActionMessagesInTransaction(tx as never, {
+        actorUserId: "staff_1",
+        quoteVersionId: "quote_version_1",
+        source: { id: "request_1", kind: "COMMERCE_INQUIRY" as never },
+        storeId: "store_1",
+        tenantId: "tenant_1",
+      }),
     ).rejects.toMatchObject({ code: "NOT_READY" })
     expect(writes).toBe(0)
   })

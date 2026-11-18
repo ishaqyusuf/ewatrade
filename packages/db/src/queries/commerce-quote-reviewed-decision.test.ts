@@ -290,7 +290,7 @@ test("native explicit invalid proof has no mandatory-screening fallback", async 
   })
 })
 
-test("scope, Terms, selected role, policy, source, target and all saved text races refuse before business writes", async () => {
+test("scope, selected role, policy, source, target and all saved text races refuse before business writes", async () => {
   await configured(async (local, production) => {
     const changes: Array<[string, (f: Fixture) => void]> = [
       [
@@ -309,12 +309,6 @@ test("scope, Terms, selected role, policy, source, target and all saved text rac
         "Store",
         (f) => {
           f.state.storeActive = false
-        },
-      ],
-      [
-        "Terms",
-        (f) => {
-          f.state.termsAccepted = false
         },
       ],
       [
@@ -411,6 +405,15 @@ test("scope, Terms, selected role, policy, source, target and all saved text rac
       })
       noBusinessWrites(f)
     }
+    // Staff agree to Terms at sign-up; a missing acceptance never blocks approval.
+    local()
+    const unaccepted = reviewedDecisionFixture()
+    const { proof: unacceptedProof } = await prepared(unaccepted)
+    unaccepted.state.termsAccepted = false
+    production()
+    await expect(approve(unaccepted, unacceptedProof)).resolves.toMatchObject({
+      quoteVersionId: unaccepted.row.quoteVersionId,
+    })
     local()
     const f = reviewedDecisionFixture()
     const { proof } = await prepared(f)

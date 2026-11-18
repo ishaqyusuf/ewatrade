@@ -11,7 +11,6 @@ import {
   type PreparedCommerceQuoteApproval,
   approveCommerceQuoteVersionInTransaction,
   approvePreparedCommerceQuoteVersionInTransaction,
-  assertQuoteAuthorTermsAccepted,
   getCommerceQuoteDecisionReviewReadOnlyInTransaction,
   rejectCommerceQuoteVersionInTransaction,
 } from "./commerce-quotes"
@@ -379,15 +378,6 @@ export async function prepareReviewedQuoteDecisionInTransaction(
     refuse("The current original quotation source is unavailable.")
   if (!Number.isSafeInteger(sourceState.revision) || sourceState.revision < 0)
     unsupported()
-  if (input.decision === "approve") {
-    // Terms assertions read only. Text safety can require a live provider and is NOT invoked by review.
-    await assertQuoteAuthorTermsAccepted(tx, input.actorUserId, publication)
-    await assertQuoteAuthorTermsAccepted(
-      tx,
-      version.createdByUserId,
-      publication,
-    )
-  }
   const linked =
     input.decision === "approve"
       ? await tx.storeConversationRequestLink.findMany({

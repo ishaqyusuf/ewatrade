@@ -608,17 +608,17 @@ test("changed native release facts after preparation yield refusal, never a comp
   ])
 })
 
-test("approval review retains current author Terms refusal without any write or provider screening", async () => {
+test("approval review does not gate staff on Terms acceptance and stays write-free", async () => {
   const row = decision()
   const f = fixture([row])
   f.state.termsAccepted = false
-  await expect(
-    prepareReviewedQuoteDecisionInTransaction(f.tx, input(row, "approve")),
-  ).rejects.toThrow("Terms")
+  const approved = await prepareReviewedQuoteDecisionInTransaction(
+    f.tx,
+    input(row, "approve"),
+  )
+  expect(approved.review.decision).toBe("approve")
   expect(f.writes).toEqual([])
-  expect(
-    f.reads.filter((r) => r.table === "legalAcceptance").length,
-  ).toBeGreaterThan(0)
+  expect(f.reads.filter((r) => r.table === "legalAcceptance")).toEqual([])
   const rejected = await prepareReviewedQuoteDecisionInTransaction(
     f.tx,
     input(row, "reject"),

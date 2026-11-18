@@ -62,7 +62,6 @@ import {
   supersedeServiceCommerceQuoteApprovalInTransaction,
 } from "./service-commerce-quote-release"
 import { readStaffStoreAccess } from "./staff-store-access"
-import { assertAccountStoreConversationTermsAccepted } from "./store-conversation-account-terms"
 import { appendReleasedQuoteActionMessagesInTransaction } from "./store-conversation-actions"
 import {
   type ScreenedStoreConversationTexts,
@@ -83,24 +82,6 @@ const COMMERCE_QUOTE_READ_CUSTOMER_ACTIONS = [
 type QuoteTermsPublication = NonNullable<
   ReturnType<typeof currentEffectiveLegalPublication>
 >
-
-export async function assertQuoteAuthorTermsAccepted(
-  tx: Prisma.TransactionClient,
-  userId: string,
-  publication: QuoteTermsPublication | null,
-) {
-  try {
-    await assertAccountStoreConversationTermsAccepted(tx, userId, publication)
-  } catch (error) {
-    if (error instanceof StoreConversationError) {
-      throw new CommerceQuoteError(
-        "QUOTE_RELEASE_FORBIDDEN",
-        "Review and accept the current EwaTrade Terms before releasing this Quote.",
-      )
-    }
-    throw error
-  }
-}
 
 const COMMERCE_QUOTE_TRANSACTION_OPTIONS = {
   isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
@@ -1516,11 +1497,6 @@ async function releasePreparedCommerceQuoteVersion(
     termsPublication: QuoteTermsPublication | null
   },
 ) {
-  await assertQuoteAuthorTermsAccepted(
-    tx,
-    input.sourceInput.actorUserId,
-    input.termsPublication,
-  )
   if (input.currentVersionId) {
     const superseded = await tx.commerceQuoteVersion.updateMany({
       data: {
@@ -2522,12 +2498,6 @@ async function approveCommerceQuoteVersionDecisionInTransaction(
 ) {
   const runtime = await resolveQuoteReleaseRuntimeFacts(tx, input)
   const approval = await loadQuoteApprovalDecision(tx, input)
-  await assertQuoteAuthorTermsAccepted(tx, input.actorUserId, termsPublication)
-  await assertQuoteAuthorTermsAccepted(
-    tx,
-    approval.quoteVersion.createdByUserId,
-    termsPublication,
-  )
   if (preparation) {
     const expectedSourceType =
       preparation.source.kind === "service_request"

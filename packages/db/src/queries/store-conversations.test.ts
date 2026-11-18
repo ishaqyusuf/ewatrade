@@ -351,7 +351,7 @@ describe("Store Conversation repositories", () => {
     }
     const client = {
       legalAcceptance: {
-        findUnique: async () => ({
+        findFirst: async () => ({
           documentHash: currentEffectiveLegalPublication()?.documentHash,
         }),
       },
@@ -459,7 +459,7 @@ describe("Store Conversation repositories", () => {
         update: async () => ({ id: "guest_1" }),
       },
       storeConversationGuestLegalAcceptance: {
-        findUnique: async () => ({ documentHash: "a".repeat(64) }),
+        findFirst: async () => ({ documentHash: "a".repeat(64) }),
       },
       storeConversationMessage: {
         create: async (args: { data: Record<string, unknown> }) => {

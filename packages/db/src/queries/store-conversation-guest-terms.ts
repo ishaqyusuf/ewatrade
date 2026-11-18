@@ -13,7 +13,7 @@ export type GuestTermsPublication = NonNullable<
 >
 
 export const GUEST_TERMS_REQUIRED_MESSAGE =
-  "Review and accept the current EwaTrade Terms before posting in this Store conversation."
+  "Agree to the EwaTrade Terms before posting in this Store conversation."
 
 function effectiveTerms(publicationOverride?: GuestTermsPublication | null) {
   const publication =
@@ -29,21 +29,18 @@ function effectiveTerms(publicationOverride?: GuestTermsPublication | null) {
   return publication
 }
 
+/** A guest must have agreed once (any version) before posting; see the account
+ * variant in store-conversation-account-terms.ts. */
 export async function assertGuestStoreConversationTermsAccepted(
   db: DbClient,
   guestIdentityId: string,
   publicationOverride?: GuestTermsPublication | null,
 ) {
-  const publication = effectiveTerms(publicationOverride)
-  const acceptance = await db.storeConversationGuestLegalAcceptance.findUnique({
-    where: {
-      guestIdentityId_version: {
-        guestIdentityId,
-        version: publication.version,
-      },
-    },
+  effectiveTerms(publicationOverride)
+  const acceptance = await db.storeConversationGuestLegalAcceptance.findFirst({
+    where: { guestIdentityId },
   })
-  if (acceptance?.documentHash !== publication.documentHash) {
+  if (!acceptance) {
     throw new StoreConversationError("NOT_READY", GUEST_TERMS_REQUIRED_MESSAGE)
   }
   return acceptance
@@ -70,16 +67,12 @@ export async function getGuestStoreConversationTermsStatus(
       version: null,
     }
   }
-  const acceptance = await db.storeConversationGuestLegalAcceptance.findUnique({
-    where: {
-      guestIdentityId_version: {
-        guestIdentityId: credential.guestIdentityId,
-        version: publication.version,
-      },
-    },
+  const acceptance = await db.storeConversationGuestLegalAcceptance.findFirst({
+    where: { guestIdentityId: credential.guestIdentityId },
+    select: { id: true },
   })
   return {
-    accepted: acceptance?.documentHash === publication.documentHash,
+    accepted: Boolean(acceptance),
     effective: true,
     effectiveDate: publication.effectiveDate,
     version: publication.version,

@@ -12,6 +12,12 @@ type EffectivePublication = NonNullable<
   ReturnType<typeof currentEffectiveLegalPublication>
 >
 
+/**
+ * A customer account must have agreed to the Terms once before posting. The app
+ * records that agreement when the customer first sends under the "By sending,
+ * you agree" line. Any version counts: a new version is announced, not
+ * re-collected in the app. Staff are covered by their business's sign-up.
+ */
 export async function assertAccountStoreConversationTermsAccepted(
   db: DbClient,
   userId: string,
@@ -25,14 +31,14 @@ export async function assertAccountStoreConversationTermsAccepted(
       "Messaging is paused until the EwaTrade Terms are approved and effective. You can still read or report conversations.",
     )
   }
-  const acceptance = await db.legalAcceptance.findUnique({
-    where: { userId_version: { userId, version: publication.version } },
-    select: { documentHash: true },
+  const acceptance = await db.legalAcceptance.findFirst({
+    where: { userId },
+    select: { id: true },
   })
-  if (acceptance?.documentHash !== publication.documentHash) {
+  if (!acceptance) {
     throw new StoreConversationError(
       "NOT_READY",
-      "Review and accept the current EwaTrade Terms before posting in this Store conversation.",
+      "Agree to the EwaTrade Terms before posting in this Store conversation.",
     )
   }
 }

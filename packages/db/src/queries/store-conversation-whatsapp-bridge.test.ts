@@ -76,7 +76,7 @@ function createDb(initialBridge: ReturnType<typeof bridgeRecord>) {
       findUnique: async () => ({ ageBand: "ADULT" }),
     },
     storeConversationGuestLegalAcceptance: {
-      findUnique: async () => ({ documentHash: approvedTerms.documentHash }),
+      findFirst: async () => ({ documentHash: approvedTerms.documentHash }),
     },
     serviceCommercePolicyAuditEvent: { createMany: async () => ({ count: 8 }) },
     serviceCommercePolicyDecision: {
@@ -286,7 +286,7 @@ describe("Store Conversation WhatsApp bridge repository", () => {
         findUnique: async () => ({ ageBand: "ADULT" }),
       },
       storeConversationGuestLegalAcceptance: {
-        findUnique: async () => ({ documentHash: approvedTerms.documentHash }),
+        findFirst: async () => ({ documentHash: approvedTerms.documentHash }),
       },
       commerceInquiry: { findMany: async () => [] },
       prescriptionRequest: { findMany: async () => [] },

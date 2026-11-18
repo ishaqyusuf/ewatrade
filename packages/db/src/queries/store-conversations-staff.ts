@@ -22,7 +22,6 @@ import {
   StoreConversationRequestKind,
 } from "../../generated/prisma/enums"
 import { resolveServiceCommerceSourceContext } from "./service-commerce-sources"
-import { assertAccountStoreConversationTermsAccepted } from "./store-conversation-account-terms"
 import {
   projectStoreConversationActionMessageRow,
   storeConversationActionMessageInclude,
@@ -126,7 +125,6 @@ export async function replyToStoreConversation(
     }
     await assertAccountStoreConversationChatAuthority(tx, input.actorUserId)
     await assertStoreConversationChatRecipient(tx, input)
-    await assertAccountStoreConversationTermsAccepted(tx, input.actorUserId)
     const receipt = await tx.storeConversationCommandReceipt.findFirst({
       include: {
         message: {

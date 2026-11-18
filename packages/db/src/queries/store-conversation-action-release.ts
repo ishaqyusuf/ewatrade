@@ -1,5 +1,4 @@
 import type { StoreConversationQuoteSnapshot } from "@ewatrade/service-commerce"
-import { currentEffectiveLegalPublication } from "@ewatrade/utils/legal-approval"
 
 import type { PrismaClient } from "../../generated/prisma/client"
 import {
@@ -10,7 +9,6 @@ import {
   StoreConversationMessageKind,
   StoreConversationRequestKind,
 } from "../../generated/prisma/enums"
-import { assertAccountStoreConversationTermsAccepted } from "./store-conversation-account-terms"
 import { appendFirstReleasedQuoteAccountInvitationInTransaction } from "./store-conversation-accounts"
 import { scheduleUnreadStoreConversationNotificationInTransaction } from "./store-conversation-notifications/intents"
 import {
@@ -117,9 +115,6 @@ export async function appendReleasedQuoteActionMessagesInTransaction(
     tenantId: string
     screenedTexts?: ScreenedStoreConversationTexts
   },
-  publication: NonNullable<
-    ReturnType<typeof currentEffectiveLegalPublication>
-  > | null = currentEffectiveLegalPublication(),
 ): Promise<ReleasedQuoteActionMessageReceipt[]> {
   if (input.screenedTexts !== undefined)
     assertPreparedStoreConversationTexts(input.screenedTexts, [])
@@ -299,12 +294,6 @@ export async function appendReleasedQuoteActionMessagesInTransaction(
     }
 
     if (conversation.customerBlockedAt) continue
-
-    await assertAccountStoreConversationTermsAccepted(
-      tx,
-      input.actorUserId,
-      publication,
-    )
 
     const sequence = conversation.lastMessageSequence + 1
     const advanced = await tx.storeConversation.updateMany({

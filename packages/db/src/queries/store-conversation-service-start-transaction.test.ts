@@ -180,10 +180,8 @@ function fixture() {
         }),
       },
       legalAcceptance: {
-        findUnique: async () =>
-          authority.accountTerms
-            ? { documentHash: publication.documentHash }
-            : null,
+        findFirst: async () =>
+          authority.accountTerms ? { id: "acceptance-1" } : null,
       },
       storeConversationAccountAccess: {
         findFirst: async ({ where }: Query) => {
@@ -232,17 +230,13 @@ function fixture() {
         },
       },
       storeConversationGuestLegalAcceptance: {
-        findUnique: async ({ where }: Query) =>
-          matches(
-            {
-              guestIdentityId_version: {
+        findFirst: async ({ where }: Query) =>
+          matches({ guestIdentityId: "guest-1" }, where)
+            ? {
                 guestIdentityId: "guest-1",
+                documentHash: publication.documentHash,
                 version: publication.version,
-              },
-            },
-            where,
-          )
-            ? { documentHash: publication.documentHash }
+              }
             : null,
       },
       storeConversationGuestIdentity: {

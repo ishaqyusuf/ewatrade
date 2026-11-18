@@ -113,33 +113,27 @@ function CustomerConversationDetailLiveScreen({
   const toolsSheet = useModal()
   const [chooseRequest, setChooseRequest] = useState(false)
   const [composerHeight, setComposerHeight] = useState(190)
-  const [guestTermsState, setGuestTermsState] = useState({
-    allowed: false,
+  const [termsState, setTermsState] = useState({
+    accepted: false,
+    ready: false,
     scope: "",
   })
-  const [accountTermsState, setAccountTermsState] = useState({
-    allowed: false,
-    scope: "",
-  })
+  const acceptTermsRef = useRef<(() => Promise<void>) | null>(null)
   const [ageState, setAgeState] = useState({ allowed: false, scope: "" })
   const [blockedState, setBlockedState] = useState<{
     scope: string
     value: boolean
   } | null>(null)
   const blockScope = `${accountAccess}:${conversationId}:${publicToken}`
-  const guestTermsScope = `${conversationId}:${publicToken}`
-  const guestTermsAllowed =
-    guestTermsState.scope === guestTermsScope && guestTermsState.allowed
-  const accountTermsAllowed =
-    accountTermsState.scope === blockScope && accountTermsState.allowed
+  const termsInScope = termsState.scope === blockScope
+  // Ready: Terms are published, so the customer can write; the first send
+  // records the agreement. Accepted: already recorded (attachments need it).
+  const termsReady = termsInScope && termsState.ready
+  const termsAccepted = termsInScope && termsState.accepted
   const ageAllowed = ageState.scope === blockScope && ageState.allowed
-  const setGuestTermsAllowed = useCallback(
-    (allowed: boolean) =>
-      setGuestTermsState({ allowed, scope: guestTermsScope }),
-    [guestTermsScope],
-  )
-  const setAccountTermsAllowed = useCallback(
-    (allowed: boolean) => setAccountTermsState({ allowed, scope: blockScope }),
+  const setTermsReadiness = useCallback(
+    (state: { accepted: boolean; ready: boolean }) =>
+      setTermsState({ ...state, scope: blockScope }),
     [blockScope],
   )
   const setAgeAllowed = useCallback(
@@ -158,8 +152,10 @@ function CustomerConversationDetailLiveScreen({
     bootstrap,
     conversationId,
     entryAgeBand,
-    postingTermsAccepted:
-      ageAllowed && (accountAccess ? accountTermsAllowed : guestTermsAllowed),
+    ensureTermsAccepted: async () => {
+      await acceptTermsRef.current?.()
+    },
+    postingTermsAccepted: ageAllowed && termsAccepted,
     publicToken,
     targetCredentialToken,
     transferToken,
@@ -400,11 +396,13 @@ function CustomerConversationDetailLiveScreen({
           />
           {accountAccess ? (
             <CustomerConversationAccountTerms
-              onAllowedChange={setAccountTermsAllowed}
+              acceptRef={acceptTermsRef}
+              onStateChange={setTermsReadiness}
             />
           ) : (
             <CustomerConversationGuestTerms
-              onAllowedChange={setGuestTermsAllowed}
+              acceptRef={acceptTermsRef}
+              onStateChange={setTermsReadiness}
             />
           )}
           {/* Notification sign-up inside takes typing, so Store tools opens
@@ -470,9 +468,7 @@ function CustomerConversationDetailLiveScreen({
                   {!accountAccess && unassignedMessage && chooseRequest ? (
                     <CustomerRequestChoice
                       disabled={
-                        (accountAccess
-                          ? !accountTermsAllowed
-                          : !guestTermsAllowed) ||
+                        !termsAccepted ||
                         customerBlocked ||
                         !ageAllowed ||
                         detail.selecting ||
@@ -504,7 +500,7 @@ function CustomerConversationDetailLiveScreen({
             }))}
             disabled={
               !ageAllowed ||
-              (accountAccess ? !accountTermsAllowed : !guestTermsAllowed) ||
+              !termsReady ||
               customerBlocked ||
               timeline.conversation.state !== "active" ||
               !timeline.channelMode.composerEnabled
@@ -513,8 +509,8 @@ function CustomerConversationDetailLiveScreen({
               (!ageAllowed
                 ? "Free-form chat requires a signed-in account declaring age 18 or older."
                 : null) ??
-              ((accountAccess ? !accountTermsAllowed : !guestTermsAllowed)
-                ? "Accept the current Terms before posting."
+              (!termsReady
+                ? "Posting is paused until the ẸwáTrade Terms are effective."
                 : null) ??
               (customerBlocked
                 ? "You blocked this Store. Unblock it to send messages."

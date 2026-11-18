@@ -15,7 +15,6 @@ import { FormSelectControl } from "@/components/forms/form-controls"
 import { createMessageFixture } from "@/components/qa/fixture-recipes"
 import { QaDashboardQuickFill } from "@/components/qa/qa-quick-fill"
 import { getStoreConversationAssignmentOptions } from "@/components/store-conversations/assignment-options"
-import { ConversationAccountTerms } from "@/components/store-conversations/conversation-account-terms"
 import { ConversationAttachment } from "@/components/store-conversations/conversation-attachment"
 import { StoreConversationHeader } from "@/components/store-conversations/conversation-header"
 import { ConversationModerationForm } from "@/components/store-conversations/conversation-moderation-form"
@@ -69,7 +68,6 @@ export function StoreConversationSheetContent({
     newStoreConversationCommandId("claim"),
   )
   const [hydrated, setHydrated] = useState(false)
-  const [legalCanPost, setLegalCanPost] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [olderMessages, setOlderMessages] = useState<
     StoreConversationMessageProjection[]
@@ -418,14 +416,9 @@ export function StoreConversationSheetContent({
           ) : null}
 
           {timeline.data.permissions.canReply ? (
-            <ConversationAccountTerms onAllowedChange={setLegalCanPost} />
-          ) : null}
-
-          {timeline.data.permissions.canReply ? (
             <form
               className="border-t border-border pt-5"
               onSubmit={replyForm.handleSubmit((values) => {
-                if (!legalCanPost) return
                 const [kind, id, revision] = values.request.split(":")
                 if (!kind || !id || !revision) return
                 setNotice(null)
@@ -505,7 +498,7 @@ export function StoreConversationSheetContent({
                 <FormActions>
                   <SubmitButton
                     isSubmitting={pending}
-                    disabled={pending || !legalCanPost}
+                    disabled={pending}
                     type="submit"
                   >
                     Send reply
