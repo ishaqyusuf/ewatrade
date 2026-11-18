@@ -80,8 +80,17 @@
   dashboard, marketing, api and jobs at 96193ea5d; API health passed.
 - The push-triggered API build predated the switches, so the API was redeployed
   (ewatrade-hopm9ue6s). An unsigned webhook now returns 401 instead of 503.
-- Open: sign in to dash.ewatrade.com as the owner, check Plan and billing shows
-  Starter/Growth/Pro, open a real checkout and make the first payment. Then
-  confirm the Live webhook was delivered (Paystack → Developers → Webhooks →
-  Event history) and the plan applied.
+- First checkout attempt, as the App Store review account (the only Production
+  tenant): "Continue to Paystack" returned a 500. Its Starter plan is an Apple
+  sandbox subscription, and checkout correctly refuses a web payment while a
+  store plan is active, but the refusal was an untyped error. dd27ed16b (squash
+  of 7a82e624f) makes it a clear precondition and shows the message in place of
+  the Upgrade buttons. Preview (smoke passed) and Production released at
+  dd27ed16b, together with d258f9254 (WhatsApp) already on origin/main.
+  Verified in Production: the review account sees "Your plan is billed through
+  the App Store…" and no Upgrade buttons.
+- Open: a real payment needs an owner with no store subscription. Sign up with
+  the owner's own email, open Plan and billing, check Starter/Growth/Pro, make
+  the first payment, then confirm the Live webhook was delivered (Paystack →
+  Developers → Webhooks → Event history) and the plan applied.
 
