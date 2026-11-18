@@ -1,9 +1,15 @@
 import { whatsAppDraftCollectionReply } from "@ewatrade/assistant/channels/collection"
 import {
+  type SimpleTransfer,
   generalMoney,
+  isAddSummaryReply,
   isSimpleTransferIntent,
+  isSkipSummaryReply,
+  moneyDateFact,
   normalizedSaleName,
+  resolveMoneyDate,
   simpleTransferAction,
+  simpleTransferQuestion,
   simpleTransferStep,
   transferFactsFromText,
 } from "@ewatrade/assistant/general/contracts"
@@ -11,6 +17,7 @@ import { generalProposalWhere } from "@ewatrade/db/assistant-general"
 import { isLinkedAssistantIdentity } from "./channel-principal"
 import type { GeneralContext } from "./general-context"
 import { assertGeneralAction, requireGeneralScope } from "./general-context"
+import { moneyBookTimezone } from "./general-money-balances"
 import {
   decideGeneralProposal,
   draftGeneralProposal,
@@ -32,6 +39,7 @@ export async function handleSimpleTransferChat(
   },
 ) {
   const text = input.choice?.text ?? input.text.trim()
+  const linked = isLinkedAssistantIdentity(ctx.session)
   // A channel confirmation must identify an exact delivered review outside this draft helper.
   if (
     isLinkedAssistantIdentity(ctx.session) &&
@@ -77,21 +85,17 @@ export async function handleSimpleTransferChat(
   )
     return null
   assertGeneralAction(ctx, "money_transfer_simple")
+  const currencyCode = ctx.tenantContext.tenant.currencyCode
+  const ask = (draft: SimpleTransfer) =>
+    simpleTransferQuestion(draft, { currencyCode, channel: linked })
+      ?.question ?? ""
   if (
     pending &&
     /^(?:proceed|confirm|go ahead|save|yes|cancel)[.!]?$/i.test(text)
   ) {
     const draft = simpleTransferAction.parse(pending.payload)
     if (!/^cancel/i.test(text) && simpleTransferStep(draft) !== "review")
-      return {
-        text:
-          simpleTransferStep(draft) === "amount"
-            ? "How much?"
-            : simpleTransferStep(draft) === "from"
-              ? "Which account is it moving from?"
-              : "Which account is it going to?",
-        proposalId: pending.id,
-      }
+      return { text: ask(draft), proposalId: pending.id }
     const app = generalProposalForApp(pending)
     if (isLinkedAssistantIdentity(ctx.session)) return null
     const saved = await decideGeneralProposal(ctx, {
@@ -133,7 +137,42 @@ export async function handleSimpleTransferChat(
       ...new Set([...draft.attachmentIds, ...input.imageIds]),
     ]
   const step = simpleTransferStep(draft)
-  const facts = transferFactsFromText(text)
+  // The open "Add a summary?" takes Add summary / Skip, or the summary itself.
+  let answered = false
+  if (pending && !intent && step === "summary" && !input.imageIds.length) {
+    if (draft.summaryPrompt === "adding") {
+      draft = isSkipSummaryReply(text)
+        ? { ...draft, summaryPrompt: undefined }
+        : { ...draft, note: text.slice(0, 400), summaryPrompt: undefined }
+      answered = true
+    } else if (isAddSummaryReply(text)) {
+      draft = { ...draft, summaryPrompt: "adding" }
+      answered = true
+    } else if (isSkipSummaryReply(text)) {
+      draft = { ...draft, summaryPrompt: undefined }
+      answered = true
+    } else if (
+      !Object.keys(transferFactsFromText(text)).length &&
+      !moneyDateFact(text) &&
+      /^[\p{L}][^\n]{0,199}$/u.test(text)
+    ) {
+      draft = { ...draft, note: text, summaryPrompt: undefined }
+      answered = true
+    }
+  }
+  const facts = answered ? {} : transferFactsFromText(text)
+  // "today", "this morning", "yesterday", "16 Nov" in the Book's time zone.
+  const date = answered || facts.effectiveAt ? undefined : moneyDateFact(text)
+  if (date?.kind === "vague") return null
+  if (date) {
+    const resolved = resolveMoneyDate(date, await moneyBookTimezone(ctx))
+    if ("future" in resolved)
+      return {
+        text: "Transfers can't be dated after today. When did it move? Send today, yesterday or a date like 16 Nov.",
+        ...(pending ? { proposalId: pending.id } : {}),
+      }
+    facts.effectiveAt = resolved.effectiveAt
+  }
   for (const side of ["from", "to"] as const) {
     const nameKey = side === "from" ? "fromAccountName" : "toAccountName"
     const idKey = side === "from" ? "fromMoneyAccountId" : "toMoneyAccountId"
@@ -147,10 +186,14 @@ export async function handleSimpleTransferChat(
     }
   }
   draft = { ...draft, ...facts }
+  // A new request asks once for a summary when it has none.
+  if (intent && !draft.note) draft.summaryPrompt = "ask"
   if (/^(?:remove|clear)(?: the)? (?:image|photo|receipt)s?$/i.test(text))
     draft.attachmentIds = []
   const picked = text.match(/^Use (from|to) account:\s*(\S+)$/i)
-  if (picked) {
+  if (answered) {
+    // Answered the summary question above.
+  } else if (picked) {
     const options = await simpleTransferOptions(ctx)
     const account = options.accounts.find((a) => a.id === picked[2])
     if (!account) throw Error("Choose an account from this business.")
@@ -202,8 +245,6 @@ export async function handleSimpleTransferChat(
     !/^(?:remove|clear)(?: the)? (?:image|photo|receipt)s?$/i.test(text)
   )
     return null
-  if (/\b(?:yesterday|tomorrow|last week)\b/i.test(text) && !facts.effectiveAt)
-    return null
   const result = pending
     ? await editGeneralProposal(ctx, {
         proposalId: pending.id,
@@ -215,15 +256,14 @@ export async function handleSimpleTransferChat(
   const prepared = simpleTransferAction.parse(result.payload)
   const next = simpleTransferStep(prepared)
   return {
-    text: isLinkedAssistantIdentity(ctx.session)
-      ? whatsAppDraftCollectionReply(prepared)
-      : next === "amount"
-        ? "How much?"
-        : next === "from"
-          ? "Which account is it moving from?"
-          : next === "to"
-            ? "Which account is it going to?"
-            : `Record ${generalMoney(prepared.amountMinor ?? 0, ctx.tenantContext.tenant.currencyCode)} from ${prepared.fromAccountName} to ${prepared.toAccountName}${prepared.newToAccount ? " (new account)" : ""}. Proceed or change anything?`,
+    text:
+      next === "summary"
+        ? ask(prepared)
+        : linked
+          ? whatsAppDraftCollectionReply(prepared)
+          : next !== "review"
+            ? ask(prepared)
+            : `Record ${generalMoney(prepared.amountMinor ?? 0, currencyCode)} from ${prepared.fromAccountName} to ${prepared.toAccountName}${prepared.newToAccount ? " (new account)" : ""}${prepared.note ? ` for ${prepared.note}` : ""}. Proceed or change anything?`,
     proposalId,
     proposalSource: {
       proposalId,

@@ -4,8 +4,10 @@ import {
   type SimpleTransfer,
   generalMoney,
   generalReviewPresentationSchema,
+  moneyDateLabel,
   normalizedSaleName,
   similarSaleNames,
+  simpleTransferQuestion,
   simpleTransferStep,
 } from "@ewatrade/assistant/general/contracts"
 import { listAssistantAttachments } from "@ewatrade/db/assistant-attachments"
@@ -23,6 +25,10 @@ import type {
   GeneralTransactionContext,
 } from "./general-actions"
 import { requireGeneralScope } from "./general-context"
+import {
+  balanceChangeLine,
+  moneyAccountBalances,
+} from "./general-money-balances"
 import { generalReviewTime } from "./general-review-time"
 import { proposalDigest } from "./proposal-security"
 function refuse(message: string): never {
@@ -179,6 +185,8 @@ export function simpleTransferReviewPresentation(
     timezone: string
     from?: { name: string; purpose: string }
     to?: { name: string; purpose: string }
+    /** "Main bank: ₦1,240,000.00 → ₦1,250,000.00", when read. */
+    balances?: string[]
   },
 ): GeneralReviewPresentation | undefined {
   if (
@@ -197,6 +205,10 @@ export function simpleTransferReviewPresentation(
       amountLabel: "Transferred",
     },
     facts: [
+      {
+        label: "Date",
+        value: moneyDateLabel(input.effectiveAt, facts.timezone),
+      },
       { label: "Currency", value: facts.currencyCode },
       { label: "Effective at (UTC)", value: input.effectiveAt },
       { label: "Book timezone", value: facts.timezone },
@@ -224,13 +236,51 @@ export function simpleTransferReviewPresentation(
               : `Create ${input.newToAccount?.kind} account when recorded`,
           },
         ],
-        note: `Note: ${input.note || "Money moved"}`,
+        note: `Summary: ${input.note || "None"}`,
       },
+      ...(facts.balances?.length
+        ? [
+            {
+              title: "Balances",
+              rows: facts.balances.map((line) => {
+                const [label = "", value = ""] = line.split(/: (.*)/s)
+                return { label, value }
+              }),
+            },
+          ]
+        : []),
     ],
     note: "Bookkeeping only: records an already-made transfer. Recording this does not send money between bank accounts.",
   }
   const parsed = generalReviewPresentationSchema.safeParse(presentation)
   return parsed.success ? parsed.data : undefined
+}
+/** Both accounts' recorded balances before → after this move. */
+async function transferBalances(
+  ctx: GeneralTransactionContext,
+  input: SimpleTransfer,
+  currencyCode: string,
+) {
+  if (!input.fromMoneyAccountId || !input.toMoneyAccountId) return []
+  const amount = BigInt(input.amountMinor ?? 0)
+  const before = await moneyAccountBalances(ctx, input.bookId, [
+    input.fromMoneyAccountId,
+    input.toMoneyAccountId,
+  ])
+  return [
+    balanceChangeLine(
+      input.fromAccountName ?? "From",
+      before.get(input.fromMoneyAccountId) ?? 0n,
+      -amount,
+      currencyCode,
+    ),
+    balanceChangeLine(
+      input.toAccountName ?? "To",
+      before.get(input.toMoneyAccountId) ?? 0n,
+      amount,
+      currencyCode,
+    ),
+  ]
 }
 export const simpleTransferRecord = {
   stale: "The accounts or posting period changed. Review again.",
@@ -242,6 +292,10 @@ export const simpleTransferRecord = {
       bookId: options.bookId,
       effectiveAt: input.effectiveAt ?? new Date().toISOString(),
     }
+    // A summary answers the one-time question.
+    if (draft.note) draft.summaryPrompt = undefined
+    if (new Date(draft.effectiveAt).getTime() > Date.now())
+      refuse("Transfers can't be dated after today.")
     if (new Date(draft.effectiveAt) < options.startsAt) {
       if (
         draft.effectiveAt.slice(0, 10) ===
@@ -281,7 +335,9 @@ export const simpleTransferRecord = {
           kind: /\bcash\b/i.test(draft.toAccountName) ? "CASH" : "BANK",
         }
     }
-    return draft
+    return Object.fromEntries(
+      Object.entries(draft).filter(([, value]) => value !== undefined),
+    ) as typeof draft
   },
   async validate(ctx, input, lock) {
     if (lock && simpleTransferStep(input) !== "review")
@@ -311,6 +367,16 @@ export const simpleTransferRecord = {
         label: `Create ${input.toAccountName}`,
         text: "Create destination account",
       })
+    const summary =
+      step === "summary"
+        ? simpleTransferQuestion(input, {
+            currencyCode: info.options.currencyCode,
+          })
+        : undefined
+    const balances =
+      step === "review" && input.amountMinor !== undefined
+        ? await transferBalances(ctx, input, info.options.currencyCode)
+        : []
     return {
       target: info.target,
       question:
@@ -320,16 +386,17 @@ export const simpleTransferRecord = {
             ? "From which account?"
             : step === "to"
               ? "To which account?"
-              : undefined,
-      choices,
+              : summary?.question,
+      choices: summary?.choices ?? choices,
       lines: [
         input.amountMinor === undefined
           ? "Amount pending"
           : `${generalMoney(input.amountMinor, info.options.currencyCode)} from ${input.fromAccountName ?? "an account"} to ${input.toAccountName ?? "an account"}${input.newToAccount ? " (new account)" : ""}`,
         input.effectiveAt
-          ? `${generalReviewTime(input.effectiveAt, book.timezone)} · recorded by you`
+          ? `${moneyDateLabel(input.effectiveAt, book.timezone)} · ${generalReviewTime(input.effectiveAt, book.timezone)} · recorded by you`
           : "Posting date pending",
-        ...(input.note ? [input.note] : []),
+        ...(input.note ? [`Summary: ${input.note}`] : []),
+        ...balances,
       ],
       presentation: simpleTransferReviewPresentation(input, {
         businessName: ctx.tenantContext.tenant.name,
@@ -338,6 +405,7 @@ export const simpleTransferRecord = {
         timezone: book.timezone,
         from: info.from,
         to: info.to,
+        balances,
       }),
     }
   },
@@ -375,12 +443,29 @@ export const simpleTransferRecord = {
       clientCommandId: key,
     })
     const receipt = z.object({ entryId: z.string().min(1) }).parse(result)
+    // New balances after this entry, read in the same transaction.
+    const after = await moneyAccountBalances(ctx, info.options.bookId, [
+      input.fromMoneyAccountId,
+      toId,
+    ])
+    const money = (minor: bigint | undefined) =>
+      minor === undefined ? "" : generalMoney(minor, info.options.currencyCode)
+    const fromAfter = money(after.get(input.fromMoneyAccountId ?? ""))
+    const toAfter = money(after.get(toId))
     return {
       kind: "finance_movement" as const,
       recordId: receipt.entryId,
       bookId: info.options.bookId,
       title: "Transfer recorded",
-      detail: `${generalMoney(input.amountMinor ?? 0, info.options.currencyCode)} from ${input.fromAccountName} to ${input.toAccountName}.`,
+      detail: [
+        `${generalMoney(input.amountMinor ?? 0, info.options.currencyCode)} from ${input.fromAccountName} to ${input.toAccountName}.`,
+        input.note ? `Summary: ${input.note}.` : "",
+        fromAfter && toAfter
+          ? `${input.fromAccountName}: ${fromAfter} · ${input.toAccountName}: ${toAfter}.`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
     }
   },
 } satisfies GeneralActionAdapter<SimpleTransfer>

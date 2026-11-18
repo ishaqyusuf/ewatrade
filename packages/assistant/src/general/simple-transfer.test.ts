@@ -1,7 +1,10 @@
 import { expect, test } from "bun:test"
 import {
+  isAddSummaryReply,
   isSimpleTransferIntent,
+  isSkipSummaryReply,
   simpleTransferAction,
+  simpleTransferQuestion,
   simpleTransferStep,
   transferFactsFromText,
 } from "./simple-transfer"
@@ -78,4 +81,63 @@ test("other financial and future transfers keep their own workflow", () => {
   expect(
     transferFactsFromText("amount 2k note: transport savings"),
   ).toMatchObject({ amountMinor: 200000, note: "transport savings" })
+})
+test("'for XYZ' is the summary; note: and summary corrections still work", () => {
+  expect(
+    transferFactsFromText("move 10k from Cash till Yaba to Main bank for XYZ"),
+  ).toEqual({
+    amountMinor: 1000000,
+    fromAccountName: "Cash till Yaba",
+    toAccountName: "Main bank",
+    note: "XYZ",
+  })
+  expect(
+    transferFactsFromText(
+      "move 50k from POS wallet to Main bank for end of day sweep yesterday",
+    ),
+  ).toMatchObject({ toAccountName: "Main bank", note: "end of day sweep" })
+  expect(transferFactsFromText("summary rent")).toEqual({ note: "rent" })
+  expect(transferFactsFromText("note: float")).toEqual({ note: "float" })
+  expect(transferFactsFromText("no summary")).toEqual({ note: "" })
+  expect(
+    transferFactsFromText("move 5k from Shop cash to Main bank this morning"),
+  ).toMatchObject({ fromAccountName: "Shop cash", toAccountName: "Main bank" })
+})
+
+test("a complete move asks once for a summary: Add summary or Skip", () => {
+  const complete = simpleTransferAction.parse({
+    action: "money_transfer_simple",
+    amountMinor: 5000000,
+    fromMoneyAccountId: "pos",
+    toMoneyAccountId: "main",
+  })
+  expect(simpleTransferStep(complete)).toBe("review")
+  const asked = { ...complete, summaryPrompt: "ask" as const }
+  expect(simpleTransferStep(asked)).toBe("summary")
+  expect(simpleTransferQuestion(asked, { currencyCode: "NGN" })).toEqual({
+    question: "Add a summary?",
+    choices: [
+      { label: "Add summary", text: "Add summary" },
+      { label: "Skip", text: "Skip" },
+    ],
+  })
+  expect(
+    simpleTransferQuestion(asked, { currencyCode: "NGN", channel: true })
+      ?.question,
+  ).toContain("A few words on what the ₦50,000.00 is for.")
+  expect(
+    simpleTransferQuestion(
+      { ...complete, summaryPrompt: "adding" },
+      { currencyCode: "NGN" },
+    )?.question,
+  ).toBe("Send the summary, like rent or end of day.")
+  // A summary answers it.
+  expect(simpleTransferStep({ ...asked, note: "XYZ" })).toBe("review")
+  for (const reply of ["Add summary", "add a summary"])
+    expect(isAddSummaryReply(reply)).toBe(true)
+  for (const reply of ["Skip", "skip it", "no summary", "No"])
+    expect(isSkipSummaryReply(reply)).toBe(true)
+  expect(isSkipSummaryReply("end of day")).toBe(false)
+  // Unused, the field is absent so older apps keep parsing the draft.
+  expect("summaryPrompt" in complete).toBe(false)
 })

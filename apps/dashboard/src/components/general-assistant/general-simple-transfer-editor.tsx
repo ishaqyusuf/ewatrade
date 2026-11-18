@@ -283,7 +283,7 @@ export function GeneralSimpleTransferEditor({
         />
       </label>
       <label htmlFor={`${fieldId}-note`} className="grid gap-2 text-sm">
-        Note (optional)
+        Summary (optional)
         <Input
           id={`${fieldId}-note`}
           value={transfer.note ?? ""}

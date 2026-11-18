@@ -409,7 +409,11 @@ function MoneyEditor({ initial, currencyCode, disabled, onSave }: Props) {
                   />
                 ) : (
                   <FormField
-                    label="Note (optional)"
+                    label={
+                      draft.action === "money_transfer_simple"
+                        ? "Summary (optional)"
+                        : "Note (optional)"
+                    }
                     value={
                       draft.action === "money_in_record"
                         ? draft.description

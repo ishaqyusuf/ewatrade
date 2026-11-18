@@ -81,7 +81,9 @@ export function GeneralSimpleTransferReview({
         {moneyInDay(transfer.effectiveAt)} · by you
       </p>
       {transfer.note ? (
-        <p className="text-sm text-muted-foreground">{transfer.note}</p>
+        <p className="text-sm text-muted-foreground">
+          Summary: {transfer.note}
+        </p>
       ) : null}
       {choices?.length && onChoice ? (
         <div className="flex flex-wrap gap-2 pt-1">

@@ -6,7 +6,11 @@ import {
 import type { SimpleExpense } from "../general/simple-expense"
 import type { SimpleMoneyIn } from "../general/simple-money-in"
 import type { SimpleSale } from "../general/simple-sale"
-import type { SimpleTransfer } from "../general/simple-transfer"
+import {
+  type SimpleTransfer,
+  simpleTransferQuestion,
+  simpleTransferStep,
+} from "../general/simple-transfer"
 
 type CollectableDraft =
   | MoneyAccountCreate
@@ -16,11 +20,23 @@ type CollectableDraft =
   | SimpleTransfer
 
 /** Rendering only: these existing partial drafts keep their canonical preparation and validation. */
-export function whatsAppDraftCollectionReply(draft: CollectableDraft) {
+export function whatsAppDraftCollectionReply(
+  draft: CollectableDraft,
+  currencyCode = "NGN",
+) {
   // A new account asks one question at a time, as in the Workshop scenes.
   if (draft.action === "money_account_create")
     return (
       moneyAccountCreateQuestion(draft)?.question ?? "Draft ready for review."
+    )
+  // A complete move asks once for a summary before its review.
+  if (
+    draft.action === "money_transfer_simple" &&
+    simpleTransferStep(draft) === "summary"
+  )
+    return (
+      simpleTransferQuestion(draft, { currencyCode, channel: true })
+        ?.question ?? "Draft ready for review."
     )
   const missing: string[] = []
   if (draft.action === "sale_record") {

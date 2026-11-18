@@ -14,10 +14,20 @@ import { simpleTransferAction } from "./simple-transfer"
 export {
   simpleTransferAction,
   simpleTransferStep,
+  simpleTransferQuestion,
   isSimpleTransferIntent,
   transferFactsFromText,
+  summaryChoices,
+  isAddSummaryReply,
+  isSkipSummaryReply,
 } from "./simple-transfer"
 export type { SimpleTransfer } from "./simple-transfer"
+export {
+  moneyDateFact,
+  moneyDateLabel,
+  resolveMoneyDate,
+} from "./money-dates"
+export type { MoneyDateFact } from "./money-dates"
 import { simpleExpenseAction } from "./simple-expense"
 export {
   simpleExpenseAction,

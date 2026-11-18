@@ -36,6 +36,8 @@ const ctx = {
         closedThrough: null,
       }),
     },
+    // New balances on the receipt come from one grouped journal read.
+    financeJournalLine: { groupBy: async () => [] },
     financeAccount: {
       findMany: async () => [
         { id: "from", name: "Cash", purpose: "CASH" },

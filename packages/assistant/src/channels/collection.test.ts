@@ -105,3 +105,22 @@ test("customer ambiguity remains explicit and optional customer identity is not 
     whatsAppDraftCollectionReply({ ...sale, customerName: undefined }),
   ).toBe("Draft ready for review.")
 })
+
+test("a complete move without a summary asks Add summary or Skip once", () => {
+  const draft = simpleTransferAction.parse({
+    action: "money_transfer_simple",
+    amountMinor: 5000000,
+    fromMoneyAccountId: "pos",
+    toMoneyAccountId: "main",
+    summaryPrompt: "ask",
+  })
+  expect(whatsAppDraftCollectionReply(draft)).toBe(
+    "Add a summary?\n_A few words on what the ₦50,000.00 is for._\n\nReply *Add summary* or *Skip*.",
+  )
+  expect(
+    whatsAppDraftCollectionReply({ ...draft, summaryPrompt: "adding" }),
+  ).toBe("Send the summary, like `end of day` or `rent`.")
+  expect(whatsAppDraftCollectionReply({ ...draft, note: "XYZ" })).toBe(
+    "Draft ready for review.",
+  )
+})

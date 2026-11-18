@@ -170,7 +170,12 @@ if (enabled) setDefaultTimeout(240_000)
         )
         const drafted = await send("to Transfer QA Bank", [attachment.id])
         if (!drafted?.proposalId) throw Error("Transfer draft missing")
-        expect(drafted.text).toContain("Proceed or change anything?")
+        // No summary given: asked once, then the review.
+        expect(drafted.text).toBe("Add a summary?")
+        expect((await send("proceed"))?.text).toBe("Add a summary?")
+        expect((await send("Skip"))?.text).toContain(
+          "Proceed or change anything?",
+        )
         expect(
           await db.financeAccount.count({
             where: { bookId: book.id, name: "Transfer QA Bank" },
@@ -223,16 +228,43 @@ if (enabled) setDefaultTimeout(240_000)
             where: { bookId: book.id, sourceKind: "TRANSFER" },
           }),
         ).toBe(1)
-        const reused = await send("move 1k from shop cash to transfer qa bank")
+        // "for XYZ" is the summary (no question); "yesterday" dates it.
+        const reused = await send(
+          "move 1k from shop cash to transfer qa bank for XYZ yesterday",
+        )
         if (!reused?.proposalId) throw Error("Reuse missing")
+        expect(reused.text).toContain("for XYZ. Proceed or change anything?")
+        const reusedPayload = (
+          await db.assistantActionProposal.findUniqueOrThrow({
+            where: { id: reused.proposalId },
+          })
+        ).payload as { effectiveAt: string }
+        expect(reusedPayload).toMatchObject({
+          toMoneyAccountId: destination.id,
+          attachmentIds: [],
+          note: "XYZ",
+        })
+        expect(reusedPayload).not.toHaveProperty("summaryPrompt")
+        const yesterdayLagos = new Date(
+          Date.now() - 86_400_000,
+        ).toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" })
         expect(
-          (
-            await db.assistantActionProposal.findUniqueOrThrow({
-              where: { id: reused.proposalId },
-            })
-          ).payload,
-        ).toMatchObject({ toMoneyAccountId: destination.id, attachmentIds: [] })
-        await send("proceed")
+          new Date(reusedPayload.effectiveAt).toLocaleDateString("en-CA", {
+            timeZone: "Africa/Lagos",
+          }),
+        ).toBe(yesterdayLagos)
+        const recorded = await send("proceed")
+        expect(recorded?.text).toContain("₦1,000.00")
+        // Add summary branch: the next text is the summary.
+        expect(
+          (await send("move 1k from shop cash to transfer qa bank"))?.text,
+        ).toBe("Add a summary?")
+        expect((await send("Add summary"))?.text).toBe(
+          "Send the summary, like rent or end of day.",
+        )
+        const summarised = await send("end of day sweep")
+        expect(summarised?.text).toContain("for end of day sweep.")
+        await send("cancel")
         expect(
           await db.financeAccount.count({
             where: { bookId: book.id, name: "Transfer QA Bank" },
@@ -243,6 +275,18 @@ if (enabled) setDefaultTimeout(240_000)
             where: { bookId: book.id, sourceKind: "TRANSFER" },
           }),
         ).toBe(2)
+        const second = await db.financeJournalEntry.findFirstOrThrow({
+          where: {
+            bookId: book.id,
+            sourceKind: "TRANSFER",
+            description: "XYZ",
+          },
+        })
+        expect(
+          second.effectiveAt.toLocaleDateString("en-CA", {
+            timeZone: "Africa/Lagos",
+          }),
+        ).toBe(yesterdayLagos)
         await expect(
           send("move 1k from Shop cash to Shop cash"),
         ).rejects.toBeDefined()

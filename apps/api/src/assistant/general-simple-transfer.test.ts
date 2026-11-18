@@ -1,4 +1,18 @@
-import { afterAll, beforeAll, expect, test } from "bun:test"
+import { afterAll, beforeAll, expect, mock, test } from "bun:test"
+// Only the Finance review/write boundary is stood in for.
+const movements: Array<Record<string, unknown>> = []
+const actualQueries = await import("@ewatrade/db/queries")
+mock.module("@ewatrade/db/queries", () => ({
+  ...actualQueries,
+  getFinanceMoneyMovementReview: async () => ({ ok: true }),
+  recordFinanceMoneyMovementInTransaction: async (
+    _tx: unknown,
+    input: Record<string, unknown>,
+  ) => {
+    movements.push(input)
+    return { entryId: "entry" }
+  },
+}))
 const oldKey = process.env.ASSISTANT_APPROVAL_SIGNING_KEY
 beforeAll(() => {
   process.env.ASSISTANT_APPROVAL_SIGNING_KEY = "m".repeat(32)
@@ -10,7 +24,7 @@ afterAll(() => {
 })
 import { simpleTransferAction } from "@ewatrade/assistant/general/contracts"
 import type { GeneralTransactionContext } from "./general-actions"
-import { simpleTransferRecord } from "./general-simple-transfer"
+const { simpleTransferRecord } = await import("./general-simple-transfer")
 function context(role = "OWNER") {
   return {
     session: { user: { id: "user" }, session: { id: "session" } },
@@ -46,7 +60,21 @@ function context(role = "OWNER") {
           id: "book",
           startsAt: new Date("2026-01-01"),
           closedThrough: null,
+          timezone: "Africa/Lagos",
         }),
+      },
+      financeJournalLine: {
+        // Main bank holds ₦1,240,000; Cash till Yaba ₦184,500.
+        groupBy: async () => [
+          {
+            accountId: "bank",
+            _sum: { debitMinor: 124000000n, creditMinor: 0n },
+          },
+          {
+            accountId: "cash",
+            _sum: { debitMinor: 20000000n, creditMinor: 1550000n },
+          },
+        ],
       },
       financeAccount: {
         findMany: async () => [
@@ -137,4 +165,81 @@ test("unknown source offers existing choices; foreign/same/role/date refuse", as
       false,
     ),
   ).rejects.toBeDefined()
+})
+
+test("summary prompt, dated review and both balances before → after", async () => {
+  const ctx = context()
+  const base = await simpleTransferRecord.prepare(
+    ctx,
+    simpleTransferAction.parse({
+      action: "money_transfer_simple",
+      amountMinor: 1000000,
+      fromAccountName: "Shop cash",
+      toAccountName: "Ishaq PalmPay",
+      summaryPrompt: "ask",
+    }),
+  )
+  const asked = await simpleTransferRecord.review(ctx, base)
+  expect(asked.question).toBe("Add a summary?")
+  expect(asked.choices.map((choice) => choice.label)).toEqual([
+    "Add summary",
+    "Skip",
+  ])
+  expect(asked.presentation).toBeUndefined()
+  // A summary closes the question and the field disappears.
+  const summarised = await simpleTransferRecord.prepare(ctx, {
+    ...base,
+    note: "XYZ",
+  })
+  expect("summaryPrompt" in summarised).toBe(false)
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString()
+  const review = await simpleTransferRecord.review(ctx, {
+    ...summarised,
+    effectiveAt: yesterday,
+  })
+  expect(review.question).toBeUndefined()
+  expect(review.lines[1]).toStartWith("Yesterday, ")
+  expect(review.lines.slice(2)).toEqual([
+    "Summary: XYZ",
+    "Shop cash: ₦184,500.00 → ₦174,500.00",
+    "Ishaq PalmPay: ₦1,240,000.00 → ₦1,250,000.00",
+  ])
+  const shown = JSON.stringify(review.presentation)
+  expect(shown).toContain("Summary: XYZ")
+  expect(shown).toContain('"label":"Date","value":"Yesterday, ')
+  expect(shown).toContain("₦174,500.00")
+  await expect(
+    simpleTransferRecord.prepare(ctx, {
+      ...summarised,
+      effectiveAt: new Date(Date.now() + 86_400_000).toISOString(),
+    }),
+  ).rejects.toThrow("Transfers can't be dated after today.")
+})
+
+test("the receipt shows both new balances", async () => {
+  movements.length = 0
+  const receipt = await simpleTransferRecord.execute(
+    context(),
+    simpleTransferAction.parse({
+      action: "money_transfer_simple",
+      amountMinor: 1000000,
+      fromMoneyAccountId: "cash",
+      fromAccountName: "Shop cash",
+      toMoneyAccountId: "bank",
+      toAccountName: "Ishaq PalmPay",
+      note: "XYZ",
+      bookId: "book",
+      effectiveAt: new Date(Date.now() - 60_000).toISOString(),
+    }),
+    "key",
+  )
+  expect(movements[0]).toMatchObject({
+    kind: "TRANSFER",
+    description: "XYZ",
+    clientCommandId: "key",
+  })
+  // The mocked read returns the same balances; a real one reads after posting.
+  expect(receipt.detail).toBe(
+    "₦10,000.00 from Shop cash to Ishaq PalmPay. Summary: XYZ. Shop cash: ₦184,500.00 · Ishaq PalmPay: ₦1,240,000.00.",
+  )
 })
