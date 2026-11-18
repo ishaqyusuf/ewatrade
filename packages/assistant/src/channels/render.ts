@@ -2,17 +2,19 @@ import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
 import { ORDER_PAYMENT_METHOD_LABELS } from "@ewatrade/utils/finance-payment-methods"
 import {
   type GeneralAnswer,
+  activityAmount,
   generalStoredPartSchema,
+  moneyAccountActivityDays,
 } from "../general/contracts"
 import type { ReadRecordOrigin } from "../general/read-record-target"
 import { capabilityActionHandoffLink } from "./capability-action-handoff"
 import { compactWhatsAppReadPreview } from "./compact-preview"
-import { assistantPayoutDraftAppLink } from "./payout-draft-links"
 import {
   type GeneralConversationTarget,
   assistantResponseAppLink,
   conversationAppLink,
 } from "./conversation-links"
+import { assistantPayoutDraftAppLink } from "./payout-draft-links"
 import {
   chunkWhatsAppFormattedReply,
   whatsAppBold,
@@ -22,7 +24,11 @@ import {
   whatsAppLiteralText,
   whatsAppModelText,
 } from "./presentation"
-import { plannedReportAppLink, readRecordAppLink } from "./read-record-links"
+import {
+  moneyAccountAppLink,
+  plannedReportAppLink,
+  readRecordAppLink,
+} from "./read-record-links"
 
 export const WHATSAPP_RENDER_VERSION = "whatsapp-reply-v4"
 export function supportedWhatsAppReplyRenderer(version: string) {
@@ -91,12 +97,45 @@ type ReadLinkOptions = {
 function ownerLine(answer: GeneralAnswer) {
   return answer.summary ?? answer.detail
 }
-function answerText(answer: GeneralAnswer, options: ReadLinkOptions) {
-  const lines = [
-    whatsAppHeading(whatsAppDataText(answer.title)),
-    whatsAppBold(whatsAppDataText(answer.value)),
+/** "_shop repairs_", or the literal text when it has formatting marks. */
+function italic(value: string) {
+  const text = whatsAppDataText(value)
+  return /[*_~`\n]/.test(text) ? whatsAppLiteralText(text) : `_${text}_`
+}
+/** Latest transactions on one account, grouped by day as in Workshop 21m. */
+function accountActivityLines(answer: GeneralAnswer) {
+  const activity = answer.accountActivity
+  if (!activity) return []
+  const days = moneyAccountActivityDays(activity)
+  return [
+    `Balance: ${whatsAppBold(whatsAppDataText(answer.value))}`,
+    ...(days.length
+      ? days.map((day) =>
+          [
+            whatsAppBold(day.day),
+            ...day.rows.map(
+              (row) =>
+                `- ${activityAmount(row.amountMinor, activity.currencyCode)} · ${whatsAppLiteralText(whatsAppDataText(row.title))}${row.note ? ` · ${italic(row.note)}` : ""}`,
+            ),
+          ].join("\n"),
+        )
+      : ["No transactions yet."]),
+    ...(activity.more ? ["Older transactions are on the account page."] : []),
   ]
-  if (answer.records) {
+}
+function answerText(answer: GeneralAnswer, options: ReadLinkOptions) {
+  const lines = answer.accountActivity
+    ? [
+        whatsAppHeading(whatsAppDataText(answer.title), "💰"),
+        ...accountActivityLines(answer),
+      ]
+    : [
+        whatsAppHeading(whatsAppDataText(answer.title)),
+        whatsAppBold(whatsAppDataText(answer.value)),
+      ]
+  if (answer.accountActivity) {
+    // Rows above; the model detail is never repeated.
+  } else if (answer.records) {
     lines.push(
       ...answer.records.rows.map(
         (row, i) =>
@@ -153,6 +192,11 @@ function answerText(answer: GeneralAnswer, options: ReadLinkOptions) {
     })
     return link ? [`${prefix}${link.label}:\n${link.href}`] : []
   })
+  const account = moneyAccountAppLink(answer.accountActivity, {
+    trustedAppOrigin,
+    currentScope,
+  })
+  if (account) links.push(`${account.label}:\n${account.href}`)
   if (answer.handoff) {
     const handoff = capabilityActionHandoffLink(answer.handoff, {
       trustedAppOrigin,

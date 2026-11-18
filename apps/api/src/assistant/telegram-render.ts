@@ -6,12 +6,17 @@ import {
   trustedAssistantAppOrigin,
 } from "@ewatrade/assistant/channels/conversation-links"
 import { whatsAppDataText } from "@ewatrade/assistant/channels/presentation"
-import { readRecordAppLink } from "@ewatrade/assistant/channels/read-record-links"
+import {
+  moneyAccountAppLink,
+  readRecordAppLink,
+} from "@ewatrade/assistant/channels/read-record-links"
 import { whatsAppSavedReplyChoices } from "@ewatrade/assistant/channels/reply-choices"
 import {
   type GeneralAnswer,
+  activityAmount,
   generalReceiptSchema,
   generalStoredPartSchema,
+  moneyAccountActivityDays,
 } from "@ewatrade/assistant/general/contracts"
 import type { ReadRecordOrigin } from "@ewatrade/assistant/general/read-record-target"
 import { escapeTelegramHtml } from "@ewatrade/communications"
@@ -292,10 +297,24 @@ function answerLines(
   if (title) lines.push(`<b>${esc(title)}</b>`)
   if (value)
     lines.push(
-      looksExact(value) ? telegramExactHtml(value) : `<b>${esc(value)}</b>`,
+      `${answer.accountActivity ? "Balance: " : ""}${looksExact(value) ? telegramExactHtml(value) : `<b>${esc(value)}</b>`}`,
     )
   const owner = whatsAppDataText(ownerLine(answer) ?? "")
-  if (answer.records) {
+  const activity = answer.accountActivity
+  if (activity) {
+    // Latest transactions grouped by day (Workshop 21m), not the model detail.
+    const days = moneyAccountActivityDays(activity)
+    for (const day of days) {
+      lines.push("", `<b>${esc(day.day)}</b>`)
+      for (const row of day.rows)
+        lines.push(
+          `${esc(activityAmount(row.amountMinor, activity.currencyCode))} · ${esc(whatsAppDataText(row.title))}${row.note ? ` · <i>${esc(whatsAppDataText(row.note))}</i>` : ""}`,
+        )
+    }
+    if (!days.length) lines.push("No transactions yet.")
+    if (activity.more)
+      lines.push("<i>Older transactions are on the account page.</i>")
+  } else if (answer.records) {
     lines.push(
       ...answer.records.rows.map(
         (row, i) =>
@@ -345,6 +364,8 @@ function linkButtons(answers: GeneralAnswer[], options: TelegramReplyOptions) {
   for (const answer of answers) {
     const target = readRecordAppLink(answer.target, scope)
     add(target?.label ?? "", target?.href)
+    const account = moneyAccountAppLink(answer.accountActivity, scope)
+    add("View all", account?.href)
     answer.records?.rows.forEach((row, index) => {
       const link = readRecordAppLink(row.target, scope)
       add(`${index + 1}. ${link?.label ?? ""}`, link?.href)

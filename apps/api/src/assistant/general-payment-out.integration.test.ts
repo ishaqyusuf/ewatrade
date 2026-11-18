@@ -358,6 +358,49 @@ const lagosDay = (at: Date) =>
       expect(await balance(alaja.id)).toBe(2000000n)
       expect(await balance(shopCash.id)).toBe(-1000000n)
       expect(await alajaAccounts()).toBe(1)
+
+      // 21m: Main bank's latest 5 transactions, newest first, with who and why.
+      const { readMoneyAccountTransactions } = await import(
+        "./general-money-account-activity"
+      )
+      const read = await readMoneyAccountTransactions(ctx, {
+        accountName: "main bank",
+      })
+      if (!read.found) throw Error("Expected Main bank")
+      expect(read.activity.account).toBe("Main bank ··4417")
+      expect(read.activity.balanceMinor).toBe(String(await balance(main.id)))
+      expect(read.activity.rows).toHaveLength(5)
+      expect(read.activity.more).toBe(true)
+      expect(read.activity.rows[0]?.balanceAfterMinor).toBe(
+        read.activity.balanceMinor,
+      )
+      const times = read.activity.rows.map((row) =>
+        new Date(row.effectiveAt).getTime(),
+      )
+      expect([...times].sort((a, b) => b - a)).toEqual(times)
+      expect(read.activity.rows).toContainEqual(
+        expect.objectContaining({
+          title: "To Shop cash",
+          kind: "Transfer",
+          note: "float",
+          amountMinor: "-1000000",
+        }),
+      )
+      expect(read.activity.rows).toContainEqual(
+        expect.objectContaining({
+          title: "Alaja",
+          kind: "Payment out",
+          note: "shop fit-out",
+          amountMinor: "-200000000",
+        }),
+      )
+      const missing = await readMoneyAccountTransactions(ctx, {
+        accountName: "GTBank",
+      })
+      expect(missing.found).toBe(false)
+      expect(missing.answer.summary).toBe(
+        "None of your accounts is called GTBank.",
+      )
     } finally {
       if (tenantId)
         await db.$transaction(

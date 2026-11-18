@@ -283,6 +283,24 @@ suite("WhatsApp finance reads through actual linked canonical callers", () => {
       )
       expect(account.balanceMinor).toBe("0")
     }
+    // One account's latest transactions (21m) through the same linked gates.
+    expect(
+      await execute("readMoneyAccountTransactions", {
+        accountName: "Shop cash",
+      }),
+    ).toMatchObject({
+      status: "available",
+      data: { found: true, rows: [], more: false, balanceMinor: "0" },
+    })
+    expect(
+      await execute("readMoneyAccountTransactions", { accountName: "GTBank" }),
+    ).toMatchObject({ status: "available", data: { found: false } })
+    expect(
+      answers.some(
+        (answer) =>
+          answer.summary === "None of your accounts is called GTBank.",
+      ),
+    ).toBe(true)
     const suppliers = await execute("readSuppliers", {})
     expect(suppliers).toMatchObject({
       status: "available",

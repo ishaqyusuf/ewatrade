@@ -5,7 +5,11 @@ export type AnswerGroup = { head: GeneralAnswer; rows: GeneralAnswer[] }
 /** A page header card: no record of its own to open and no structured rows. */
 function isPageHead(answer: GeneralAnswer) {
   return (
-    !answer.target && !answer.records && !answer.accounts && !answer.payoutDraft
+    !answer.target &&
+    !answer.records &&
+    !answer.accounts &&
+    !answer.accountActivity &&
+    !answer.payoutDraft
   )
 }
 

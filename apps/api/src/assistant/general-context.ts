@@ -207,6 +207,8 @@ const domainAccess: Record<CapabilityId, (tenant: TenantContext) => void> = {
   "finance.money_account_balances.read": (tenant) =>
     assertFinanceAccess(tenant),
   "finance.money_accounts.read": (tenant) => assertFinanceAccess(tenant),
+  "finance.money_account_transactions.read": (tenant) =>
+    assertFinanceAccess(tenant),
   "customers.account.read": (tenant) => assertFinanceAccess(tenant),
   "customers.sources.read": (tenant) => assertFinanceAccess(tenant),
   "customers.statement.read": (tenant) => assertFinanceAccess(tenant),

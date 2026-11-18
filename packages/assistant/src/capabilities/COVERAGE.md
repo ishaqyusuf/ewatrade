@@ -7,11 +7,11 @@ Tickets refer to the Brain plan `.brain/plans/2026-10-09-assistant-business-oper
 ## Summary
 
 - Router procedures: 889 (687 merchant, 202 public/account/internal)
-- Merchant supported by a capability: 189
-- Merchant planned: 144
+- Merchant supported by a capability: 190
+- Merchant planned: 143
 - Merchant form-only: 243
 - Merchant excluded: 111
-- Capabilities: 174 (89 read, 1 draft, 84 write)
+- Capabilities: 175 (90 read, 1 draft, 84 write)
 
 ## Capabilities
 
@@ -117,6 +117,7 @@ Tickets refer to the Brain plan `.brain/plans/2026-10-09-assistant-business-oper
 | `finance.bill.read` | 1 | read | `readExpenseBill` | OWNER, ADMIN | Owner/Admin only | dashboard | planned | `finance.bill` |
 | `finance.expense_categories.read` | 2 | read | `readExpenseCategories` | OWNER, ADMIN | Owner/Admin only | dashboard, mobile, whatsapp | enabled | `finance.expenseCategories` |
 | `finance.money_account_balances.read` | 1 | read | `readMoneyAccountBalances` | OWNER, ADMIN | Owner/Admin only | dashboard, whatsapp | source | `finance.balances` |
+| `finance.money_account_transactions.read` | 1 | read | `readMoneyAccountTransactions` | OWNER, ADMIN | Owner/Admin only, Owner/Admin only | dashboard, mobile, whatsapp | source | `finance.balances`, `finance.accountActivity` |
 | `finance.money_accounts.read` | 2 | read | `readMoneyAccounts` | OWNER, ADMIN | Owner/Admin only | dashboard, mobile, whatsapp | enabled | `finance.moneyAccounts` |
 | `customers.account.read` | 1 | read | `readCustomerAccount` | OWNER, ADMIN | Owner/Admin only | dashboard | planned | `customerLedger.accountDetail` |
 | `customers.sources.read` | 1 | read | `readCustomerLedgerSources` | OWNER, ADMIN | Owner/Admin only | dashboard | planned | `customerLedger.sources` |
@@ -305,6 +306,7 @@ track conversational evaluation separately from these source test links.
 | `finance.bill.read` | What remains owed on this rent bill? | [apps/api/src/assistant/general-bill-reads.test.ts](../../../../apps/api/src/assistant/general-bill-reads.test.ts) |
 | `finance.expense_categories.read` | Which expense category should rent use? | [apps/api/src/assistant/channel-finance-reads.integration.test.ts](../../../../apps/api/src/assistant/channel-finance-reads.integration.test.ts)<br>[packages/db/src/queries/finance/expense-category-reads.test.ts](../../../../packages/db/src/queries/finance/expense-category-reads.test.ts) |
 | `finance.money_account_balances.read` | Show how much in each account | [apps/api/src/assistant/channel-finance-reads.integration.test.ts](../../../../apps/api/src/assistant/channel-finance-reads.integration.test.ts)<br>[packages/assistant/src/general/money-account-balances-answer.test.ts](../../../../packages/assistant/src/general/money-account-balances-answer.test.ts) |
+| `finance.money_account_transactions.read` | Show Main bank transactions<br>Last transactions in Cash till Yaba | [packages/assistant/src/general/money-account-activity-answer.test.ts](../../../../packages/assistant/src/general/money-account-activity-answer.test.ts)<br>[apps/api/src/assistant/general-money-account-activity.test.ts](../../../../apps/api/src/assistant/general-money-account-activity.test.ts)<br>[apps/dashboard/src/components/general-assistant/general-money-account-activity-answer.test.ts](../../../../apps/dashboard/src/components/general-assistant/general-money-account-activity-answer.test.ts) |
 | `finance.money_accounts.read` | Which bank account did I return the deposit from? | [apps/api/src/assistant/channel-finance-reads.integration.test.ts](../../../../apps/api/src/assistant/channel-finance-reads.integration.test.ts)<br>[packages/db/src/queries/finance/money-account-reads.test.ts](../../../../packages/db/src/queries/finance/money-account-reads.test.ts) |
 | `customers.account.read` | Read customer funds and matching Book | [apps/api/src/assistant/general-customer-funds.test.ts](../../../../apps/api/src/assistant/general-customer-funds.test.ts) |
 | `customers.sources.read` | Read current customer ledger sources | [apps/api/src/assistant/general-customer-funds.test.ts](../../../../apps/api/src/assistant/general-customer-funds.test.ts) |
@@ -394,7 +396,7 @@ track conversational evaluation separately from these source test links.
 | D03 | 8 |
 | D04 | 3 |
 | D05 | 5 |
-| E01 | 4 |
+| E01 | 3 |
 | E02 | 10 |
 | E03 | 3 |
 | E04 | 1 |
@@ -624,11 +626,11 @@ track conversational evaluation separately from these source test links.
 | `domains.registrantProfile` | query | Owner/Admin only | platform | form_only | Domain purchase and DNS use registrar checkout and verification. |
 | `domains.saveRegistrantProfile` | mutation | Owner/Admin only | platform | form_only | Domain purchase and DNS use registrar checkout and verification. |
 | `domains.verifyConnection` | mutation | Owner/Admin only | platform | form_only | Domain purchase and DNS use registrar checkout and verification. |
-| `finance.accountActivity` | query | Owner/Admin only | finance | planned | E01 |
+| `finance.accountActivity` | query | Owner/Admin only | finance | supported | finance.money_account_transactions.read |
 | `finance.accountLedger` | query | Owner/Admin only | finance | planned | E01 |
 | `finance.adjustCashCount` | mutation | Owner/Admin only | finance | planned | G02 |
 | `finance.allocateSupplierAdvance` | mutation | Owner/Admin only | finance | supported | finance.supplier.advance.allocate |
-| `finance.balances` | query | Owner/Admin only | finance | supported | finance.money_account_balances.read |
+| `finance.balances` | query | Owner/Admin only | finance | supported | finance.money_account_balances.read, finance.money_account_transactions.read |
 | `finance.bankStatements.get` | query | Owner/Admin only | finance | form_only | Bank statement import and matching are file-driven reconciliation. |
 | `finance.bankStatements.history` | query | Owner/Admin only | finance | form_only | Bank statement import and matching are file-driven reconciliation. |
 | `finance.bankStatements.import` | mutation | Owner/Admin only | finance | form_only | Bank statement import and matching are file-driven reconciliation. |

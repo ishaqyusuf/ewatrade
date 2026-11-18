@@ -199,6 +199,7 @@ import {
   generalLowStockAnswers,
   generalRunningLowAnswers,
 } from "./general-low-stock-answers"
+import { readMoneyAccountTransactions } from "./general-money-account-activity"
 import { isNativeCatalogOrder } from "./general-native-order"
 import { generalOfferingStockAnswer } from "./general-offering-stock-answer"
 import { generalOperationalAnswers } from "./general-operational-answers"
@@ -2808,6 +2809,35 @@ export function createGeneralTools(
                 "Do not repeat amounts, rows or provenance as prose, a list or a table. Answer a single-account question with only its exact recorded amount.",
             },
           }
+        }),
+    }),
+    readMoneyAccountTransactions: tool({
+      description:
+        'Read the latest 5 recorded transactions on one cash, bank or settlement account by its name, newest first, with who each was with, its summary, signed amount and the account\'s current recorded balance. Use this for "show Main bank transactions" or "last transactions in Cash till Yaba". Omit bookId to use the current Book. These are journal entries, not live bank/provider data. The card already shows the rows and a link to the account page: reply with one short line naming the account, never repeat the rows. If no account has that name the card says so and offers to add one; name the closest existing account if obvious.',
+      inputSchema: z
+        .object({
+          accountName: z.string().trim().min(1).max(120),
+          bookId: id.optional(),
+        })
+        .strict(),
+      execute: (input) =>
+        wrap("readMoneyAccountTransactions", async (fresh) => {
+          const result = await readMoneyAccountTransactions(fresh, input)
+          onAnswer(result.answer)
+          return result.found
+            ? {
+                found: true,
+                account: result.activity.account,
+                balanceMinor: result.activity.balanceMinor,
+                currencyCode: result.activity.currencyCode,
+                rows: result.activity.rows,
+                more: result.activity.more,
+                dashboardPresentation: {
+                  alreadyRendered: "money_account_activity_card",
+                  listReply: `Here are the latest transactions on ${result.activity.account}.`,
+                },
+              }
+            : { found: false, accounts: result.accounts }
         }),
     }),
     readMoneyAccounts: tool({

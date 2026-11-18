@@ -10,6 +10,19 @@ export {
   generalMoneyAccountBalancesPage,
   isPlainAccountBalanceRequest,
 } from "./money-account-balances-answer"
+import { generalMoneyAccountActivitySchema } from "./money-account-activity-answer"
+export {
+  MONEY_ACCOUNT_ACTIVITY_APP_PREVIEW,
+  MONEY_ACCOUNT_ACTIVITY_ROWS,
+  activityAmount,
+  generalMoneyAccountActivityAnswer,
+  generalMoneyAccountActivitySchema,
+  moneyAccountActivityDays,
+  moneyAccountActivitySubline,
+  moneyAccountNotFoundAnswer,
+  moneyAccountTransactionsRequest,
+} from "./money-account-activity-answer"
+export type { GeneralMoneyAccountActivity } from "./money-account-activity-answer"
 import { simpleTransferAction } from "./simple-transfer"
 export {
   simpleTransferAction,
@@ -784,6 +797,10 @@ export const generalAnswerSchema = z
     target: generalAnswerTargetSchema.optional(),
     /** Structured rows for a money accounts read; `detail` stays the fallback. */
     accounts: generalMoneyAccountsSchema.optional(),
+    /** One money account's latest transactions; `detail` stays the fallback. */
+    accountActivity: generalMoneyAccountActivitySchema
+      .optional()
+      .catch(undefined),
     records: generalSearchRecordsSchema.optional(),
     /** Server-observed missing catalog search; opens the existing reviewed form. */
     catalogCreate: catalogCreateHandoffSchema.optional().catch(undefined),

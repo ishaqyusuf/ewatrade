@@ -5,6 +5,7 @@ import {
 } from "@ewatrade/assistant/channels/instructions"
 import {
   isPlainAccountBalanceRequest,
+  moneyAccountTransactionsRequest,
   paymentOutIntent,
 } from "@ewatrade/assistant/general/contracts"
 import { isCatalogOrderPreparationIntent } from "@ewatrade/assistant/general/order-preparation"
@@ -142,6 +143,40 @@ export async function executeGeneralTurn({
         : "Account balances are unavailable for your current access or setup.",
     })
     writer.write({ type: "text-end", id: "balance-reply" })
+    return
+  }
+  // "show Main bank transactions": the gated read owns it, like balances.
+  const transactionsAccount =
+    !body.saleChoice && !attachments.length
+      ? moneyAccountTransactionsRequest(messageText)
+      : undefined
+  const transactionsRead = tools.readMoneyAccountTransactions
+  if (transactionsAccount && transactionsRead?.execute) {
+    const result = await transactionsRead.execute(
+      { accountName: transactionsAccount },
+      { toolCallId: `transactions_${runId}`, messages: [] },
+    )
+    const data =
+      result &&
+      typeof result === "object" &&
+      "status" in result &&
+      result.status === "available" &&
+      "data" in result &&
+      result.data &&
+      typeof result.data === "object"
+        ? (result.data as { found?: boolean; account?: string })
+        : undefined
+    writer.write({ type: "text-start", id: "transactions-reply" })
+    writer.write({
+      type: "text-delta",
+      id: "transactions-reply",
+      delta: !data
+        ? "Account transactions are unavailable for your current access or setup."
+        : data.found
+          ? `Here are the latest transactions on ${data.account}.`
+          : `You don't have an account called ${transactionsAccount}.`,
+    })
+    writer.write({ type: "text-end", id: "transactions-reply" })
     return
   }
   const simpleInput = {

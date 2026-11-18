@@ -20,6 +20,7 @@ import type { GeneralAnswer } from "@ewatrade/assistant/general/contracts"
 import { buttonVariants } from "@ewatrade/ui"
 import Link from "next/link"
 import { useSyncExternalStore } from "react"
+import { GeneralMoneyAccountActivityAnswer } from "./general-money-account-activity-answer"
 import { GeneralMoneyAccountsAnswer } from "./general-money-accounts-answer"
 import { GeneralServiceJobCard } from "./general-service-job-card"
 import { OpenMissingCatalogItem } from "./open-missing-catalog-item"
@@ -47,6 +48,14 @@ export function GeneralAnswerCard({
         draft={answer.serviceDraft}
         answerId={answer.id}
         messageId={messageId}
+      />
+    )
+  if (answer.accountActivity)
+    return (
+      <GeneralMoneyAccountActivityAnswer
+        answer={answer}
+        activity={answer.accountActivity}
+        asOf={hydrated ? asOf.toLocaleString() : asOf.toISOString()}
       />
     )
   if (answer.accounts)

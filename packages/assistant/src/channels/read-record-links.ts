@@ -127,3 +127,26 @@ export function plannedReportAppLink(
     kind: "report",
   }
 }
+
+/**
+ * A money account's page with its full statement ("View all", Workshop 21m).
+ * Only for the business and Store the read came from; the app rechecks access.
+ */
+export function moneyAccountAppLink(
+  activity: { accountId: string; origin: ReadRecordOrigin } | undefined,
+  options: { trustedAppOrigin: string; currentScope: ReadRecordOrigin },
+): ReadRecordAppLink | undefined {
+  const scope = readRecordOriginSchema.safeParse(options.currentScope)
+  const origin = trustedAssistantAppOrigin(options.trustedAppOrigin)
+  if (
+    !activity ||
+    !scope.success ||
+    !origin ||
+    activity.origin.tenantId !== scope.data.tenantId ||
+    activity.origin.storeId !== scope.data.storeId
+  )
+    return
+  const url = new URL("/finance/accounts", origin)
+  url.searchParams.set("financeAccountId", activity.accountId)
+  return { href: url.href, label: "View all in EwaTrade", kind: "record" }
+}

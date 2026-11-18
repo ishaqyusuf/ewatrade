@@ -62,6 +62,7 @@ import {
 import { PaymentLinksResult } from "./general-payment-links"
 import { GeneralProductThumb } from "./general-product-picture"
 import { GeneralProposalEditor } from "./general-proposal-editor"
+import { MoneyAccountActivityRows } from "./money-account-activity-rows"
 import { paymentLinksReviewLine } from "./native-payment-links-values"
 import {
   useAssistantPrefillFocus,
@@ -578,6 +579,26 @@ export function AskAssistantLive() {
                               Some names are shortened. Open the saved record
                               for full names.
                             </Text>
+                          ) : null}
+                          {answer.accountActivity ? (
+                            <MoneyAccountActivityRows
+                              activity={answer.accountActivity}
+                              scope={{
+                                tenantId: vm.profile?.businessId,
+                                storeId: vm.profile?.storeId,
+                              }}
+                              disabled={
+                                vm.offline ||
+                                vm.scopeChanged ||
+                                vm.sessionUnavailable
+                              }
+                              onOpen={(accountId) =>
+                                router.push({
+                                  pathname: "/finance-account/[accountId]",
+                                  params: { accountId },
+                                })
+                              }
+                            />
                           ) : null}
                           {renderAnswerTargetAction(answer.target)}
                           {renderPayoutDraftAction(answer.payoutDraft)}
