@@ -9,6 +9,7 @@ import {
 import {
   createFinanceBookInTransaction,
   createFinanceMoneyAccountInTransaction,
+  recordFinanceMoneyMovementInTransaction,
 } from "@ewatrade/db/queries"
 import { createAssistantWhatsAppActionFixture } from "./channel-action-integration-fixture"
 import { generalProposalWithReview } from "./general-proposals"
@@ -28,9 +29,10 @@ beforeAll(async () => {
   const seeded = await db.$transaction(async (tx) => {
     expect(await tx.financeBook.count({ where: { tenantId } })).toBe(0)
     const actor = { tenantId, actorUserId: userId }
+    const startsAt = new Date("2026-01-01T00:00:00.000Z")
     const book = await createFinanceBookInTransaction(tx, {
       ...actor,
-      startsAt: new Date("2026-01-01T00:00:00.000Z"),
+      startsAt,
     })
     const bank = await createFinanceMoneyAccountInTransaction(tx, {
       ...actor,
@@ -46,6 +48,18 @@ beforeAll(async () => {
       where: { bookId_code: { bookId: book.id, code: "6000" } },
     })
     expect(cash).toMatchObject({ name: "Shop cash", purpose: "CASH" })
+    // Shop cash holds enough for the paid expense, so no below-zero warning.
+    await recordFinanceMoneyMovementInTransaction(tx, {
+      ...actor,
+      storeId: fixture.storeId,
+      bookId: book.id,
+      accountId: cash.id,
+      kind: "OPENING_BALANCE",
+      amountMinor: "100000",
+      description: "Opening balance",
+      effectiveAt: startsAt,
+      clientCommandId: `opening-${book.id}`,
+    })
     expect(category).toMatchObject({
       name: "Operating expenses",
       kind: "EXPENSE",
@@ -251,6 +265,7 @@ async function cleanupOwnedMoney() {
       for (const entry of entries) {
         expect(entry).toMatchObject({ actorUserId: userId, storeId })
         expect([
+          "OPENING_BALANCE",
           "OWNER_CONTRIBUTION",
           "TRANSFER",
           "EXPENSE_BILL",

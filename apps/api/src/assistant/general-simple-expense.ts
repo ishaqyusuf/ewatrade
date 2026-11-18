@@ -1,6 +1,9 @@
 import {
   type GeneralReviewPresentation,
   type SimpleExpense,
+  belowZeroChoices,
+  belowZeroQuestion,
+  belowZeroReviewLine,
   generalMoney,
   generalReviewPresentationSchema,
   normalizedSaleName,
@@ -20,6 +23,7 @@ import type {
   GeneralTransactionContext,
 } from "./general-actions"
 import { requireGeneralScope } from "./general-context"
+import { moneyBelowZero } from "./general-money-balances"
 import { proposalDigest } from "./proposal-security"
 const refuse = (message: string): never => {
   throw new TRPCError({ code: "BAD_REQUEST", message })
@@ -148,11 +152,21 @@ async function current(ctx: GeneralTransactionContext, input: SimpleExpense) {
     simpleExpenseStep(input) === "review"
       ? await getFinanceExpenseReview(ctx.db, canonical(ctx, input))
       : null
+  // A new negative (or another account or amount than acknowledged) needs Record anyway again.
+  const belowZero =
+    review && input.paid && account
+      ? await moneyBelowZero(ctx, options.book?.id, {
+          accountId: account.id,
+          amountMinor: input.amountMinor,
+          belowZero: input.belowZero,
+        })
+      : { warning: undefined, needsAnswer: false }
   return {
     options,
     account,
     category,
     review,
+    belowZero,
     target: {
       id: options.book?.id ?? scope.tenantId,
       revision: proposalDigest({
@@ -161,9 +175,22 @@ async function current(ctx: GeneralTransactionContext, input: SimpleExpense) {
         category,
         review,
         files,
+        // Only when set, so drafts that stay above zero keep their revision.
+        ...(belowZero.needsAnswer ? { needsRecordAnyway: true } : {}),
       }),
     },
   }
+}
+/** Refuses a save that newly takes the paying account below zero, with the same warning. */
+function assertBelowZeroAnswered(
+  ctx: GeneralTransactionContext,
+  info: Awaited<ReturnType<typeof current>>,
+) {
+  const warning = info.belowZero.warning
+  if (info.belowZero.needsAnswer && warning)
+    refuse(
+      `${belowZeroQuestion(warning, { accountName: info.account?.name ?? "This account", currencyCode: info.options.book?.currencyCode ?? ctx.tenantContext.tenant.currencyCode }).question} Reply Record anyway or Change account.`,
+    )
 }
 /** Exact authorized expense facts; incomplete drafts retain their existing question UI. */
 export function simpleExpenseReviewPresentation(
@@ -175,6 +202,8 @@ export function simpleExpenseReviewPresentation(
     timezone: string
     account?: { name: string; purpose: string }
     category?: { name: string }
+    /** "⚠️ Below zero: Shop cash goes to −₦3,800.00" after Record anyway. */
+    warning?: string
   },
 ): GeneralReviewPresentation | undefined {
   if (
@@ -204,6 +233,14 @@ export function simpleExpenseReviewPresentation(
           ? "Already paid · business account"
           : "Unpaid · no payment recorded",
       },
+      ...(facts.warning
+        ? [
+            {
+              label: "Warning",
+              value: facts.warning.replace(/^⚠️ /, "").slice(0, 160),
+            },
+          ]
+        : []),
     ],
     sections: [
       {
@@ -309,12 +346,27 @@ export const simpleExpenseRecord = {
         expenseCategoryId: category.id,
         categoryName: category.name,
       }
-    return draft
+    // Warn once when the paying account's recorded balance would go below zero.
+    const { belowZero: _previous, ...rest } = draft
+    const belowZero =
+      draft.paid === true
+        ? (
+            await moneyBelowZero(ctx, options.book?.id, {
+              accountId: draft.moneyAccountId,
+              amountMinor: draft.amountMinor,
+              belowZero: draft.belowZero,
+            })
+          ).warning
+        : undefined
+    // Omitted when the balance stays at or above zero, so older apps keep parsing.
+    return belowZero ? { ...rest, belowZero } : rest
   },
   async validate(ctx, input, lock) {
     if (lock && simpleExpenseStep(input) !== "review")
       refuse("Complete the expense details first.")
-    return (await current(ctx, input)).target
+    const info = await current(ctx, input)
+    if (lock) assertBelowZeroAnswered(ctx, info)
+    return info.target
   },
   async review(ctx, input) {
     const info = await current(ctx, input)
@@ -335,23 +387,43 @@ export const simpleExpenseRecord = {
     const accountChoices = similarAccounts.length
       ? similarAccounts
       : info.options.accounts
+    const currencyCode =
+      info.options.book?.currencyCode ?? ctx.tenantContext.tenant.currencyCode
+    const accountName = info.account?.name ?? input.accountName
+    const balanceQuestion =
+      step === "balance" && input.belowZero
+        ? belowZeroQuestion(input.belowZero, {
+            accountName: accountName ?? "This account",
+            currencyCode,
+          })
+        : undefined
+    const warning =
+      step === "review" && input.paid && input.belowZero?.acknowledged
+        ? belowZeroReviewLine(
+            input.belowZero,
+            accountName ?? "Paid from",
+            currencyCode,
+          )
+        : undefined
     const choices =
-      step === "paid"
-        ? [
-            { label: "Paid", text: "Already paid" },
-            { label: "Not paid yet", text: "Unpaid" },
-          ]
-        : step === "account"
-          ? accountChoices.slice(0, 8).map((a) => ({
-              label: a.name,
-              text: `Use expense account: ${a.id}`,
-            }))
-          : step === "category"
-            ? info.options.categories.slice(0, 8).map((a) => ({
+      step === "balance"
+        ? belowZeroChoices
+        : step === "paid"
+          ? [
+              { label: "Paid", text: "Already paid" },
+              { label: "Not paid yet", text: "Unpaid" },
+            ]
+          : step === "account"
+            ? accountChoices.slice(0, 8).map((a) => ({
                 label: a.name,
-                text: `Use expense category: ${a.id}`,
+                text: `Use expense account: ${a.id}`,
               }))
-            : []
+            : step === "category"
+              ? info.options.categories.slice(0, 8).map((a) => ({
+                  label: a.name,
+                  text: `Use expense category: ${a.id}`,
+                }))
+              : []
     return {
       target: info.target,
       question:
@@ -363,11 +435,13 @@ export const simpleExpenseRecord = {
               ? "Was this already paid?"
               : step === "account"
                 ? "Which account did it come from?"
-                : step === "category"
-                  ? info.options.book
-                    ? "Which category?"
-                    : "Set up Finance first."
-                  : undefined,
+                : step === "balance"
+                  ? balanceQuestion?.question
+                  : step === "category"
+                    ? info.options.book
+                      ? "Which category?"
+                      : "Set up Finance first."
+                    : undefined,
       choices,
       lines: [
         `${input.amountMinor === undefined ? "Amount pending" : generalMoney(input.amountMinor, info.options.book?.currencyCode ?? ctx.tenantContext.tenant.currencyCode)} on ${input.description ?? "an expense"}`,
@@ -375,6 +449,7 @@ export const simpleExpenseRecord = {
           ? "Unpaid"
           : `Paid from ${info.account?.name ?? input.accountName ?? "an account"}`,
         `Category: ${info.category?.name ?? input.categoryName ?? "pending"}`,
+        ...(warning ? [warning] : []),
       ],
       presentation: book
         ? simpleExpenseReviewPresentation(input, {
@@ -386,12 +461,13 @@ export const simpleExpenseRecord = {
             timezone: book.timezone,
             account: info.account,
             category: info.category,
+            warning,
           })
         : undefined,
     }
   },
   async execute(ctx, input, key) {
-    await current(ctx, input)
+    assertBelowZeroAnswered(ctx, await current(ctx, input))
     const result = await recordFinanceExpenseInTransaction(ctx.db, {
       ...canonical(ctx, input),
       clientCommandId: key,

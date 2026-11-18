@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { belowZeroWarningSchema } from "./below-zero"
 import { collectedDetailsText } from "./collected-details"
 import { moneyInFactsFromText } from "./simple-money-in"
 export const simpleExpenseAction = z
@@ -20,6 +21,8 @@ export const simpleExpenseAction = z
     effectiveAt: z.iso.datetime().optional(),
     attachmentIds: z.array(z.string().min(1).max(128)).max(7).default([]),
     bookId: z.string().trim().min(1).max(128).optional(),
+    /** The paying account would go below zero; omitted otherwise. */
+    belowZero: belowZeroWarningSchema.optional(),
   })
   .strict()
 export type SimpleExpense = z.infer<typeof simpleExpenseAction>
@@ -28,6 +31,8 @@ export function simpleExpenseStep(input: SimpleExpense) {
   if (!input.description) return "description"
   if (input.paid === undefined) return "paid"
   if (input.paid && !input.moneyAccountId) return "account"
+  if (input.paid && input.belowZero && !input.belowZero.acknowledged)
+    return "balance"
   if (!input.expenseCategoryId || !input.bookId) return "category"
   return "review"
 }

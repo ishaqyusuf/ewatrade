@@ -165,11 +165,24 @@ if (enabled) setDefaultTimeout(240_000)
           attachment.id,
         ])
         if (!drafted?.proposalId) throw Error("Expense draft missing")
-        expect(drafted.text).toContain("Proceed or change anything?")
+        // Shop cash has no recorded money: the warning comes once before the review.
+        expect(drafted.text).toBe(
+          "Shop cash would go below zero. It has ₦0.00. Taking out ₦5,000.00 leaves −₦5,000.00.",
+        )
+        expect((await send("proceed"))?.text).toBe(drafted.text)
+        expect((await send("Record anyway"))?.text).toContain(
+          "Proceed or change anything?",
+        )
         expect(await db.financeBill.count({ where: { bookId: book.id } })).toBe(
           0,
         )
-        await send("amount 6k")
+        // Another amount asks again.
+        expect((await send("amount 6k"))?.text).toContain(
+          "Taking out ₦6,000.00 leaves −₦6,000.00.",
+        )
+        expect((await send("Record anyway"))?.text).toContain(
+          "Proceed or change anything?",
+        )
         const saved = await send("proceed")
         expect(saved?.text).toContain("₦6,000.00")
         const completed = await db.assistantActionProposal.findUniqueOrThrow({
@@ -181,6 +194,11 @@ if (enabled) setDefaultTimeout(240_000)
           paid: true,
           categoryName: "Operating expenses",
           attachmentIds: [attachment.id],
+          belowZero: {
+            amountMinor: 600000,
+            balanceMinor: "0",
+            acknowledged: true,
+          },
         })
         const app = generalProposalForApp(completed)
         if (app.receipt?.kind !== "finance_bill")
@@ -230,6 +248,7 @@ if (enabled) setDefaultTimeout(240_000)
           paid: false,
           attachmentIds: [],
         })
+        expect(unpaidRow.payload).not.toHaveProperty("belowZero")
         const unpaidApp = generalProposalForApp(unpaidRow)
         if (unpaidApp.receipt?.kind !== "finance_bill")
           throw Error("Unpaid bill receipt missing")

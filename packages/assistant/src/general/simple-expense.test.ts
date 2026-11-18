@@ -53,6 +53,19 @@ test("incomplete drafts stay unsigned steps; receipt metadata cannot supply mone
   expect(simpleExpenseStep(d)).toBe("account")
   d = { ...d, moneyAccountId: "cash" }
   expect(simpleExpenseStep(d)).toBe("category")
+  // Below zero asks once before the remaining questions.
+  const belowZero = {
+    accountId: "cash",
+    amountMinor: 500000,
+    balanceMinor: "0",
+  }
+  expect(simpleExpenseStep({ ...d, belowZero })).toBe("balance")
+  expect(
+    simpleExpenseStep({
+      ...d,
+      belowZero: { ...belowZero, acknowledged: true },
+    }),
+  ).toBe("category")
   d = { ...d, bookId: "book", expenseCategoryId: "expense" }
   expect(simpleExpenseStep(d)).toBe("review")
   expect(

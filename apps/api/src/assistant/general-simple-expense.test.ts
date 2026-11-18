@@ -11,10 +11,12 @@ afterAll(() => {
     Reflect.deleteProperty(process.env, "ASSISTANT_APPROVAL_SIGNING_KEY")
   else process.env.ASSISTANT_APPROVAL_SIGNING_KEY = oldKey
 })
-function context(role = "OWNER", closed = false) {
+// Recorded balances: Shop cash holds ₦100,000 unless a test says otherwise.
+function context(role = "OWNER", closed = false, cashMinor = 10_000_000n) {
   const book = {
     id: "book",
     currencyCode: "NGN",
+    timezone: "Africa/Lagos",
     startsAt: new Date("2026-01-01T18:00:00.000Z"),
     closedThrough: closed ? new Date() : null,
   }
@@ -77,6 +79,15 @@ function context(role = "OWNER", closed = false) {
         findUnique: async () => book,
         findFirst: async () => book,
       },
+      financeJournalLine: {
+        groupBy: async (args: { where: { accountId: { in: string[] } } }) =>
+          args.where.accountId.in
+            .filter((id) => id === "cash")
+            .map((accountId) => ({
+              accountId,
+              _sum: { debitMinor: cashMinor, creditMinor: 0n },
+            })),
+      },
       financeAccount: {
         findMany: async (args: { where: { id?: { in: string[] } } }) =>
           args.where.id
@@ -112,6 +123,8 @@ test("defaults exact category/account and current time; optional payee is not in
     paid: true,
   })
   expect(d.payeeName).toBeUndefined()
+  // Enough in Shop cash: no warning, and the field stays off the draft.
+  expect("belowZero" in d).toBe(false)
   expect(Date.now() - Date.parse(d.effectiveAt)).toBeLessThan(5000)
   expect(
     (await simpleExpenseRecord.review(context(), d)).question,
@@ -200,4 +213,57 @@ test("first-day timestamps clamp but earlier calendar days remain refused", asyn
       effectiveAt: "2025-12-31T12:00:00.000Z",
     }),
   ).rejects.toThrow("Bookkeeping starts on")
+})
+test("a paid expense that takes its account below zero asks once, keeps a review line and refuses an unanswered save", async () => {
+  const low = () => context("OWNER", false, 100_000n)
+  const d = await simpleExpenseRecord.prepare(low(), caption())
+  expect(d.belowZero).toEqual({
+    accountId: "cash",
+    amountMinor: 500000,
+    balanceMinor: "100000",
+  })
+  const asked = await simpleExpenseRecord.review(low(), d)
+  expect(asked.question).toBe(
+    "Shop cash would go below zero. It has ₦1,000.00. Taking out ₦5,000.00 leaves −₦4,000.00.",
+  )
+  expect(asked.choices.map((choice) => choice.label)).toEqual([
+    "Record anyway",
+    "Change account",
+  ])
+  await expect(simpleExpenseRecord.validate(low(), d, true)).rejects.toThrow(
+    "Complete the expense details first.",
+  )
+  // Record anyway for this account and amount: the review keeps a warning line.
+  if (!d.belowZero) throw Error("Warning missing")
+  const acknowledged = await simpleExpenseRecord.prepare(low(), {
+    ...d,
+    belowZero: { ...d.belowZero, acknowledged: true },
+  })
+  expect(acknowledged.belowZero?.acknowledged).toBe(true)
+  const reviewed = await simpleExpenseRecord.review(low(), acknowledged)
+  expect(reviewed.question).toBeUndefined()
+  expect(reviewed.lines).toContain("⚠️ Below zero: Shop cash goes to −₦4,000.00")
+  expect(reviewed.presentation?.facts).toContainEqual({
+    label: "Warning",
+    value: "Below zero: Shop cash goes to −₦4,000.00",
+  })
+  expect(
+    await simpleExpenseRecord.validate(low(), acknowledged, true),
+  ).toBeDefined()
+  // Another amount asks again.
+  const changed = await simpleExpenseRecord.prepare(low(), {
+    ...acknowledged,
+    amountMinor: 600000,
+  })
+  expect(changed.belowZero?.acknowledged).toBeUndefined()
+  // The balance dropped after the review: the save refuses with the same warning.
+  const { belowZero: _, ...unwarned } = acknowledged
+  await expect(
+    simpleExpenseRecord.validate(low(), unwarned, true),
+  ).rejects.toThrow("would go below zero")
+  // Unpaid never warns.
+  expect(
+    "belowZero" in
+      (await simpleExpenseRecord.prepare(low(), { ...d, paid: false })),
+  ).toBe(false)
 })
