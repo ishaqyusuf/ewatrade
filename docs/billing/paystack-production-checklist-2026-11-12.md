@@ -63,3 +63,25 @@
    not, so squash it onto origin/main first. Then run `bun release --production --mobile skip` from `../ewatrade-release`.
 4. Check Production shows the plans and opens a real Paystack checkout. The
    owner makes the first real payment.
+
+## Go-live record — 18 November 2026
+
+- Owner created the Live restricted key (expires 17 Nov 2027) and added it and the
+  Live webhook signing secret (`whsec_…`) to ewatrade-api Production as sensitive
+  values. Paystack's new dashboard also lists a legacy Live secret key; keep it until
+  Live events are confirmed to carry `Paystack-Signature`.
+- 96193ea5d (restricted keys + Paystack-Signature, squash of e0cdae0d6) pushed to
+  origin/main.
+- Production switches set and read back: `WEB_BILLING_ENABLED`,
+  `WEB_BILLING_RECONCILIATION_ENABLED`, `WEB_BILLING_RELEASE_APPROVED`,
+  `OWNER_BILLING_ENABLED` = true, `STORE_BILLING_ENVIRONMENT=production`.
+  International, USD and the QA adapter stay false.
+- Preview released at 96193ea5d; candidate web smoke passed. Production released
+  dashboard, marketing, api and jobs at 96193ea5d; API health passed.
+- The push-triggered API build predated the switches, so the API was redeployed
+  (ewatrade-hopm9ue6s). An unsigned webhook now returns 401 instead of 503.
+- Open: sign in to dash.ewatrade.com as the owner, check Plan and billing shows
+  Starter/Growth/Pro, open a real checkout and make the first payment. Then
+  confirm the Live webhook was delivered (Paystack → Developers → Webhooks →
+  Event history) and the plan applied.
+
