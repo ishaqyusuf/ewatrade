@@ -33,4 +33,4 @@ Everything is bookkeeping. EwaTrade records money that already moved; it never s
 
 ## Progress
 
-- [ ] S1 · [ ] S2 · [ ] S3 · [ ] S4 · [ ] S5 · [ ] S6 · [ ] Workshop implementation records
+- [x] S1 (`97a4ad3a1`) · [ ] S2 · [ ] S3 · [ ] S4 · [ ] S5 · [ ] S6 · [ ] Workshop implementation records
