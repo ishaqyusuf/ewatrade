@@ -107,7 +107,7 @@ for (const environment of ["sandbox", "production"] as const) {
   })
 }
 
-test("only a QA business in Test Mode skips the terms step", async () => {
+test("checkout never asks for terms; they are agreed at sign-up", async () => {
   const run = async (
     environment: "sandbox" | "production",
     dataClassification: "QA" | "LIVE",
@@ -150,18 +150,15 @@ test("only a QA business in Test Mode skips the terms step", async () => {
     ).catch((cause: unknown) => cause)
     return { calls, message: error instanceof Error ? error.message : null }
   }
-  const qaTest = await run("sandbox", "QA")
-  expect(qaTest.calls).not.toContain("terms")
   for (const [environment, classification] of [
+    ["sandbox", "QA"],
     ["sandbox", "LIVE"],
     ["production", "QA"],
     ["production", "LIVE"],
   ] as const) {
     const result = await run(environment, classification)
-    expect(result.calls).toContain("terms")
-    expect(result.message).toBe(
-      "Accept the current terms before starting payment.",
-    )
+    expect(result.calls).not.toContain("terms")
+    expect(result.message ?? "").not.toContain("terms")
   }
 })
 

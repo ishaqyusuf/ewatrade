@@ -144,7 +144,6 @@ export function useSubscriptionPlanPanel({
     !hasPaidPlan &&
     Boolean(data?.purchaseAvailable && product && disclosure) &&
     legalPages &&
-    !data?.legalAcceptanceRequired &&
     !failedPolicies.size &&
     !busy &&
     !unavailable &&
@@ -362,19 +361,17 @@ export function useSubscriptionPlanPanel({
           ? "The store is unavailable. Reconnect to load prices or restore purchases."
           : providerConflict
             ? "An existing subscription is managed through another provider. Use its original store or website."
-            : data?.legalAcceptanceRequired
-              ? "Review and accept the current Terms and Privacy before subscribing. Restore remains available."
-              : !legalPages || failedPolicies.size
-                ? "A required policy is unavailable. Retry it in Subscription settings. Restore remains available."
-                : coverage?.reason === "over_business_limit"
-                  ? "This business uses Free limits. Review the businesses using your plan. Records and existing staff are kept."
-                  : coverage?.reason === "uncovered" &&
-                      coverage.coveredBusinessCount >= coverage.businessLimit &&
-                      coverage.businessLimit > 0
-                    ? "Your plan is in use on other businesses. Review them in Subscription settings."
-                    : !owner || !billing
-                      ? "The owner manages this plan. Staff do not need separate subscriptions."
-                      : null
+            : !legalPages || failedPolicies.size
+              ? "A required policy is unavailable. Retry it in Subscription settings. Restore remains available."
+              : coverage?.reason === "over_business_limit"
+                ? "This business uses Free limits. Review the businesses using your plan. Records and existing staff are kept."
+                : coverage?.reason === "uncovered" &&
+                    coverage.coveredBusinessCount >= coverage.businessLimit &&
+                    coverage.businessLimit > 0
+                  ? "Your plan is in use on other businesses. Review them in Subscription settings."
+                  : !owner || !billing
+                    ? "The owner manages this plan. Staff do not need separate subscriptions."
+                    : null
   const row = (label: string, press: () => void, disabled = false) => (
     <Pressable
       accessibilityRole="button"
@@ -424,13 +421,6 @@ export function useSubscriptionPlanPanel({
               ? row(
                   "Refresh status",
                   () => void catalog.refetch(),
-                  offline || busy,
-                )
-              : null}
-            {data?.legalAcceptanceRequired
-              ? row(
-                  "Review Terms and Privacy",
-                  () => router.push("/account-privacy"),
                   offline || busy,
                 )
               : null}

@@ -36,7 +36,6 @@ import {
 } from "@ewatrade/payments/web-subscriptions"
 import { TRPCError } from "@trpc/server"
 import { z } from "zod"
-import { getStoreCheckoutLegalGate } from "./store-checkout-legal"
 
 function webBillingRuleError(message: string) {
   return new TRPCError({
@@ -114,8 +113,8 @@ export async function createWebSubscriptionCheckout(
     throw webBillingRuleError(
       "Online payments are not available yet. No payment has been taken.",
     )
-  // QA sessions cannot reach the Account terms procedures, so a QA business
-  // skips the terms step in Test Mode only, where no real money moves.
+  // Terms are agreed at sign-up, so checkout has no terms step. A QA business
+  // in Test Mode only changes the payer email (see paystackPayerEmail).
   const qaTestCheckout =
     webBillingEnvironment(env) === "sandbox" &&
     (
@@ -124,13 +123,6 @@ export async function createWebSubscriptionCheckout(
         select: { dataClassification: true },
       })
     )?.dataClassification === "QA"
-  const legal = qaTestCheckout
-    ? { purchaseAvailable: true }
-    : await getStoreCheckoutLegalGate(db, input.actorUserId, true)
-  if (!legal.purchaseAvailable)
-    throw webBillingRuleError(
-      "Accept the current terms before starting payment.",
-    )
   const account = await getOrCreateOwnerBillingAccount(db, input.actorUserId)
   const country = await billingCountry(db, account.id, input.tenantId, env)
   const product = webBillingProduct(input.planId, country, env)

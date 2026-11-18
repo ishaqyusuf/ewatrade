@@ -23,7 +23,6 @@ const initial = () => ({
       billingScope: "owner",
       coverageAvailable: true,
       purchaseAvailable: true,
-      legalAcceptanceRequired: false,
       activeProvider: null as string | null,
       products: ["pro", "starter", "growth"].map((planId) => ({
         store: "app_store",

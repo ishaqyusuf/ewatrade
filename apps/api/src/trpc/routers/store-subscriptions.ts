@@ -22,7 +22,6 @@ import { isWebReconciliationConfigured } from "@ewatrade/payments/web-subscripti
 import { TRPCError } from "@trpc/server"
 import { z } from "zod"
 import { reconcileStoreSubscription } from "../../billing/reconcile-store-subscription"
-import { getStoreCheckoutLegalGate } from "../../billing/store-checkout-legal"
 import { isNewStoreCheckoutConfigured } from "../../billing/store-checkout-readiness"
 import { getStoreProducts } from "../../billing/store-products"
 import { submitPlayRefundReviewResponse } from "../../billing/submit-play-refund-review"
@@ -184,12 +183,8 @@ export const storeSubscriptionsRouter = createTRPCRouter({
           input?.store,
           ctx.session.user.id,
         )
-      const { purchaseAvailable, legalAcceptanceRequired } =
-        await getStoreCheckoutLegalGate(
-          ctx.db,
-          ctx.session.user.id,
-          checkoutConfigured,
-        )
+      // Terms are agreed at sign-up; a configured checkout is purchasable.
+      const purchaseAvailable = checkoutConfigured
       const billingState = await getCurrentStoreBillingState(
         ctx.db,
         ctx.tenantContext.tenant.id,
@@ -215,7 +210,6 @@ export const storeSubscriptionsRouter = createTRPCRouter({
           coverageAvailable: billingEnabled && isOwner,
           products,
           purchaseAvailable: purchaseAvailable && isOwner,
-          legalAcceptanceRequired,
           accountToken:
             billingEnabled && products.length > 0 && isOwner
               ? (account?.id ?? null)
@@ -247,7 +241,6 @@ export const storeSubscriptionsRouter = createTRPCRouter({
         coverageAvailable: false,
         products,
         purchaseAvailable,
-        legalAcceptanceRequired,
         accountToken: account?.id ?? null,
         ...billingState,
         ownerCoverage: null,
