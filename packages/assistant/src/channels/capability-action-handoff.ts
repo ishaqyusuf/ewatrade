@@ -17,6 +17,7 @@ export const nativeWhatsAppReviewActions = [
   "money_in_record",
   "money_transfer_simple",
   "money_account_create",
+  "money_payment_out",
   "payment_links_create",
   "stock_receive",
   "payment_record",

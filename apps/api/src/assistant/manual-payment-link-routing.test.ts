@@ -58,6 +58,12 @@ mock.module("./general-simple-money-in", () => ({
 mock.module("./general-money-account-create", () => ({
   moneyAccountCreatedText: () => "Added.",
 }))
+mock.module("./general-payment-out", () => ({
+  paymentOutOptions: async () => ({ accounts: [], categories: [] }),
+}))
+mock.module("./general-money-balances", () => ({
+  moneyBookTimezone: async () => "Africa/Lagos",
+}))
 mock.module("./general-simple-expense", () => ({
   simpleExpenseOptions: async () => ({ accounts: [], categories: [] }),
 }))
@@ -198,6 +204,7 @@ for (const action of [
   "expense_record_simple",
   "money_in_record",
   "money_account_create",
+  "money_payment_out",
 ])
   test(`a payment-link request leaves an unrelated pending ${action} untouched`, async () => {
     const pending: Pending =

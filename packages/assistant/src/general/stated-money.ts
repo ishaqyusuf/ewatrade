@@ -22,6 +22,7 @@ export const statedMoneyFields = {
   money_transfer_simple: { amountMinor: { kind: "number" } },
   money_in_record: { amountMinor: { kind: "number" } },
   money_account_create: { openingBalanceMinor: { kind: "number" } },
+  money_payment_out: { amountMinor: { kind: "number" } },
   sale_record: {
     receivedMinor: { kind: "number" },
     totalMinor: { kind: "number" },

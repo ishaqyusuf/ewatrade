@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { paymentOutAction } from "../general/payment-out"
 import { simpleExpenseAction } from "../general/simple-expense"
 import { simpleMoneyInAction } from "../general/simple-money-in"
 import { simpleSaleAction } from "../general/simple-sale"
@@ -123,4 +124,29 @@ test("a complete move without a summary asks Add summary or Skip once", () => {
   expect(whatsAppDraftCollectionReply({ ...draft, note: "XYZ" })).toBe(
     "Draft ready for review.",
   )
+})
+
+test("a payment out asks one question at a time on WhatsApp and Telegram", () => {
+  const draft = paymentOutAction.parse({
+    action: "money_payment_out",
+    amountMinor: 2000000,
+    recipientName: "Alaja",
+  })
+  expect(whatsAppDraftCollectionReply(draft)).toBe(
+    "💸 *Alaja* isn't one of your accounts, so this is a payment out.\nWhich account did the ₦20,000.00 leave? Send the account name.",
+  )
+  expect(whatsAppDraftCollectionReply({ ...draft, ask: "who" })).toBe(
+    "Is *Alaja* one of your accounts?\n_None of your accounts is called Alaja._\n\nReply *Someone I paid* or *My account*.",
+  )
+  expect(whatsAppDraftCollectionReply({ ...draft, ask: "sent" })).toBe(
+    "Did the ₦20,000.00 already go to Alaja?\n\nReply *Already sent* or *Not yet*.",
+  )
+  expect(
+    whatsAppDraftCollectionReply({
+      ...draft,
+      fromMoneyAccountId: "main",
+      expenseCategoryId: "opex",
+      bookId: "book",
+    }),
+  ).toBe("Draft ready for review.")
 })

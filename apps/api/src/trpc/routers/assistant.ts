@@ -24,6 +24,10 @@ import {
   requireGeneralScope,
   supportsGeneralCapability,
 } from "../../assistant/general-context"
+import {
+  moneyAccountLabel,
+  paymentOutOptions,
+} from "../../assistant/general-payment-out"
 import { projectGeneralProposalHistory } from "../../assistant/general-proposal-history"
 import {
   decideGeneralProposal,
@@ -85,6 +89,22 @@ export const assistantRouter = createTRPCRouter({
     .query(async ({ ctx }) => {
       assertGeneralAction(ctx, "money_transfer_simple")
       return simpleTransferOptions(ctx)
+    }),
+  paymentOutOptions: protectedProcedure
+    .input(z.object({}).strict())
+    .query(async ({ ctx }) => {
+      assertGeneralAction(ctx, "money_payment_out")
+      const options = await paymentOutOptions(ctx)
+      return {
+        book: { startsAt: options.book.startsAt },
+        // Masked labels only; full account numbers never leave the server.
+        accounts: options.accounts.map((a) => ({
+          id: a.id,
+          name: a.name,
+          label: moneyAccountLabel(a),
+        })),
+        categories: options.categories.map((a) => ({ id: a.id, name: a.name })),
+      }
     }),
   simpleExpenseOptions: protectedProcedure
     .input(z.object({}).strict())

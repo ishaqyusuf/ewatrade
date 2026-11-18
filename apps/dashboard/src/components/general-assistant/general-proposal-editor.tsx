@@ -41,6 +41,7 @@ import { GeneralMoneyAccountEditor } from "./general-money-account-editor"
 import { GeneralMoneyMovementEditor } from "./general-money-movement-editor"
 import { GeneralOrderAmendmentEditor } from "./general-order-amendment-editor"
 import { GeneralPaymentLinksEditor } from "./general-payment-links-editor"
+import { GeneralPaymentOutEditor } from "./general-payment-out-editor"
 import { GeneralProductCreateEditor } from "./general-product-create-editor"
 import { GeneralProductReturnEditor } from "./general-product-return-editor"
 import { GeneralPurchaseRecognitionEditor } from "./general-purchase-recognition-editor"
@@ -124,6 +125,16 @@ export function GeneralProposalEditor(props: {
   if (props.proposal.payload.action === "expense_record_simple")
     return (
       <GeneralSimpleExpenseEditor
+        key={`${props.proposal.id}:${props.proposal.revision}`}
+        initial={props.proposal.payload}
+        disabled={props.disabled}
+        onSave={props.onSave}
+        onCancel={props.onCancel}
+      />
+    )
+  if (props.proposal.payload.action === "money_payment_out")
+    return (
+      <GeneralPaymentOutEditor
         key={`${props.proposal.id}:${props.proposal.revision}`}
         initial={props.proposal.payload}
         disabled={props.disabled}

@@ -3,6 +3,7 @@ import {
   type MoneyAccountCreate,
   moneyAccountCreateQuestion,
 } from "../general/money-account-create"
+import { type PaymentOut, paymentOutQuestion } from "../general/payment-out"
 import type { SimpleExpense } from "../general/simple-expense"
 import type { SimpleMoneyIn } from "../general/simple-money-in"
 import type { SimpleSale } from "../general/simple-sale"
@@ -14,6 +15,7 @@ import {
 
 type CollectableDraft =
   | MoneyAccountCreate
+  | PaymentOut
   | SimpleExpense
   | SimpleMoneyIn
   | SimpleSale
@@ -28,6 +30,12 @@ export function whatsAppDraftCollectionReply(
   if (draft.action === "money_account_create")
     return (
       moneyAccountCreateQuestion(draft)?.question ?? "Draft ready for review."
+    )
+  // A payment out asks one question at a time, as in the Workshop scenes.
+  if (draft.action === "money_payment_out")
+    return (
+      paymentOutQuestion(draft, { currencyCode, channel: true })?.question ??
+      "Draft ready for review."
     )
   // A complete move asks once for a summary before its review.
   if (

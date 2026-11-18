@@ -3,7 +3,10 @@ import {
   telegramAssistantInstructions,
   whatsAppAssistantInstructions,
 } from "@ewatrade/assistant/channels/instructions"
-import { isPlainAccountBalanceRequest } from "@ewatrade/assistant/general/contracts"
+import {
+  isPlainAccountBalanceRequest,
+  paymentOutIntent,
+} from "@ewatrade/assistant/general/contracts"
 import { isCatalogOrderPreparationIntent } from "@ewatrade/assistant/general/order-preparation"
 import {
   generalInstructions,
@@ -27,6 +30,7 @@ import { streamGeneralReply } from "./general-announced-action"
 import { type GeneralContext, canUseCapability } from "./general-context"
 import { hasCurrentTelegramEdit } from "./general-current-draft"
 import { handleMoneyAccountCreateChat } from "./general-money-account-create-chat"
+import { handlePaymentOutChat } from "./general-payment-out-chat"
 import { generalProposalReferencePart } from "./general-persistence"
 import {
   handleReceiptChat,
@@ -203,8 +207,11 @@ export async function executeGeneralTurn({
     }
   }
   // Creating an account wins over money-in ("add bank account …, 450k") and transfers.
+  // A payment out to someone outside runs before moves (it hands own-account
+  // names to them) and expenses ("paid Alaja 5k for fuel").
   const handlers = [
     ["money_account_create", handleMoneyAccountCreateChat],
+    ["money_payment_out", handlePaymentOutChat],
     ["money_transfer_simple", handleSimpleTransferChat],
     ["expense_record_simple", handleSimpleExpenseChat],
     ["money_in_record", handleSimpleMoneyInChat],
@@ -222,12 +229,21 @@ export async function executeGeneralTurn({
     !body.saleChoice &&
     !/^Continue sale [^:]+:/u.test(simpleInput.text) &&
     /\bpayment[\s-]+links?\b/iu.test(simpleInput.text)
+  // "send 20k to Alaja" first asks whether it already went; an explicit
+  // payout request ("payout", "now") goes straight to the payout form.
+  const sendOrRecord =
+    payoutTurn &&
+    !/\b(?:payouts?|now|connected)\b/i.test(messageText) &&
+    paymentOutIntent(messageText) === "send"
   for (const [action, handler] of catalogOrder ||
   paymentLinkRequest ||
-  payoutTurn ||
   receiptNote
     ? []
-    : handlers) {
+    : payoutTurn
+      ? sendOrRecord
+        ? handlers.filter(([name]) => name === "money_payment_out")
+        : []
+      : handlers) {
     // Channel confirmations must be correlated to an exact server-issued review outside the model turn.
     if (
       linked &&

@@ -30,6 +30,7 @@ import { GeneralMoneyAccountEditor } from "./general-money-account-editor"
 import { GeneralMoneyOperationEditor } from "./general-money-operation-editor"
 import { GeneralOrderOperationEditor } from "./general-order-operation-editor"
 import { GeneralPaymentLinksEditor } from "./general-payment-links-editor"
+import { GeneralPaymentOutEditor } from "./general-payment-out-editor"
 import {
   GeneralProductPictureField,
   useProductPicture,
@@ -150,6 +151,15 @@ export function GeneralProposalEditor(props: {
     return (
       <GeneralStaffAccessEditor
         initial={initial}
+        disabled={props.disabled}
+        onSave={props.onSave}
+      />
+    )
+  if (initial.action === "money_payment_out")
+    return (
+      <GeneralPaymentOutEditor
+        initial={initial}
+        currencyCode={props.currencyCode}
         disabled={props.disabled}
         onSave={props.onSave}
       />

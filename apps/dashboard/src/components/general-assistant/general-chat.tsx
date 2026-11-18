@@ -16,6 +16,7 @@ import { simpleTransferStep } from "@ewatrade/assistant/general/contracts"
 import { simpleExpenseStep } from "@ewatrade/assistant/general/contracts"
 import { simpleMoneyInStep } from "@ewatrade/assistant/general/contracts"
 import { moneyAccountCreateStep } from "@ewatrade/assistant/general/contracts"
+import { paymentOutStep } from "@ewatrade/assistant/general/contracts"
 import {
   type GeneralProposal,
   simpleSaleStep,
@@ -243,6 +244,7 @@ export function GeneralThread({
         (p.payload.action !== "sale_record" &&
           p.payload.action !== "money_in_record" &&
           p.payload.action !== "money_account_create" &&
+          p.payload.action !== "money_payment_out" &&
           p.payload.action !== "expense_record_simple" &&
           p.payload.action !== "money_transfer_simple") ||
         p.status !== "PENDING",
@@ -255,6 +257,7 @@ export function GeneralThread({
         (p.payload.action === "sale_record" ||
           p.payload.action === "money_in_record" ||
           p.payload.action === "money_account_create" ||
+          p.payload.action === "money_payment_out" ||
           p.payload.action === "expense_record_simple" ||
           p.payload.action === "money_transfer_simple") &&
         p.status === "PENDING",
@@ -296,6 +299,8 @@ export function GeneralThread({
                 simpleMoneyInStep(proposal.payload) !== "review") ||
               (proposal.payload.action === "money_account_create" &&
                 moneyAccountCreateStep(proposal.payload) !== "review") ||
+              (proposal.payload.action === "money_payment_out" &&
+                paymentOutStep(proposal.payload) !== "review") ||
               (proposal.payload.action === "expense_record_simple" &&
                 simpleExpenseStep(proposal.payload) !== "review") ||
               (proposal.payload.action === "money_transfer_simple" &&

@@ -90,6 +90,7 @@ import {
 import { orderAttachmentAdd } from "./general-order-attachment"
 import { prepareGeneralOrder } from "./general-order-preparation"
 import { paymentLinksCreate } from "./general-payment-links"
+import { paymentOutRecord } from "./general-payment-out"
 import { productAvailabilityUpdate } from "./general-product-availability"
 import { productBatchFulfill } from "./general-product-batch-fulfillment"
 import {
@@ -1217,6 +1218,7 @@ const adapters: {
   expense_record_simple: simpleExpenseRecord,
   money_in_record: simpleMoneyInRecord,
   money_account_create: moneyAccountCreateRecord,
+  money_payment_out: paymentOutRecord,
   cash_count_record: cashCountRecord,
   expense_record: expenseRecord,
   bill_payment: billPayment,

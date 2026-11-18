@@ -55,6 +55,27 @@ export {
   moneyAccountCreateKinds,
 } from "./money-account-create"
 export type { MoneyAccountCreate } from "./money-account-create"
+import { paymentOutAction, paymentOutLabel } from "./payment-out"
+export {
+  paymentOutAction,
+  paymentOutStep,
+  paymentOutType,
+  paymentOutTypes,
+  paymentOutTypeLabel,
+  paymentOutQuestion,
+  paymentOutFactsFromText,
+  paymentOutIntent,
+  paymentOutNotSentText,
+  paymentOutLabel,
+  paymentOutFromForm,
+  compactPaymentOut,
+  isOwnMoneyAccountName,
+  isSomeoneIPaidReply,
+  isMyAccountReply,
+  isAlreadySentReply,
+  isNotYetReply,
+} from "./payment-out"
+export type { PaymentOut, PaymentOutType } from "./payment-out"
 import { simpleMoneyInAction } from "./simple-money-in"
 export {
   simpleMoneyInAction,
@@ -553,6 +574,7 @@ export const generalActionSchema = z.discriminatedUnion("action", [
   simpleExpenseAction,
   simpleTransferAction,
   moneyAccountCreateAction,
+  paymentOutAction,
   z
     .object({
       action: z.literal("payment_links_create"),
@@ -1030,6 +1052,8 @@ export function generalActionSummary(
       return `${action.amountMinor === undefined ? "Amount pending" : generalMoney(action.amountMinor, currencyCode)} on ${action.description ?? "an expense"}`
     case "money_transfer_simple":
       return `${action.amountMinor === undefined ? "Amount pending" : amount(action.amountMinor)} from ${action.fromAccountName ?? "an account"} to ${action.toAccountName ?? "an account"}`
+    case "money_payment_out":
+      return `Payment out · ${paymentOutLabel(action, currencyCode)}${action.summary ? ` · ${action.summary}` : ""}`
     case "money_account_create":
       return `New money account · ${moneyAccountCreateLabel(action)} · ${action.openingBalanceMinor === undefined ? "Balance pending" : `Opening balance ${amount(action.openingBalanceMinor)}`}`
     case "money_in_record":

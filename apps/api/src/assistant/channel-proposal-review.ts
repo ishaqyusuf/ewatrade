@@ -15,6 +15,8 @@ import {
   generalProposalSchema,
   maskAccountNumber,
   moneyAccountCreateStep,
+  paymentOutStep,
+  paymentOutType,
   simpleExpenseStep,
   simpleMoneyInStep,
   simpleSaleQuestions,
@@ -316,6 +318,28 @@ function completeFacts(
         scopedBook === true &&
         /\bopening balance\b/i.test(shown)
       )
+    case "money_payment_out":
+      // Recipient (outside), paying account, date, summary and category; recorded, never sent.
+      return (
+        paymentOutStep(payload) === "review" &&
+        Boolean(
+          payload.bookId &&
+            payload.effectiveAt &&
+            payload.recipientName &&
+            payload.fromAccountName,
+        ) &&
+        has(payload.recipientName) &&
+        has(payload.fromAccountName) &&
+        has(payload.summary) &&
+        has(payload.effectiveAt) &&
+        (paymentOutType(payload) === "OWNER_WITHDRAWAL" ||
+          has(payload.categoryName)) &&
+        has(generalMoney(payload.amountMinor ?? 0, currencyCode)) &&
+        scopedBook === true &&
+        bookTimezone === true &&
+        /\bnot one of your accounts\b/i.test(shown) &&
+        /\brecords money already paid\b/i.test(shown)
+      )
     case "sale_record":
       return (
         simpleSaleStep(payload) === "review" &&
@@ -539,6 +563,7 @@ const titles: Partial<Record<GeneralAction["action"], string>> = {
   expense_record_simple: "Record simple expense",
   money_in_record: "Record owner funds already received",
   money_account_create: "🧾 Review new account",
+  money_payment_out: "🧾 Review payment out",
   sale_record: "Record simple sale",
   stock_receive: "🧾 Review stock received",
   order_create: "🧾 Review sale",

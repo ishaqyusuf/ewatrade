@@ -29,6 +29,7 @@ export const nativeEditorActions: ReadonlySet<GeneralActionName> = new Set([
   "service_message_share",
   "cash_count_record",
   "money_account_create",
+  "money_payment_out",
   "commerce_quote_approve",
   "commerce_quote_reject",
   ...nativeServiceWorkActions,
