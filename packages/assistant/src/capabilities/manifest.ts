@@ -1978,6 +1978,7 @@ export const capabilityManifest = [
     tests: [
       "packages/assistant/src/general/money-account-create.test.ts",
       "apps/api/src/assistant/general-money-account-create.test.ts",
+      "apps/api/src/assistant/general-money-account-create.integration.test.ts",
     ],
     brain: ".brain/features/assistant-simple-transfers.md",
   },

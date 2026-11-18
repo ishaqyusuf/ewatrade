@@ -11,7 +11,7 @@ Tickets refer to the Brain plan `.brain/plans/2026-10-09-assistant-business-oper
 - Merchant planned: 144
 - Merchant form-only: 243
 - Merchant excluded: 110
-- Capabilities: 172 (89 read, 1 draft, 82 write)
+- Capabilities: 173 (89 read, 1 draft, 83 write)
 
 ## Capabilities
 
@@ -102,6 +102,7 @@ Tickets refer to the Brain plan `.brain/plans/2026-10-09-assistant-business-oper
 | `finance.expense.record` | 1 | write (`expense_record`) | `draftAction` | OWNER, ADMIN | Owner/Admin only | dashboard, whatsapp | enabled | `finance.recordExpense` |
 | `finance.expense.record_simple` | 1 | write (`expense_record_simple`) | `draftAction` | OWNER, ADMIN | Owner/Admin only | dashboard, mobile, whatsapp | source | `finance.recordExpense` |
 | `finance.money_in.record_simple` | 1 | write (`money_in_record`) | `draftAction` | OWNER, ADMIN | Owner/Admin only, Owner/Admin only | dashboard, mobile, whatsapp | source | `finance.recordMoney`, `finance.createMoneyAccount` |
+| `finance.money_account.create` | 1 | write (`money_account_create`) | `draftAction` | OWNER, ADMIN | Owner/Admin only, Owner/Admin only | dashboard, mobile, whatsapp | source | `finance.createMoneyAccount`, `finance.recordMoney` |
 | `finance.transfer.record_simple` | 1 | write (`money_transfer_simple`) | `draftAction` | OWNER, ADMIN | Owner/Admin only, Owner/Admin only | dashboard, mobile, whatsapp | source | `finance.recordMoney`, `finance.createMoneyAccount` |
 | `finance.money_movement.record` | 1 | write (`money_movement`) | `draftAction` | OWNER, ADMIN | Owner/Admin only | dashboard, whatsapp | enabled | `finance.recordMoney` |
 | `customers.entry.read` | 1 | read | `readCustomerEntry` | OWNER, ADMIN | Owner/Admin only | dashboard | planned | `customerLedger.entryDetail` |
@@ -288,6 +289,7 @@ track conversational evaluation separately from these source test links.
 | `finance.expense.record` | Record rent already incurred, with the amount still owed | [packages/assistant/src/general/expense.test.ts](../../../../packages/assistant/src/general/expense.test.ts)<br>[packages/db/src/queries/finance/expense-review.test.ts](../../../../packages/db/src/queries/finance/expense-review.test.ts) |
 | `finance.expense.record_simple` | Spent 5k on feed from Shop cash | [packages/assistant/src/general/simple-expense.test.ts](../../../../packages/assistant/src/general/simple-expense.test.ts)<br>[apps/api/src/assistant/general-simple-expense.test.ts](../../../../apps/api/src/assistant/general-simple-expense.test.ts)<br>[apps/api/src/assistant/channel-money-confirmation.integration.test.ts](../../../../apps/api/src/assistant/channel-money-confirmation.integration.test.ts) |
 | `finance.money_in.record_simple` | Put 20k into Shop cash | [packages/assistant/src/general/simple-money-in.test.ts](../../../../packages/assistant/src/general/simple-money-in.test.ts)<br>[apps/api/src/assistant/general-simple-money-in.test.ts](../../../../apps/api/src/assistant/general-simple-money-in.test.ts)<br>[apps/api/src/assistant/general-simple-new-account-review.test.ts](../../../../apps/api/src/assistant/general-simple-new-account-review.test.ts)<br>[apps/api/src/assistant/channel-money-confirmation.integration.test.ts](../../../../apps/api/src/assistant/channel-money-confirmation.integration.test.ts) |
+| `finance.money_account.create` | Create bank account<br>Add bank account Zenith Main, Zenith Bank, 1012345678, 450k | [packages/assistant/src/general/money-account-create.test.ts](../../../../packages/assistant/src/general/money-account-create.test.ts)<br>[apps/api/src/assistant/general-money-account-create.test.ts](../../../../apps/api/src/assistant/general-money-account-create.test.ts)<br>[apps/api/src/assistant/general-money-account-create.integration.test.ts](../../../../apps/api/src/assistant/general-money-account-create.integration.test.ts) |
 | `finance.transfer.record_simple` | Move 5k from Shop cash to Ishaq PalmPay | [packages/assistant/src/general/simple-transfer.test.ts](../../../../packages/assistant/src/general/simple-transfer.test.ts)<br>[apps/api/src/assistant/general-simple-transfer.test.ts](../../../../apps/api/src/assistant/general-simple-transfer.test.ts)<br>[apps/api/src/assistant/channel-money-confirmation.integration.test.ts](../../../../apps/api/src/assistant/channel-money-confirmation.integration.test.ts) |
 | `finance.money_movement.record` | Record cash I already deposited into the bank | [packages/assistant/src/general/money-movement.test.ts](../../../../packages/assistant/src/general/money-movement.test.ts)<br>[packages/db/src/queries/finance/money-review.test.ts](../../../../packages/db/src/queries/finance/money-review.test.ts) |
 | `customers.entry.read` | Read customer entry allocations | [apps/api/src/assistant/general-customer-allocations.test.ts](../../../../apps/api/src/assistant/general-customer-allocations.test.ts) |
@@ -641,7 +643,7 @@ track conversational evaluation separately from these source test links.
 | `finance.commandStatus` | query | Owner/Admin only | finance | planned | E01 |
 | `finance.configureFiscalCalendar` | mutation | Owner/Admin only | finance | form_only | Period close, reopen and fiscal calendar changes are privileged Finance actions. |
 | `finance.createExpenseCategory` | mutation | Owner/Admin only | finance | planned | E04 |
-| `finance.createMoneyAccount` | mutation | Owner/Admin only | finance | supported | finance.money_in.record_simple, finance.transfer.record_simple |
+| `finance.createMoneyAccount` | mutation | Owner/Admin only | finance | supported | finance.money_in.record_simple, finance.money_account.create, finance.transfer.record_simple |
 | `finance.createSupplier` | mutation | Owner/Admin only | finance | supported | finance.supplier.create |
 | `finance.customerBalanceDirectory` | query | Owner/Admin only | finance | excluded | Dashboard list projections for Finance pages; the assistant answers these amounts through supplier statements, customer statements and money account balances. |
 | `finance.customerBalances` | query | Owner/Admin only | finance | excluded | Dashboard list projections for Finance pages; the assistant answers these amounts through supplier statements, customer statements and money account balances. |
@@ -672,7 +674,7 @@ track conversational evaluation separately from these source test links.
 | `finance.recognizePurchase` | mutation | Owner/Admin only | finance | supported | finance.purchase.recognize |
 | `finance.recordCashCount` | mutation | Owner/Admin only | finance | supported | finance.cash_count.record |
 | `finance.recordExpense` | mutation | Owner/Admin only | finance | supported | finance.expense.record, finance.expense.record_simple |
-| `finance.recordMoney` | mutation | Owner/Admin only | finance | supported | finance.money_in.record_simple, finance.transfer.record_simple, finance.money_movement.record |
+| `finance.recordMoney` | mutation | Owner/Admin only | finance | supported | finance.money_in.record_simple, finance.money_account.create, finance.transfer.record_simple, finance.money_movement.record |
 | `finance.recordPurchase` | mutation | Owner/Admin only | finance | supported | finance.purchase.record |
 | `finance.recordSupplierAdvance` | mutation | Owner/Admin only | finance | supported | finance.supplier.advance |
 | `finance.recordSupplierOpening` | mutation | Owner/Admin only | finance | supported | finance.supplier.opening |
