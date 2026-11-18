@@ -25,11 +25,18 @@
    - Starter 5,000 — `PLN_bmk6fqkq7yuj2yq` (4536045)
    - Growth 15,000 — `PLN_eze519j5hcgktia` (4536046)
    - Pro 30,000 — `PLN_gdijfla5o5kmych` (4536047)
-3. Open: Paystack Live shows "No secret key: this account uses restricted keys",
-   and the Live public key is empty. Create (or ask Paystack for) a live key that
-   can read plans, initialize and verify transactions, and read subscriptions
-   and their manage links. Then in Vercel → ewatrade-api → Production add
-   `PAYSTACK_SUBSCRIPTION_SECRET_KEY` with it. Never paste it in chat.
+3. Open (18 Nov): Paystack Live has no `sk_live_` key; the account uses restricted
+   keys, managed in the new dashboard (Developers → API configuration → Live).
+   A restricted key "EwaTrade API web subscriptions (Production)" was set up with
+   Transactions read+write and Plans read, expiry 12 months (rotate before
+   17 Nov 2027). Paystack asks for the owner's password to create it.
+   - Copy the key into Vercel → ewatrade-api → Production as
+     `PAYSTACK_SUBSCRIPTION_SECRET_KEY`. Never paste it in chat.
+   - Same page: generate the Live webhook signing secret (`whsec_…`) and add it as
+     `PAYSTACK_SUBSCRIPTION_WEBHOOK_SECRET`. Without a secret key, Paystack signs
+     events only with `Paystack-Signature` (e0cdae0d6 verifies it).
+   - If subscription lookups fail with a permission error, widen the key's
+     Plans scope in the same page.
 4. Done 18 Nov: Live webhook URL saved:
    `https://api.ewatrade.com/api/billing/webhooks/paystack`.
    (Test Mode webhook: `https://preview-api.ewatrade.com/api/billing/webhooks/paystack`.)
@@ -51,8 +58,8 @@
    `WEB_BILLING_RELEASE_APPROVED=true` — confirm with the owner right before.
    Leave `PAYSTACK_INTERNATIONAL_ENABLED`, `PAYSTACK_USD_ENABLED` and the QA
    adapter off. Native Apple/Google billing stays deferred.
-3. Curated squash of the billing changes onto origin/main (confirm before push).
-   17 Nov: the billing code and published Terms are already on origin/main, so
-   no squash is needed; the old candidate 5b19283c5 is obsolete. Run `bun release --production --mobile skip` from `../ewatrade-release`.
+3. Curated squash onto origin/main (confirm before push). The billing code and
+   Terms are already there; e0cdae0d6 (restricted keys + Paystack-Signature) is
+   not, so squash it onto origin/main first. Then run `bun release --production --mobile skip` from `../ewatrade-release`.
 4. Check Production shows the plans and opens a real Paystack checkout. The
    owner makes the first real payment.
