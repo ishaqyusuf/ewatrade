@@ -13,6 +13,10 @@ import {
   whatsAppWebReviewDraftEnabled,
 } from "@ewatrade/assistant/channels/policy"
 import type { GeneralActionName } from "@ewatrade/assistant/general/contracts"
+import {
+  ASSISTANT_CLIENT_SCHEMA,
+  ASSISTANT_CLIENT_SCHEMA_HEADER,
+} from "@ewatrade/assistant/general/snapshot"
 import { canOperatePos, normalizeRole } from "@ewatrade/auth/roles"
 import {
   canStaffAccessStore,
@@ -46,6 +50,34 @@ export type GeneralContext = TRPCContext & {
 type GeneralScopeContext = Pick<GeneralContext, "session" | "tenantContext"> &
   Partial<Pick<GeneralContext, "requestHeaders">>
 
+/**
+ * Capabilities whose drafts or answers an installed mobile app can only parse
+ * from this saved-chat shape on (`x-assistant-schema`, see the snapshot module).
+ */
+const mobileSchemaCapabilities: Readonly<Record<string, number>> = {
+  "finance.money_account.create": 20261118,
+  "finance.payment_out.record_simple": 20261118,
+  "finance.money_account_transactions.read": 20261118,
+}
+/** An installed mobile app older than the given saved-chat shape (never a channel or the dashboard). */
+export function legacyMobileClient(
+  ctx: Pick<GeneralContext, "session"> &
+    Partial<Pick<GeneralContext, "requestHeaders">>,
+  schema = ASSISTANT_CLIENT_SCHEMA,
+) {
+  const headers = ctx.requestHeaders
+  return Boolean(
+    headers &&
+      !isLinkedAssistantIdentity(ctx.session) &&
+      headers.get("x-trpc-source") === "mobile" &&
+      headers.get("x-assistant-client") !== "dashboard" &&
+      !(
+        Number(headers.get(ASSISTANT_CLIENT_SCHEMA_HEADER) ?? 0) >=
+        Number(schema)
+      ),
+  )
+}
+
 /** Client compatibility only; this never grants domain or role authority. */
 export function supportsGeneralCapability(
   ctx: GeneralScopeContext,
@@ -61,6 +93,9 @@ export function supportsGeneralCapability(
     : ctx.requestHeaders?.get("x-assistant-client") === "dashboard"
       ? "dashboard"
       : "mobile"
+  const schema = mobileSchemaCapabilities[capability.id]
+  if (client === "mobile" && schema && legacyMobileClient(ctx, String(schema)))
+    return false
   return capability.clients.includes(client)
 }
 type TenantContext = GeneralContext["tenantContext"]

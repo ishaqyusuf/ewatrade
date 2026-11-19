@@ -12,6 +12,7 @@
     "./channels/worker": "./src/channels/worker.ts",
     "./channels/ingress": "./src/channels/ingress.ts",
     "./channels/reply-choices": "./src/channels/reply-choices.ts",
+    "./channels/draft-question": "./src/channels/draft-question.ts",
     "./channels/read-pagination": "./src/channels/read-pagination.ts",
     "./channels/flows": "./src/channels/flows/index.ts",
     "./channels/whatsapp": "./src/channels/whatsapp.ts",

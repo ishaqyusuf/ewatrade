@@ -1,5 +1,9 @@
 import { analyticsRequestHeaders } from "@/lib/analytics-collection"
 import type { MobileSession } from "@/lib/session-store"
+import {
+  ASSISTANT_CLIENT_SCHEMA,
+  ASSISTANT_CLIENT_SCHEMA_HEADER,
+} from "@ewatrade/assistant/general/snapshot"
 export function assistantScope(session: MobileSession | null) {
   if (
     !session?.profile.id ||
@@ -45,6 +49,8 @@ export function assistantRequestHeaders(session: MobileSession) {
     "x-tenant-slug": session.profile.businessSlug ?? "",
     "x-store-id": session.profile.storeId ?? "",
     "x-trpc-source": "mobile",
+    // Lets the server send the chat fields this build understands.
+    [ASSISTANT_CLIENT_SCHEMA_HEADER]: ASSISTANT_CLIENT_SCHEMA,
     ...analyticsRequestHeaders(),
   }
 }

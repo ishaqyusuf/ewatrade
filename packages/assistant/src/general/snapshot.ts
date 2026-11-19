@@ -4,6 +4,14 @@ import {
   generalProposalSchema,
   generalStoredPartSchema,
 } from "./contracts"
+/**
+ * The saved-chat shape this app build parses, sent on every assistant request.
+ * The server leaves newer fields and actions (money accounts and payments out,
+ * 18 Nov 2026) out of conversation reads for installed apps that don't send it,
+ * so an older build keeps loading its chats instead of failing to parse them.
+ */
+export const ASSISTANT_CLIENT_SCHEMA_HEADER = "x-assistant-schema"
+export const ASSISTANT_CLIENT_SCHEMA = "20261118"
 /** Platform-free GENERAL thread model shared by the dashboard and mobile. */
 const textPart = z.object({
   type: z.literal("text"),

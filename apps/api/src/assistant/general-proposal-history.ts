@@ -1,8 +1,8 @@
 import { capabilityForAction } from "@ewatrade/assistant/capabilities/manifest"
 import {
+  type GeneralProposal,
   generalActionSchema,
   generalReceiptSchema,
-  type GeneralProposal,
 } from "@ewatrade/assistant/general/contracts"
 
 type HistoryRow = {
@@ -25,6 +25,8 @@ export async function projectGeneralProposalHistory<Row extends HistoryRow>(
   rows: Row[],
   options: {
     supports: (capability: Capability) => boolean
+    /** Whether this client's saved-draft schema can parse the payload's fields. */
+    parses?: (payload: unknown) => boolean
     read: (row: Row) => Promise<GeneralProposal>
   },
 ) {
@@ -57,7 +59,10 @@ export async function projectGeneralProposalHistory<Row extends HistoryRow>(
       unavailable(row, "version_unavailable")
       continue
     }
-    if (!options.supports(capability)) {
+    if (
+      !options.supports(capability) ||
+      (options.parses && !options.parses(parsed.data))
+    ) {
       unavailable(row, "client_unavailable")
       continue
     }

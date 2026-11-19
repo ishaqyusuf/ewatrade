@@ -6,6 +6,10 @@ import { getBaseUrl } from "@/lib/base-url"
 import { mobileAgeRequestHeaders } from "@/lib/mobile-age-request-headers"
 import { getSession } from "@/lib/session-store"
 import type { AppRouter } from "@ewatrade/api/trpc/routers/_app"
+import {
+  ASSISTANT_CLIENT_SCHEMA,
+  ASSISTANT_CLIENT_SCHEMA_HEADER,
+} from "@ewatrade/assistant/general/snapshot"
 import type { QueryClient } from "@tanstack/react-query"
 import { QueryClientProvider, isServer } from "@tanstack/react-query"
 import {
@@ -74,6 +78,8 @@ async function getTrpcHeaders() {
     headers.set("x-store-id", session.profile.storeId)
   }
   headers.set("x-trpc-source", "mobile")
+  // Lets the server send the assistant chat fields this build understands.
+  headers.set(ASSISTANT_CLIENT_SCHEMA_HEADER, ASSISTANT_CLIENT_SCHEMA)
   for (const [name, value] of Object.entries(analyticsRequestHeaders()))
     headers.set(name, value)
   return Object.fromEntries(headers)

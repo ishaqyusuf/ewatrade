@@ -19,8 +19,13 @@ import { TRPCError } from "@trpc/server"
 import { z } from "zod"
 import { readGeneralAllowance } from "../../assistant/general-allowance"
 import { generalAssistantAvailability } from "../../assistant/general-availability"
+import {
+  generalMessagesForClient,
+  legacyMobileCanParseDraft,
+} from "../../assistant/general-client-compat"
 import { assertGeneralAction } from "../../assistant/general-context"
 import {
+  legacyMobileClient,
   requireGeneralScope,
   supportsGeneralCapability,
 } from "../../assistant/general-context"
@@ -250,13 +255,15 @@ export const assistantRouter = createTRPCRouter({
         conversation.id,
       )
       const run = await readGeneralActiveRun(ctx.db, scope, conversation.id)
+      const legacyMobile = legacyMobileClient(ctx)
       const history = await projectGeneralProposalHistory(proposals, {
         supports: (capability) => supportsGeneralCapability(ctx, capability),
+        ...(legacyMobile ? { parses: legacyMobileCanParseDraft } : {}),
         read: (proposal) => generalProposalWithReview(ctx, proposal),
       })
       return {
         conversation,
-        messages: focusedMessages,
+        messages: generalMessagesForClient(focusedMessages, { legacyMobile }),
         ...(source
           ? {
               responseMessage: {
