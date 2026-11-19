@@ -153,39 +153,34 @@ export function AssistantServiceRequestContent({
         <h3 id={linesId} className="font-medium">
           Saved lines ({r.lines.length})
         </h3>
-        <table className="w-full border-collapse text-left">
-          <thead className="text-muted-foreground">
-            <tr>
-              <th className="py-1.5 pr-2 font-normal">Offering</th>
-              <th className="py-1.5 pr-2 font-normal">Options</th>
-              <th className="py-1.5 text-right font-normal">Quantity</th>
-            </tr>
-          </thead>
-          <tbody>
-            {r.lines.map((line) => (
-              <tr key={line.id} className="border-t align-top">
-                <td className="py-1.5 pr-2">
+        {/* Stacked rows, not a table: assistant output is read on a phone. */}
+        <ul className="divide-y border-y">
+          {r.lines.map((line) => (
+            <li key={line.id} className="flex flex-col gap-0.5 py-2">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 flex-1 break-words">
                   {line.offeringName} · {line.variantName}
-                  {line.details?.trim() ? (
-                    <div className="whitespace-pre-wrap text-muted-foreground">
-                      {line.details}
-                    </div>
-                  ) : null}
-                </td>
-                <td className="py-1.5 pr-2">
-                  {line.optionSelections.length
-                    ? line.optionSelections
-                        .map((option) => `${option.group}: ${option.value}`)
-                        .join(", ")
-                    : "—"}
-                </td>
-                <td className="break-all py-1.5 text-right tabular-nums">
+                </span>
+                <span className="max-w-[40%] shrink-0 break-all text-right tabular-nums">
+                  <span className="text-muted-foreground">Qty </span>
                   {line.quantity}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </span>
+              </div>
+              {line.optionSelections.length ? (
+                <span className="break-words text-muted-foreground">
+                  {line.optionSelections
+                    .map((option) => `${option.group}: ${option.value}`)
+                    .join(", ")}
+                </span>
+              ) : null}
+              {line.details?.trim() ? (
+                <span className="whitespace-pre-wrap break-words text-muted-foreground">
+                  {line.details}
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
         <p className="text-muted-foreground">
           Saved names, options and exact quantities — not current Catalog
           prices.
