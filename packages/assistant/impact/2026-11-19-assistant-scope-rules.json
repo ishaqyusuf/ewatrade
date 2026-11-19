@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "2026-11-19-assistant-scope-rules",
+  "tickets": ["H02"],
+  "summary": "Remove prompt rules that told the model to state the Store, filters, scope labels and as-of time for figures, which contradicted the rule never to mention them and invited 'I checked…' narration. Scope or filters are mentioned only when they change the meaning. WhatsApp adopts Midday's 'ZERO text until the final result' and 'only exactly what the user asked' wording. Prompts general-v42 and whatsapp-v8.",
+  "noAssistantImpact": "Prompt wording only. Tools, schemas, tool inputs and filters, permissions, review/confirmation authority and the renderers are unchanged.",
+  "capabilities": [],
+  "procedures": [],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "updated",
+      "path": "docs/plans/2026-11-10-whatsapp-assistant-response-handoff.md"
+    },
+    {
+      "topic": "capability",
+      "status": "not_applicable",
+      "path": "packages/assistant/src/capabilities/COVERAGE.md",
+      "note": "No capability, procedure schema, role or rollout change."
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "packages/assistant/src/general/prompt-reply-scope.test.ts",
+      "executed": true,
+      "result": "Prompt tests pass, asserting the conflicting rules are gone and the WhatsApp rules are present. Model replies were not sampled; no real WhatsApp acceptance."
+    }
+  ]
+}

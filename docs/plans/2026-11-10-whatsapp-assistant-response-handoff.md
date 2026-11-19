@@ -417,3 +417,9 @@ line because the bold header names the Business and Store, and "as of" in the
 Business time zone. Compact list previews drop the model-only detail and "not a
 total" caveat. Record and response links are unchanged. The rows above that
 mention scope on each reply are superseded by this note.
+
+Prompt follow-up (general-v42, whatsapp-v8): the general prompt no longer asks
+the model to state the Store, filters or as-of time for figures, which
+contradicted its rule never to mention them. Scope is mentioned only when it
+changes the answer. WhatsApp adopts Midday's "ZERO text until the final result"
+and "only exactly what the user asked" wording.
