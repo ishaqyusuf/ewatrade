@@ -15,7 +15,7 @@ import {
 import { nativeOrderChoiceIssues } from "@ewatrade/assistant/channels/order-review"
 import {
   linkedCapabilityEnabled,
-  telegramCapabilityReleased,
+  telegramWebReviewDraftEnabled,
 } from "@ewatrade/assistant/channels/policy"
 import {
   plannedReportAppInstruction,
@@ -564,7 +564,7 @@ export function createGeneralTools(
     if (context.session.channel !== "telegram")
       return classifyCapabilityAction(capability)
     return capability.mode === "write" &&
-      telegramCapabilityReleased(capability) &&
+      telegramWebReviewDraftEnabled(capability) &&
       !linkedCapabilityEnabled(capability, "telegram")
       ? ({ kind: "app_review", reason: "complete_app_review" } as const)
       : ({ kind: "unavailable" } as const)

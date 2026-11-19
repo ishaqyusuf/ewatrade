@@ -72,7 +72,7 @@ export function classifyCapabilityAction(
   )
   // The app has no review for these yet, so chat review or nothing.
   if (capability.rollout === "planned")
-    return whatsAppAheadOfApp(capability) &&
+    return whatsAppAheadOfApp(capability, environment) &&
       hasCompleteReview &&
       whatsAppCapabilityEnabled(capability, environment)
       ? { kind: "native_review" }

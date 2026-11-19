@@ -159,7 +159,7 @@ test("the exact app-planned write inventory stays planned without a native revie
     })
 })
 
-test("laundry and shipments need both exact WhatsApp releases independently of app support", () => {
+test("laundry and shipments stay planned when hosted; shipped intake needs its native review named", () => {
   const expected = [
     ["services.intake.create", "service_intake"],
     ["services.work.transition", "service_job_line_transition"],
@@ -196,27 +196,28 @@ test("laundry and shipments need both exact WhatsApp releases independently of a
       NODE_ENV: "production",
       ASSISTANT_WHATSAPP_ROLLOUT_MODE: "public",
     }
-    for (const released of [
-      {},
-      { ASSISTANT_WHATSAPP_RELEASED_CAPABILITY_IDS: id },
-      { ASSISTANT_WHATSAPP_NATIVE_REVIEW_ACTIONS: action },
-      {
-        ASSISTANT_WHATSAPP_RELEASED_CAPABILITY_IDS: id,
-        ASSISTANT_WHATSAPP_NATIVE_REVIEW_ACTIONS: `${action}_other`,
-      },
-      {
-        ASSISTANT_WHATSAPP_RELEASED_CAPABILITY_IDS: `${id}.other`,
-        ASSISTANT_WHATSAPP_NATIVE_REVIEW_ACTIONS: action,
-      },
-    ])
-      expect(
-        classifyCapabilityAction(capability, { ...production, ...released }),
-      ).toEqual({ kind: "planned" })
     const admitted = {
       ...production,
-      ASSISTANT_WHATSAPP_RELEASED_CAPABILITY_IDS: id,
       ASSISTANT_WHATSAPP_NATIVE_REVIEW_ACTIONS: action,
     }
+    if (!mobileIntake) {
+      // Planned work stays off in every hosted environment, whatever is named.
+      for (const hosted of [production, admitted])
+        expect(classifyCapabilityAction(capability, hosted)).toEqual({
+          kind: "planned",
+        })
+      continue
+    }
+    for (const hosted of [
+      production,
+      {
+        ...production,
+        ASSISTANT_WHATSAPP_NATIVE_REVIEW_ACTIONS: `${action}_other`,
+      },
+    ])
+      expect(classifyCapabilityAction(capability, hosted)).toEqual({
+        kind: "planned",
+      })
     expect(classifyCapabilityAction(capability, admitted)).toEqual({
       kind: "native_review",
     })
@@ -384,20 +385,9 @@ test("native catalog sale and the four added native reviews keep the release gat
       kind: "app_review",
       reason: "channel_confirmation_unavailable",
     })
-    // Released for web review alone stays on web review.
     expect(
       classifyCapabilityAction(capability, {
         ...production,
-        ASSISTANT_WHATSAPP_RELEASED_CAPABILITY_IDS: capability.id,
-      }),
-    ).toEqual({
-      kind: "app_review",
-      reason: "channel_confirmation_unavailable",
-    })
-    expect(
-      classifyCapabilityAction(capability, {
-        ...production,
-        ASSISTANT_WHATSAPP_RELEASED_CAPABILITY_IDS: capability.id,
         ASSISTANT_WHATSAPP_NATIVE_REVIEW_ACTIONS: action,
       }),
     ).toEqual({ kind: "native_review" })

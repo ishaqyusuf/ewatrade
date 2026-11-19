@@ -58,20 +58,6 @@ export function assistantWhatsAppConfigurationValid(
   )
 }
 
-/** Exact server release selection. Wildcards and substrings never select a capability. */
-export function assistantWhatsAppReleasedCapabilityIds(
-  env: Environment = process.env,
-) {
-  return [
-    ...new Set(
-      (env.ASSISTANT_WHATSAPP_RELEASED_CAPABILITY_IDS ?? "")
-        .split(",")
-        .map((id) => id.trim())
-        .filter((id) => id.length > 0 && id.length <= 128),
-    ),
-  ].sort()
-}
-
 export function whatsAppChannelPolicy(env: Environment = process.env) {
   return {
     reads: env.ASSISTANT_WHATSAPP_READS_ENABLED === "true",
@@ -83,7 +69,6 @@ export function whatsAppChannelPolicy(env: Environment = process.env) {
     previewPilotRelease:
       env.APP_ENV === "preview" &&
       env.ASSISTANT_WHATSAPP_ROLLOUT_MODE === "pilot",
-    releasedCapabilityIds: assistantWhatsAppReleasedCapabilityIds(env),
   }
 }
 /** Compatibility and rollout are independent of canonical role/scope/Book authority. */
@@ -106,12 +91,19 @@ export const stagedNativeReviewActions = [
   "shipment_receive",
   "shipment_cost_adjust",
 ] as const
-/** Planned in the app but released to WhatsApp alone by its own channel rollout. */
-export function whatsAppAheadOfApp(capability: Capability) {
+/**
+ * Planned in the app but built for WhatsApp first. Planned capabilities stay off
+ * in every hosted environment; only local source development can try them.
+ */
+export function whatsAppAheadOfApp(
+  capability: Capability,
+  env: Environment = process.env,
+) {
   return (
     capability.rollout === "planned" &&
     capability.whatsapp?.aheadOfApp === true &&
-    capability.whatsapp.mode === "native"
+    capability.whatsapp.mode === "native" &&
+    whatsAppChannelPolicy(env).localSource
   )
 }
 export function stagedNativeReviewReleased(
@@ -143,7 +135,7 @@ export function whatsAppCapabilityEnabled(
       (capability.mode === "draft" ? "app_review" : "native") ||
     !(
       ["source", "pilot", "enabled"].includes(capability.rollout) ||
-      whatsAppAheadOfApp(capability)
+      whatsAppAheadOfApp(capability, env)
     ) ||
     capability.whatsapp.rollout === "planned" ||
     !(capability.mode === "read" ? policy.reads : policy.writes)
@@ -154,8 +146,8 @@ export function whatsAppCapabilityEnabled(
     capability.whatsapp.rollout === "enabled" ||
     (capability.whatsapp.rollout === "source" &&
       (policy.localSource ||
-        ((policy.publicRelease || policy.previewPilotRelease) &&
-          policy.releasedCapabilityIds.includes(capability.id))))
+        policy.publicRelease ||
+        policy.previewPilotRelease))
   )
 }
 
@@ -170,9 +162,7 @@ export function whatsAppWebReviewDraftEnabled(
     capability.clients.includes("dashboard") &&
     capability.rollout !== "planned" &&
     policy.writes &&
-    (policy.localSource ||
-      ((policy.publicRelease || policy.previewPilotRelease) &&
-        policy.releasedCapabilityIds.includes(capability.id)))
+    (policy.localSource || policy.publicRelease || policy.previewPilotRelease)
   )
 }
 /** Both linked transports use the same reviewed capability contracts and role ceilings. */
@@ -188,15 +178,21 @@ export function telegramNativeCapability(capability: Capability) {
   )
 }
 
-export function telegramCapabilityReleased(
+/** The Telegram channel switch. A capability's own manifest stage decides the rest. */
+export function telegramChannelEnabled(env: Environment = process.env) {
+  return env.ASSISTANT_TELEGRAM_ENABLED === "true"
+}
+
+/** Draft-only web review from Telegram; the signed-in app still runs every check. */
+export function telegramWebReviewDraftEnabled(
   capability: Capability,
   env: Environment = process.env,
 ) {
   return (
-    env.ASSISTANT_TELEGRAM_ENABLED === "true" &&
-    (env.ASSISTANT_TELEGRAM_RELEASED_CAPABILITY_IDS ?? "")
-      .split(",")
-      .some((id) => id.trim() === capability.id)
+    telegramChannelEnabled(env) &&
+    capability.mode === "write" &&
+    capability.clients.includes("dashboard") &&
+    capability.rollout !== "planned"
   )
 }
 
@@ -206,8 +202,7 @@ export function linkedCapabilityEnabled(
   env: Environment = process.env,
 ) {
   return channel === "telegram"
-    ? telegramNativeCapability(capability) &&
-        telegramCapabilityReleased(capability, env)
+    ? telegramNativeCapability(capability) && telegramChannelEnabled(env)
     : whatsAppCapabilityEnabled(capability, env)
 }
 
@@ -217,7 +212,7 @@ export function whatsAppCapabilityPolicyStamp(
   env: Environment = process.env,
 ) {
   return {
-    version: "whatsapp-policy-v2",
+    version: "whatsapp-policy-v3",
     ...whatsAppChannelPolicy(env),
     capabilities: manifest
       .filter((capability) => capability.clients.includes("whatsapp"))

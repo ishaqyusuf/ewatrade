@@ -46,7 +46,6 @@ const environment = {
   ASSISTANT_TELEGRAM_WEBHOOK_SECRET: webhookSecret,
   ASSISTANT_TELEGRAM_PILOT_USER_IDS: `${actor.userId},${second.userId}`,
   ASSISTANT_TELEGRAM_PILOT_TENANT_IDS: `${actor.tenantId},${second.tenantId}`,
-  ASSISTANT_TELEGRAM_RELEASED_CAPABILITY_IDS: "customers.page,customers.create",
   ASSISTANT_APPROVAL_SIGNING_KEY: "synthetic-telegram-approval-signing-key",
   ASSISTANT_APPROVAL_SIGNING_KEY_VERSION: "v1",
 }

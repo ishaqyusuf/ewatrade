@@ -8,8 +8,8 @@ import type {
 } from "@ewatrade/assistant/capabilities/types"
 import {
   linkedCapabilityEnabled,
-  telegramCapabilityReleased,
   telegramNativeCapability,
+  telegramWebReviewDraftEnabled,
   whatsAppWebReviewDraftEnabled,
 } from "@ewatrade/assistant/channels/policy"
 import type { GeneralActionName } from "@ewatrade/assistant/general/contracts"
@@ -575,7 +575,7 @@ export function assertGeneralDraftAction(
     return assertCapability(ctx, capability)
   const webReviewEnabled =
     ctx.session.channel === "telegram"
-      ? telegramCapabilityReleased(capability)
+      ? telegramWebReviewDraftEnabled(capability)
       : whatsAppWebReviewDraftEnabled(capability)
   if (!ctx.session.inboxLease || !webReviewEnabled)
     throw new TRPCError({

@@ -6,6 +6,9 @@ import {
   assistantWhatsAppUserAllowed,
   isAssistantWhatsAppPilotTenant,
   linkedCapabilityEnabled,
+  stagedNativeReviewActions,
+  telegramChannelEnabled,
+  telegramWebReviewDraftEnabled,
   whatsAppCapabilityEnabled,
   whatsAppCapabilityPolicyStamp,
   whatsAppChannelPolicy,
@@ -26,7 +29,6 @@ test("Preview pilot release stays finite without opening Production or bypassing
     APP_ENV: "preview",
     NODE_ENV: "production",
     ASSISTANT_WHATSAPP_ROLLOUT_MODE: "pilot",
-    ASSISTANT_WHATSAPP_RELEASED_CAPABILITY_IDS: product.id,
     ASSISTANT_WHATSAPP_WRITES_ENABLED: "true",
   }
   expect(whatsAppCapabilityEnabled(product, preview)).toBe(true)
@@ -43,7 +45,7 @@ test("Preview pilot release stays finite without opening Production or bypassing
   expect(
     whatsAppCapabilityEnabled(product, {
       ...preview,
-      ASSISTANT_WHATSAPP_RELEASED_CAPABILITY_IDS: "other",
+      ASSISTANT_WHATSAPP_ROLLOUT_MODE: "",
     }),
   ).toBe(false)
   expect(
@@ -78,7 +80,7 @@ test("Preview pilot release stays finite without opening Production or bypassing
   )
 })
 
-test("web review drafts never enroll native execution or bypass exact hosted release and write gates", () => {
+test("web review drafts never enroll native execution or bypass hosted rollout and write gates", () => {
   const action = capabilityManifest.find(
     (capability: Capability) =>
       capability.mode === "write" &&
@@ -102,7 +104,6 @@ test("web review drafts never enroll native execution or bypass exact hosted rel
     NODE_ENV: "production",
     ASSISTANT_WHATSAPP_WRITES_ENABLED: "true",
     ASSISTANT_WHATSAPP_ROLLOUT_MODE: "public",
-    ASSISTANT_WHATSAPP_RELEASED_CAPABILITY_IDS: action.id,
   }
   expect(whatsAppWebReviewDraftEnabled(action, hosted)).toBe(true)
   expect(whatsAppCapabilityEnabled(action, hosted)).toBe(false)
@@ -115,7 +116,7 @@ test("web review drafts never enroll native execution or bypass exact hosted rel
   expect(
     whatsAppWebReviewDraftEnabled(action, {
       ...hosted,
-      ASSISTANT_WHATSAPP_RELEASED_CAPABILITY_IDS: `${action.id}-other`,
+      ASSISTANT_WHATSAPP_ROLLOUT_MODE: "pilot",
     }),
   ).toBe(false)
   expect(
@@ -246,7 +247,7 @@ test("only explicit server public rollout opens enrollment; pilot remains exact 
   })
 })
 
-test("hosted public enrollment alone cannot release native source capabilities", () => {
+test("hosted public rollout opens native source capabilities by their manifest stage", () => {
   const hosted = {
     APP_ENV: "production",
     NODE_ENV: "production",
@@ -254,33 +255,16 @@ test("hosted public enrollment alone cannot release native source capabilities",
     ASSISTANT_WHATSAPP_READS_ENABLED: "true",
     ASSISTANT_WHATSAPP_WRITES_ENABLED: "true",
   }
-  expect(whatsAppCapabilityEnabled(search, hosted)).toBe(false)
-  for (const ids of [
-    "*",
-    "search",
-    "search.records.other",
-    "other.search.records",
-  ])
-    expect(
-      whatsAppCapabilityEnabled(search, {
-        ...hosted,
-        ASSISTANT_WHATSAPP_RELEASED_CAPABILITY_IDS: ids,
-      }),
-    ).toBe(false)
-  const released = {
-    ...hosted,
-    ASSISTANT_WHATSAPP_RELEASED_CAPABILITY_IDS: ` ${search.id},${search.id} `,
-  }
-  expect(whatsAppCapabilityEnabled(search, released)).toBe(true)
+  expect(whatsAppCapabilityEnabled(search, hosted)).toBe(true)
   expect(
     whatsAppCapabilityEnabled(search, {
-      ...released,
+      ...hosted,
       ASSISTANT_WHATSAPP_READS_ENABLED: "false",
     }),
   ).toBe(false)
   expect(
     whatsAppCapabilityEnabled(search, {
-      ...released,
+      ...hosted,
       ASSISTANT_WHATSAPP_ROLLOUT_MODE: "pilot",
     }),
   ).toBe(false)
@@ -295,13 +279,16 @@ test("hosted public enrollment alone cannot release native source capabilities",
       whatsapp: { mode: "native" as const, rollout: "planned" as const },
     },
   ])
-    expect(whatsAppCapabilityEnabled(changed, released)).toBe(false)
-  expect(whatsAppCapabilityPolicyStamp([search], released)).not.toEqual(
-    whatsAppCapabilityPolicyStamp([search], hosted),
+    expect(whatsAppCapabilityEnabled(changed, hosted)).toBe(false)
+  expect(whatsAppCapabilityPolicyStamp([search], hosted)).not.toEqual(
+    whatsAppCapabilityPolicyStamp([search], {
+      ...hosted,
+      ASSISTANT_WHATSAPP_ROLLOUT_MODE: "pilot",
+    }),
   )
 })
 
-test("released native source writes still require the exact write gate", () => {
+test("hosted native source writes still require the write gate", () => {
   const write = capabilityManifest.find(
     (capability: Capability) =>
       capability.mode === "write" &&
@@ -314,7 +301,6 @@ test("released native source writes still require the exact write gate", () => {
     APP_ENV: "production",
     NODE_ENV: "production",
     ASSISTANT_WHATSAPP_ROLLOUT_MODE: "public",
-    ASSISTANT_WHATSAPP_RELEASED_CAPABILITY_IDS: write.id,
     ASSISTANT_WHATSAPP_READS_ENABLED: "true",
   }
   expect(whatsAppCapabilityEnabled(write, hosted)).toBe(false)
@@ -337,7 +323,6 @@ test("newer native reviews stay on web review in hosted releases until explicitl
     NODE_ENV: "production",
     ASSISTANT_WHATSAPP_WRITES_ENABLED: "true",
     ASSISTANT_WHATSAPP_ROLLOUT_MODE: "public",
-    ASSISTANT_WHATSAPP_RELEASED_CAPABILITY_IDS: payment.id,
   }
   expect(whatsAppWebReviewDraftEnabled(payment, hosted)).toBe(true)
   expect(whatsAppCapabilityEnabled(payment, hosted)).toBe(false)
@@ -362,7 +347,7 @@ test("newer native reviews stay on web review in hosted releases until explicitl
   ).toBe(payment.whatsapp?.mode === "native")
 })
 
-test("Telegram releases compatible reads and writes independently of WhatsApp configuration", () => {
+test("Telegram opens compatible reads and writes by manifest stage, independently of WhatsApp configuration", () => {
   const sale = capabilityManifest.find(
     (entry) => entry.id === "sales.order.record_simple",
   )
@@ -370,24 +355,93 @@ test("Telegram releases compatible reads and writes independently of WhatsApp co
     (entry) => entry.id === "sales.order.create",
   )
   if (!sale || !stagedOrder) throw Error("Sale capabilities required")
-  const config = {
-    ASSISTANT_TELEGRAM_ENABLED: "true",
-    ASSISTANT_TELEGRAM_RELEASED_CAPABILITY_IDS: `${search.id},${sale.id},${stagedOrder.id}`,
-  }
+  const config = { ASSISTANT_TELEGRAM_ENABLED: "true" }
   expect(linkedCapabilityEnabled(search, "telegram", config)).toBe(true)
   expect(linkedCapabilityEnabled(sale, "telegram", config)).toBe(true)
+  // Staged native reviews never confirm in Telegram chat.
   expect(linkedCapabilityEnabled(stagedOrder, "telegram", config)).toBe(false)
+  expect(telegramWebReviewDraftEnabled(stagedOrder, config)).toBe(true)
   expect(linkedCapabilityEnabled(sale, "whatsapp", config)).toBe(false)
+})
+
+test("Telegram stays off unless ASSISTANT_TELEGRAM_ENABLED is exactly true", () => {
+  const sale = capabilityManifest.find(
+    (entry) => entry.id === "sales.order.record_simple",
+  )
+  if (!sale) throw Error("Sale capability required")
+  for (const value of [undefined, "", "false", "TRUE", "1", " true"]) {
+    const env = { ASSISTANT_TELEGRAM_ENABLED: value }
+    expect(telegramChannelEnabled(env)).toBe(false)
+    expect(linkedCapabilityEnabled(search, "telegram", env)).toBe(false)
+    expect(linkedCapabilityEnabled(sale, "telegram", env)).toBe(false)
+    expect(telegramWebReviewDraftEnabled(sale, env)).toBe(false)
+  }
+})
+
+test("source capabilities are on once their channel is enabled", () => {
+  const source: Capability[] = capabilityManifest.filter(
+    (entry: Capability) =>
+      entry.mode === "read" &&
+      entry.rollout === "source" &&
+      entry.whatsapp?.mode === "native" &&
+      entry.whatsapp.rollout === "source",
+  )
+  expect(source.length).toBeGreaterThan(0)
+  const hosted = {
+    APP_ENV: "production",
+    NODE_ENV: "production",
+    ASSISTANT_WHATSAPP_ROLLOUT_MODE: "public",
+    ASSISTANT_WHATSAPP_READS_ENABLED: "true",
+    ASSISTANT_TELEGRAM_ENABLED: "true",
+  }
+  for (const capability of source) {
+    expect(linkedCapabilityEnabled(capability, "whatsapp", hosted)).toBe(true)
+    expect(linkedCapabilityEnabled(capability, "telegram", hosted)).toBe(true)
+  }
+})
+
+test("planned capabilities stay off on WhatsApp and Telegram in every hosted environment", () => {
+  const planned: Capability[] = capabilityManifest.filter(
+    (entry: Capability) => entry.rollout === "planned",
+  )
+  const aheadOfApp = planned.filter((entry) => entry.whatsapp?.aheadOfApp)
+  expect(aheadOfApp.map(({ id }) => id).sort()).toEqual([
+    "finance.shipment.cost",
+    "finance.shipment.create",
+    "finance.shipment.receive",
+    "finance.shipments.read",
+    "services.intake.options.read",
+    "services.work.assign",
+    "services.work.context.read",
+    "services.work.review",
+    "services.work.transition",
+  ])
+  const open = {
+    ASSISTANT_WHATSAPP_ROLLOUT_MODE: "public",
+    ASSISTANT_WHATSAPP_READS_ENABLED: "true",
+    ASSISTANT_WHATSAPP_WRITES_ENABLED: "true",
+    ASSISTANT_WHATSAPP_NATIVE_REVIEW_ACTIONS: stagedNativeReviewActions.join(),
+    ASSISTANT_TELEGRAM_ENABLED: "true",
+  }
+  for (const appEnv of ["production", "preview"])
+    for (const capability of planned) {
+      const env = {
+        ...open,
+        APP_ENV: appEnv,
+        NODE_ENV: "production",
+        ...(appEnv === "preview"
+          ? { ASSISTANT_WHATSAPP_ROLLOUT_MODE: "pilot" }
+          : {}),
+      }
+      expect(linkedCapabilityEnabled(capability, "whatsapp", env)).toBe(false)
+      expect(linkedCapabilityEnabled(capability, "telegram", env)).toBe(false)
+      expect(whatsAppWebReviewDraftEnabled(capability, env)).toBe(false)
+      expect(telegramWebReviewDraftEnabled(capability, env)).toBe(false)
+    }
+  // Local source development can still try WhatsApp-first work.
+  const read = aheadOfApp.find((entry) => entry.mode === "read")
+  if (!read) throw Error("Ahead-of-app read required")
   expect(
-    linkedCapabilityEnabled(sale, "telegram", {
-      ...config,
-      ASSISTANT_TELEGRAM_RELEASED_CAPABILITY_IDS: `${sale.id}.extra,*`,
-    }),
-  ).toBe(false)
-  expect(
-    linkedCapabilityEnabled(sale, "telegram", {
-      ...config,
-      ASSISTANT_TELEGRAM_ENABLED: "false",
-    }),
-  ).toBe(false)
+    linkedCapabilityEnabled(read, "whatsapp", { ...open, APP_ENV: "local" }),
+  ).toBe(true)
 })
