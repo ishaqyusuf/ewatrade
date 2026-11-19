@@ -54,8 +54,16 @@ const messagePayloadSchema = z
     buttons: buttonsSchema,
     /** Quote the bot's earlier message, e.g. a receipt under its review. */
     replyToMessageId: z.string().refine(isTelegramId).optional(),
+    /** A typed answer's reply bar (ForceReply), only on a message without buttons. */
+    forceReply: z
+      .object({ placeholder: z.string().min(1).max(64).optional() })
+      .strict()
+      .optional(),
   })
   .strict()
+  .refine((value) => !(value.forceReply && value.buttons?.length), {
+    message: "A message has either ForceReply or inline buttons.",
+  })
 const payloadSchema = z.union([
   messagePayloadSchema,
   z

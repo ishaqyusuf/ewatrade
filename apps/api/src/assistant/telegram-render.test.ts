@@ -271,6 +271,64 @@ test("draft references and invalid parts hand off to the saved chat", () => {
   expect(invalid?.text).toContain("saved in EwaTrade")
 })
 
+test("a step question is its text with a bank grid; a pick marks it and drops the keyboard", () => {
+  const draft = { proposalId: "p1", revision: 2, payloadHash: "a".repeat(64) }
+  const parts = [
+    { type: "text", text: "Which bank is *Zenith Main* with?" },
+    { type: "data-general-proposal-reference", data: draft },
+    {
+      type: "data-channel-question",
+      data: {
+        draft,
+        grid: "bank",
+        choices: [
+          "Access Bank",
+          "First Bank",
+          "GTBank",
+          "UBA",
+          "Zenith Bank",
+        ].map((title) => ({ title, text: title })),
+      },
+    },
+  ]
+  const [asked] = renderTelegramFinalReply(parts, options)
+  expect(asked?.text).toBe("Which bank is <b>Zenith Main</b> with?")
+  expect(asked?.buttons).toEqual([
+    [
+      { text: "Access Bank", data: "ch:1" },
+      { text: "First Bank", data: "ch:2" },
+      { text: "GTBank", data: "ch:3" },
+    ],
+    [
+      { text: "UBA", data: "ch:4" },
+      { text: "Zenith Bank", data: "ch:5" },
+    ],
+  ])
+  const chosen = renderTelegramChosenReply(parts, "Zenith Bank", options)
+  expect(chosen?.text.endsWith("<b>Zenith Bank</b> ✓")).toBe(true)
+  expect(chosen?.buttons).toBeUndefined()
+})
+
+test("a typed step answer opens Telegram's reply bar with its placeholder", () => {
+  const draft = { proposalId: "p1", revision: 1, payloadHash: "b".repeat(64) }
+  const [asked] = renderTelegramFinalReply(
+    [
+      { type: "text", text: "What should the new account be called?" },
+      { type: "data-general-proposal-reference", data: draft },
+      {
+        type: "data-channel-question",
+        data: { draft, choices: [], placeholder: "Account name" },
+      },
+    ],
+    options,
+  )
+  expect(asked).toEqual({
+    text: "What should the new account be called?",
+    html: true,
+    forceReply: { placeholder: "Account name" },
+  })
+})
+
 test("receipts get a heading, coded exact values and URL buttons", () => {
   const [saved] = renderTelegramActionResult({
     status: "COMPLETED",

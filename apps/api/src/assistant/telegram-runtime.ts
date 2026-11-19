@@ -1,6 +1,7 @@
 import { capabilityForAction } from "@ewatrade/assistant/capabilities/manifest"
 import { conversationAppLink } from "@ewatrade/assistant/channels/conversation-links"
 import type { AssistantChannelDeliveryResult } from "@ewatrade/assistant/channels/delivery"
+import { savedChannelQuestion } from "@ewatrade/assistant/channels/draft-question"
 import type { AssistantChannelTurnResult } from "@ewatrade/assistant/channels/worker"
 import {
   generalActionSchema,
@@ -602,7 +603,9 @@ async function stageRunReply(
   })
   await inFreshGeneralTransaction(ctx, async (fresh) => {
     const scope = requireGeneralScope(fresh)
-    const reference = refs.length === 1 ? refs[0] : undefined
+    // A step question of an unfinished draft is answered here with its keyboard.
+    const reference =
+      refs.length === 1 && !savedChannelQuestion(parts) ? refs[0] : undefined
     const proposal = reference
       ? await fresh.db.assistantActionProposal.findFirst({
           where: {
@@ -710,20 +713,25 @@ export async function processAssistantTelegramTurn(
       lease,
     )
     let text: string | undefined
+    let choice:
+      | { proposalId: string; revision: number; text: string }
+      | undefined
     let mediaParts: GeneralTurnInput["message"]["parts"] | undefined
     if (content.kind === "callback") {
       // Phase 3 (l-ambig): a saved choice runs as the user's next message.
       if (isTelegramChoiceCallback(content.data)) {
-        text =
-          (await pickTelegramChoice(
-            ctx,
-            claim,
-            content.data,
-            telegramReplyOptions(ctx),
-          )) ?? undefined
-        if (text === undefined)
+        const picked = await pickTelegramChoice(
+          ctx,
+          claim,
+          content.data,
+          telegramReplyOptions(ctx),
+        )
+        if (picked && "text" in picked) {
+          text = picked.text
+          choice = picked.choice
+        } else
           await inFreshGeneralTransaction(ctx, (fresh) =>
-            stageText(fresh, lease, [telegramChoiceExpired]),
+            stageText(fresh, lease, [picked?.reply ?? telegramChoiceExpired]),
           )
       } else await executeCallback(ctx, claim, content.data)
     } else if (content.kind === "media") {
@@ -813,6 +821,8 @@ export async function processAssistantTelegramTurn(
             const turn = await createTurn(ctx, {
               conversationId: ctx.assistantConversationId,
               requestId: inbox.requestId,
+              // A step question's tap applies only to its exact draft revision.
+              ...(choice ? { saleChoice: choice } : {}),
               message: {
                 id: inbox.userMessageId,
                 role: "user",

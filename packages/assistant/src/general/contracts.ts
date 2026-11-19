@@ -766,6 +766,10 @@ export const generalProposalSchema = z
   .strict()
 export type GeneralProposal = z.infer<typeof generalProposalSchema>
 import { capabilityActionHandoffSchema } from "../channels/capability-action-handoff"
+import {
+  type ChannelQuestion,
+  channelQuestionSchema,
+} from "../channels/draft-question"
 import { whatsAppChatChoicesSchema } from "../channels/reply-choices"
 import { catalogCreateHandoffSchema } from "./catalog-create-handoff"
 import { serviceJobDraftSchema } from "./service-job-draft"
@@ -869,6 +873,13 @@ export const generalStoredPartSchema = z.discriminatedUnion("type", [
       data: generalProposalReferenceSchema,
     })
     .strict(),
+  // WhatsApp/Telegram step-question controls; app conversation reads omit it.
+  z
+    .object({
+      type: z.literal("data-channel-question"),
+      data: channelQuestionSchema,
+    })
+    .strict(),
 ])
 export type GeneralDataParts = {
   "general-answer": GeneralAnswer
@@ -880,6 +891,7 @@ export type GeneralDataParts = {
   }
   "general-proposal": { proposalId: string }
   "general-proposal-reference": GeneralProposalReference
+  "channel-question": ChannelQuestion
   /** Receipt photo or PDF sent with a user message. */
   "setup-attachment": {
     attachmentId: string

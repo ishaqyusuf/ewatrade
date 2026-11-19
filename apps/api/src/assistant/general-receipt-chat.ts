@@ -1,4 +1,5 @@
 import { capabilityForAction } from "@ewatrade/assistant/capabilities/manifest"
+import type { ChannelQuestion } from "@ewatrade/assistant/channels/draft-question"
 import {
   type GeneralAction,
   type PaymentOutType,
@@ -99,7 +100,20 @@ export type ReceiptChatReply = {
   proposalSource?: { proposalId: string; revision: number; payloadHash: string }
   /** Receipt facts for the model when the caption asks for more than a match (a new order). */
   modelNote?: string
+  /** WhatsApp/Telegram buttons for a receipt question, bound to its saved state. */
+  channelQuestion?: ChannelQuestion
 }
+
+/** Buttons whose taps send the same words the follow-up accepts when typed. */
+const receiptQuestion = (
+  rowId: string,
+  status: string,
+  kind: string,
+  titles: string[],
+): ChannelQuestion => ({
+  receipt: { id: rowId, status, kind },
+  choices: titles.map((title) => ({ title, text: title })),
+})
 
 const FOLLOW_UP_MS = 30 * 60_000
 const OWING = ["PENDING", "AUTHORIZED", "FAILED", "PARTIALLY_PAID"] as const
@@ -719,6 +733,12 @@ async function act(
               .filter((line, index) => index !== 1 || line)
               .join("\n")
           : `${account} (${to}) isn't one of your accounts yet. Add it as yours? Reply Add as my account or Someone I paid.`,
+        channelQuestion: receiptQuestion(
+          row.id,
+          "AWAITING_ACCOUNT",
+          "new_own_account",
+          ["Add as my account", "Someone I paid"],
+        ),
       }
     }
     case "money_out": {
@@ -1176,6 +1196,12 @@ async function decide(
             `Reply *${receiptAmount} (receipt)* or *${captionAmount}*.`,
           ].join("\n")
         : `The receipt says ${receiptAmount}. Your message says ${captionAmount}. Which amount? Reply ${receiptAmount} (receipt) or ${captionAmount}.`,
+      channelQuestion: receiptQuestion(
+        row.id,
+        "AWAITING_PURPOSE",
+        "choose_amount",
+        [`${receiptAmount} (receipt)`, captionAmount],
+      ),
     }
   }
   // The other side as printed; a matched own account shows its saved number.
@@ -1520,6 +1546,12 @@ async function notATransfer(
       "",
       "Reply with the number or the type.",
     ].join("\n"),
+    channelQuestion: receiptQuestion(
+      row.id,
+      "AWAITING_PURPOSE",
+      "choose_type",
+      ["Payment out", "Expense", "Owner withdrawal"],
+    ),
   }
 }
 

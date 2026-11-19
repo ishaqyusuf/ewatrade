@@ -81,7 +81,12 @@ export function renderTelegramActionReviewBody(
   const parsed = whatsAppActionReviewSchema.safeParse(input)
   if (!parsed.success) return null
   const review = parsed.data
-  const facts = actionReviewFactLines(review)
+  // Plain-text reviews: a struck receipt date (`~x~`, 21p) uses combining strokes.
+  const facts = actionReviewFactLines(review)?.map((line) =>
+    line.replace(/~([^~\n]+)~/g, (_, value: string) =>
+      [...value].map((point) => `${point}\u0336`).join(""),
+    ),
+  )
   const expiresAt = new Date(review.expiresAt)
   if (!facts || !Number.isFinite(expiresAt.getTime())) return null
   const lines = [
@@ -390,6 +395,7 @@ export async function deliverTelegramOutboxPayload(
       html: payload.html,
       replyToMessageId: payload.replyToMessageId,
       buttons: telegramButtons(payload.buttons),
+      ...(payload.forceReply ? { forceReply: payload.forceReply } : {}),
     }),
   }
 }

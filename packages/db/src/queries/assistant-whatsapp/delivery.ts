@@ -100,7 +100,10 @@ import {
 } from "./media-review"
 import { nativeOrderReviewPageInfo } from "./order-review-pages"
 import { assistantWhatsAppReadPaginationButtons } from "./read-pagination"
-import { assistantWhatsAppReplyChoiceButtons } from "./reply-choices"
+import {
+  assistantWhatsAppQuestionControls,
+  assistantWhatsAppReplyChoiceButtons,
+} from "./reply-choices"
 import {
   WHATSAPP_SERVER_NOTICE_KIND,
   WHATSAPP_SERVER_NOTICE_VERSION,
@@ -428,7 +431,12 @@ export function beginAssistantWhatsAppDelivery(
     let providerBody = body
     let providerButtons: { id: string; title: string }[] | undefined
     let providerList:
-      | Awaited<ReturnType<typeof validateAssistantWhatsAppMediaPrompt>>["list"]
+      | {
+          body: string
+          button: string
+          sectionTitle?: string
+          rows: { id: string; title: string; description?: string }[]
+        }
       | undefined
     // A Product review's own photo echo: the owner's original image and its caption.
     let providerImage:
@@ -1189,12 +1197,27 @@ export function beginAssistantWhatsAppDelivery(
               providerBody = `${body}\n\nReply to this message with ${providerButtons.map((button) => button.title).join(" or ")}. Page choices expire after 10 minutes.`
               if (providerBody.length > 1024) providerButtons = undefined
             } else if (body.length <= 1024) {
-              providerButtons = await assistantWhatsAppReplyChoiceButtons(tx, {
+              // A step question's buttons or list, while its draft is unchanged.
+              const controls = await assistantWhatsAppQuestionControls(tx, {
                 outboxId: row.id,
                 messageId: row.messageId,
                 conversationId: resolved.conversation.id,
                 userId: resolved.scope.userId,
+                now,
               })
+              if (controls && "list" in controls)
+                providerList = { body, ...controls.list }
+              else if (controls) providerButtons = controls.buttons
+              else
+                providerButtons = await assistantWhatsAppReplyChoiceButtons(
+                  tx,
+                  {
+                    outboxId: row.id,
+                    messageId: row.messageId,
+                    conversationId: resolved.conversation.id,
+                    userId: resolved.scope.userId,
+                  },
+                )
             }
           }
         }

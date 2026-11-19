@@ -78,9 +78,16 @@ test("native and typed choices require exact provider reply and bounded saved in
     index: 2,
     replyToMessageId: "wamid.saved",
   })
+  // A step question's list has up to ten rows; the saved source still decides.
   expect(
     parseWhatsAppReplyChoiceIntent({
-      quickActionId: "wa-reply:saved-outbox:4",
+      quickActionId: "wa-reply:saved-outbox:10",
+      replyToMessageId: "wamid.saved",
+    }),
+  ).toMatchObject({ kind: "reply_choice", index: 10 })
+  expect(
+    parseWhatsAppReplyChoiceIntent({
+      quickActionId: "wa-reply:saved-outbox:11",
       replyToMessageId: "wamid.saved",
     }),
   ).toEqual({ kind: "invalid_reply_choice" })

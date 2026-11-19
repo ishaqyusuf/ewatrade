@@ -38,11 +38,15 @@ export function whatsAppDraftCollectionReply(
       paymentOutQuestion(draft, { currencyCode, channel: true })?.question ??
       "Draft ready for review."
     )
-  // A complete move warns once below zero, then asks once for a summary.
+  // A move asks for one account at a time (with the account list), warns once
+  // below zero, then asks once for a summary.
   if (
     draft.action === "money_transfer_simple" &&
     (simpleTransferStep(draft) === "summary" ||
-      simpleTransferStep(draft) === "balance")
+      simpleTransferStep(draft) === "balance" ||
+      (draft.amountMinor !== undefined &&
+        (simpleTransferStep(draft) === "from" ||
+          (simpleTransferStep(draft) === "to" && !draft.toAccountName))))
   )
     return (
       simpleTransferQuestion(draft, { currencyCode, channel: true })

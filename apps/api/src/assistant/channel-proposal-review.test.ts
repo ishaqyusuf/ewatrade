@@ -10,6 +10,7 @@ import {
 import { customerCreatePresentation } from "./catalog-review-presentations"
 import {
   type ChannelProposalSource,
+  channelReceiptDate,
   projectChannelProposalReview,
 } from "./channel-proposal-review"
 import {
@@ -21,6 +22,7 @@ import { serviceWorkReviewLines } from "./general-service-work"
 import { simpleSaleRecord } from "./general-simple-sale"
 import { proposalDigest } from "./proposal-security"
 import { stockReceivePresentation } from "./review-presentations"
+import { renderTelegramActionReviewBody } from "./telegram-review"
 const now = Date.parse("2026-10-15T12:00:00.000Z")
 const scope = {
   businessName: "Original business",
@@ -782,4 +784,68 @@ test("native catalog sale projects all thirty exact lines; incomplete stock/paym
       now,
     ).kind,
   ).toBe("app_review")
+})
+
+test("a caption-moved receipt date is struck through on the channel review (21p)", () => {
+  const presentation: GeneralReviewPresentation = {
+    summary: { party: "Payment out · Alaja Babatunde", amount: "₦20,000.00" },
+    facts: [{ label: "Date", value: "Yesterday, 17 Nov" }],
+    sections: [
+      {
+        title: "Payment details",
+        rows: [
+          {
+            label: "Date",
+            value: "Yesterday, 17 Nov",
+            detail: "Receipt says Today, 8:42 am",
+          },
+          { label: "Source", value: "Read from the receipt and your caption" },
+        ],
+      },
+    ],
+  }
+  const payment = channelReceiptDate({
+    reviewLines: [
+      "Date: Yesterday, 17 Nov (receipt says Today, 8:42 am)",
+      "Read from the receipt and your caption.",
+    ],
+    presentation,
+  })
+  expect(payment.reviewLines).toEqual([
+    "Date: ~Today, 8:42 am~ → Yesterday, 17 Nov",
+    "Read from the receipt and your caption.",
+  ])
+  expect(payment.presentation?.facts?.[0]?.value).toBe(
+    "~Today, 8:42 am~ → Yesterday, 17 Nov",
+  )
+  expect(
+    payment.presentation?.sections?.[0]?.rows?.map((row) => row.label),
+  ).toEqual(["Source"])
+  // Moves carry it as a line; a review without a moved day is unchanged.
+  const move = channelReceiptDate({
+    reviewLines: ["Receipt says Today, 10:12 am."],
+    presentation: { ...presentation, sections: [] },
+  })
+  expect(move.reviewLines).toEqual([])
+  const plain = { reviewLines: ["Date: Today"], presentation: undefined }
+  expect(channelReceiptDate(plain)).toBe(plain)
+  // Telegram's plain review keeps the strike with combining strokes.
+  const telegram = renderTelegramActionReviewBody(
+    {
+      source: {
+        proposalId: "p1",
+        revision: 1,
+        payloadHash: "a".repeat(64),
+      },
+      title: "🧾 Review payment out",
+      businessName: "Mama Ada Provisions",
+      storeName: "Yaba",
+      reviewLines: payment.reviewLines,
+      complete: true,
+      requiresPresentation: false,
+      expiresAt: "2026-11-18T10:00:00.000Z",
+    },
+    { timeZone: "Africa/Lagos" },
+  )
+  expect(telegram?.body).toContain("T̶o̶d̶a̶y̶,̶ ̶8̶:̶4̶2̶ ̶a̶m̶ → Yesterday, 17 Nov")
 })

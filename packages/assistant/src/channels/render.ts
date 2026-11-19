@@ -14,6 +14,7 @@ import {
   assistantResponseAppLink,
   conversationAppLink,
 } from "./conversation-links"
+import { savedChannelQuestion } from "./draft-question"
 import { assistantPayoutDraftAppLink } from "./payout-draft-links"
 import {
   chunkWhatsAppFormattedReply,
@@ -299,10 +300,20 @@ export function renderWhatsAppFinalReply(
     return appReview(scopeLabel, options)
   const answers: GeneralAnswer[] = []
   const texts: string[] = []
+  // A step question of an unfinished draft is plain text with its own controls.
+  const question = savedChannelQuestion(parts)
   for (const part of parts) {
     const parsed = generalStoredPartSchema.safeParse(part)
     if (!parsed.success || parsed.data.type === "data-setup-attachment")
       return appReview(scopeLabel, options)
+    if (parsed.data.type === "data-channel-question") continue
+    if (
+      parsed.data.type === "data-general-proposal-reference" &&
+      question?.draft?.proposalId === parsed.data.data.proposalId &&
+      question.draft.revision === parsed.data.data.revision &&
+      question.draft.payloadHash === parsed.data.data.payloadHash
+    )
+      continue
     // Exact proposal references are server provenance, never plain text or an
     // executable review. The review settlement adapter handles them separately.
     if (parsed.data.type === "data-general-proposal-reference")
@@ -354,7 +365,8 @@ export function renderWhatsAppFinalReply(
   )
   const body =
     (answers.length ? formattedAnswers : texts).filter(Boolean).join("\n\n") +
-    savedConversationLink(options)
+    // A step question stays short; its buttons or list answer it here.
+    (question ? "" : savedConversationLink(options))
   if (
     !body ||
     body.length > WHATSAPP_REPLY_CHUNK_UNITS * WHATSAPP_REPLY_MAX_CHUNKS

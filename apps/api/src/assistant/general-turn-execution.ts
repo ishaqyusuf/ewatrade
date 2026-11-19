@@ -22,13 +22,18 @@ import {
   type UIMessageStreamWriter,
   stepCountIs,
 } from "ai"
+import { channelDraftQuestion } from "./channel-draft-question"
 import {
   isLinkedAssistantIdentity,
   isLinkedWhatsAppIdentity,
 } from "./channel-principal"
 import { hasCurrentWhatsAppEdit } from "./channel-proposal-edit"
 import { streamGeneralReply } from "./general-announced-action"
-import { type GeneralContext, canUseCapability } from "./general-context"
+import {
+  type GeneralContext,
+  canUseCapability,
+  supportsGeneralCapability,
+} from "./general-context"
 import { hasCurrentTelegramEdit } from "./general-current-draft"
 import { handleMoneyAccountCreateChat } from "./general-money-account-create-chat"
 import { handlePaymentOutChat } from "./general-payment-out-chat"
@@ -231,6 +236,15 @@ export async function executeGeneralTurn({
         )
         if (reference) writer.write(reference)
       }
+      if (linked) {
+        const question =
+          receipt.channelQuestion ??
+          (receipt.proposalSource
+            ? await channelDraftQuestion(ctx, receipt.proposalSource)
+            : undefined)
+        if (question)
+          writer.write({ type: "data-channel-question", data: question })
+      }
       writer.write({ type: "text-start", id: "receipt-reply" })
       writer.write({
         type: "text-delta",
@@ -287,6 +301,8 @@ export async function executeGeneralTurn({
         !canUseCapability(ctx, capabilityForAction(action)))
     )
       continue
+    // An installed app older than this draft's shape keeps the model's answer instead.
+    if (!supportsGeneralCapability(ctx, capabilityForAction(action))) continue
     const reply = await handler(ctx, simpleInput)
     if (!reply) continue
     if (reply.proposalId)
@@ -301,6 +317,10 @@ export async function executeGeneralTurn({
         reply.proposalSource,
       )
       if (reference) writer.write(reference)
+      // A step question shows as text with its buttons or list in chat.
+      const question = await channelDraftQuestion(ctx, reply.proposalSource)
+      if (question)
+        writer.write({ type: "data-channel-question", data: question })
     }
     writer.write({ type: "text-start", id: "sale-reply" })
     writer.write({ type: "text-delta", id: "sale-reply", delta: reply.text })

@@ -1,7 +1,9 @@
+import { savedChannelQuestion } from "@ewatrade/assistant/channels/draft-question"
 import {
   WHATSAPP_REPLY_CHOICE_LIFETIME_MS,
   whatsAppSavedReplyChoices,
 } from "@ewatrade/assistant/channels/reply-choices"
+import { channelQuestionCurrent } from "../assistant-whatsapp/reply-choices"
 import type { DbClient } from "../types"
 import {
   AssistantTelegramError,
@@ -29,7 +31,7 @@ export async function resolveAssistantTelegramReplyChoice(
     !isTelegramId(input.providerMessageId) ||
     !Number.isInteger(input.index) ||
     input.index < 1 ||
-    input.index > 3
+    input.index > 10
   )
     return null
   const inbox = await db.assistantTelegramInbox.findFirst({
@@ -84,7 +86,6 @@ export async function resolveAssistantTelegramReplyChoice(
     },
     select: { id: true },
   })
-  if (newer) return null
   const run = await db.assistantRun.findFirst({
     where: {
       status: "COMPLETED",
@@ -99,6 +100,41 @@ export async function resolveAssistantTelegramReplyChoice(
     select: { assistantMessage: { select: { parts: true } } },
   })
   const parts = run?.assistantMessage?.parts
+  // A step question (family 21): bound to its exact draft revision or receipt question.
+  const question = savedChannelQuestion(parts)
+  if (question) {
+    const picked = question.choices[input.index - 1]
+    const current =
+      picked &&
+      !newer &&
+      (await channelQuestionCurrent(
+        db,
+        question,
+        {
+          conversationId: resolved.conversation.id,
+          userId: resolved.scope.userId,
+        },
+        now,
+      ))
+    return current && picked
+      ? {
+          text: picked.text,
+          title: picked.title,
+          messageId: source.messageId,
+          parts,
+          cancel: picked.cancel === true,
+          ...(question.draft
+            ? {
+                draft: {
+                  proposalId: question.draft.proposalId,
+                  revision: question.draft.revision,
+                },
+              }
+            : {}),
+        }
+      : ({ expired: true } as const)
+  }
+  if (newer || input.index > 3) return null
   const choice = whatsAppSavedReplyChoices(parts)?.[input.index - 1]
   return choice
     ? {

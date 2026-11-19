@@ -5,6 +5,10 @@ import {
   conversationAppLink,
   trustedAssistantAppOrigin,
 } from "@ewatrade/assistant/channels/conversation-links"
+import {
+  savedChannelQuestion,
+  telegramQuestionKeyboard,
+} from "@ewatrade/assistant/channels/draft-question"
 import { whatsAppDataText } from "@ewatrade/assistant/channels/presentation"
 import {
   moneyAccountAppLink,
@@ -36,9 +40,9 @@ export const TELEGRAM_MESSAGE_MAX = 4096
 /** A run of list lines longer than this goes in an expandable blockquote. */
 export const TELEGRAM_EXPAND_AFTER = 5
 export const TELEGRAM_CHOICE_PREFIX = "ch:"
-/** `ch:1` to `ch:3`: a position in the saved answer's choices, never its text. */
+/** `ch:1` to `ch:10`: a position in the saved answer's or step question's choices, never its text. */
 export const isTelegramChoiceCallback = (data: string) =>
-  /^ch:[1-3]$/.test(data)
+  /^ch:(?:[1-9]|10)$/.test(data)
 
 export type TelegramOutboxButton =
   | { text: string; data: string }
@@ -47,6 +51,8 @@ export type TelegramRenderedMessage = {
   text: string
   html: true
   buttons?: TelegramOutboxButton[][]
+  /** A typed answer's reply bar (step questions without buttons). */
+  forceReply?: { placeholder?: string }
 }
 export type TelegramReplyOptions = {
   trustedAppOrigin?: string
@@ -135,6 +141,13 @@ function fieldHtml(line: string) {
     ? `${esc(match[1])}: ${telegramExactHtml(match[2])}`
     : telegramExactHtml(line)
 }
+
+/** WhatsApp `*bold*` → Markdown `**bold**`, for server-written step questions. */
+const whatsAppStyleBold = (text: string) =>
+  text.replace(
+    /(?<![*\p{L}\p{N}])\*(?![\s*])([^*\n]+?)(?<![\s*])\*(?![*\p{L}\p{N}])/gu,
+    "**$1**",
+  )
 
 const isListLine = (line: string) => /^(?:\d{1,3}[.)]|•) /.test(line)
 
@@ -480,10 +493,20 @@ export function renderTelegramFinalReply(
     return appReview(options)
   const answers: GeneralAnswer[] = []
   const texts: string[] = []
+  // A step question of an unfinished draft is text with its inline keyboard.
+  const question = savedChannelQuestion(parts)
   for (const part of parts) {
     const parsed = generalStoredPartSchema.safeParse(part)
     if (!parsed.success || parsed.data.type === "data-setup-attachment")
       return appReview(options)
+    if (parsed.data.type === "data-channel-question") continue
+    if (
+      parsed.data.type === "data-general-proposal-reference" &&
+      question?.draft?.proposalId === parsed.data.data.proposalId &&
+      question.draft.revision === parsed.data.data.revision &&
+      question.draft.payloadHash === parsed.data.data.payloadHash
+    )
+      continue
     if (parsed.data.type === "data-general-proposal-reference")
       return appReview(options, true)
     if (parsed.data.type === "data-general-answer")
@@ -509,14 +532,17 @@ export function renderTelegramFinalReply(
     : collapseBlank(
         texts.flatMap((text, index) => [
           ...(index ? [""] : []),
-          ...telegramModelLines(text),
+          // Step questions are server text in WhatsApp style: *x* is bold there.
+          ...telegramModelLines(question ? whatsAppStyleBold(text) : text),
         ]),
       )
   if (!lines.some((line) => line.trim())) return appReview(options)
   const fitted = fitTelegramMessage(lines, max)
   if (!fitted) return appReview(options)
-  const buttons: TelegramOutboxButton[][] = []
-  const choices = whatsAppSavedReplyChoices(parts)
+  const buttons: TelegramOutboxButton[][] = question
+    ? telegramQuestionKeyboard(question, TELEGRAM_CHOICE_PREFIX)
+    : []
+  const choices = question ? undefined : whatsAppSavedReplyChoices(parts)
   if (choices)
     choices.forEach((choice, index) =>
       buttons.push([
@@ -529,6 +555,14 @@ export function renderTelegramFinalReply(
   buttons.push(...linkButtons(answers, options))
   if (response && (fitted.expanded || fitted.truncated))
     buttons.push([response])
+  // A typed answer (name, balance, summary) opens Telegram's reply bar.
+  if (question && !buttons.length && question.placeholder)
+    return [
+      {
+        ...message(fitted.text),
+        forceReply: { placeholder: question.placeholder },
+      },
+    ]
   return [message(fitted.text, buttons)]
 }
 

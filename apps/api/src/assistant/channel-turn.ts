@@ -338,6 +338,10 @@ export async function processAssistantChannelTurn(
     const input = {
       conversationId: claim.conversationId,
       requestId: claim.inbox.requestId,
+      // A step question's tap applies only to the draft revision it asked about.
+      ...(replyChoice?.kind === "input" && replyChoice.choice
+        ? { saleChoice: replyChoice.choice }
+        : {}),
       message: {
         id: claim.inbox.userMessageId,
         role: "user" as const,

@@ -265,6 +265,32 @@ export function createAssistantWhatsAppActionFixture(label: string) {
     return db.assistantWhatsAppInbox.findUniqueOrThrow({ where: { id } })
   }
 
+  /** A tapped reply button or list row on a sent message. */
+  async function tap(
+    rowId: string,
+    title: string,
+    replyToMessageId: string,
+    kind: "button_reply" | "list_reply" = "list_reply",
+  ) {
+    const queued = await webhook({
+      metadata: { phone_number_id: phoneNumberId },
+      messages: [
+        {
+          id: `${marker}-tap-${randomUUID()}`,
+          from: senderId,
+          timestamp: String(Math.floor(Date.now() / 1000)),
+          type: "interactive",
+          interactive: { type: kind, [kind]: { id: rowId, title } },
+          context: { id: replyToMessageId },
+        },
+      ],
+    })
+    expect(queued).toHaveLength(1)
+    const id = queued[0]
+    if (!id) throw Error("Expected exactly one ID-only inbox admission")
+    return db.assistantWhatsAppInbox.findUniqueOrThrow({ where: { id } })
+  }
+
   async function claim(id: string) {
     const result = await claimAssistantWhatsAppInbox(db, id, [userId])
     expect(result.kind).toBe("claimed")
@@ -318,7 +344,12 @@ export function createAssistantWhatsAppActionFixture(label: string) {
         })
       ).state,
     ).toBe("DELIVERED")
-    return { providerMessageId, body: started.body }
+    return {
+      providerMessageId,
+      body: started.body,
+      buttons: started.buttons,
+      list: started.list,
+    }
   }
 
   async function stagedCustomer(name: string) {
@@ -540,6 +571,7 @@ export function createAssistantWhatsAppActionFixture(label: string) {
     context,
     browserContext,
     incoming,
+    tap,
     claim,
     stagedCustomer,
     stagedProposal,

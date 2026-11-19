@@ -73,9 +73,21 @@ export function simpleTransferQuestion(
     case "amount":
       return { question: "How much?", choices: [] }
     case "from":
-      return { question: "Which account is it moving from?", choices: [] }
+      return {
+        question:
+          options.channel && draft.amountMinor !== undefined
+            ? `Which account did the ${formatFinanceMoney(String(draft.amountMinor), options.currencyCode || "NGN")} come from?`
+            : "Which account is it moving from?",
+        choices: [],
+      }
     case "to":
-      return { question: "Which account is it going to?", choices: [] }
+      return {
+        question:
+          options.channel && draft.amountMinor !== undefined
+            ? `Which account did the ${formatFinanceMoney(String(draft.amountMinor), options.currencyCode || "NGN")} go to?`
+            : "Which account is it going to?",
+        choices: [],
+      }
     case "balance":
       return draft.belowZero
         ? belowZeroQuestion(draft.belowZero, {

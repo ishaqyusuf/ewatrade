@@ -216,7 +216,9 @@ test("first-day timestamps clamp but earlier calendar days remain refused", asyn
 })
 test("a paid expense that takes its account below zero asks once, keeps a review line and refuses an unanswered save", async () => {
   const low = () => context("OWNER", false, 100_000n)
-  const d = await simpleExpenseRecord.prepare(low(), caption())
+  const d = simpleExpenseAction.parse(
+    await simpleExpenseRecord.prepare(low(), caption()),
+  )
   expect(d.belowZero).toEqual({
     accountId: "cash",
     amountMinor: 500000,
@@ -235,10 +237,12 @@ test("a paid expense that takes its account below zero asks once, keeps a review
   )
   // Record anyway for this account and amount: the review keeps a warning line.
   if (!d.belowZero) throw Error("Warning missing")
-  const acknowledged = await simpleExpenseRecord.prepare(low(), {
-    ...d,
-    belowZero: { ...d.belowZero, acknowledged: true },
-  })
+  const acknowledged = simpleExpenseAction.parse(
+    await simpleExpenseRecord.prepare(low(), {
+      ...d,
+      belowZero: { ...d.belowZero, acknowledged: true },
+    }),
+  )
   expect(acknowledged.belowZero?.acknowledged).toBe(true)
   const reviewed = await simpleExpenseRecord.review(low(), acknowledged)
   expect(reviewed.question).toBeUndefined()
@@ -251,10 +255,12 @@ test("a paid expense that takes its account below zero asks once, keeps a review
     await simpleExpenseRecord.validate(low(), acknowledged, true),
   ).toBeDefined()
   // Another amount asks again.
-  const changed = await simpleExpenseRecord.prepare(low(), {
-    ...acknowledged,
-    amountMinor: 600000,
-  })
+  const changed = simpleExpenseAction.parse(
+    await simpleExpenseRecord.prepare(low(), {
+      ...acknowledged,
+      amountMinor: 600000,
+    }),
+  )
   expect(changed.belowZero?.acknowledged).toBeUndefined()
   // The balance dropped after the review: the save refuses with the same warning.
   const { belowZero: _, ...unwarned } = acknowledged

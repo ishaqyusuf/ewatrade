@@ -586,6 +586,65 @@ const channelNotes: Partial<Record<GeneralAction["action"], string>> = {
   service_intake:
     "Creates the job with its work queued. Nothing is sent to the customer.",
 }
+/**
+ * 21p in chat: when a caption moved the receipt's day, the Date fact shows the
+ * receipt's time struck through, then the caption's day (WhatsApp `~…~`). The
+ * separate "Receipt says …" line or row is folded into it.
+ */
+export function channelReceiptDate(
+  review: Pick<WhatsAppActionReview, "reviewLines" | "presentation">,
+) {
+  let was: string | undefined
+  const reviewLines = review.reviewLines.flatMap((line) => {
+    const says = /^Receipt says (.+?)\.?$/.exec(line)
+    if (says?.[1]) {
+      was = says[1]
+      return []
+    }
+    const dated = /^Date: (.+?) \(receipt says (.+)\)$/.exec(line)
+    if (dated?.[1] && dated[2]) {
+      was = dated[2]
+      return [`Date: ~${dated[2]}~ → ${dated[1]}`]
+    }
+    return [line]
+  })
+  const presentation = review.presentation
+  const sections = presentation?.sections?.map((section) => ({
+    ...section,
+    ...(section.rows
+      ? {
+          rows: section.rows.filter((row) => {
+            const says =
+              row.label === "Date"
+                ? /^Receipt says (.+)$/.exec(row.detail ?? "")
+                : null
+            if (says?.[1]) was = says[1]
+            return !says
+          }),
+        }
+      : {}),
+  }))
+  if (!was) return review
+  return {
+    reviewLines,
+    presentation: presentation
+      ? {
+          ...presentation,
+          ...(presentation.facts
+            ? {
+                facts: presentation.facts.map((fact) =>
+                  fact.label === "Date"
+                    ? { ...fact, value: `~${was}~ → ${fact.value}` }
+                    : fact,
+                ),
+              }
+            : {}),
+          ...(sections ? { sections } : {}),
+        }
+      : presentation,
+  }
+}
+
 /** Exact current canonical app review in, token-free channel projection out. Does not grant authority. */
 export function projectChannelProposalReview(
   sourceRow: ChannelProposalSource,
@@ -621,18 +680,27 @@ export function projectChannelProposalReview(
     return fallback("incomplete")
   const title = titles[proposal.payload.action]
   if (!title) return fallback("incomplete")
+  const dated = channelReceiptDate({
+    reviewLines: proposal.review ?? [],
+    presentation: proposal.presentation,
+  })
   const review: WhatsAppActionReview = {
     source,
     title,
     businessName: scope.businessName,
     storeName: scope.storeName,
     reviewLines: [
-      ...(proposal.review ?? []),
+      ...dated.reviewLines,
       ...(channelNotes[proposal.payload.action]
         ? [channelNotes[proposal.payload.action] as string]
         : []),
+      // 21q: a move read from a receipt can still be something else.
+      ...(proposal.payload.action === "money_transfer_simple" &&
+      proposal.payload.receipt
+        ? ["Not a transfer? Reply Not a transfer."]
+        : []),
     ],
-    presentation: proposal.presentation,
+    presentation: dated.presentation,
     complete: true,
     requiresPresentation: !linesOnlyReviewActions.has(proposal.payload.action),
     expiresAt: proposal.expiresAt,

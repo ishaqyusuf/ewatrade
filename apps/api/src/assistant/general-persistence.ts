@@ -25,7 +25,8 @@ export function generalPersistentParts(parts: readonly unknown[]) {
       part.type === "text" && "text" in part
         ? { type: "text", text: part.text }
         : (part.type === "data-general-answer" ||
-              part.type === "data-general-proposal-reference") &&
+              part.type === "data-general-proposal-reference" ||
+              part.type === "data-channel-question") &&
             "data" in part
           ? { type: part.type, data: part.data }
           : null

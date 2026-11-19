@@ -1,3 +1,4 @@
+import { savedChannelQuestion } from "@ewatrade/assistant/channels/draft-question"
 import {
   ASSISTANT_REVIEW_LINK_TTL_MS,
   WHATSAPP_REVIEW_LINK_RECOVERY_MODEL,
@@ -65,6 +66,8 @@ export async function prepareAssistantWhatsAppWebReview(
       : []
   })
   if (references.length !== 1) return undefined
+  // A step question of an unfinished draft is answered in chat, not on the web.
+  if (savedChannelQuestion(run.assistantMessage.parts)) return undefined
   const source = references[0]
   if (!source) return undefined
   const row = await db.assistantActionProposal.findFirst({

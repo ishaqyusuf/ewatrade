@@ -55,6 +55,17 @@ test("owner funds and transfers ask only unresolved requirements, retaining know
   expect(transfer).not.toContain("Amount.")
   expect(transfer).not.toContain("Source account")
   expect(transfer).not.toContain("Shop cash")
+  // A changed source (21l Change account) asks one question, answered from the account list.
+  expect(
+    whatsAppDraftCollectionReply(
+      simpleTransferAction.parse({
+        action: "money_transfer_simple",
+        amountMinor: 10000000,
+        toMoneyAccountId: "bank",
+        toAccountName: "Main bank",
+      }),
+    ),
+  ).toBe("Which account did the ₦100,000.00 come from?")
   expect(
     whatsAppDraftCollectionReply(
       simpleMoneyInAction.parse({

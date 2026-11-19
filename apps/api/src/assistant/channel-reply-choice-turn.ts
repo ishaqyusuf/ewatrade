@@ -1,4 +1,11 @@
-import { whatsAppReplyChoiceContentSchema } from "@ewatrade/assistant/channels/reply-choices"
+import {
+  CHANNEL_CHOICE_CANCELLED,
+  CHANNEL_CHOICE_EXPIRED,
+} from "@ewatrade/assistant/channels/draft-question"
+import {
+  type WhatsAppReplyChoiceCommand,
+  whatsAppReplyChoiceContentSchema,
+} from "@ewatrade/assistant/channels/reply-choices"
 import {
   beginAssistantRunInTransaction,
   completeAssistantRunInTransaction,
@@ -6,6 +13,8 @@ import {
 import { readGeneralActiveRun } from "@ewatrade/db/assistant-general"
 import {
   type WhatsAppInboxLease,
+  type WhatsAppQuestionChoice,
+  resolveAssistantWhatsAppQuestionChoice,
   resolveAssistantWhatsAppReplyChoice,
   resolveAssistantWhatsAppWorkflowReplyChoice,
   stampAssistantWhatsAppExecution,
@@ -17,14 +26,22 @@ import {
 } from "./channel-principal"
 import { inFreshLinkedWorkflowTransaction } from "./channel-workflow-turn"
 import type { GeneralContext } from "./general-context"
-import { inFreshGeneralTransaction } from "./general-proposals"
+import {
+  decideGeneralProposalInTransaction,
+  inFreshGeneralTransaction,
+} from "./general-proposals"
 import { processAssistantWhatsAppReviewLinkRecoveryTurn } from "./review-links"
 import { requireSetupAssistantScope } from "./setup-context"
 
 type Inbox = { requestId: string; userMessageId: string; content: unknown }
 export type WhatsAppReplyChoiceTurnResult =
   | { kind: "none" }
-  | { kind: "input"; text: string }
+  | {
+      kind: "input"
+      text: string
+      /** A step question's choice, applied only to this exact draft revision. */
+      choice?: { proposalId: string; revision: number; text: string }
+    }
   | { kind: "completed" }
 const MODEL = {
   provider: "deterministic",
@@ -159,6 +176,16 @@ export async function processAssistantWhatsAppReplyChoiceTurn(
       code: "UNAUTHORIZED",
       message: "Choose the current business assistant chat.",
     })
+  // A step question's button or list row (family 21), bound to its draft revision.
+  const asked = parsed.success
+    ? await resolveAssistantWhatsAppQuestionChoice(
+        ctx.db,
+        ctx.session.principal,
+        parsed.data.command,
+      )
+    : ({ status: "none" } as const)
+  if (parsed.success && asked.status !== "none")
+    return processQuestionChoice(ctx, lease, inbox, parsed.data.command, asked)
   const saved = parsed.success
     ? await resolveAssistantWhatsAppReplyChoice(
         ctx.db,
@@ -224,6 +251,110 @@ export async function processAssistantWhatsAppReplyChoiceTurn(
             id: `${inbox.requestId}-reply-choice-answer`,
             role: "assistant",
             parts: [{ type: "text", text: recovery }],
+          },
+        })
+      return { kind: "completed" }
+    },
+  )
+}
+
+/**
+ * A step question's tap: the choice's saved words become the user's next
+ * message for exactly that draft revision. "Cancel" cancels that revision
+ * itself (typed Cancel never decides a draft in chat); a tap after the draft
+ * changed, a newer message or ten minutes says the choice expired.
+ */
+async function processQuestionChoice(
+  ctx: GeneralContext,
+  lease: WhatsAppInboxLease,
+  inbox: Inbox,
+  command: WhatsAppReplyChoiceCommand,
+  asked: Exclude<WhatsAppQuestionChoice, { status: "none" }>,
+): Promise<WhatsAppReplyChoiceTurnResult> {
+  return inFreshGeneralTransaction<WhatsAppReplyChoiceTurnResult>(
+    ctx,
+    async (fresh) => {
+      if (
+        !isLinkedWhatsAppIdentity(fresh.session) ||
+        fresh.session.purpose !== "GENERAL"
+      )
+        throw new TRPCError({ code: "UNAUTHORIZED" })
+      const current = await lockLinkedAssistantIdentity(fresh.db, fresh.session)
+      // Re-resolve the exact sent question, its draft revision and authority after locking.
+      const latest = await resolveAssistantWhatsAppQuestionChoice(
+        fresh.db,
+        fresh.session.principal,
+        command,
+      )
+      const chosen =
+        asked.status === "chosen" &&
+        latest.status === "chosen" &&
+        latest.text === asked.text &&
+        latest.draft?.proposalId === asked.draft?.proposalId &&
+        latest.draft?.revision === asked.draft?.revision
+          ? latest
+          : undefined
+      if (chosen && !chosen.cancel) {
+        await stampAssistantWhatsAppExecution(fresh.db, lease, current)
+        return {
+          kind: "input",
+          // The user's message reads as the tapped label; the handler gets the exact words.
+          text: chosen.draft ? chosen.title : chosen.text,
+          ...(chosen.draft
+            ? { choice: { ...chosen.draft, text: chosen.text } }
+            : {}),
+        }
+      }
+      await stampAssistantWhatsAppExecution(fresh.db, lease, current)
+      await fresh.db
+        .$queryRaw`SELECT id FROM "AssistantConversation" WHERE id=${current.conversation.id} FOR UPDATE`
+      if (
+        await readGeneralActiveRun(
+          fresh.db,
+          current.scope,
+          current.conversation.id,
+        )
+      )
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "A reply is running.",
+        })
+      let reply = CHANNEL_CHOICE_EXPIRED
+      if (chosen?.cancel && chosen.draft) {
+        const cancelled = await decideGeneralProposalInTransaction(fresh, {
+          proposalId: chosen.draft.proposalId,
+          revision: chosen.draft.revision,
+          decision: "cancel",
+        })
+        if (cancelled.status === "CANCELLED") reply = CHANNEL_CHOICE_CANCELLED
+      }
+      const begun = await beginAssistantRunInTransaction(fresh.db, {
+        ...MODEL,
+        actorUserId: current.scope.userId,
+        conversationId: current.conversation.id,
+        requestId: inbox.requestId,
+        userMessage: {
+          id: inbox.userMessageId,
+          role: "user",
+          parts: [
+            {
+              type: "text",
+              text: chosen?.cancel ? chosen.title : "A WhatsApp reply option.",
+            },
+          ],
+        },
+      })
+      if (!begun.replay)
+        await completeAssistantRunInTransaction(fresh.db, {
+          ...MODEL,
+          runId: begun.run.id,
+          tenantId: current.scope.tenantId,
+          actorUserId: current.scope.userId,
+          status: "COMPLETED",
+          assistantMessage: {
+            id: `${inbox.requestId}-reply-choice-answer`,
+            role: "assistant",
+            parts: [{ type: "text", text: reply }],
           },
         })
       return { kind: "completed" }

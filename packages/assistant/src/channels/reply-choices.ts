@@ -52,7 +52,8 @@ export const whatsAppReplyChoiceCommandSchema = z
       .string()
       .regex(/^[A-Za-z0-9_-]{1,128}$/)
       .optional(),
-    index: z.number().int().min(1).max(3),
+    // Answer choices are 1–3 buttons; a step question's list has up to 10 rows.
+    index: z.number().int().min(1).max(10),
     replyToMessageId: z.string().min(1).max(256),
   })
   .strict()
@@ -71,7 +72,7 @@ export function parseWhatsAppReplyChoiceIntent(input: {
   replyToMessageId?: string
 }) {
   if (input.quickActionId?.startsWith("wa-reply:")) {
-    const match = /^wa-reply:([A-Za-z0-9_-]{1,128}):([1-3])$/.exec(
+    const match = /^wa-reply:([A-Za-z0-9_-]{1,128}):([1-9]|10)$/.exec(
       input.quickActionId,
     )
     const parsed = whatsAppReplyChoiceCommandSchema.safeParse({

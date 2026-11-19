@@ -451,8 +451,13 @@ export class DirectTelegramBotProvider {
     html?: boolean
     /** Quote the bot's own earlier message; sends unquoted if it is gone. */
     replyToMessageId?: string
+    /**
+     * Open a reply bar on this question (Telegram ForceReply) with an input
+     * placeholder. A message has either this or inline buttons, never both.
+     */
+    forceReply?: { placeholder?: string }
   }): Promise<TelegramSendResult> {
-    const { chatId, text, buttons, html, replyToMessageId } = input
+    const { chatId, text, buttons, html, replyToMessageId, forceReply } = input
     const target = Number(chatId)
     const replyTo = Number(replyToMessageId)
     if (
@@ -476,7 +481,22 @@ export class DirectTelegramBotProvider {
             },
           }
         : {}),
-      ...keyboard(buttons),
+      ...(keyboard(buttons) ??
+        (forceReply
+          ? {
+              reply_markup: {
+                force_reply: true,
+                ...(forceReply.placeholder
+                  ? {
+                      input_field_placeholder: forceReply.placeholder.slice(
+                        0,
+                        64,
+                      ),
+                    }
+                  : {}),
+              },
+            }
+          : {})),
     })
     return this.messageResult(response)
   }

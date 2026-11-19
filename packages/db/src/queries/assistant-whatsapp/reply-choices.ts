@@ -1,5 +1,10 @@
 import { createHash } from "node:crypto"
 import {
+  type ChannelQuestion,
+  savedChannelQuestion,
+  whatsAppQuestionControls,
+} from "@ewatrade/assistant/channels/draft-question"
+import {
   WHATSAPP_REPLY_CHOICE_LIFETIME_MS,
   type WhatsAppReplyChoiceCommand,
   whatsAppReplyChoiceButtons,
@@ -51,6 +56,204 @@ export async function assistantWhatsAppReplyChoiceButtons(
   const choices = await committedChoices(db, input)
   return choices ? whatsAppReplyChoiceButtons(input.outboxId, choices) : []
 }
+/**
+ * Whether a step question still asks about the same thing: its draft is still
+ * pending at the exact revision, or its receipt still waits on the same answer.
+ */
+export async function channelQuestionCurrent(
+  db: DbClient,
+  question: ChannelQuestion,
+  scope: { conversationId: string; userId: string },
+  now = new Date(),
+) {
+  if (question.draft) {
+    const row = await db.assistantActionProposal.findFirst({
+      where: {
+        id: question.draft.proposalId,
+        revision: question.draft.revision,
+        payloadHash: question.draft.payloadHash,
+        conversationId: scope.conversationId,
+        actorUserId: scope.userId,
+        status: "PENDING",
+        expiresAt: { gt: now },
+      },
+      select: { id: true },
+    })
+    return Boolean(row)
+  }
+  if (!question.receipt) return false
+  const row = await db.assistantReceiptRead.findFirst({
+    where: {
+      id: question.receipt.id,
+      conversationId: scope.conversationId,
+      actorUserId: scope.userId,
+    },
+    select: { status: true, outcome: true },
+  })
+  const outcome = row?.outcome
+  return Boolean(
+    row &&
+      row.status === question.receipt.status &&
+      outcome &&
+      typeof outcome === "object" &&
+      "kind" in outcome &&
+      outcome.kind === question.receipt.kind,
+  )
+}
+
+async function committedQuestion(
+  db: DbClient,
+  input: { messageId: string; conversationId: string; userId: string },
+) {
+  const run = await db.assistantRun.findFirst({
+    where: {
+      status: "COMPLETED",
+      actorUserId: input.userId,
+      conversationId: input.conversationId,
+      assistantMessageId: input.messageId,
+      assistantMessage: {
+        role: "assistant",
+        conversationId: input.conversationId,
+      },
+    },
+    select: { assistantMessage: { select: { parts: true } } },
+  })
+  return savedChannelQuestion(run?.assistantMessage?.parts)
+}
+
+/** Buttons or a list for a step question that still asks about its exact draft. */
+export async function assistantWhatsAppQuestionControls(
+  db: DbClient,
+  input: {
+    outboxId: string
+    messageId: string
+    conversationId: string
+    userId: string
+    now?: Date
+  },
+) {
+  const question = await committedQuestion(db, input)
+  if (
+    !question ||
+    !(await channelQuestionCurrent(db, question, input, input.now))
+  )
+    return
+  return whatsAppQuestionControls(input.outboxId, question)
+}
+
+/** The exact delivered last chunk of a GENERAL reply this binding was sent. */
+async function sentReplySource(
+  db: DbClient,
+  principal: WhatsAppConversationPrincipal,
+  command: WhatsAppReplyChoiceCommand,
+  now: Date,
+) {
+  const current = await resolveAssistantWhatsAppConversation(db, principal, now)
+  if (current.conversation.purpose !== "GENERAL") return
+  const digest = await assistantWhatsAppAuthorityDigest(db, current)
+  const source = await db.assistantWhatsAppOutbox.findFirst({
+    where: {
+      ...(command.sourceOutboxId ? { id: command.sourceOutboxId } : {}),
+      phoneNumberId: principal.phoneNumberId,
+      providerMessageId: command.replyToMessageId,
+      state: { in: ["SENT", "DELIVERED", "READ"] },
+      renderKind: "reply",
+      authorityDigest: digest,
+      inbox: {
+        bindingId: principal.bindingId,
+        kind: "TURN",
+        state: "COMPLETED",
+      },
+      deliveryAttempts: {
+        some: {
+          state: "ACCEPTED",
+          providerMessageId: command.replyToMessageId,
+        },
+      },
+    },
+    include: { inbox: { select: { sequence: true } } },
+  })
+  if (!source?.messageId || source.chunkIndex !== source.chunkCount - 1) return
+  const newer = await db.assistantWhatsAppOutbox.findFirst({
+    where: {
+      inbox: {
+        bindingId: principal.bindingId,
+        kind: "TURN",
+        sequence: { gt: source.inbox.sequence },
+      },
+      state: { in: ["SENT", "DELIVERED", "READ"] },
+    },
+    select: { id: true },
+  })
+  return {
+    current,
+    messageId: source.messageId,
+    fresh:
+      !newer &&
+      !!source.sentAt &&
+      source.sentAt.getTime() >
+        now.getTime() - WHATSAPP_REPLY_CHOICE_LIFETIME_MS &&
+      source.expiresAt > now,
+  }
+}
+
+export type WhatsAppQuestionChoice =
+  | { status: "none" }
+  | { status: "expired" }
+  | {
+      status: "chosen"
+      text: string
+      title: string
+      cancel: boolean
+      draft?: { proposalId: string; revision: number }
+    }
+
+/**
+ * A tap on a step question's button or list row. `none` when the tapped
+ * message asked no step question (the answer choices below handle it);
+ * `expired` when it was replaced, is older than ten minutes, or its draft
+ * or receipt question has moved on. Never a confirmation of a review.
+ */
+export async function resolveAssistantWhatsAppQuestionChoice(
+  db: DbClient,
+  principal: WhatsAppConversationPrincipal,
+  raw: WhatsAppReplyChoiceCommand,
+  now = new Date(),
+): Promise<WhatsAppQuestionChoice> {
+  const parsed = whatsAppReplyChoiceCommandSchema.safeParse(raw)
+  if (!parsed.success) return { status: "none" }
+  const source = await sentReplySource(db, principal, parsed.data, now)
+  if (!source) return { status: "none" }
+  const scope = {
+    messageId: source.messageId,
+    conversationId: source.current.conversation.id,
+    userId: source.current.scope.userId,
+  }
+  const question = await committedQuestion(db, scope)
+  if (!question) return { status: "none" }
+  const choice = question.choices[parsed.data.index - 1]
+  if (
+    !choice ||
+    !source.fresh ||
+    !(await channelQuestionCurrent(db, question, scope, now))
+  )
+    return { status: "expired" }
+  return {
+    status: "chosen",
+    text: choice.text,
+    title: choice.title,
+    cancel: choice.cancel === true,
+    ...(question.draft
+      ? {
+          draft: {
+            proposalId: question.draft.proposalId,
+            revision: question.draft.revision,
+          },
+        }
+      : {}),
+  }
+}
+
 /** Returns only an existing saved plain reply; never a principal, tool call or confirmation. */
 export async function resolveAssistantWhatsAppReplyChoice(
   db: DbClient,

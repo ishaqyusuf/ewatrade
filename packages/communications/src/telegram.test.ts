@@ -111,6 +111,44 @@ test("ignores public chats, inaccessible reviews, bot authors and overlong callb
   }
 })
 
+test("a typed-answer question opens ForceReply with a placeholder; buttons win when both are given", async () => {
+  const bodies: unknown[] = []
+  const provider = new DirectTelegramBotProvider(config, async (_url, init) => {
+    bodies.push(JSON.parse(String(init?.body)))
+    return Response.json({ ok: true, result: { message_id: 56 } })
+  })
+  await provider.sendMessage({
+    chatId: "456",
+    text: "What should the new account be called?",
+    forceReply: { placeholder: "Account name" },
+  })
+  await provider.sendMessage({
+    chatId: "456",
+    text: "Add a summary?",
+    buttons: [[{ text: "Skip", callbackData: "ch:2" }]],
+    forceReply: { placeholder: "Summary" },
+  })
+  expect(bodies).toEqual([
+    {
+      chat_id: 456,
+      text: "What should the new account be called?",
+      link_preview_options: { is_disabled: true },
+      reply_markup: {
+        force_reply: true,
+        input_field_placeholder: "Account name",
+      },
+    },
+    {
+      chat_id: 456,
+      text: "Add a summary?",
+      link_preview_options: { is_disabled: true },
+      reply_markup: {
+        inline_keyboard: [[{ text: "Skip", callback_data: "ch:2" }]],
+      },
+    },
+  ])
+})
+
 test("sends plain text and opaque inline controls and classifies Telegram outcomes", async () => {
   const sendMessage = {
     chatId: "456",
