@@ -8,9 +8,8 @@ import { HeroV15 } from "./hero-v15"
 import { NativePreview } from "./native-preview"
 import { ClosingV15, FaqV15, FeatureSuite, FooterV15 } from "./page-sections"
 import { PricingV15 } from "./pricing-v15"
-import { TelegramV15 } from "./telegram-v15"
+import { UseCasesV15 } from "./use-cases-v15"
 import { Walkthrough } from "./walkthrough"
-import { WhatsAppV15 } from "./whatsapp-v15"
 
 // Exercise the rendered controls: a helper-only test would miss unwired buttons.
 test("landing controls carry accepted Logly labels, without collecting their text or values", async () => {
@@ -19,8 +18,7 @@ test("landing controls carry accepted Logly labels, without collecting their tex
       <HeaderV15 signupEnabled dark={false} onToggleTheme={() => {}} />
       <ChannelAnnouncement />
       <HeroV15 signupEnabled />
-      <WhatsAppV15 />
-      <TelegramV15 />
+      <UseCasesV15 />
       <Walkthrough request={null} />
       <FeatureSuite />
       <NativePreview />

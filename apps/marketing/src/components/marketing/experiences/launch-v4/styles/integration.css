@@ -149,9 +149,6 @@
   --ew-mint: #1a2440;
   --ew-mint-fg: #9dbbff;
 }
-.ewm .wa-review-note {
-  display: block;
-}
 @media (max-width: 900px) {
   .ewm .header-signin {
     display: none;

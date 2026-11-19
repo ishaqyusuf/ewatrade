@@ -353,10 +353,6 @@
   width: min(100%,var(--phone));
   justify-self: center;
 }
-.ewm .chat-proof {
-  width: min(100%,340px);
-  justify-self: center;
-}
 .ewm .pricing-section {
   padding-top: 108px;
 }
@@ -721,9 +717,6 @@
   }
   .ewm .mobile-copy .fine {
     font-size: 12px;
-  }
-  .ewm .chat-proof {
-    width: min(100%,320px);
   }
   .ewm .pricing-section {
     padding-top: 68px;

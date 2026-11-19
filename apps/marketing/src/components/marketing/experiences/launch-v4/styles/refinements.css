@@ -131,8 +131,7 @@
   color: #fff;
 }
 
-/* WhatsApp band and announcement: Midnight navy; WhatsApp's own green stays. */
-.ewm .whatsapp-launch,
+/* Announcement: Midnight navy; WhatsApp's own green stays. */
 .ewm .launch-announcement {
   --paper: #fff;
   --ink: #141b2b;
@@ -141,10 +140,6 @@
   --wash: #f1f4f9;
   --accent: #3d50c4;
   background: var(--mid-navy);
-}
-.ewm .whatsapp-launch .wa-review-note {
-  background: #1e2638;
-  border-color: #3a4558;
 }
 
 .ewm {
@@ -189,30 +184,10 @@
   letter-spacing: -.025em;
 }
 .ewm .workspace-copy h3,
-.ewm .launch-argument h3,
 .ewm .plan h3 {
   font-family: EwmFigtree, EwmInter, sans-serif;
   font-weight: 600;
   letter-spacing: -.02em;
-}
-.ewm .launch-layout {
-  padding-block: 72px 44px;
-  gap: 42px 64px;
-}
-.ewm .launch-argument {
-  margin-top: 32px;
-}
-.ewm .launch-argument h3 {
-  font-size: 28px;
-}
-.ewm .launch-argument p {
-  margin-top: 14px;
-}
-.ewm .launch-sequence {
-  padding-top: 26px;
-}
-.ewm .launch-sequence p {
-  margin-top: 5px;
 }
 .ewm .suite-feature > span:last-child {
   font-size: 14px;
@@ -261,7 +236,7 @@
 }
 
 .ewm section[id],
-.ewm #whatsapp-demo,
+.ewm .uc-anchor,
 .ewm .workspace-copy > div[id] {
   scroll-margin-top: calc(var(--header) + 24px);
 }
@@ -294,9 +269,6 @@
   .ewm .hero-product {
     margin-top: 36px;
   }
-  .ewm .launch-layout {
-    gap: 36px 28px;
-  }
   .ewm .plan-comparison-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -328,16 +300,6 @@
   }
   .ewm .hero-product {
     margin-top: 32px;
-  }
-  .ewm .launch-layout {
-    padding-block: 46px 32px;
-    gap: 30px;
-  }
-  .ewm .launch-argument {
-    margin-top: 24px;
-  }
-  .ewm .launch-argument h3 {
-    font-size: 25px;
   }
   .ewm .suite-feature > span:last-child {
     font-size: 13px;

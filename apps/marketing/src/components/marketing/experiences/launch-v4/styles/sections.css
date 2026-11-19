@@ -51,9 +51,6 @@
 .ewm .hero-product figcaption {
   padding-top: 12px;
 }
-.ewm .whatsapp-launch {
-  margin-top: 90px;
-}
 .ewm .walkthrough {
   padding-block: 110px;
   display: grid;
@@ -620,9 +617,6 @@
   .ewm .hero-product figcaption {
     font-size: 11px;
     text-align: center;
-  }
-  .ewm .whatsapp-launch {
-    margin-top: 60px;
   }
   .ewm .walkthrough {
     padding-block: 62px;
