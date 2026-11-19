@@ -205,8 +205,8 @@ numbers printed with the bank name).
 - WhatsApp: `ASSISTANT_WHATSAPP_MEDIA_ENABLED=true`, and add `payment_record`
   to `ASSISTANT_WHATSAPP_NATIVE_REVIEW_ACTIONS` so owners confirm payments in
   chat (otherwise the review link is used).
-- Telegram: release the payment, transfer and expense capabilities in
-  `ASSISTANT_TELEGRAM_RELEASED_CAPABILITY_IDS`.
+- Telegram: `ASSISTANT_TELEGRAM_ENABLED=true`. The per-capability release list
+  was removed on 19 November 2026; capabilities follow their manifest stage.
 - Money accounts need their account number (or holder and bank) in Finance to
   be matched.
 
