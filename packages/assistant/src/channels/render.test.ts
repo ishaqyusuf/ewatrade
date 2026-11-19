@@ -30,7 +30,7 @@ test("only trusted static record links survive rendering and scope mismatches om
     "https://dash.example.test/open/catalog-item/eggs%2Fone",
   )
   expect(text).not.toContain("https://record.example")
-  expect(text).toContain("original business and Store")
+  expect(text).not.toContain("original business and Store")
   expect(
     renderWhatsAppFinalReply(parts, {
       ...options,
@@ -118,7 +118,9 @@ test("search renders only authorized display rows with page, scope and time boun
   expect(rendered.chunks.join("")).toContain("1. Amina (customer)")
   expect(rendered.chunks.join("")).toContain("2. Eggs (catalog item)")
   expect(rendered.chunks.join("")).toContain("Limited page, not a total")
-  expect(rendered.chunks.join("")).toContain(asOf)
+  expect(rendered.chunks.join("")).toContain("_as of 15 Oct 9:00 AM UTC_")
+  expect(rendered.chunks.join("")).not.toContain(asOf)
+  expect(rendered.chunks.join("")).not.toContain("Scope")
   expect(rendered.chunks.join("")).not.toContain(answer.id)
   expect(
     renderWhatsAppFinalReply([{ type: "data-general-answer", data: answer }], {

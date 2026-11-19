@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "2026-11-19-whatsapp-reply-slop",
+  "tickets": ["H02"],
+  "summary": "Owner screenshot (19 Nov 2026) showed WhatsApp replies padded with a saved-chat footer on every message, a Scope line, a raw ISO 'As of' timestamp and model narration ('You asked…, so I checked…'). Ordinary WhatsApp replies (renderer whatsapp-reply-v5) now match Telegram: no saved-chat footer or 'Select the original business and Store' line, no scope line, 'as of' in the Business time zone, and compact pages drop model-only detail. Prompts general-v41 and whatsapp-v7 forbid restating the question or describing what was checked.",
+  "noAssistantImpact": "Presentation only. Tools, schemas, permissions, review/confirmation authority and record links are unchanged. App-review replies still carry the saved-chat link. Settled v1–v4 outbox rows stay immutable on recovery.",
+  "capabilities": [],
+  "procedures": [],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "updated",
+      "path": "docs/plans/2026-11-10-whatsapp-assistant-response-handoff.md"
+    },
+    {
+      "topic": "capability",
+      "status": "not_applicable",
+      "path": "packages/assistant/src/capabilities/COVERAGE.md",
+      "note": "No capability, procedure schema, role or rollout change."
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "packages/assistant/src/channels/compact-preview.test.ts",
+      "executed": true,
+      "result": "Channel tests 181 pass, including a count reply rendered exactly as header, value, summary and Lagos-time 'as of'. Telegram render and outbox recovery tests pass. Guarded DB integration tests were updated but not run. Model replies were not sampled; no real WhatsApp acceptance."
+    }
+  ]
+}

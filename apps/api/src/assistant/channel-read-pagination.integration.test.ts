@@ -256,10 +256,11 @@ suite(
       expect(body).toContain("10 identities on this page")
       expect(body).toContain("More records available")
       expect(body).not.toContain("Synthetic page foreign")
-      expect(body).toContain(
+      // Ordinary replies carry no saved-chat footer.
+      expect(body).not.toContain(
         `https://dash.ewatrade.com/assistant/c/${encodeURIComponent(fixture.conversationId)}`,
       )
-      expect(body).toContain("Select the original business and Store")
+      expect(body).not.toContain("Select the original business and Store")
       const mismatched = renderWhatsAppFinalReply(saved.parts, {
         ...options,
         currentScope: { ...scope, tenantId: foreignTenantId },

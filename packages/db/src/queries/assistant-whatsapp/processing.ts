@@ -528,6 +528,7 @@ export function settleAssistantWhatsAppInbox(
             }
           : undefined,
         options.webReview,
+        resolved?.tenantContext.tenant.timezone ?? undefined,
       )
       if (resolved)
         await stageAssistantWhatsAppMissedReplyNoticeInTransaction(

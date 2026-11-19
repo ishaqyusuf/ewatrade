@@ -1,12 +1,16 @@
 import type { GeneralAnswer } from "../general/contracts"
 import {
+  formatChannelAsOf,
   whatsAppDataText,
   whatsAppHeading,
   whatsAppLiteralText,
 } from "./presentation"
 
 /** Project already-saved read facts only. Never summarize a decision or a receipt. */
-export function compactWhatsAppReadPreview(answers: GeneralAnswer[]) {
+export function compactWhatsAppReadPreview(
+  answers: GeneralAnswer[],
+  timeZone?: string,
+) {
   const head = answers[0]
   if (
     !head ||
@@ -27,6 +31,8 @@ export function compactWhatsAppReadPreview(answers: GeneralAnswer[]) {
   const shown = rows.slice(0, 3)
   const more =
     rows.length > shown.length || Boolean(head.continuation?.nextCursor)
+  const asOf = formatChannelAsOf(head.asOf, timeZone)
+  // The model-only detail, scope and "not a total" caveats stay out (as on Telegram).
   return [
     whatsAppHeading(whatsAppDataText(head.title)),
     ...shown.map(
@@ -36,9 +42,6 @@ export function compactWhatsAppReadPreview(answers: GeneralAnswer[]) {
     more
       ? `First ${shown.length} items. More available.`
       : "All matches shown.",
-    whatsAppLiteralText(whatsAppDataText(head.detail)),
-    "This is a saved page, not a total.",
-    `Scope: ${whatsAppLiteralText(whatsAppDataText(head.scope))}`,
-    `As of ${head.asOf}`,
+    ...(asOf ? [`_${asOf}_`] : []),
   ].join("\n\n")
 }

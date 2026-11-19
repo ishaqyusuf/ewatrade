@@ -9,7 +9,10 @@ import {
   savedChannelQuestion,
   telegramQuestionKeyboard,
 } from "@ewatrade/assistant/channels/draft-question"
-import { whatsAppDataText } from "@ewatrade/assistant/channels/presentation"
+import {
+  formatChannelAsOf,
+  whatsAppDataText,
+} from "@ewatrade/assistant/channels/presentation"
 import {
   moneyAccountAppLink,
   readRecordAppLink,
@@ -268,29 +271,7 @@ export function fitTelegramMessage(
 
 // ---------- answers ----------
 
-export function formatTelegramAsOf(iso: string, timeZone?: string) {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return undefined
-  const zone = timeZone ?? "UTC"
-  try {
-    const parts = Object.fromEntries(
-      new Intl.DateTimeFormat("en-GB", {
-        timeZone: zone,
-        day: "numeric",
-        month: "short",
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-      })
-        .formatToParts(date)
-        .map((part) => [part.type, part.value]),
-    )
-    const period = String(parts.dayPeriod ?? "").toUpperCase()
-    return `as of ${parts.day} ${parts.month} ${parts.hour}:${parts.minute} ${period}${zone === "UTC" ? " UTC" : ""}`
-  } catch {
-    return undefined
-  }
-}
+export const formatTelegramAsOf = formatChannelAsOf
 
 const looksExact = (value: string) =>
   new RegExp(`^(?:${money}|\\d[\\d,]*(?:\\.\\d+)?)(?:\\s|$)`, "u").test(value)

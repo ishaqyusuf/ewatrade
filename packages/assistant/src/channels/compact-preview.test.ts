@@ -55,7 +55,7 @@ function answers(
 }
 const parts = (rows: GeneralAnswer[]) =>
   rows.map((data) => ({ type: "data-general-answer", data }))
-test("first three canonical rows share one exact saved-response link, with scope, filters and no invented total", () => {
+test("first three canonical rows share one exact saved-response link, with no model caveats, scope line or invented total", () => {
   const rendered = renderWhatsAppFinalReply(
     [
       { type: "text", text: "Made up price ₦90 and total 100." },
@@ -71,13 +71,20 @@ test("first three canonical rows share one exact saved-response link, with scope
     "Item 3",
     "Shop",
     "Main Store",
-    "status: active",
-    "not a total",
     "More available",
-    "As of 2026-11-10",
+    "_as of 10 Nov 12:00 PM UTC_",
   ])
     expect(text).toContain(name)
-  for (const name of ["Item 4", "Item 5", "₦90", "total 100"])
+  for (const name of [
+    "Item 4",
+    "Item 5",
+    "₦90",
+    "total 100",
+    "status: active",
+    "not a total",
+    "Scope:",
+    "2026-11-10T",
+  ])
     expect(text).not.toContain(name)
   expect(text).toContain(
     "View full response:\nhttps://dash.example/open/assistant-response/saved_response_1",
@@ -153,4 +160,30 @@ test("navigation URLs contain strict non-credential identities and preserve exac
   ).toBe("/assistant/c/chat%2Fone?messageId=message_1")
   for (const message of ["../wrong", "a?token=secret", "", "a".repeat(129)])
     expect(assistantResponseAppLink(message, options)).toBeUndefined()
+})
+test("an ordinary count reply has no saved-chat footer, scope line or raw timestamp", () => {
+  const text = renderWhatsAppFinalReply(
+    [
+      {
+        type: "text",
+        text: "You asked how many catalogs you have, so I checked the count.",
+      },
+      {
+        type: "data-general-answer",
+        data: {
+          id: "count",
+          title: "Catalog item count",
+          value: "0",
+          scope: "Current business · all Stores",
+          asOf: "2026-11-19T14:24:11.031Z",
+          detail: "Count of saved catalog items across all Stores.",
+          summary: "No products or services saved yet.",
+        },
+      },
+    ],
+    { ...options, timeZone: "Africa/Lagos" },
+  ).chunks.join("\n")
+  expect(text).toBe(
+    "*Shop · Main Store*\n\n📋 *Catalog item count*\n\n*0*\n\nNo products or services saved yet.\n\n_as of 19 Nov 3:24 PM_",
+  )
 })

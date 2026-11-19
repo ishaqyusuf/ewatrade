@@ -405,3 +405,15 @@ no force-add. No API/database/permission contract changed, so no schema/endpoint
 or architecture ADR update is required for this proposal. Source review and public
 platform research support the plan; no feature, native, live WhatsApp or
 provider-billing acceptance is claimed.
+
+## 2026-11-19 owner correction: no reply footer, scope line or raw time
+
+An owner screenshot showed a "Select the original business and Store shown
+above. Open saved chat in EwaTrade" footer on every WhatsApp reply, plus a
+"Scope:" line and a raw ISO "As of". Ordinary replies (renderer
+`whatsapp-reply-v5`) now match Telegram: no saved-chat footer or Store
+instruction line (only app-review replies keep the saved-chat link), no scope
+line because the bold header names the Business and Store, and "as of" in the
+Business time zone. Compact list previews drop the model-only detail and "not a
+total" caveat. Record and response links are unchanged. The rows above that
+mention scope on each reply are superseded by this note.

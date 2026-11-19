@@ -18,9 +18,9 @@ import { savedChannelQuestion } from "./draft-question"
 import { assistantPayoutDraftAppLink } from "./payout-draft-links"
 import {
   chunkWhatsAppFormattedReply,
+  formatChannelAsOf,
   whatsAppBold,
   whatsAppDataText,
-  whatsAppField,
   whatsAppHeading,
   whatsAppLiteralText,
   whatsAppModelText,
@@ -31,12 +31,13 @@ import {
   readRecordAppLink,
 } from "./read-record-links"
 
-export const WHATSAPP_RENDER_VERSION = "whatsapp-reply-v4"
+export const WHATSAPP_RENDER_VERSION = "whatsapp-reply-v5"
 export function supportedWhatsAppReplyRenderer(version: string) {
   return [
     "whatsapp-reply-v1",
     "whatsapp-reply-v2",
     "whatsapp-reply-v3",
+    "whatsapp-reply-v4",
     WHATSAPP_RENDER_VERSION,
   ].includes(version)
 }
@@ -93,6 +94,8 @@ type ReadLinkOptions = {
   conversation?: GeneralConversationTarget
   messageId?: string
   includeContext?: boolean
+  /** The Business time zone for "as of"; UTC is named when unknown. */
+  timeZone?: string
 }
 /** The owner's line: the short summary when the read wrote one, else its detail. */
 function ownerLine(answer: GeneralAnswer) {
@@ -162,11 +165,12 @@ function answerText(answer: GeneralAnswer, options: ReadLinkOptions) {
         "More accounts are not shown; this page is not a complete list.",
       )
   } else if (ownerLine(answer)) lines.push(ownerLine(answer))
-  if (options.includeContext !== false)
-    lines.push(
-      whatsAppField("Scope", whatsAppDataText(answer.scope)),
-      whatsAppField("As of", answer.asOf),
-    )
+  // The header names the Business and Store, so no scope line (as on Telegram).
+  const asOf =
+    options.includeContext === false
+      ? undefined
+      : formatChannelAsOf(answer.asOf, options.timeZone)
+  if (asOf) lines.push(`_${asOf}_`)
   if (answer.chatChoices?.length)
     lines.push(
       ...answer.chatChoices.map(
@@ -219,9 +223,7 @@ function answerText(answer: GeneralAnswer, options: ReadLinkOptions) {
     const href = assistantPayoutDraftAppLink(payout.draftId, trustedAppOrigin)
     if (href) links.push(`Finish payout in EwaTrade:\n${href}`)
   }
-  return links.length
-    ? `${text}\nSelect the original business and Store shown above when opening EwaTrade.\n${[...new Set(links)].join("\n")}`
-    : text
+  return links.length ? `${text}\n\n${[...new Set(links)].join("\n")}` : text
 }
 /** Segment by grapheme and count UTF-16 units conservatively, preserving money, whitespace and emoji. */
 export function chunkWhatsAppReply(
@@ -336,7 +338,9 @@ export function renderWhatsAppFinalReply(
           conversation: options.conversation,
         })
       : undefined
-  const compact = responseLink ? compactWhatsAppReadPreview(answers) : null
+  const compact = responseLink
+    ? compactWhatsAppReadPreview(answers, options.timeZone)
+    : null
   if (compact && responseLink) {
     const content = `${scopeLabel ? `${whatsAppBold(scopeLabel)}\n\n` : ""}${compact}\n\n${responseLink.label}:\n${responseLink.href}`
     // A malformed/oversized name never splits a fact or manufactures a partial URL.
@@ -363,10 +367,11 @@ export function renderWhatsAppFinalReply(
         answer.asOf !== answers[index + 1]?.asOf,
     }),
   )
-  const body =
-    (answers.length ? formattedAnswers : texts).filter(Boolean).join("\n\n") +
-    // A step question stays short; its buttons or list answer it here.
-    (question ? "" : savedConversationLink(options))
+  // Ordinary replies carry no saved-chat footer; the full chat link is only
+  // sent when the reply itself lives in EwaTrade (app review).
+  const body = (answers.length ? formattedAnswers : texts)
+    .filter(Boolean)
+    .join("\n\n")
   if (
     !body ||
     body.length > WHATSAPP_REPLY_CHUNK_UNITS * WHATSAPP_REPLY_MAX_CHUNKS

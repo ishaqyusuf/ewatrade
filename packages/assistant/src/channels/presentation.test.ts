@@ -104,10 +104,11 @@ test("actual General renderer styles authoritative facts and suppresses conflict
     { type: "text", text: "I sold 100 pieces." },
     { type: "data-general-answer", data: answer },
   ])
-  expect(rendered.version).toBe("whatsapp-reply-v4")
+  expect(rendered.version).toBe("whatsapp-reply-v5")
   const text = rendered.chunks.join("\n")
   expect(text).toContain("📋 *Egg stock*\n\n*90 pieces*")
-  expect(text).toContain("*Scope:* Main Store")
+  expect(text).not.toContain("Scope")
+  expect(text).toContain("_as of 22 Oct 12:00 PM UTC_")
   expect(text).toContain("not a promise of availability")
   expect(text).not.toContain("sold 100")
   expect(whatsAppAssistantInstructions()).toContain("one asterisk each side")
@@ -136,6 +137,7 @@ test("legacy reply versions remain supported without admitting unknown renderers
     "whatsapp-reply-v1",
     "whatsapp-reply-v2",
     "whatsapp-reply-v3",
+    "whatsapp-reply-v4",
   ])
     expect(supportedWhatsAppReplyRenderer(version)).toBe(true)
   expect(supportedWhatsAppReplyRenderer("whatsapp-reply-v99")).toBe(false)
@@ -170,8 +172,9 @@ test("only identical adjacent scope/time context is grouped, and literal names r
   ].map((data) => ({ type: "data-general-answer", data }))
   const text = renderWhatsAppFinalReply(parts).chunks.join("\n")
   expect(text).toContain("`A**B`")
-  expect(text.match(/\*Scope:\* Main Store/g)).toHaveLength(1)
-  expect(text.match(/\*Scope:\* Other Store/g)).toHaveLength(1)
+  // The header names the Store, so no scope line; the time shows once per group.
+  expect(text).not.toContain("Scope")
+  expect(text.match(/_as of 22 Oct 12:00 PM UTC_/g)).toHaveLength(2)
   expect(
     presentWhatsAppMessage("Saved in EwaTrade.", { family: "reply" }),
   ).not.toContain("✅")

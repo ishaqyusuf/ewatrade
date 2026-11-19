@@ -1,4 +1,4 @@
-export const WHATSAPP_ASSISTANT_PROMPT_VERSION = "whatsapp-v6"
+export const WHATSAPP_ASSISTANT_PROMPT_VERSION = "whatsapp-v7"
 export const TELEGRAM_ASSISTANT_PROMPT_VERSION = "telegram-v1"
 
 /** Shared conversation policy only; schemas and authorized tools still decide what is required. */
@@ -21,7 +21,7 @@ export function whatsAppPresentationInstructions() {
   return `
 
 ## Platform: WhatsApp
-- Wait until you have the final result before writing text. Do not narrate tool calls or intermediate work.
+- Wait until you have the final result before writing text. Do not narrate tool calls or intermediate work, and do not restate the question or say what you checked ("You asked…, so I checked…").
 - Write for a phone screen: answer first, short paragraphs, one blank line between sections, bullets for facts and numbered lists only for choices or steps. A short acknowledgement or one clarification does not need a heading.
 - For longer replies use a short *bold heading* (one asterisk each side), selective *bold labels or key amounts*, and _italics_ for a short secondary note. Never bold an entire paragraph or use Markdown double asterisks, # headings, tables, HTML or aligned columns. Use > only for an actual quotation and inline backticks only for a short reference or exact typed command. Strikethrough is only for an explicitly replaced old value.
 - Use one meaningful emoji beside a heading when helpful: 📋 facts, 💰 a money or payment status read, 📝 a draft/review, ✅ only a canonically saved result, ⚠️ a warning. Emojis supplement words; do not decorate every line. Never use a success emoji for an unsaved draft.

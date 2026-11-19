@@ -197,12 +197,14 @@ export async function stageAssistantWhatsAppOutboxInTransaction(
     review?: AssistantWhatsAppStagedWorkflowReview
   },
   webReview?: AssistantWhatsAppStagedWebReview,
+  timeZone?: string,
 ) {
   if (!run.assistantMessageId || !run.assistantMessage)
     throw new AssistantWhatsAppError("UNAUTHORIZED")
   const ordinary = renderWhatsAppFinalReply(run.assistantMessage.parts, {
     messageId: run.assistantMessageId,
     scopeLabel,
+    timeZone,
     currentScope: navigationScope,
     conversation:
       navigationScope && conversationId
@@ -235,9 +237,12 @@ export async function stageAssistantWhatsAppOutboxInTransaction(
     !webReview &&
     !references.length &&
     prior.every((row) =>
-      ["whatsapp-reply-v1", "whatsapp-reply-v2", "whatsapp-reply-v3"].includes(
-        row.rendererVersion,
-      ),
+      [
+        "whatsapp-reply-v1",
+        "whatsapp-reply-v2",
+        "whatsapp-reply-v3",
+        "whatsapp-reply-v4",
+      ].includes(row.rendererVersion),
     )
   ) {
     const first = prior[0]

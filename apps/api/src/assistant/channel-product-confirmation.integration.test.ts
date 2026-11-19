@@ -381,10 +381,11 @@ suite(
       expect(body).toContain(
         `https://dash.ewatrade.com/open/catalog-item/${encodeURIComponent(item.id)}`,
       )
-      expect(body).toContain(
+      // Ordinary replies carry no saved-chat footer.
+      expect(body).not.toContain(
         `/assistant/c/${encodeURIComponent(conversationId)}`,
       )
-      expect(body).toContain("Select the original business and Store")
+      expect(body).not.toContain("Select the original business and Store")
       expect(body).toContain("Limited page, not a total")
       expect(body).toContain("ask which saved record the user means")
       const mismatch = renderWhatsAppFinalReply(savedParts, {

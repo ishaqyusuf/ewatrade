@@ -233,3 +233,28 @@ export function chunkWhatsAppFormattedReply(text: string, maxUnits: number) {
   if (chunks.length > 16) throw Error("Too many WhatsApp reply chunks.")
   return chunks
 }
+
+/** "as of 19 Nov 3:24 PM" in the Business time zone; UTC is named when unknown. */
+export function formatChannelAsOf(iso: string, timeZone?: string) {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return undefined
+  const zone = timeZone ?? "UTC"
+  try {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: zone,
+        day: "numeric",
+        month: "short",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      })
+        .formatToParts(date)
+        .map((part) => [part.type, part.value]),
+    )
+    const period = String(parts.dayPeriod ?? "").toUpperCase()
+    return `as of ${parts.day} ${parts.month} ${parts.hour}:${parts.minute} ${period}${zone === "UTC" ? " UTC" : ""}`
+  } catch {
+    return undefined
+  }
+}

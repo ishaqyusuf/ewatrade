@@ -50,6 +50,7 @@ test("renderer upgrade preserves ordinary staged bytes and UNKNOWN outcomes with
     "whatsapp-reply-v1",
     "whatsapp-reply-v2",
     "whatsapp-reply-v3",
+    "whatsapp-reply-v4",
   ]) {
     const prior = { ...row(), rendererVersion: version }
     const h = harness([prior])
