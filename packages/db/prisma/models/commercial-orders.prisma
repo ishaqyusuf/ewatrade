@@ -177,6 +177,7 @@ model CommercialOrderPayment {
   order                       CommercialOrder                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
   serviceBookingEvents        ServiceBookingEvent[]
   connectedOrderPayment       ConnectedBankingPayment?
+  receiptActivities           CommercialOrderActivity[]
 
   @@unique([tenantId, clientPaymentId])
   @@index([orderId, recordedAt])
@@ -379,14 +380,17 @@ model CommercialOrderActivity {
   payloadHash      String
   actorUserId      String
   body             String?
+  paymentId        String?
   /// "staff" from the order screens, "assistant" when attached through chat.
   source           String                      @default("staff")
   createdAt        DateTime                    @default(now())
   order            CommercialOrder             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  payment          CommercialOrderPayment?     @relation(fields: [paymentId], references: [id], onDelete: Cascade)
   attachments      CommercialOrderAttachment[]
 
   @@unique([tenantId, clientActivityId])
   @@index([orderId, createdAt])
+  @@index([paymentId])
 }
 
 /// Private photo or document on an Order activity; bytes live in private storage.

@@ -23,6 +23,7 @@ type Status = "COMMITTED" | "NOT_FOUND"
 type Runtime = {
   storage: FinanceCommandStorage
   uuid: () => string
+  newClientCommandId?: () => string
   hash: (value: string) => Promise<string>
   status: (clientCommandId: string) => Promise<Status>
   cashSource?: (
@@ -255,7 +256,7 @@ export function createFinanceCommandRunner(
             version: 1,
             operation,
             salt,
-            clientCommandId: runtime.uuid(),
+            clientCommandId: runtime.newClientCommandId?.() ?? runtime.uuid(),
             payloadDigest: await runtime.hash(
               financeCommandDigestSource(operation, payload, salt),
             ),

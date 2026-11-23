@@ -51,6 +51,7 @@ export const OrderPaymentSheet = forwardRef<
     quickFill?: ReactNode
     /** Where the money lands (Into row), under the method. */
     accountField?: ReactNode
+    attachment?: ReactNode
     connectedOrder?: {
       orderId: string
       storeId: string
@@ -75,6 +76,7 @@ export const OrderPaymentSheet = forwardRef<
     paymentMethod,
     quickFill,
     accountField,
+    attachment,
     connectedOrder,
     reference,
   },
@@ -87,7 +89,7 @@ export const OrderPaymentSheet = forwardRef<
     <FullScreenModal
       ref={ref}
       title={connected ? "Verify bank payment" : "Record payment"}
-      closeDisabled={checking}
+      closeDisabled={checking || Boolean(attachment && isLoading)}
       onBack={
         connected
           ? () => {
@@ -125,6 +127,7 @@ export const OrderPaymentSheet = forwardRef<
               label="Balance due"
               value={balanceLabel}
             />
+            {attachment}
             {error && !connected ? (
               <StatusBanner
                 icon="AlertCircle"

@@ -33,6 +33,8 @@ const attachmentInputSchema = z
 export const orderActivityAddSchema = z
   .object({
     orderId: z.string().trim().min(1),
+    paymentId: z.string().trim().min(1).max(128).optional(),
+    storeId: z.string().trim().min(1).optional(),
     clientActivityId: z.string().trim().min(8).max(160),
     body: z.string().trim().max(ORDER_ACTIVITY_BODY_MAX_LENGTH).optional(),
     attachments: z
@@ -41,6 +43,9 @@ export const orderActivityAddSchema = z
       .default([]),
   })
   .strict()
+  .refine((input) => Boolean(input.paymentId) === Boolean(input.storeId), {
+    message: "Select the order payment and its store together.",
+  })
 
 function activityError(error: unknown): never {
   if (error instanceof PrivateObjectStorageError)
@@ -118,13 +123,30 @@ export const orderActivityRouter = createTRPCRouter({
         }
       })
       try {
+        if (
+          input.paymentId &&
+          (attachments.length !== 1 || attachments[0]?.kind === "VIDEO")
+        )
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Attach one image or PDF to the payment.",
+          })
+        if (
+          input.storeId &&
+          input.storeId !== ctx.tenantContext.activeStore?.id
+        )
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Select the store for this order payment.",
+          })
         return await addCommercialOrderActivity(ctx.db, {
           actorUserId: ctx.session.user.id,
           attachments,
           body: input.body,
           clientActivityId: input.clientActivityId,
           orderId: input.orderId,
-          scope: await orderScope(ctx),
+          paymentId: input.paymentId,
+          scope: await orderScope(ctx, { storeId: input.storeId }),
           tenantId: ctx.tenantContext.tenant.id,
         })
       } catch (error) {

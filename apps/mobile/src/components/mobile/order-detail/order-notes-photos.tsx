@@ -8,12 +8,18 @@ import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useAttachmentEntitlement } from "@/hooks/use-attachment-entitlement"
 import { useColors } from "@/hooks/use-color"
-import { orderAttachmentSource } from "@/lib/order-attachment-upload"
+import {
+  ORDER_ATTACHMENT_MAX_BYTES,
+  orderAttachmentSource,
+} from "@/lib/order-attachment-upload"
+import { getSessionGeneration } from "@/lib/session-store"
 import { cn } from "@/lib/utils"
 import { trackMobileActivity } from "@/runtime/analytics-runtime"
+import { formatMinorMoney } from "@ewatrade/utils"
 import { BottomSheetView } from "@gorhom/bottom-sheet"
 import { Image } from "expo-image"
 import { VideoView, useVideoPlayer } from "expo-video"
+import { fetch } from "expo/fetch"
 import { useEffect, useRef, useState } from "react"
 import {
   Modal,
@@ -22,6 +28,7 @@ import {
   TextInput,
 } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { deliverReceiptFile } from "../receipts/receipt-file"
 import { useOrderActivity } from "./use-order-activity"
 
 /**
@@ -32,9 +39,17 @@ import { useOrderActivity } from "./use-order-activity"
 export function OrderNotesAndPhotos({
   orderId,
   isOffline,
+  currencyCode,
+  payments,
 }: {
   orderId: string
   isOffline: boolean
+  currencyCode?: string
+  payments?: readonly {
+    id: string
+    amountMinor: number
+    recordedAt: Date | string
+  }[]
 }) {
   const colors = useColors()
   const model = useOrderActivity(orderId, isOffline)
@@ -326,6 +341,13 @@ export function OrderNotesAndPhotos({
                   {entry.body}
                 </Text>
               ) : null}
+              {entry.paymentId && payments && currencyCode ? (
+                <PaymentReceiptLabel
+                  paymentId={entry.paymentId}
+                  payments={payments}
+                  currencyCode={currencyCode}
+                />
+              ) : null}
               {entry.attachments.length ? (
                 <View className="flex-row flex-wrap gap-2 pt-1">
                   {entry.attachments.map((attachment) =>
@@ -339,9 +361,11 @@ export function OrderNotesAndPhotos({
                         </Text>
                       </View>
                     ) : attachment.kind === "DOCUMENT" ? (
-                      <PdfTile
+                      <SavedPdfTile
+                        attachmentId={attachment.id}
                         key={attachment.id}
                         name={attachment.originalFileName ?? "PDF"}
+                        size={attachment.sizeBytes}
                       />
                     ) : attachment.kind === "VIDEO" ? (
                       <Pressable
@@ -495,6 +519,29 @@ function ComposerButton({
   )
 }
 
+function PaymentReceiptLabel({
+  paymentId,
+  payments,
+  currencyCode,
+}: {
+  paymentId: string
+  payments: readonly {
+    id: string
+    amountMinor: number
+    recordedAt: Date | string
+  }[]
+  currencyCode: string
+}) {
+  const payment = payments.find((item) => item.id === paymentId)
+  if (!payment) return null
+  return (
+    <Text className="text-xs text-muted-foreground">
+      {formatMinorMoney(payment.amountMinor, currencyCode)} ·{" "}
+      {formatCommerceDateTime(payment.recordedAt)}
+    </Text>
+  )
+}
+
 function PdfTile({ name }: { name: string }) {
   return (
     <View className="h-16 w-28 justify-center gap-1 rounded-xl bg-muted px-2.5">
@@ -503,6 +550,79 @@ function PdfTile({ name }: { name: string }) {
         {name}
       </Text>
     </View>
+  )
+}
+
+function SavedPdfTile({
+  name,
+  attachmentId,
+  size,
+}: { name: string; attachmentId: string; size: number }) {
+  const request = useRef<AbortController | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState(false)
+  useEffect(() => () => request.current?.abort(), [])
+
+  async function share() {
+    if (request.current) return
+    const controller = new AbortController()
+    const generation = getSessionGeneration()
+    request.current = controller
+    setBusy(true)
+    setProblem(false)
+    const timer = setTimeout(() => controller.abort(), 30_000)
+    const assertCurrent = () => {
+      if (controller.signal.aborted || generation !== getSessionGeneration())
+        throw new Error("PDF access changed.")
+    }
+    try {
+      if (size <= 0 || size > ORDER_ATTACHMENT_MAX_BYTES)
+        throw new Error("PDF is too large.")
+      const { uri, headers } = orderAttachmentSource(attachmentId)
+      const response = await fetch(uri, { headers, signal: controller.signal })
+      assertCurrent()
+      if (
+        !response.ok ||
+        response.headers.get("content-type") !== "application/pdf" ||
+        Number(response.headers.get("content-length")) !== size
+      )
+        throw new Error("PDF download is unavailable.")
+      const bytes = new Uint8Array(await response.arrayBuffer())
+      assertCurrent()
+      if (bytes.length !== size) throw new Error("PDF download is incomplete.")
+      clearTimeout(timer)
+      const stem = name
+        .replace(/\.pdf$/i, "")
+        .replace(/[^a-zA-Z0-9 _-]/g, "_")
+        .slice(0, 100)
+      await deliverReceiptFile(
+        {
+          bytes,
+          filename: `${stem || "Order file"}.pdf`,
+          mimeType: "application/pdf",
+        },
+        "share",
+        assertCurrent,
+        "PDF",
+      )
+    } catch {
+      if (!controller.signal.aborted && generation === getSessionGeneration())
+        setProblem(true)
+    } finally {
+      clearTimeout(timer)
+      request.current = null
+      if (generation === getSessionGeneration()) setBusy(false)
+    }
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Share ${name}`}
+      disabled={busy}
+      onPress={() => void share()}
+    >
+      <PdfTile name={busy ? "Opening…" : problem ? "Tap to retry" : name} />
+    </Pressable>
   )
 }
 

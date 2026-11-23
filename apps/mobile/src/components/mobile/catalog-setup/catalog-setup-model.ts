@@ -2,6 +2,7 @@ import type { CatalogUnitRelationDirection } from "@ewatrade/utils"
 import { parseExactDecimal } from "@ewatrade/utils/exact-decimal"
 import type { ProductUsage } from "@ewatrade/utils/product-usage"
 import * as Crypto from "expo-crypto"
+import type { CatalogImageDraft } from "./use-catalog-image-draft"
 
 export type CatalogItemKind = "product" | "service"
 
@@ -19,6 +20,8 @@ export type SimpleCatalogItemScreenProps = {
   initialPrice?: string
   /** A scanned code to save on the first option (from an unknown sale scan). */
   initialBarcode?: string
+  initialImage?: CatalogImageDraft
+  onSaveBusyChange?: (busy: boolean) => void
   onComplete?: (completion: CatalogItemCompletion) => void
 }
 

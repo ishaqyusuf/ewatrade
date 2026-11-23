@@ -307,6 +307,7 @@ export const commercialOrderPaymentSchema = z
   .object({
     ...commercialOrderPaymentInputSchema.shape,
     orderId: z.string().trim().min(1),
+    storeId: z.string().trim().min(1).optional(),
     type: z.enum(["payment", "refund"]).optional(),
   })
   .strict()

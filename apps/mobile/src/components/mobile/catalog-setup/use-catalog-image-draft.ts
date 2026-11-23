@@ -10,7 +10,7 @@ export type CatalogImageDraft = {
   fileName: string
   mimeType: string
   sizeBytes: number
-  source: "photos" | "camera"
+  source: "photos" | "camera" | "shared"
 }
 
 /** A My images photo picked instead of a device image; copied on save. */
@@ -26,10 +26,13 @@ export const CATALOG_IMAGE_MAX_BYTES = 10 * 1024 * 1024
 export function useCatalogImageDraft(input: {
   canEdit: () => boolean
   scopeKey: string
+  initialImage?: CatalogImageDraft
 }) {
   const [assetIds, setAssetIds] = useState<string[]>([])
   const [mediaBusy, setMediaBusy] = useState(false)
-  const [image, setImage] = useState<CatalogImageDraft | null>(null)
+  const [image, setImage] = useState<CatalogImageDraft | null>(
+    input.initialImage ?? null,
+  )
   const [illustrationId, setIllustrationId] = useState<string | null>(null)
   const [reused, setReused] = useState<CatalogReusedImage | null>(null)
   const [selecting, setSelecting] = useState(false)
@@ -47,7 +50,7 @@ export function useCatalogImageDraft(input: {
     setSelecting(false)
     picking.current = false
     setCameraOpen(false)
-    setImage(null)
+    setImage(current.current.initialImage ?? null)
     setAssetIds([])
     setMediaBusy(false)
     setIllustrationId(null)

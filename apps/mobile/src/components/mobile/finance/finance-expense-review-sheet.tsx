@@ -17,6 +17,7 @@ export type ExpenseReviewSummary = {
   date: string
   description: string
   payee: string
+  receiptName?: string
 }
 
 /**
@@ -93,6 +94,9 @@ export function FinanceExpenseReviewSheet({
               {[
                 { label: "Category", value: summary.category },
                 { label: "Date", value: summary.date },
+                ...(summary.receiptName
+                  ? [{ label: "Receipt", value: summary.receiptName }]
+                  : []),
               ].map((row) => (
                 <View
                   key={row.label}

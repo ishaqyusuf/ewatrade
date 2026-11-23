@@ -21,6 +21,10 @@ import { AccountAgeStartupGate } from "@/components/mobile/account-age-startup-g
 import { AppLockGate } from "@/components/mobile/app-lock-gate"
 import { FloatingQaButton } from "@/components/mobile/floating-qa-button"
 import { QaAuthorizationSheet } from "@/components/mobile/qa-authorization-sheet"
+import {
+  SharedDocumentProvider,
+  canReceiveSharedDocument,
+} from "@/components/mobile/shared-document/shared-document-provider"
 import { StartupSplashGate } from "@/components/mobile/startup-splash-gate"
 import { StoreSubscriptionProvider } from "@/components/mobile/store-subscription-provider"
 import { ToastProviderWithViewport } from "@/components/ui/toast"
@@ -159,6 +163,11 @@ const InitialLayout = ({
         <Stack.Screen name="owner-setup" options={gateOptions} />
         <Stack.Screen name="verify-email" options={gateOptions} />
         <Stack.Screen name="staff-onboarding" options={gateOptions} />
+        <Stack.Protected
+          guard={isAuthenticated && canReceiveSharedDocument(profile)}
+        >
+          <Stack.Screen name="shared-document" options={modalOptions} />
+        </Stack.Protected>
         <Stack.Protected
           guard={isAuthenticated && !isInvitedStaff && canAccessAdmin}
         >
@@ -537,9 +546,13 @@ function RootLayoutNav() {
                                   hasPresentedStartupSplash ? "auto" : "none"
                                 }
                               >
-                                <InitialLayout
-                                  startupVisible={!hasPresentedStartupSplash}
-                                />
+                                <SharedDocumentProvider
+                                  ready={hasPresentedStartupSplash}
+                                >
+                                  <InitialLayout
+                                    startupVisible={!hasPresentedStartupSplash}
+                                  />
+                                </SharedDocumentProvider>
                               </View>
                               {hasPresentedStartupSplash ? (
                                 <>

@@ -11,9 +11,11 @@ import { useAuthContext } from "@/hooks/use-auth"
 import { useColors } from "@/hooks/use-color"
 import { createExpenseFixture } from "@/internal-tooling/fixture-recipes"
 import { financeUtcDate } from "@/lib/finance-expense-input"
+import { getSessionGeneration } from "@/lib/session-store"
+import type { SharedDocument } from "@/lib/shared-document"
 import { cn } from "@/lib/utils"
 import { useOperationalModeStore } from "@/store/operationalModeStore"
-import { useTRPC } from "@/trpc/client"
+import { useTRPC, useTRPCClient } from "@/trpc/client"
 import type { RouterInputs } from "@ewatrade/api/trpc/routers/_app"
 import {
   formatFinanceMoney,
@@ -21,7 +23,7 @@ import {
 } from "@ewatrade/utils/finance-money"
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query"
 import { type Href, useRouter } from "expo-router"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { FlatList, ScrollView, View } from "react-native"
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller"
 import { ClassicCustomerBookFilter } from "../appearances/classic/customer-book-screen"
@@ -39,6 +41,7 @@ import { PaymentsToCheckNudge } from "../payment-links/payment-notifications"
 import { FinanceBankDateField } from "./finance-bank-date-field"
 import { FinanceCommandFeedback } from "./finance-command-feedback"
 import { financeDisplayDate } from "./finance-display"
+import { FinanceExpenseReceipts } from "./finance-expense-receipts"
 import { FinanceExpenseReviewSheet } from "./finance-expense-review-sheet"
 import { FinanceChoice } from "./finance-ledger-layout"
 import {
@@ -68,6 +71,22 @@ export function FinanceScreen() {
     </FinanceWorkspaceGate>
   )
 }
+type SharedExpense = {
+  document: SharedDocument
+  storeId: string
+  onBack(): void
+  onComplete(): void
+  setBusy(busy: boolean): void
+}
+
+export function FinanceSharedExpense(shared: SharedExpense) {
+  return (
+    <FinanceWorkspaceGate>
+      {(workspace) => <SpendingWorkspace {...workspace} shared={shared} />}
+    </FinanceWorkspaceGate>
+  )
+}
+
 function FinanceWorkspaceHome(workspace: FinanceWorkspace) {
   const [showSuppliers, setShowSuppliers] = useState(false)
   return showSuppliers ? (
@@ -87,8 +106,13 @@ function SpendingWorkspace({
   actorUserId,
   tenantId,
   onSuppliersPress,
-}: FinanceWorkspace & { onSuppliersPress: () => void }) {
+  shared,
+}: FinanceWorkspace & {
+  onSuppliersPress?: () => void
+  shared?: SharedExpense
+}) {
   const trpc = useTRPC()
+  const client = useTRPCClient()
   const router = useRouter()
   const colors = useColors()
   const { profile } = useAuthContext()
@@ -96,11 +120,17 @@ function SpendingWorkspace({
     "UNPAID" | "PARTIAL" | "PAID" | "VOID" | undefined
   >()
   const offline = useOperationalModeStore((s) => s.isOfflineMode)
-  const command = useMobileFinanceCommand({
-    actorUserId,
-    tenantId,
-    bookId: book.id,
-  })
+  const sharedCommandId = shared
+    ? `shared-expense-${shared.document.id}`
+    : undefined
+  const command = useMobileFinanceCommand(
+    {
+      actorUserId,
+      tenantId,
+      bookId: book.id,
+    },
+    sharedCommandId,
+  )
   const balances = useQuery(
     trpc.finance.balances.queryOptions({ bookId: book.id }),
   )
@@ -108,14 +138,25 @@ function SpendingWorkspace({
     trpc.finance.bills.infiniteQueryOptions(
       { bookId: book.id, limit: 30, status },
       {
-        enabled: !offline,
+        enabled: !offline && !shared,
         getNextPageParam: (page) => page.nextCursor ?? undefined,
         retry: false,
       },
     ),
   )
   const mutation = useMutation(trpc.finance.recordExpense.mutationOptions())
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState(Boolean(shared))
+  const [sharedBillId, setSharedBillId] = useState<string | null>(null)
+  const [receiptStatus, setReceiptStatus] = useState<
+    "attached" | "review" | null
+  >(null)
+  const submittedExpense = useRef<{ id: string; generation: number } | null>(
+    null,
+  )
+  const setSharedBusy = shared?.setBusy
+  useEffect(() => {
+    setSharedBusy?.(command.pending)
+  }, [command.pending, setSharedBusy])
   const [review, setReview] = useState<Expense | null>(null)
   const [payee, setPayee] = useState("")
   const [description, setDescription] = useState("")
@@ -164,6 +205,7 @@ function SpendingWorkspace({
         throw new Error("Choose an active expense category.")
       setReview({
         bookId: book.id,
+        ...(shared ? { storeId: shared.storeId } : {}),
         payeeName: payee.trim(),
         description: description.trim(),
         incurredAt,
@@ -192,10 +234,66 @@ function SpendingWorkspace({
   }
   async function confirm() {
     if (!review) return
-    const accepted = await command.run("recordExpense", review, (id) =>
-      mutation.mutateAsync({ ...review, clientCommandId: id }),
+    if (shared && (await recoverRecordedExpense())) return
+    const generation = getSessionGeneration()
+    let billId: string | undefined
+    const accepted = await command.run(
+      "recordExpense",
+      shared ? { ...review, sharedDocumentId: shared.document.id } : review,
+      async (id) => {
+        if (shared) submittedExpense.current = { id, generation }
+        const result = await mutation.mutateAsync({
+          ...review,
+          clientCommandId: id,
+        })
+        billId = result.id
+        return result
+      },
     )
-    if (accepted) clearRecordedDraft()
+    if (!accepted) return
+    if (shared && billId && generation === getSessionGeneration()) {
+      setReview(null)
+      setSharedBillId(billId)
+    } else if (!shared) clearRecordedDraft()
+  }
+
+  async function recoverRecordedExpense() {
+    if (!shared) {
+      clearRecordedDraft()
+      return false
+    }
+    if (!sharedCommandId) return false
+    const submitted = submittedExpense.current ?? {
+      id: sharedCommandId,
+      generation: getSessionGeneration(),
+    }
+    if (submitted.generation !== getSessionGeneration()) return true
+    try {
+      const status = await client.finance.commandStatus.query({
+        bookId: book.id,
+        clientCommandId: submitted.id,
+      })
+      if (submitted.generation !== getSessionGeneration()) return true
+      const result = status.status === "COMMITTED" ? status.result : null
+      if (
+        result &&
+        typeof result === "object" &&
+        "id" in result &&
+        typeof result.id === "string"
+      ) {
+        if (command.retained?.command.clientCommandId === submitted.id)
+          await command.acknowledge()
+        if (submitted.generation !== getSessionGeneration()) return true
+        setReview(null)
+        setSharedBillId(result.id)
+        return true
+      }
+      return false
+    } catch {
+      setReview(null)
+      setFormError("Check the recorded expense before trying to save again.")
+      return true
+    }
   }
   const canSubmit = command.ready && !command.pending && !offline
   const header = (
@@ -293,7 +391,15 @@ function SpendingWorkspace({
                 icon: "Users",
                 onPress: () => router.push("/customer-ledger-modal" as Href),
               },
-              { label: "Suppliers", icon: "Truck", onPress: onSuppliersPress },
+              ...(onSuppliersPress
+                ? [
+                    {
+                      label: "Suppliers",
+                      icon: "Truck" as const,
+                      onPress: onSuppliersPress,
+                    },
+                  ]
+                : []),
               {
                 label: "Reports",
                 icon: "BarChart3",
@@ -312,7 +418,7 @@ function SpendingWorkspace({
       ) : null}
       <FinanceCommandFeedback
         command={command}
-        onRecorded={clearRecordedDraft}
+        onRecorded={() => void recoverRecordedExpense()}
         onRejected={() => setReview(null)}
       />
       {creating ? (
@@ -397,10 +503,11 @@ function SpendingWorkspace({
             disabled={command.pending}
             onPress={() => {
               setReview(null)
-              setCreating(false)
+              if (shared) shared.onBack()
+              else setCreating(false)
             }}
           >
-            Back to spending
+            {shared ? "Back to shared document" : "Back to spending"}
           </ActionButton>
           <View className="flex-row gap-2 px-0.5">
             <Icon
@@ -483,6 +590,7 @@ function SpendingWorkspace({
               date: financeDisplayDate(review.incurredAt),
               description: review.description,
               payee: review.payeeName,
+              receiptName: shared?.document.fileName,
             }
           : null
       }
@@ -490,6 +598,46 @@ function SpendingWorkspace({
       onConfirm={() => void confirm()}
     />
   )
+  if (shared && sharedBillId)
+    return (
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{
+          paddingHorizontal: 18,
+          paddingBottom: 30,
+          gap: 12,
+        }}
+      >
+        <StatusBanner
+          message={
+            receiptStatus === "attached"
+              ? "Expense and receipt saved."
+              : receiptStatus === "review"
+                ? "Expense saved. The receipt is uploaded and awaiting safety review."
+                : "Expense recorded. Upload the receipt for this expense."
+          }
+        />
+        {!receiptStatus ? (
+          <FinanceExpenseReceipts
+            actorUserId={actorUserId}
+            tenantId={tenantId}
+            bookId={book.id}
+            billId={sharedBillId}
+            cancelled={false}
+            sharedUpload={{
+              document: shared.document,
+              onBusyChange: shared.setBusy,
+              onUploaded: (status) => {
+                shared.setBusy(false)
+                setReceiptStatus(status)
+              },
+            }}
+          />
+        ) : (
+          <ActionButton onPress={shared.onComplete}>Done</ActionButton>
+        )}
+      </ScrollView>
+    )
   if (creating)
     return (
       <>

@@ -59,6 +59,19 @@ const payload = {
   amountMinor: "2500",
   date: new Date("2026-10-02T00:00:00Z"),
 }
+
+test("reopening a shared expense keeps the same command identity", async () => {
+  const f = fixture()
+  const clientCommandId = "shared-expense-713d4180-7a15-4c29-9e59-89714d3ee441"
+  const runtime = { ...f.runtime, newClientCommandId: () => clientCommandId }
+  const sent: string[] = []
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const runner = createFinanceCommandRunner(scope, runtime)
+    await runner.run("recordExpense", payload, async (id) => sent.push(id))
+  }
+  expect(sent).toEqual([clientCommandId, clientCommandId])
+  expect(f.records.size).toBe(0)
+})
 const purchaseRetries = [
   {
     operation: "registerPurchase",

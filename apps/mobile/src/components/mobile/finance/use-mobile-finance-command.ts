@@ -50,7 +50,10 @@ async function lock<T>(scope: FinanceCommandScope, action: () => Promise<T>) {
   }
 }
 
-export function useMobileFinanceCommand(scope: FinanceCommandScope) {
+export function useMobileFinanceCommand(
+  scope: FinanceCommandScope,
+  preferredClientCommandId?: string,
+) {
   const trpc = useTRPC()
   const client = useQueryClient()
   const mounted = useRef(true)
@@ -70,6 +73,9 @@ export function useMobileFinanceCommand(scope: FinanceCommandScope) {
     createFinanceCommandRunner(scope, {
       storage: AsyncStorage,
       uuid: Crypto.randomUUID,
+      newClientCommandId: preferredClientCommandId
+        ? () => preferredClientCommandId
+        : undefined,
       hash: (value) =>
         Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, value),
       withLock: (action) => lock(scope, action),

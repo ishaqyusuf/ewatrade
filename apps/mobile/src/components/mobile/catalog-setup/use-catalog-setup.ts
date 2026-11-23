@@ -102,6 +102,7 @@ export function useCatalogSetup({
   initialName,
   initialPrice,
   initialBarcode,
+  initialImage,
   onComplete,
 }: SimpleCatalogItemScreenProps) {
   const trpc = useTRPC()
@@ -266,6 +267,7 @@ export function useCatalogSetup({
   const [description, setDescription] = useState("")
   const [imageUrl, setImageUrl] = useState("")
   const imageDraft = useCatalogImageDraft({
+    initialImage,
     canEdit: () =>
       !editsLocked() &&
       !currentScope.current.offline &&

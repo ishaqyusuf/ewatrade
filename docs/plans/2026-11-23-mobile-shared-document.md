@@ -1,8 +1,8 @@
 # Mobile shared document intake
 
-**Status** · 23 November 2026. Plan and Workshop for owner review.
+**Status** · 23 November 2026. Direction 01 selected and implemented in source. Native builds and the signed-out Android share handoff have been checked. Authenticated device acceptance is pending.
 
-[Open the Shared document Workshop](https://workshop.localhost/ewatrade/mobile/shared-document-preview). Direction 01 · Action list is the recommendation because it follows EwaTrade's detached sheets and opens the destination in one tap.
+[Open the selected Action list direction](https://workshop.localhost/ewatrade/mobile/shared-document-preview/directions/01?rev=4ac1953d-cfea-4555-99aa-4a6b25089199).
 
 ## Merchant flow
 
@@ -15,6 +15,8 @@
 | Catalog image | Supported images | Choose an editable Catalog item or start a draft through the existing Catalog flow. Open **Images** with the photo ready for review. On a PDF keep the row visible and disabled with **Available for images only**. |
 | Order payment receipt | Supported images and PDFs | Choose an order in the authorized Store, then attach to an eligible payment or review a new manual **Record payment** entry with the receipt. An attachment to an existing payment leaves the recorded amount and balance intact. |
 | Record transaction | Supported images and PDFs | Choose the Finance transaction type, then open the corresponding review form with the file. Reuse the existing Expense and Money account forms where they cover the selected type. The saved evidence must remain linked to that specific transaction. |
+
+The first implementation supports **Expense** through its existing private receipt flow. A confirmed expense has its own stable command identity. The saved expense keeps the receipt upload available and shows when safety review is pending. The order flow links to an exact payment through Notes & photos. When a new payment has posted and its file upload fails, the retry attaches to that payment. Transfers, Payment in and Payment out still need a private evidence binding before they can appear in this picker.
 
 ## Implementation sequence
 

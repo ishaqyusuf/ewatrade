@@ -349,7 +349,12 @@ export function ClassicOrderDetailContent({
         ) : null}
       </OrderOverviewSection>
 
-      <OrderNotesAndPhotos orderId={order.id} isOffline={isOffline} />
+      <OrderNotesAndPhotos
+        orderId={order.id}
+        isOffline={isOffline}
+        currencyCode={order.currencyCode}
+        payments={order.payments}
+      />
       <OrderActivityTimeline activity={activity} />
     </View>
   )

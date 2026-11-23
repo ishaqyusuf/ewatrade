@@ -619,6 +619,23 @@ export const ordersRouter = createTRPCRouter({
     .input(commercialOrderPaymentSchema)
     .mutation(async ({ ctx, input }) => {
       assertCanOperateOrders(ctx.tenantContext.membership.role)
+      if (input.storeId) {
+        if (ctx.tenantContext.activeStore?.id !== input.storeId)
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Select this order’s store before recording its payment.",
+          })
+        const scope = await orderScope(ctx, { storeId: input.storeId })
+        const order = await ctx.db.commercialOrder.findFirst({
+          where: { ...scope, id: input.orderId },
+          select: { id: true },
+        })
+        if (!order)
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Commercial Order not found.",
+          })
+      }
       // Reps may take payment on any order they look up. A refund is money
       // out, so like returnProductLine it needs normal creator visibility.
       if (input.type === "refund") {

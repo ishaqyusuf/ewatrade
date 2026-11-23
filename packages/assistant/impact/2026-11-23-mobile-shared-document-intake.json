@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "2026-11-23-mobile-shared-document-intake",
+  "tickets": ["H02"],
+  "summary": "Receive a local image or PDF from the phone share sheet for Catalog, Order payment receipts, or Expense evidence.",
+  "noAssistantImpact": "The native inbox, device file preview and explicit destination pick are form-only. The existing Order payment, Order attachment, Catalog image and expense authorities are reused. The optional Store and exact-payment bindings protect this app flow and add no assistant access, automated processing or new assistant procedures.",
+  "capabilities": [],
+  "procedures": [],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/mobile-shared-document-intake.md"
+    },
+    {
+      "topic": "api",
+      "status": "local_only",
+      "path": ".brain/api/contracts.md"
+    },
+    {
+      "topic": "schema",
+      "status": "local_only",
+      "path": ".brain/database/schema.md"
+    },
+    {
+      "topic": "permissions",
+      "status": "local_only",
+      "path": ".brain/api/permissions.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "apps/mobile/src/lib/shared-document-policy.test.ts",
+      "executed": true,
+      "result": "Two focused policy tests pass for PDF Catalog refusal, image permissions, Expense limits and Finance roles."
+    },
+    {
+      "kind": "test",
+      "path": "apps/api/src/trpc/routers/order-activity-entitlement.test.ts",
+      "executed": true,
+      "result": "Two focused caller tests pass, including fresh entitlement and exact active Store, Order and payment binding."
+    }
+  ]
+}

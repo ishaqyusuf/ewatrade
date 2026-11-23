@@ -300,6 +300,7 @@ const config: ExpoConfig = {
     "expo-iap",
     "./plugins/with-variant-link-schemes.cjs",
     "./plugins/with-app-update.cjs",
+    "./plugins/with-shared-document.cjs",
     "./plugins/with-foreground-audio-only.cjs",
     [
       "./plugins/with-android-transport-policy.cjs",

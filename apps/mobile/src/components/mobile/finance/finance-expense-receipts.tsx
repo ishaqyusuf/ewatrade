@@ -7,11 +7,13 @@ import { createExpenseReceiptCommands } from "@/lib/expense-receipt-commands"
 import { readExpenseReceiptPickedFile } from "@/lib/expense-receipt-picked-file"
 import { createExpenseReceiptTransport } from "@/lib/expense-receipt-transport"
 import { getSession, getSessionGeneration } from "@/lib/session-store"
+import type { SharedDocument } from "@/lib/shared-document"
 import { useOperationalModeStore } from "@/store/operationalModeStore"
 import { useTRPC } from "@/trpc/client"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
 import {
   EXPENSE_RECEIPT_CONTENT_TYPES,
+  EXPENSE_RECEIPT_MAX_BYTES,
   canAttachExpenseReceipt,
   canDownloadExpenseReceipt,
   expenseReceiptStatus,
@@ -43,17 +45,30 @@ type Draft = Awaited<ReturnType<typeof readExpenseReceiptPickedFile>> & {
   identity: string
   contentDigest: string
 }
+type SharedUpload = {
+  document: SharedDocument
+  onBusyChange(busy: boolean): void
+  onUploaded(status: "attached" | "review"): void
+}
+type ReceiptProps = Scope & { cancelled: boolean; sharedUpload?: SharedUpload }
 const running = new Set<string>()
 
 /** Private evidence client. Canonical repositories still authorize every effect. */
-export function FinanceExpenseReceipts(props: Scope & { cancelled: boolean }) {
-  return <ReceiptWorkspace key={JSON.stringify(props)} {...props} />
+export function FinanceExpenseReceipts(props: ReceiptProps) {
+  const { actorUserId, tenantId, bookId, billId, cancelled, sharedUpload } =
+    props
+  const key = JSON.stringify([
+    actorUserId,
+    tenantId,
+    bookId,
+    billId,
+    cancelled,
+    sharedUpload?.document.id,
+  ])
+  return <ReceiptWorkspace key={key} {...props} />
 }
 
-function ReceiptWorkspace({
-  cancelled,
-  ...scope
-}: Scope & { cancelled: boolean }) {
+function ReceiptWorkspace({ cancelled, sharedUpload, ...scope }: ReceiptProps) {
   const trpc = useTRPC()
   const client = useQueryClient()
   const access = useAttachmentEntitlement()
@@ -184,6 +199,7 @@ function ReceiptWorkspace({
   ) {
     if (busyRef.current || !fresh) return
     busyRef.current = true
+    sharedUpload?.onBusyChange(true)
     const token = generation.current
     const guard = () => {
       assertCurrent(token)
@@ -240,7 +256,10 @@ function ReceiptWorkspace({
     } finally {
       clearTimeout(deadline)
       busyRef.current = false
-      if (alive.current) setBusy(false)
+      if (alive.current) {
+        setBusy(false)
+        sharedUpload?.onBusyChange(false)
+      }
     }
   }
   function commands(guard: () => void) {
@@ -297,32 +316,64 @@ function ReceiptWorkspace({
             openFile: (uri) => new File(uri),
             assertCurrent: guard,
           })
-          const buffer = new ArrayBuffer(original.bytes.length)
-          new Uint8Array(buffer).set(original.bytes)
-          const digest = await Crypto.digest(
-            Crypto.CryptoDigestAlgorithm.SHA256,
-            buffer,
-          )
-          guard()
-          const contentDigest = Array.from(new Uint8Array(digest), (byte) =>
-            byte.toString(16).padStart(2, "0"),
-          ).join("")
-          const identity = await Crypto.digestStringAsync(
-            Crypto.CryptoDigestAlgorithm.SHA256,
-            JSON.stringify([
-              original.originalFileName,
-              original.contentType,
-              original.bytes.length,
-              contentDigest,
-            ]),
-          )
-          guard()
-          draftRef.current = { ...original, identity, contentDigest }
+          draftRef.current = await checksum(original, guard)
           setDraft(draftRef.current)
         }, true),
       "document",
     )
   }
+  async function checksum(
+    original: Awaited<ReturnType<typeof readExpenseReceiptPickedFile>>,
+    guard: () => void,
+  ): Promise<Draft> {
+    const digest = await Crypto.digest(
+      Crypto.CryptoDigestAlgorithm.SHA256,
+      new Uint8Array(original.bytes),
+    )
+    guard()
+    const contentDigest = Array.from(new Uint8Array(digest), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join("")
+    const identity = await Crypto.digestStringAsync(
+      Crypto.CryptoDigestAlgorithm.SHA256,
+      JSON.stringify([
+        original.originalFileName,
+        original.contentType,
+        original.bytes.length,
+        contentDigest,
+      ]),
+    )
+    guard()
+    return { ...original, identity, contentDigest }
+  }
+
+  async function readSharedOriginal(
+    document: SharedDocument,
+    guard: () => void,
+  ) {
+    const file = new File(document.uri)
+    if (
+      file.size !== document.size ||
+      document.size <= 0 ||
+      document.size > EXPENSE_RECEIPT_MAX_BYTES
+    )
+      throw new Error(
+        "The shared file changed or is too large. Share it again.",
+      )
+    const bytes = await file.bytes()
+    guard()
+    if (bytes.length !== document.size)
+      throw new Error("The shared file changed. Share it again.")
+    return checksum(
+      {
+        bytes,
+        contentType: document.contentType,
+        originalFileName: document.fileName,
+      },
+      guard,
+    )
+  }
+
   async function attachOriginal(assetId: string, guard: () => void) {
     const receipt = await current(assetId, guard)
     const recovery = commands(guard)
@@ -351,8 +402,11 @@ function ReceiptWorkspace({
     void access.attempt(
       () =>
         run(async (guard, signal) => {
-          const original = draftRef.current
-          if (!original || cancelled) return
+          if (cancelled) return
+          const original = sharedUpload
+            ? await readSharedOriginal(sharedUpload.document, guard)
+            : draftRef.current
+          if (!original) return
           const recovery = commands(guard)
           const clientCommandId = await recovery.command(
             "intent",
@@ -384,13 +438,18 @@ function ReceiptWorkspace({
             )
             receipt = await current(intent.id, guard)
           }
-          if (
+          const attachable =
             canAttachExpenseReceipt(receipt) ||
             receipt.attachmentState === "ATTACHED"
-          )
-            await attachOriginal(intent.id, guard)
+          if (attachable) await attachOriginal(intent.id, guard)
           else setNotice(expenseReceiptStatus(receipt))
           guard()
+          if (
+            attachable ||
+            (receipt.uploadState === "VERIFIED" &&
+              receipt.safetyState === "QUARANTINED")
+          )
+            sharedUpload?.onUploaded(attachable ? "attached" : "review")
           draftRef.current = null
           setDraft(null)
         }, true),
@@ -557,11 +616,15 @@ function ReceiptWorkspace({
             </ActionButton>
           ) : null}
           {!cancelled ? (
-            draft ? (
+            sharedUpload || draft ? (
               <>
-                <Text className="text-sm">{draft.originalFileName}</Text>
+                <Text className="text-sm">
+                  {sharedUpload?.document.fileName ?? draft?.originalFileName}
+                </Text>
                 <ActionButton disabled={busy} onPress={upload} isLoading={busy}>
-                  Upload original · retry same file
+                  {sharedUpload
+                    ? "Upload shared receipt"
+                    : "Upload original · retry same file"}
                 </ActionButton>
               </>
             ) : (

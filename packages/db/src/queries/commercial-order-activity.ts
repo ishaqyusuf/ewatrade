@@ -29,6 +29,7 @@ export type AddCommercialOrderActivityInput = {
   actorUserId: string
   clientActivityId: string
   body?: string
+  paymentId?: string
   source?: "staff" | "assistant"
   attachments: CommercialOrderAttachmentInput[]
 }
@@ -51,6 +52,7 @@ const activitySelect = {
   payloadHash: true,
   actorUserId: true,
   body: true,
+  paymentId: true,
   source: true,
   createdAt: true,
   attachments: { select: attachmentSelect, orderBy: { createdAt: "asc" } },
@@ -80,6 +82,7 @@ function serialize(row: ActivityRow, now = new Date()) {
     clientActivityId: row.clientActivityId,
     actorUserId: row.actorUserId,
     body: row.body,
+    ...(row.paymentId ? { paymentId: row.paymentId } : {}),
     source: row.source,
     createdAt: row.createdAt,
     attachments: row.attachments
@@ -112,6 +115,7 @@ function hashPayload(
         ]),
         body,
         orderId: input.orderId,
+        ...(input.paymentId ? { paymentId: input.paymentId } : {}),
       }),
     )
     .digest("hex")
@@ -158,6 +162,28 @@ export async function addCommercialOrderActivity(
 ) {
   const { body, clientActivityId } = validate(input)
   const payloadHash = hashPayload(input, body)
+  const order = await db.commercialOrder.findFirst({
+    select: { id: true, storeId: true },
+    where: { ...input.scope, id: input.orderId, tenantId: input.tenantId },
+  })
+  if (!order)
+    throw new CatalogError("ORDER_NOT_FOUND", "Commercial Order not found.")
+  if (input.attachments.length) await assertAttachmentEntitlement(db, input)
+  if (input.paymentId) {
+    const payment = await db.commercialOrderPayment.findFirst({
+      select: { id: true },
+      where: {
+        id: input.paymentId,
+        orderId: order.id,
+        storeId: order.storeId,
+        tenantId: input.tenantId,
+        type: "PAYMENT",
+        method: { not: "CUSTOMER_CREDIT" },
+      },
+    })
+    if (!payment)
+      throw new CatalogError("ORDER_NOT_FOUND", "Order payment not found.")
+  }
   const existing = await db.commercialOrderActivity.findUnique({
     select: activitySelect,
     where: {
@@ -165,20 +191,16 @@ export async function addCommercialOrderActivity(
     },
   })
   if (existing) {
-    if (existing.payloadHash !== payloadHash)
+    if (
+      existing.payloadHash !== payloadHash ||
+      existing.actorUserId !== input.actorUserId
+    )
       throw new CatalogError(
         "IDEMPOTENCY_MISMATCH",
         "This activity identity was already used with different content.",
       )
     return serialize(existing)
   }
-  const order = await db.commercialOrder.findFirst({
-    select: { id: true },
-    where: { ...input.scope, id: input.orderId, tenantId: input.tenantId },
-  })
-  if (!order)
-    throw new CatalogError("ORDER_NOT_FOUND", "Commercial Order not found.")
-  if (input.attachments.length) await assertAttachmentEntitlement(db, input)
   const uploadExpiresAt = new Date(
     Date.now() + ORDER_ATTACHMENT_UPLOAD_WINDOW_MS,
   )
@@ -201,6 +223,7 @@ export async function addCommercialOrderActivity(
         body,
         clientActivityId,
         orderId: order.id,
+        paymentId: input.paymentId,
         payloadHash,
         source: input.source ?? "staff",
         tenantId: input.tenantId,
