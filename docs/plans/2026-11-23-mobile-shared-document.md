@@ -1,6 +1,6 @@
 # Mobile shared document intake
 
-**Status** · 23 November 2026. Direction 01 selected and implemented in source. Native builds and the signed-out Android share handoff have been checked. Authenticated device acceptance is pending.
+**Status** · 23 November 2026. Direction 01 selected and implemented in source (`9e3647429`). Native builds passed. Android Files handed off an image and a two-page PDF, and the iPhone Photos extension staged an image. Authenticated device acceptance is pending because the local QA policy is unavailable.
 
 [Open the selected Action list direction](https://workshop.localhost/ewatrade/mobile/shared-document-preview/directions/01?rev=4ac1953d-cfea-4555-99aa-4a6b25089199).
 
@@ -44,3 +44,8 @@ The first implementation supports **Expense** through its existing private recei
 - Run focused tests for MIME/size limits, expired and replayed handoffs, concurrent arrivals, failed copy/upload recovery, sign-in and locked-app resume, drafts, workspace and Store boundaries, direct navigation to a disabled action, private file access and idempotent financial confirmation. Validate that a PDF cannot enter Catalog by route, form or API input. Cover image and PDF delivery to both financial destinations.
 - Build both native targets and test on Android and iPhone from Files and Photos, with the app cold, foregrounded and signed out or locked as applicable. Verify EwaTrade's Share target, PDF paging, disabled Catalog state, cancel/back behavior, app resume and Preview build identities. Use existing-data `qa:smoke` per `docs/testing.md` for connected checks. Use synthetic local files for handoff verification and isolated source/integration tests for financial mutations.
 - Adoption requires a new native build on both platforms. Record the accepted Workshop revision before product changes, the native build used for verified implementation, and Preview and Production release evidence through the existing gates.
+
+## Local verification
+
+- Android Development APK and iOS Preview simulator build compiled. Android Files opened EwaTrade and staged the sample files byte for byte while signed out. The iOS Share extension showed **Document ready** and the instruction to open EwaTrade. The signed-in preview and destination forms still need device acceptance.
+- Scoped source smoke passed 287 tests. The focused policy, Order authorization and Finance retry checks passed 29 tests. The local development Prisma migration applied and `db:push --local` reported parity. Assistant impact passed. Full mobile and API typing still report diagnostics outside the change, and the existing coverage snapshot has unrelated QA procedure drift.
