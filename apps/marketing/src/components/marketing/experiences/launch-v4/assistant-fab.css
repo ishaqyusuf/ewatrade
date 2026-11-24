@@ -186,7 +186,7 @@ body:has([data-qa-dock] > *) .w-guide-fab {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 12px;
+  margin: 0 12px 12px;
   padding: 7px;
   border: 1px solid var(--ew-line);
   border-radius: 16px;
@@ -218,12 +218,6 @@ body:has([data-qa-dock] > *) .w-guide-fab {
 .w-guide-send:disabled {
   opacity: 0.4;
   cursor: default;
-}
-.w-guide-foot {
-  margin: 9px 16px 12px;
-  color: var(--ew-muted);
-  text-align: center;
-  font-size: 10px;
 }
 .w-guide-fab:focus-visible,
 .w-guide-panel button:focus-visible,

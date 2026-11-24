@@ -317,10 +317,6 @@ export function AssistantFab({
             ↑
           </button>
         </form>
-        <p className="w-guide-foot">
-          Website help · Live AI requires an 18+ account. Verification stays in
-          registration.
-        </p>
       </PopoverContent>
     </Popover>
   )
