@@ -1,6 +1,7 @@
 import { catalogPublicPhotoProviderFilter } from "@ewatrade/catalog/photo-qa-policy"
 import { STOREFRONT_RESOURCE_LIMITS } from "@ewatrade/storefront-contracts/resources"
 import {
+  isHostedPreviewQaStorefrontHost,
   isLocalStorefrontPreviewHost,
   normalizeHostname,
   resolveTenantDomain,
@@ -100,7 +101,10 @@ export async function resolveStorefrontHostAuthority(
   if (!slug || !isValidStoreLink(slug)) return null
   return {
     slug,
-    localQaPreview: isLocalStorefrontPreviewHost(hostname, process.env),
+    // QA stores show on local dev hosts and on hosted Preview `-qa` hosts only.
+    localQaPreview:
+      isLocalStorefrontPreviewHost(hostname, process.env) ||
+      isHostedPreviewQaStorefrontHost(hostname, process.env),
   }
 }
 
