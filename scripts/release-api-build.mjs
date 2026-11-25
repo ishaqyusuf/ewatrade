@@ -296,7 +296,7 @@ function run(label, binary, args, options) {
       label === "install"
         ? 1_200_000
         : label === "typecheck"
-          ? 600_000
+          ? 1_800_000
           : 180_000,
     maxBuffer: label === "export" ? MAX_EXPORT_OUTPUT : MAX_OUTPUT,
   })
