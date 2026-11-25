@@ -107,7 +107,18 @@ for (const [name, projectId] of Object.entries(projects)) {
       continue
     }
     await vercel(cwd, ["env", "rm", key, target, "--yes"])
-    const added = await vercel(cwd, ["env", "add", key, target], value)
+    // Non-interactive Preview adds fail with git_branch_required unless an
+    // explicit empty branch is passed (= every Preview branch). Vercel CLI 54.
+    const added = await vercel(cwd, [
+      "env",
+      "add",
+      key,
+      target,
+      ...(target === "preview" ? [""] : []),
+      "--value",
+      value,
+      "--yes",
+    ])
     console.log(`${name}: ${key} ${added.code === 0 ? "updated" : "FAILED"}`)
     if (added.code !== 0) failed = true
   }
