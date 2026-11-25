@@ -62,11 +62,6 @@
 .ewm .text-button:hover {
   color: var(--accent);
 }
-.ewm .hero-product,
-.ewm .walk-stage {
-  background: var(--wash);
-  border-color: var(--line);
-}
 .ewm .suite-icon {
   background: var(--mid-tint);
   border-color: var(--line);
