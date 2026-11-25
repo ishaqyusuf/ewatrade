@@ -3,6 +3,11 @@ import {
   canManageTenant,
   normalizeRole,
 } from "@ewatrade/auth/roles"
+import {
+  attachPreviewStorefrontHost,
+  buildInternalTenantHostname,
+  isHostedPreviewQaStorefrontHost,
+} from "@ewatrade/utils"
 import { TRPCError } from "@trpc/server"
 import {
   storefrontContentGenerateSchema,
@@ -44,6 +49,22 @@ import {
   startStorefrontPreview,
 } from "../../storefront/site-commands"
 import { createTRPCRouter, protectedProcedure } from "../init"
+
+/** Preview hands out `<slug>-qa` platform links; give each published one a route. */
+async function attachHostedPreviewStoreHost(tenantSlug: string) {
+  const hostname = buildInternalTenantHostname({
+    tenantSlug,
+    surface: "storefront",
+    platformDomain: process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? "ewatrade.com",
+  })
+  if (!isHostedPreviewQaStorefrontHost(hostname, process.env)) return
+  const attached = await attachPreviewStorefrontHost(hostname)
+  if (!attached.ok)
+    console.warn(
+      "[storefront] Preview store host not attached:",
+      attached.error,
+    )
+}
 
 /**
  * Thin storefront router. This early role check only fails fast; each command
@@ -142,7 +163,12 @@ export const storefrontRouter = createTRPCRouter({
     ),
   publish: storefrontProcedure
     .input(storefrontPublishSchema)
-    .mutation(({ ctx, input }) => publishStorefront(ctx.db, ctx.actor, input)),
+    .mutation(async ({ ctx, input }) => {
+      const result = await publishStorefront(ctx.db, ctx.actor, input)
+      if (result.ok)
+        await attachHostedPreviewStoreHost(ctx.tenantContext.tenant.slug)
+      return result
+    }),
   rollback: storefrontProcedure
     .input(storefrontRollbackSchema)
     .mutation(({ ctx, input }) => rollbackStorefront(ctx.db, ctx.actor, input)),

@@ -111,3 +111,82 @@ export async function provisionTenantVercelDomains(params: {
     }
   }
 }
+
+/**
+ * Hosted Preview only: attach a published `<slug>-qa` store host to the Preview
+ * Storefront project and point it at the build its stable alias serves.
+ * A project domain is exempt from Vercel's preview login wall; the alias picks
+ * the deployment. Never throws — returns { ok: false, error } instead.
+ */
+export async function attachPreviewStorefrontHost(
+  hostname: string,
+): Promise<VercelAddDomainResult> {
+  const token = readEnv("VERCEL_API_TOKEN")?.trim()
+  const projectId = readEnv("VERCEL_STOREFRONT_PREVIEW_PROJECT_ID")?.trim()
+  const stableAlias = readEnv("VERCEL_STOREFRONT_PREVIEW_ALIAS")?.trim()
+  const teamId = readEnv("VERCEL_TEAM_ID")?.trim()
+  if (!token || !projectId || !stableAlias)
+    return {
+      ok: false,
+      error: "Preview Storefront Vercel settings are not set",
+    }
+
+  const url = (path: string) =>
+    `${VERCEL_API_BASE}${path}${teamId ? `?teamId=${encodeURIComponent(teamId)}` : ""}`
+  const request = async (path: string, init?: RequestInit) => {
+    const response = await fetch(url(path), {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+    })
+    const body = (await response.json().catch(() => ({}))) as {
+      id?: string
+      error?: { code?: string; message?: string }
+    }
+    return { response, body }
+  }
+
+  try {
+    const domain = await request(
+      `/v10/projects/${encodeURIComponent(projectId)}/domains`,
+      { method: "POST", body: JSON.stringify({ name: hostname }) },
+    )
+    if (
+      !domain.response.ok &&
+      domain.body.error?.code !== "domain_already_in_use" &&
+      domain.response.status !== 409
+    )
+      return {
+        ok: false,
+        error:
+          domain.body.error?.message ??
+          `Vercel API error: ${domain.response.status}`,
+      }
+
+    const current = await request(
+      `/v13/deployments/${encodeURIComponent(stableAlias)}`,
+    )
+    if (!current.response.ok || !current.body.id)
+      return { ok: false, error: "Preview Storefront deployment not found" }
+
+    const alias = await request(
+      `/v2/deployments/${encodeURIComponent(current.body.id)}/aliases`,
+      { method: "POST", body: JSON.stringify({ alias: hostname }) },
+    )
+    return alias.response.ok
+      ? { ok: true }
+      : {
+          ok: false,
+          error:
+            alias.body.error?.message ??
+            `Vercel API error: ${alias.response.status}`,
+        }
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Unknown Vercel error",
+    }
+  }
+}
