@@ -30,6 +30,12 @@ export type StorefrontStatus = {
   publishedAt: Date | null
   /** Saved Studio changes that are not live yet. */
   unpublishedChanges: boolean
+  /** Publish preconditions (CAS): pass these back to `storefront.publish`. */
+  site: {
+    id: string
+    draftRevision: number
+    activeReleaseId: string | null
+  } | null
   /** The live design's exact template pin. */
   template: { key: string; version: string } | null
   /** An ACTIVE custom domain; customers should be sent here. */
@@ -42,6 +48,8 @@ export type StorefrontStatus = {
 
 export type StorefrontStatusRows = {
   site: {
+    id: string
+    activeReleaseId: string | null
     status: string
     draftRevision: number
     store: { name: string; status: string }
@@ -101,6 +109,13 @@ export function deriveStorefrontStatus(
     storeName: site?.store.name ?? null,
     publishedAt: release?.createdAt ?? null,
     unpublishedChanges,
+    site: site
+      ? {
+          id: site.id,
+          draftRevision: site.draftRevision,
+          activeReleaseId: site.activeReleaseId,
+        }
+      : null,
     template: release
       ? { key: release.templateKey, version: release.templateVersion }
       : null,
@@ -137,6 +152,8 @@ export async function readStorefrontStatus(
     db.site.findFirst({
       where: { tenantId: input.tenantId, isPrimary: true },
       select: {
+        id: true,
+        activeReleaseId: true,
         status: true,
         draftRevision: true,
         store: { select: { name: true, status: true } },

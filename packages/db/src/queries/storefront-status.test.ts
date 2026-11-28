@@ -15,6 +15,8 @@ const release = {
 const site = (
   overrides: Partial<NonNullable<StorefrontStatusRows["site"]>> = {},
 ): StorefrontStatusRows["site"] => ({
+  id: "site1",
+  activeReleaseId: "rel1",
   status: "PUBLISHED",
   draftRevision: 4,
   store: { name: "Ade Stores", status: "ACTIVE" },
@@ -73,6 +75,11 @@ describe("deriveStorefrontStatus", () => {
     expect(status.publishedAt).toEqual(release.createdAt)
     expect(status.template).toEqual({ key: "catalog-v4", version: "2.0.0" })
     expect(status.waiting).toEqual({ orders: 2, requests: 1 })
+    expect(status.site).toEqual({
+      id: "site1",
+      draftRevision: 4,
+      activeReleaseId: "rel1",
+    })
   })
 
   test("active custom domain wins and hides pending ones", () => {

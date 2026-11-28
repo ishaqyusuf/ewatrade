@@ -315,6 +315,7 @@ const InitialLayout = ({
           />
           <Stack.Screen name="subscription-modal" options={modalOptions} />
           <Stack.Screen name="domain-management-modal" options={modalOptions} />
+          <Stack.Screen name="online-store-modal" options={modalOptions} />
           <Stack.Screen
             name="order-reminder-settings-modal"
             options={modalOptions}
