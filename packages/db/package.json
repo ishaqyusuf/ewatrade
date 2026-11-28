@@ -7,6 +7,7 @@
   "exports": {
     "./catalog-ai-images": "./src/queries/catalog-ai-images/index.ts",
     "./storefront-customer-scope": "./src/queries/storefront-customer-scope.ts",
+    "./storefront-status": "./src/queries/storefront-status.ts",
     "./payment-report-notifications": "./src/queries/payment-report-notifications/index.ts",
     "./owner-billing": "./src/queries/owner-billing/index.ts",
     "./assistant-response": "./src/queries/assistant-response.ts",

@@ -2,14 +2,17 @@
 
 import { OWNER_PLAN_LIMITS } from "@/components/owner-signup/model"
 import { useGrowthIntent } from "@/hooks/use-growth-intent"
+import type { StorefrontStatusView } from "@/lib/storefront-manage"
 import { useTRPC } from "@/trpc/client"
-import { Button } from "@ewatrade/ui"
+import { Button, cn } from "@ewatrade/ui"
+import { getStorefrontDomain } from "@ewatrade/utils"
 import {
-  buildInternalTenantHostname,
-  getStorefrontDomain,
-} from "@ewatrade/utils"
-import {
+  ArrowRight01Icon,
+  ArrowUpRight01Icon,
   Copy01Icon,
+  InboxIcon,
+  PackageIcon,
+  PaintBoardIcon,
   Share08Icon,
   Store04Icon,
   Tick02Icon,
@@ -18,15 +21,6 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { useState, useSyncExternalStore } from "react"
-
-function storefrontUrl(slug: string) {
-  const hostname = buildInternalTenantHostname({
-    tenantSlug: slug,
-    surface: "storefront",
-    platformDomain: process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? "ewatrade.com",
-  })
-  return `https://${hostname}`
-}
 
 function initials(name: string) {
   return name
@@ -39,9 +33,8 @@ function initials(name: string) {
 /** Copy or share an online store link, with a short spoken result. */
 function useStoreLinkShare() {
   const [feedback, setFeedback] = useState("")
-  const [copied, setCopied] = useState<string | null>(null)
-  async function share(name: string, slug: string, native: boolean) {
-    const url = storefrontUrl(slug)
+  const [copied, setCopied] = useState(false)
+  async function share(name: string, url: string, native: boolean) {
     try {
       if (native && navigator.share)
         await navigator.share({
@@ -51,7 +44,7 @@ function useStoreLinkShare() {
         })
       else {
         await navigator.clipboard.writeText(url)
-        setCopied(slug)
+        setCopied(true)
         setFeedback("Link copied.")
       }
     } catch (cause) {
@@ -77,59 +70,141 @@ function useCanShare() {
   )
 }
 
+const day = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+})
+
+/** Headline and the one next step, from the server's `nextAction`. */
+function storeCardCopy(status: StorefrontStatusView) {
+  switch (status.nextAction) {
+    case "set_up":
+      return {
+        title: "Your online store isn’t set up",
+        detail: "Give customers a shop they can order from.",
+        action: { label: "Set up your store", href: "/storefront/studio" },
+      }
+    case "publish":
+      return {
+        title: "Your design is ready to publish",
+        detail: "Customers can’t see it until you publish.",
+        action: { label: "Review and publish", href: "/storefront/studio" },
+      }
+    case "unpause":
+      return {
+        title: "Your online store is paused",
+        detail: "Customers can’t visit while this store is turned off.",
+        action: { label: "Open store settings", href: "/settings/stores" },
+      }
+    case "publish_changes":
+      return {
+        title: "Your store is live",
+        detail: "You have saved changes that aren’t live yet.",
+        action: { label: "Publish changes", href: "/storefront/studio" },
+      }
+    case "fix_domain":
+      return {
+        title: "Your store is live",
+        detail: `${status.pendingDomain?.hostname ?? "Your web address"} needs attention.`,
+        action: { label: "Fix web address", href: "/settings/domains" },
+      }
+    default:
+      return {
+        title: "Your store is live",
+        detail: status.publishedAt
+          ? `Published ${day.format(new Date(status.publishedAt))}`
+          : null,
+        action: null,
+      }
+  }
+}
+
 /**
- * Overview: the online store link as one slim row. Mounted only for the
- * server-resolved Owner/Admin. `itemLimit` comes from the server's plan
- * features (null = every item shows), so the card makes no plan request.
+ * Overview: is the online store live, what to do next, and its link once
+ * customers can visit. Mounted only for the server-resolved Owner/Admin;
+ * `status` is the shared storefront status read and `itemLimit` comes from
+ * the server's plan features (null = every item shows).
  */
 export function OnlineStoreStrip({
   tenant,
   hasCatalogItems,
   itemLimit,
-  live,
+  status,
 }: {
-  tenant: { id: string; name: string; slug: string }
+  tenant: { id: string; name: string }
   hasCatalogItems: boolean
   itemLimit: number | null
-  /** Customers can visit (published design); before that, offer set-up. */
-  live: boolean
+  status: StorefrontStatusView
 }) {
   const intent = useGrowthIntent()
   const canShare = useCanShare()
   const { share, copied, feedback } = useStoreLinkShare()
-  const url = storefrontUrl(tenant.slug)
+  const live = status.state === "live"
+  const copy = storeCardCopy(status)
   return (
     <section
-      className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-[var(--ui-radius-surface)] border border-border bg-card px-4 py-4 sm:px-5"
+      className="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[var(--ui-radius-surface)] border border-border bg-card"
       aria-labelledby="online-store-title"
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-[var(--ui-radius-control)] bg-muted text-muted-foreground">
-          <HugeiconsIcon icon={Store04Icon} className="size-5" />
-        </span>
-        <div className="min-w-0 flex-[1_1_14rem]">
-          <h2 id="online-store-title" className="font-semibold">
-            Online store
-          </h2>
-          {live ? (
-            <a
-              href={url}
-              target="_blank"
-              rel="noreferrer"
-              className="block truncate text-sm text-[var(--link)] hover:underline"
-            >
-              {url.replace(/^https:\/\//, "")}
-            </a>
-          ) : (
-            <p className="text-sm text-muted-foreground">Not online yet</p>
-          )}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 px-4 py-4 sm:px-5">
+        <div className="flex items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-[var(--ui-radius-control)] bg-muted text-muted-foreground">
+            <HugeiconsIcon icon={Store04Icon} className="size-5" />
+          </span>
+          <div className="grid min-w-0 flex-1 gap-0.5">
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-2 shrink-0 rounded-full",
+                  live
+                    ? "bg-[var(--success-foreground)]"
+                    : status.state === "paused"
+                      ? "bg-[var(--warning-foreground)]"
+                      : "bg-muted-foreground",
+                )}
+              />
+              Online store
+            </p>
+            <h2 id="online-store-title" className="font-semibold">
+              {copy.title}
+            </h2>
+            {copy.detail ? (
+              <p
+                className={cn(
+                  "text-sm",
+                  status.nextAction === "publish_changes" ||
+                    status.nextAction === "fix_domain"
+                    ? "font-medium text-[var(--warning-foreground)]"
+                    : "text-muted-foreground",
+                )}
+              >
+                {copy.detail}
+              </p>
+            ) : null}
+          </div>
         </div>
         {live ? (
           <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={status.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-10 min-w-0 flex-[1_1_16rem] items-center gap-2 rounded-[var(--ui-radius-control)] border border-border bg-[var(--canvas)] px-3 text-sm text-[var(--link)] hover:underline"
+            >
+              <span className="min-w-0 flex-1 truncate">
+                {status.url.replace(/^https:\/\//, "")}
+              </span>
+              <HugeiconsIcon
+                icon={ArrowUpRight01Icon}
+                className="size-4 shrink-0"
+                aria-label="Opens in a new tab"
+              />
+            </a>
             {canShare ? (
               <Button
                 variant="outline"
-                onClick={() => void share(tenant.name, tenant.slug, true)}
+                onClick={() => void share(tenant.name, status.url, true)}
               >
                 <HugeiconsIcon icon={Share08Icon} className="size-4" />
                 Share
@@ -137,52 +212,114 @@ export function OnlineStoreStrip({
             ) : null}
             <Button
               variant="outline"
-              onClick={() => void share(tenant.name, tenant.slug, false)}
+              onClick={() => void share(tenant.name, status.url, false)}
             >
               <HugeiconsIcon
-                icon={copied === tenant.slug ? Tick02Icon : Copy01Icon}
+                icon={copied ? Tick02Icon : Copy01Icon}
                 className="size-4"
               />
-              {copied === tenant.slug ? "Copied" : "Copy link"}
+              {copied ? "Copied" : "Copy link"}
             </Button>
           </div>
-        ) : (
-          <Button variant="outline" render={<Link href="/storefront" />}>
-            Set up your online store
-          </Button>
-        )}
+        ) : null}
+        {copy.action ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button render={<Link href={copy.action.href} />}>
+              {copy.action.label}
+            </Button>
+            {status.state === "none" ? null : (
+              <Button variant="ghost" render={<Link href="/storefront" />}>
+                Manage store
+              </Button>
+            )}
+          </div>
+        ) : null}
+        <output
+          className="block text-sm text-muted-foreground empty:hidden"
+          aria-live="polite"
+        >
+          {feedback}
+        </output>
       </div>
-      {itemLimit !== null || !hasCatalogItems ? (
-        <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
-          {itemLimit !== null ? (
-            <span>
-              Only your first {itemLimit} items show online.{" "}
-              <Link
-                className="font-medium text-[var(--link)] underline underline-offset-4"
-                href="/settings/billing"
-                onClick={() => intent.seePlans("storefront", "home_card")}
-              >
-                See plans
-              </Link>
-            </span>
-          ) : null}
-          {hasCatalogItems ? null : (
-            <Link
-              className="font-medium text-[var(--link)] underline underline-offset-4"
-              href="/catalog"
-            >
-              Add items to show
-            </Link>
-          )}
-        </p>
-      ) : null}
-      <output
-        className="block text-sm text-muted-foreground empty:hidden"
-        aria-live="polite"
-      >
-        {feedback}
-      </output>
+      <ul className="divide-y divide-border border-t border-border empty:hidden">
+        {status.waiting > 0 ? (
+          <StoreCardRow
+            href="/website-requests"
+            icon={InboxIcon}
+            label={`${status.waiting} ${status.waiting === 1 ? "order" : "orders"} from your store waiting`}
+            attention
+          />
+        ) : null}
+        {hasCatalogItems ? null : (
+          <StoreCardRow
+            href="/catalog"
+            icon={PackageIcon}
+            label="Add items so customers have something to order"
+          />
+        )}
+        {itemLimit !== null ? (
+          <StoreCardRow
+            href="/settings/billing"
+            icon={PackageIcon}
+            label={`Only your first ${itemLimit} items show online · See plans`}
+            onClick={() => intent.seePlans("storefront", "home_card")}
+          />
+        ) : null}
+        {live && !copy.action ? (
+          <StoreCardRow
+            href="/storefront"
+            icon={PaintBoardIcon}
+            label="Design, preview and web address"
+          />
+        ) : null}
+      </ul>
     </section>
+  )
+}
+
+function StoreCardRow({
+  href,
+  icon,
+  label,
+  attention = false,
+  onClick,
+}: {
+  href: string
+  icon: typeof InboxIcon
+  label: string
+  attention?: boolean
+  onClick?: () => void
+}) {
+  return (
+    <li>
+      <Link
+        href={href}
+        onClick={onClick}
+        className="flex min-h-12 items-center gap-3 px-4 py-2 text-sm transition-colors hover:bg-[var(--hover)] focus-visible:-outline-offset-[3px] sm:px-5"
+      >
+        <HugeiconsIcon
+          icon={icon}
+          className={cn(
+            "size-4 shrink-0",
+            attention
+              ? "text-[var(--warning-foreground)]"
+              : "text-muted-foreground",
+          )}
+        />
+        <span
+          className={cn(
+            "min-w-0 flex-1 truncate",
+            attention && "font-medium text-[var(--warning-foreground)]",
+          )}
+        >
+          {label}
+        </span>
+        <HugeiconsIcon
+          icon={ArrowRight01Icon}
+          className="size-4 shrink-0 text-muted-foreground"
+        />
+      </Link>
+    </li>
   )
 }
 

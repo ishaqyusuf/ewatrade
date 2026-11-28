@@ -20,7 +20,7 @@ import {
   getOverviewAccess,
 } from "@/lib/dashboard-overview"
 import { canAccessDashboardPath } from "@/lib/navigation"
-import { isStorefrontLive } from "@/lib/storefront-manage"
+import { getStorefrontStatusView } from "@/lib/storefront-manage"
 import type { TenantContext, TenantStore } from "@/lib/tenant"
 import { getDashboardFeatureAvailability } from "@/lib/workspace-feature-availability"
 import { prisma } from "@ewatrade/db"
@@ -106,13 +106,23 @@ export async function OverviewContent({
           allowedStoreIds,
         })
       : Promise.resolve(undefined)
-  // The store strip offers set-up until customers can visit (1 SQL).
-  const liveRead =
-    store && access.owner ? isStorefrontLive(tenant.id) : Promise.resolve(false)
-  const [scope, availability, storeLive] = await Promise.all([
+  // Shared storefront status (≤4 SQL). A failed read hides the card rather
+  // than failing the Overview.
+  const storeStatusRead =
+    store && access.owner
+      ? getStorefrontStatusView({
+          tenantId: tenant.id,
+          tenantSlug: tenant.slug,
+          storeIds: allowedStoreIds,
+        }).catch((cause) => {
+          console.error("[overview] storefront status unavailable", cause)
+          return null
+        })
+      : Promise.resolve(null)
+  const [scope, availability, storeStatus] = await Promise.all([
     scopeRead,
     availabilityRead,
-    liveRead,
+    storeStatusRead,
   ])
   // Matches the shell's catalog sheet and assistant launcher gating.
   const navigationContext = {
@@ -211,15 +221,20 @@ export async function OverviewContent({
       </section>
     ) : null
   const storeLink =
-    store && access.owner ? (
+    store && access.owner && storeStatus ? (
       <OnlineStoreStrip
         key={`store:${tenant.id}:${store.id}`}
-        tenant={{ id: tenant.id, name: tenant.name, slug: tenant.slug }}
+        tenant={{ id: tenant.id, name: tenant.name }}
         hasCatalogItems={availability?.hasCatalogItems ?? false}
         itemLimit={tenant.storefrontItemLimit}
-        live={storeLive}
+        status={storeStatus}
       />
     ) : null
+  // Lift the card while it asks for something (publish, orders waiting).
+  const storeAsks = Boolean(
+    storeStatus &&
+      (storeStatus.nextAction !== "share" || storeStatus.waiting > 0),
+  )
   const businesses =
     store && access.owner ? (
       <OwnerBusinesses
@@ -228,8 +243,10 @@ export async function OverviewContent({
       />
     ) : null
   const sections = hasSales
-    ? [numbers, needsYou, setup, nudge, recent, storeLink, businesses]
-    : [setup, needsYou, nudge, storeLink, businesses]
+    ? storeAsks
+      ? [numbers, needsYou, storeLink, setup, nudge, recent, businesses]
+      : [numbers, needsYou, setup, nudge, recent, storeLink, businesses]
+    : [setup, needsYou, storeLink, nudge, businesses]
 
   return <>{sections}</>
 }

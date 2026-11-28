@@ -238,6 +238,7 @@ export * from "./storefront-factory-loader"
 export * from "./storefront-activity"
 
 export * from "./storefront-design-runs"
+export * from "./storefront-status"
 
 export * from "./assistant-service-job-card"
 export { readManualPaymentAlertSettings } from "./manual-payment-alert-settings"
