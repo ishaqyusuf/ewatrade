@@ -1,6 +1,7 @@
 "use client"
 
 import { StorefrontAttribution } from "@ewatrade/storefront-runtime/primitives"
+import { readableCanvasColors } from "../shared/theme"
 
 import { storefrontDesignAsset } from "@ewatrade/storefront-runtime/design-assets"
 import type { StorefrontClientSnapshot } from "@ewatrade/storefront-runtime/server"
@@ -477,7 +478,8 @@ export function CanvasStorefront({
   const concierge = composition.template.key === "service-concierge"
   const theme = {
     "--cv-accent": composition.theme.accent,
-    "--cv-background": composition.theme.background,
+    "--cv-accent-text": readableCanvasColors(composition.theme).accentText,
+    "--cv-background": readableCanvasColors(composition.theme).background,
     "--cv-radius":
       composition.theme.radius === "none"
         ? "0px"
@@ -609,7 +611,10 @@ export function CanvasSectionPreview({
   }
   const theme = {
     "--cv-accent": snapshot.composition.theme.accent,
-    "--cv-background": snapshot.composition.theme.background,
+    "--cv-accent-text": readableCanvasColors(snapshot.composition.theme)
+      .accentText,
+    "--cv-background": readableCanvasColors(snapshot.composition.theme)
+      .background,
     "--cv-radius":
       snapshot.composition.theme.radius === "rounded"
         ? "14px"

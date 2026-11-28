@@ -23,3 +23,4 @@ export {
   commerceStudioSections,
   commerceStudioVersion,
 } from "./commerce-studio/manifest"
+export * from "./golden-fixtures"

@@ -1038,6 +1038,12 @@ html:has(.sf-feature-root:not([data-preview])) {
   z-index: 30;
   border-radius: var(--sf-feature-radius);
 }
+@media (max-width: 640px) {
+  .sf-feature-dock button,
+  .sf-feature-dock a {
+    min-height: 44px;
+  }
+}
 .sf-feature-dock:has(.sf-feature-actions:empty) {
   display: none;
 }
