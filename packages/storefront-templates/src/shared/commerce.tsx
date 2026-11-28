@@ -15,7 +15,7 @@ import {
   StorefrontArtwork,
   StorefrontPrice,
   availabilityLabel,
-  formatStorefrontPrice,
+  formatStorefrontItemPrice,
 } from "@ewatrade/storefront-runtime/primitives"
 import {
   StorefrontRuntimeProvider,
@@ -48,8 +48,10 @@ import {
   LISTING_NO_RESULTS,
   catalogCategoryNavVisible,
   catalogListingFiltered,
+  catalogListingHasProducts,
   catalogListingHref,
   catalogListingQuery,
+  catalogListingShowsControls,
   catalogRootCurrent,
   catalogSubcategoryLinks,
 } from "./catalog-listing"
@@ -437,8 +439,12 @@ export function CommerceCollection({
           ))}
         </SubcategoryNav>
       ) : null}
-      {items.length || filtered || query.sort || after ? (
+      {catalogListingShowsControls(
+        catalog,
+        Boolean(filtered || query.sort || after),
+      ) ? (
         <CatalogListingControls
+          stockFilter={catalogListingHasProducts(catalog)}
           category={catalog.category}
           subcategory={catalog.subcategory}
           query={query}
@@ -534,7 +540,7 @@ export function CommerceCollection({
             <p>
               {catalog.category
                 ? "Try another category to see what's available."
-                : `Check back for ${business.name}'s latest ${kind === "services" ? "offerings" : "pieces"}.`}
+                : `Check back soon for new ${kind === "services" ? "services" : "pieces"} from ${business.name}.`}
             </p>
           </div>
         )}
@@ -642,7 +648,7 @@ export function CommerceCollection({
                           ? "Out of stock"
                           : option.priceMinor === null
                             ? "Price not listed"
-                            : formatStorefrontPrice(
+                            : formatStorefrontItemPrice(
                                 option.priceMinor,
                                 option.currencyCode,
                               )}

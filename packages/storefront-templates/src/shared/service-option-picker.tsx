@@ -2,7 +2,7 @@
 
 import {
   availabilityLabel,
-  formatStorefrontPrice,
+  formatStorefrontItemPrice,
 } from "@ewatrade/storefront-runtime/primitives"
 import {
   Combobox,
@@ -45,7 +45,7 @@ export function serviceOptionPriceLabel(option: {
 }) {
   return option.priceMinor === null
     ? SERVICE_PRICE_ON_REQUEST
-    : formatStorefrontPrice(option.priceMinor, option.currencyCode)
+    : formatStorefrontItemPrice(option.priceMinor, option.currencyCode)
 }
 
 /** Known IDs only, without repeats, in the catalog's own option order. */

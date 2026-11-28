@@ -8,6 +8,16 @@ export function storefrontInitials(name: string) {
     .toUpperCase()
 }
 
+/** A catalog item or option price: a zero price reads "Free", never "₦0". */
+export function formatStorefrontItemPrice(
+  minor: number,
+  currency: string,
+  from = false,
+) {
+  if (minor === 0) return "Free"
+  return `${from ? "From " : ""}${formatStorefrontPrice(minor, currency)}`
+}
+
 export function formatStorefrontPrice(
   minor: number,
   currency: string,

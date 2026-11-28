@@ -223,6 +223,12 @@ export function CanvasSection({
   const definition = portableSection(section.type)
   const label = `${definition?.label ?? "Section"} • ${portableTemplateName(source)}`
   const { business } = snapshot.resources
+  // Published pages only: the editor and library previews keep every field visible.
+  const live = !editing && !thumbnail
+  const fieldDefault = (field: string) =>
+    definition?.fields.find((entry) => entry.key === field)?.default
+  const untouched = (field: string) =>
+    String(section.settings[field] ?? "") === String(fieldDefault(field) ?? "")
   const copy = (field: string, fallback = "", multiline = false) => (
     <Copy
       section={section}
@@ -258,6 +264,14 @@ export function CanvasSection({
         }))}
       />
     )
+  else if (
+    kind === "story" &&
+    live &&
+    !section.settings.tagline &&
+    !business.description
+  )
+    // Nothing real to tell: no empty "Our story" heading on a published page.
+    return null
   else if (kind === "intro" || kind === "story")
     body = (
       <div className={cover ? "cv-split" : ""}>
@@ -275,7 +289,7 @@ export function CanvasSection({
           <p className="cv-lede">
             {copy(
               "tagline",
-              kind === "intro"
+              kind === "intro" || live
                 ? (business.description ?? "")
                 : editing
                   ? "Tell your story…"
@@ -323,14 +337,26 @@ export function CanvasSection({
     body = (
       <MarketHallCounter section={section} copy={copy} editing={!!editing} />
     )
-  } else if (kind === "collection")
+  } else if (kind === "collection") {
+    // The generic default names what this business actually lists.
+    const counts = snapshot.resources.catalog.offeringCounts
+    const collectionHeading =
+      live &&
+      untouched("heading") &&
+      fieldDefault("heading") === "Products & services" &&
+      counts &&
+      (counts.products === 0) !== (counts.services === 0)
+        ? counts.products
+          ? "Products"
+          : "Services"
+        : String(section.settings.heading)
     body = (
       <CommerceCollection
         syncUrl={syncUrl && !editing && !thumbnail}
         domain={domain}
         kind={family === "desk" ? "services" : "retail"}
-        heading={String(section.settings.heading)}
-        headingContent={copy("heading")}
+        heading={collectionHeading}
+        headingContent={live ? collectionHeading : copy("heading")}
         requestHeading={String(section.settings["request-heading"])}
         requestHeadingContent={copy("request-heading")}
         showCategories={section.settings["show-categories"] === true}
@@ -338,12 +364,21 @@ export function CanvasSection({
         customerChatOrigin={customerChatOrigin}
       />
     )
-  else if (kind === "faq")
+  } else if (kind === "faq") {
+    // Published pages show only questions the business wrote; template filler
+    // ("How do I request a service?" on a shop with no services) is hidden.
+    const questions = ["one", "two", "three"].filter(
+      (n) =>
+        !live ||
+        (section.settings[`question-${n}`] &&
+          !(untouched(`question-${n}`) && untouched(`answer-${n}`))),
+    )
+    if (!questions.length) return null
     body = (
       <div className="cv-faq-layout">
         <h2>{copy("heading")}</h2>
         <div>
-          {["one", "two", "three"].map((n) => (
+          {questions.map((n) => (
             <details key={n} open={!!editing || thumbnail}>
               <summary>
                 {copy(`question-${n}`, editing ? "Your question" : "")}
@@ -354,7 +389,7 @@ export function CanvasSection({
         </div>
       </div>
     )
-  else if (kind === "quotes") {
+  } else if (kind === "quotes") {
     const quotes = ["one", "two", "three"].filter(
       (n) => editing || thumbnail || section.settings[`quote-${n}`],
     )

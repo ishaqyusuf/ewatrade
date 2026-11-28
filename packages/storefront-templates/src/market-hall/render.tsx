@@ -9,7 +9,7 @@ import {
   StorefrontArtwork,
   StorefrontPrice,
   availabilityLabel,
-  formatStorefrontPrice,
+  formatStorefrontItemPrice,
 } from "@ewatrade/storefront-runtime/primitives"
 import {
   useStorefrontAction,
@@ -63,8 +63,10 @@ import {
   LISTING_NO_RESULTS,
   catalogCategoryNavVisible,
   catalogListingFiltered,
+  catalogListingHasProducts,
   catalogListingHref,
   catalogListingQuery,
+  catalogListingShowsControls,
   catalogSubcategoryLinks,
 } from "../shared/catalog-listing"
 import { TemplateActions, useCommerceDetail } from "../shared/commerce"
@@ -313,8 +315,12 @@ export function MarketHallFloor({
               ))}
             </SubcategoryNav>
           ) : null}
-          {catalog.items.length || filtered || query.sort || after ? (
+          {catalogListingShowsControls(
+            catalog,
+            Boolean(filtered || query.sort || after),
+          ) ? (
             <CatalogListingControls
+              stockFilter={catalogListingHasProducts(catalog)}
               category={catalog.category}
               subcategory={catalog.subcategory}
               query={query}
@@ -419,7 +425,7 @@ export function MarketHallFloor({
                 <EmptyDescription>
                   {catalog.category
                     ? "Try another category to see what's available."
-                    : `Check back for ${business.name}'s latest items.`}
+                    : `Check back soon for new items from ${business.name}.`}
                 </EmptyDescription>
               </EmptyHeader>
               {catalog.category || after ? (
@@ -560,7 +566,11 @@ function ItemSheet({
       ? selected && chat(selected)
         ? "Ask for price"
         : "Price not listed"
-      : `${!currentOption && selected?.isFromPrice ? "From " : ""}${formatStorefrontPrice(priced.priceMinor, priced.currencyCode)}`
+      : formatStorefrontItemPrice(
+          priced.priceMinor,
+          priced.currencyCode,
+          !currentOption && !!selected?.isFromPrice,
+        )
   const status = availabilityLabel(
     currentOption?.availability ?? selected?.availability,
   )
@@ -618,7 +628,7 @@ function ItemSheet({
                             ? "Out of stock"
                             : option.priceMinor === null
                               ? "Price not listed"
-                              : formatStorefrontPrice(
+                              : formatStorefrontItemPrice(
                                   option.priceMinor,
                                   option.currencyCode,
                                 )}

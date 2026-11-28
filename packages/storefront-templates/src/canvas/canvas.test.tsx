@@ -168,6 +168,9 @@ test("shared rendered section excerpts retain layout/source, escape copy, and ex
   )
   canvasSection(composition, "home", "faq").settings.heading =
     "<script>unsafe</script>"
+  // Published pages hide untouched template FAQ filler; this one is written.
+  canvasSection(composition, "home", "faq").settings["question-one"] =
+    "Do you deliver to Ikeja?"
   const snapshot = {
     ...fixture("populated"),
     composition,

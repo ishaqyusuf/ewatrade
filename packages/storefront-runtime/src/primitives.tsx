@@ -3,7 +3,7 @@ import { getCatalogIllustrationSvg } from "@ewatrade/utils/catalog-illustration-
 import type { PublicCatalogItem } from "../../storefront-contracts/src/resources"
 
 import { StorefrontPhoto } from "./photo"
-import { formatStorefrontPrice, storefrontInitials } from "./presentation"
+import { formatStorefrontItemPrice, storefrontInitials } from "./presentation"
 
 export { StorefrontPhoto } from "./photo"
 
@@ -18,6 +18,7 @@ export function StorefrontAttribution() {
   )
 }
 export {
+  formatStorefrontItemPrice,
   formatStorefrontPrice,
   storefrontInitials,
 } from "./presentation"
@@ -124,7 +125,11 @@ export function StorefrontPrice({
           ? chatAvailable
             ? "Ask for price"
             : "Price not listed"
-          : `${item.isFromPrice ? "From " : ""}${formatStorefrontPrice(item.priceMinor, item.currencyCode)}`}
+          : formatStorefrontItemPrice(
+              item.priceMinor,
+              item.currencyCode,
+              item.isFromPrice,
+            )}
       </span>
       {item.options.length > 1 ? (
         <span className="sf-price-meta">{item.options.length} options</span>

@@ -11,7 +11,7 @@ import {
 import {
   StorefrontArtwork,
   availabilityLabel,
-  formatStorefrontPrice,
+  formatStorefrontItemPrice,
 } from "@ewatrade/storefront-runtime/primitives"
 import {
   useStorefrontCatalog,
@@ -59,8 +59,10 @@ import { CatalogListingControls } from "../shared/catalog-controls"
 import {
   LISTING_NO_RESULTS,
   catalogListingFiltered,
+  catalogListingHasProducts,
   catalogListingHref,
   catalogListingQuery,
+  catalogListingShowsControls,
 } from "../shared/catalog-listing"
 import {
   TemplateActions,
@@ -81,7 +83,11 @@ const NO_BOOKING_LINE =
 function itemPriceLabel(item: PublicCatalogItem) {
   return item.priceMinor === null
     ? SERVICE_PRICE_ON_REQUEST
-    : `${item.isFromPrice ? "From " : ""}${formatStorefrontPrice(item.priceMinor, item.currencyCode)}`
+    : formatStorefrontItemPrice(
+        item.priceMinor,
+        item.currencyCode,
+        item.isFromPrice,
+      )
 }
 
 /** Untouched services start with their first option that is not out of stock. */
@@ -255,8 +261,12 @@ export function ServiceConciergeCollection({
         <div className="sc-task">
           <h1>{headline}</h1>
           <p className="cv-lede">{description}</p>
-          {catalog.items.length || filtered || query.sort || after ? (
+          {catalogListingShowsControls(
+            catalog,
+            Boolean(filtered || query.sort || after),
+          ) ? (
             <CatalogListingControls
+              stockFilter={catalogListingHasProducts(catalog)}
               category={catalog.category}
               subcategory={catalog.subcategory}
               query={query}
@@ -310,7 +320,7 @@ export function ServiceConciergeCollection({
           ) : (
             <div className="tf-empty">
               <h2>No services listed yet</h2>
-              <p>Check back for {business.name}'s available services.</p>
+              <p>Check back soon for services from {business.name}.</p>
             </div>
           )}
         </div>

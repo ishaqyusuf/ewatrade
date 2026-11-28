@@ -18,6 +18,38 @@ export const LISTING_AVAILABILITY = [
   { value: "out_of_stock", label: "Out of stock" },
 ] as const
 
+/** Search, filters and sort only help once there is something to narrow down. */
+export const LISTING_CONTROLS_MIN_ITEMS = 7
+
+type ListingCatalog = {
+  items: readonly { kind: "PRODUCT" | "SERVICE" }[]
+  nextCursor: string | null
+  offeringCounts?: { products: number; services: number }
+}
+
+/**
+ * Whether a listing shows search, filters and sort: always while the customer
+ * has one applied (so they can clear it), otherwise only for a catalog big
+ * enough to need them.
+ */
+export function catalogListingShowsControls(
+  catalog: ListingCatalog,
+  active: boolean,
+) {
+  if (active || catalog.nextCursor) return true
+  const total = catalog.offeringCounts
+    ? catalog.offeringCounts.products + catalog.offeringCounts.services
+    : 0
+  return Math.max(total, catalog.items.length) >= LISTING_CONTROLS_MIN_ITEMS
+}
+
+/** Stock filters mean nothing to a business that only lists services. */
+export function catalogListingHasProducts(catalog: ListingCatalog) {
+  return catalog.offeringCounts
+    ? catalog.offeringCounts.products > 0
+    : catalog.items.some((item) => item.kind === "PRODUCT")
+}
+
 /** No value keeps the server's existing default order. */
 export const LISTING_SORTS = [
   { value: "name_asc", label: "Name A–Z" },

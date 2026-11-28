@@ -35,6 +35,7 @@ export function CatalogListingControls({
   stacked = false,
   className,
   action = "/",
+  stockFilter = true,
 }: {
   category?: string | null
   /** Kept with its root category, so a search stays inside the chosen subcategory. */
@@ -44,6 +45,8 @@ export function CatalogListingControls({
   stacked?: boolean
   className?: string
   action?: string
+  /** False for a services-only business: no Availability filter. */
+  stockFilter?: boolean
 }) {
   const current = catalogListingQuery(query)
   // Remount on every server state so uncontrolled fields show the loaded query after Back or Clear.
@@ -57,6 +60,7 @@ export function CatalogListingControls({
       stacked={stacked}
       className={className}
       action={action}
+      stockFilter={stockFilter || Boolean(current.availability)}
     />
   )
 }
@@ -69,6 +73,7 @@ function ListingForm({
   stacked,
   className,
   action,
+  stockFilter,
 }: {
   category: string | null
   subcategory: string | null
@@ -77,6 +82,7 @@ function ListingForm({
   stacked: boolean
   className?: string
   action: string
+  stockFilter: boolean
 }) {
   const id = useId()
   const priceSorted = catalogListingPriceSorted(query)
@@ -122,22 +128,24 @@ function ListingForm({
           enterKeyHint="search"
         />
       </Field>
-      <Field className={cn("gap-1.5", stacked ? undefined : "w-auto")}>
-        <FieldLabel htmlFor={`${id}-availability`}>Availability</FieldLabel>
-        <Select
-          id={`${id}-availability`}
-          name="availability"
-          defaultValue={query.availability ?? ""}
-          className="h-9"
-        >
-          <option value="">All items</option>
-          {LISTING_AVAILABILITY.map((entry) => (
-            <option key={entry.value} value={entry.value}>
-              {entry.label}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      {stockFilter ? (
+        <Field className={cn("gap-1.5", stacked ? undefined : "w-auto")}>
+          <FieldLabel htmlFor={`${id}-availability`}>Availability</FieldLabel>
+          <Select
+            id={`${id}-availability`}
+            name="availability"
+            defaultValue={query.availability ?? ""}
+            className="h-9"
+          >
+            <option value="">All items</option>
+            {LISTING_AVAILABILITY.map((entry) => (
+              <option key={entry.value} value={entry.value}>
+                {entry.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      ) : null}
       <Field className={cn("gap-1.5", stacked ? undefined : "w-auto")}>
         <FieldLabel htmlFor={`${id}-sort`}>Sort</FieldLabel>
         <Select

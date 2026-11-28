@@ -15,7 +15,7 @@ import {
   StorefrontArtwork,
   StorefrontPrice,
   availabilityLabel,
-  formatStorefrontPrice,
+  formatStorefrontItemPrice,
 } from "@ewatrade/storefront-runtime/primitives"
 import { shareStorefrontLink } from "@ewatrade/storefront-runtime/share"
 import {
@@ -40,8 +40,10 @@ import {
   LISTING_NO_RESULTS,
   catalogCategoryNavVisible,
   catalogListingFiltered,
+  catalogListingHasProducts,
   catalogListingHref,
   catalogListingQuery,
+  catalogListingShowsControls,
   catalogRootCurrent,
   catalogSubcategoryLinks,
 } from "../shared/catalog-listing"
@@ -274,8 +276,12 @@ export function StorefrontCatalog({
           ))}
         </SubcategoryNav>
       ) : null}
-      {store.items.length || filtered || query.sort || after ? (
+      {catalogListingShowsControls(
+        store,
+        Boolean(filtered || query.sort || after),
+      ) ? (
         <CatalogListingControls
+          stockFilter={catalogListingHasProducts(store)}
           category={store.category}
           subcategory={store.subcategory}
           query={query}
@@ -551,7 +557,7 @@ export function StorefrontCatalog({
                             {option.availability === "OUT_OF_STOCK"
                               ? "Out of stock"
                               : option.priceMinor !== null
-                                ? formatStorefrontPrice(
+                                ? formatStorefrontItemPrice(
                                     option.priceMinor,
                                     option.currencyCode,
                                   )
