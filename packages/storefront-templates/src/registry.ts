@@ -231,6 +231,22 @@ export function listSelectableTemplates(
     })
 }
 
+/**
+ * The newest selectable version of each template. Older pins stay selectable so
+ * existing drafts keep publishing, but new choices (template picker, AI design
+ * directions) only ever start from the current version.
+ */
+export function listNewestSelectableTemplates(
+  registry: readonly TemplateEntry[] = templateRegistry,
+) {
+  const seen = new Set<string>()
+  return listSelectableTemplates(registry).filter((entry) => {
+    if (seen.has(entry.manifest.key)) return false
+    seen.add(entry.manifest.key)
+    return true
+  })
+}
+
 /** The theme a template accepts: optional controls it doesn't declare are dropped. */
 export function themeForTemplate(
   theme: StorefrontComposition["theme"],

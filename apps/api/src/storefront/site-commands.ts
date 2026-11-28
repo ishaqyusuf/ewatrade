@@ -65,6 +65,7 @@ import {
 } from "@ewatrade/storefront-runtime/server"
 import {
   defaultComposition,
+  listNewestSelectableTemplates,
   listSelectableTemplates,
   pinnedCatalogItemIds,
   templateRegistry,
@@ -887,7 +888,9 @@ export async function requestStorefrontGenerationInTransaction(
     desiredJourney: input.desiredJourney,
     refinement: input.refinement,
   })
-  const manifests = listSelectableTemplates().map((entry) => entry.manifest)
+  const manifests = listNewestSelectableTemplates().map(
+    (entry) => entry.manifest,
+  )
   if (
     new TextEncoder().encode(storefrontDesignPrompt(brief, manifests)).length >
     configuration.maxInputBytes
