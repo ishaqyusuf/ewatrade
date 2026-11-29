@@ -5,6 +5,7 @@ import {
   businessAlertPath,
   businessAlertTypes,
   presentBusinessAlert,
+  stockThresholdCrossed,
 } from "@ewatrade/notifications/business-events"
 import {
   type ExpoPushMessage,
@@ -289,6 +290,105 @@ export async function pushBusinessAlertsSafely(
       error instanceof Error ? error.message : error,
     )
     return { sent: 0, failed: eventIds.length, skipped: false }
+  }
+}
+
+/**
+ * Push events recorded inside a longer transaction once it has committed.
+ * Events from a rolled-back transaction never become visible, so they are
+ * never pushed. Retries a few times while the source transaction finishes.
+ */
+export function pushBusinessAlertsAfterCommit(eventIds: readonly string[]) {
+  const ids = [...new Set(eventIds)].filter(Boolean)
+  if (!ids.length || process.env.NODE_ENV === "test") return
+  const delays = [1500, 5000, 20000]
+  const attempt = (index: number) => {
+    const timer = setTimeout(async () => {
+      try {
+        const { prisma } = await import("../client")
+        const visible = await prisma.businessActivityEvent.findMany({
+          where: { id: { in: ids } },
+          select: { id: true },
+        })
+        if (visible.length)
+          await pushBusinessAlertsSafely(
+            prisma,
+            visible.map((row) => row.id),
+          )
+        else if (index + 1 < delays.length) attempt(index + 1)
+      } catch (error) {
+        console.error(
+          "business alert deferred push failed",
+          error instanceof Error ? error.message : error,
+        )
+      }
+    }, delays[index])
+    timer.unref?.()
+  }
+  attempt(0)
+}
+
+/**
+ * Stock alert hook: call right after a write that lowers a Store's available
+ * loose stock (on hand minus reserved) for one balance source. Fires at most
+ * once per downward crossing: the balance revision is the dedupe key, and a
+ * crossing only exists when the level was above before this write.
+ * Never throws; a failed alert must not fail the sale.
+ */
+export async function recordStockThresholdAlertInTransaction(
+  tx: Prisma.TransactionClient,
+  input: {
+    tenantId: string
+    storeId: string
+    balanceSourceId: string
+    /** Revision the write produced (dedupe key for this crossing). */
+    balanceRevision: number
+    productId: string
+    availableBefore: string
+    availableAfter: string
+    origin?: "online" | "pos" | "dashboard" | "native" | "system"
+  },
+): Promise<RecordedBusinessAlert | null> {
+  try {
+    const product = await tx.catalogProduct.findFirst({
+      where: { id: input.productId, catalogItem: { tenantId: input.tenantId } },
+      select: {
+        lowStockLevel: true,
+        catalogItem: { select: { id: true, name: true, status: true } },
+      },
+    })
+    if (!product || product.catalogItem.status !== "ACTIVE") return null
+    const before = Number(input.availableBefore)
+    const after = Number(input.availableAfter)
+    const lowStockLevel =
+      product.lowStockLevel === null ? null : Number(product.lowStockLevel)
+    const type = stockThresholdCrossed({ before, after, lowStockLevel })
+    if (!type) return null
+    const recorded = await recordBusinessAlertInTransaction(tx, {
+      tenantId: input.tenantId,
+      storeId: input.storeId,
+      type,
+      origin: input.origin ?? "pos",
+      source: {
+        kind: "stock_balance_source",
+        id: input.balanceSourceId,
+        action: `${type}@${input.balanceRevision}`,
+      },
+      payload: {
+        catalogItemId: product.catalogItem.id,
+        itemName: product.catalogItem.name.slice(0, 240),
+        quantity: Math.max(0, after),
+        lowStockLevel,
+      },
+    })
+    if (!recorded.replay) pushBusinessAlertsAfterCommit([recorded.eventId])
+    return recorded
+  } catch (error) {
+    console.error(
+      "stock threshold alert failed",
+      error instanceof Error ? error.message : error,
+    )
+    return null
   }
 }
 
