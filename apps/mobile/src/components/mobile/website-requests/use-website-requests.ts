@@ -2,6 +2,10 @@ import { useOperationalModeStore } from "@/store/operationalModeStore"
 import { useTRPC, useTRPCClient } from "@/trpc/client"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
 import {
+  type StorefrontLifecycle,
+  storefrontLifecycle,
+} from "@ewatrade/storefront-contracts/lifecycle"
+import {
   useInfiniteQuery,
   useQuery,
   useQueryClient,
@@ -14,6 +18,9 @@ import {
 } from "./website-requests-model"
 
 export type OrderRequestDetail = RouterOutputs["storefrontRequests"]["order"]
+/** Lifecycle view shared by order() and service(). */
+export type RequestLifecycleView =
+  RouterOutputs["storefrontRequests"]["service"]
 export type ServiceRequestItem =
   RouterOutputs["storefrontRequests"]["services"]["items"][number]
 
@@ -27,9 +34,7 @@ export type WebsiteRequestRow = {
   summary: string
   totalMinor: number | null
   currencyCode: string
-  stage: string
-  paymentStatus: string | null
-  paymentToCheck: boolean
+  lifecycle: StorefrontLifecycle
   createdAt: string
   filter: RequestFilter
 }
@@ -116,12 +121,21 @@ export function useWebsiteRequestList() {
     const list: WebsiteRequestRow[] = []
     for (const item of orders.data?.pages.flatMap((page) => page.items) ?? []) {
       const order = item.confirmedOrder
-      const paymentToCheck = order ? reports.byOrder.has(order.id) : false
-      const facts = {
-        stage: item.stage,
-        paymentStatus: order?.paymentStatus ?? null,
-        paymentToCheck,
-      }
+      // The list has no link or ready facts; a claim waiting to be checked
+      // comes from the payment reports. The detail screen has the full view.
+      const lifecycle = storefrontLifecycle({
+        requestStatus: item.status,
+        order,
+        link: null,
+        reportStatus:
+          order && reports.byOrder.has(order.id) ? "SUBMITTED" : null,
+        readyAt:
+          order?.status === "READY_FOR_PICKUP" ||
+          order?.status === "OUT_FOR_DELIVERY"
+            ? item.createdAt
+            : null,
+        cancelledAt: null,
+      })
       list.push({
         key: `order:${item.id}`,
         id: item.id,
@@ -131,11 +145,9 @@ export function useWebsiteRequestList() {
         summary: `${item.lineCount} ${item.lineCount === 1 ? "item" : "items"} · ${item.fulfilment === "DELIVERY" ? "Delivery" : "Pickup"}`,
         totalMinor: order?.totalMinor ?? item.observedSubtotalMinor,
         currencyCode: item.currencyCode,
-        stage: item.stage,
-        paymentStatus: facts.paymentStatus,
-        paymentToCheck,
+        lifecycle,
         createdAt: new Date(item.createdAt).toISOString(),
-        filter: requestFilterFor(facts),
+        filter: requestFilterFor(lifecycle),
       })
     }
     for (const item of services.data?.pages.flatMap((page) => page.items) ??
@@ -144,7 +156,15 @@ export function useWebsiteRequestList() {
       const first = request.lines[0]
       const name = first?.offering.catalogItem.name ?? "Service"
       const more = request.lines.length - 1
-      const facts = { stage: item.stage, paymentStatus: null }
+      const lifecycle = storefrontLifecycle({
+        requestStatus: request.status,
+        quoteStatus: item.quote?.status ?? null,
+        order: null,
+        link: null,
+        reportStatus: null,
+        readyAt: null,
+        cancelledAt: null,
+      })
       list.push({
         key: `service:${request.id}`,
         id: request.id,
@@ -155,11 +175,9 @@ export function useWebsiteRequestList() {
         totalMinor: item.quote?.totalMinor ?? null,
         currencyCode:
           item.quote?.currencyCode ?? first?.offering.currencyCode ?? "NGN",
-        stage: item.stage,
-        paymentStatus: null,
-        paymentToCheck: false,
+        lifecycle,
         createdAt: new Date(item.createdAt).toISOString(),
-        filter: requestFilterFor(facts),
+        filter: requestFilterFor(lifecycle),
       })
     }
     return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -192,7 +210,11 @@ export function useWebsiteRequestList() {
 
 export type WebsiteRequestDetail =
   | { kind: "order"; order: OrderRequestDetail }
-  | { kind: "service"; service: ServiceRequestItem }
+  | {
+      kind: "service"
+      service: ServiceRequestItem
+      view: RequestLifecycleView | undefined
+    }
 
 /**
  * One request by route id. Without `kind` it tries the order first, then the
@@ -236,10 +258,21 @@ export function useWebsiteRequest(id: string, kind?: string) {
       return null
     },
   })
+  const serviceRequestId = service.data?.serviceRequest.id
+  const view = useQuery(
+    trpc.storefrontRequests.service.queryOptions(
+      { requestId: serviceRequestId ?? "" },
+      {
+        enabled: !offline && Boolean(serviceRequestId),
+        retry: false,
+        ...FRESH,
+      },
+    ),
+  )
   const detail: WebsiteRequestDetail | null = order.data
     ? { kind: "order", order: order.data }
     : service.data
-      ? { kind: "service", service: service.data }
+      ? { kind: "service", service: service.data, view: view.data }
       : null
   const pending =
     !offline &&
@@ -257,7 +290,8 @@ export function useWebsiteRequest(id: string, kind?: string) {
     pending,
     error,
     offline,
-    refetch: () => Promise.all([order.refetch(), service.refetch()]),
+    refetch: () =>
+      Promise.all([order.refetch(), service.refetch(), view.refetch()]),
   }
 }
 

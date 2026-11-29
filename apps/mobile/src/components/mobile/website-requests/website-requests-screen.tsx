@@ -98,7 +98,7 @@ export function WebsiteRequestsScreen({
       ) : (
         <ListCard>
           {rows.map((row, index) => {
-            const status = requestStatus(row)
+            const status = requestStatus(row.lifecycle)
             const age = requestAge(row.createdAt)
             const total =
               row.totalMinor === null

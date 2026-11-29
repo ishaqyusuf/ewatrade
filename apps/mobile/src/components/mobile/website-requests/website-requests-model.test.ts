@@ -1,49 +1,34 @@
 import { expect, test } from "bun:test"
 import {
+  canCancelAfterApproval,
   exactLineTotalMinor,
+  latestEmail,
   parseMoneyInput,
-  requestDraftText,
   requestFilterFor,
   requestStatus,
-  whatsAppDraftUrl,
 } from "./website-requests-model"
 
-test("requests land in the list that needs the next step", () => {
-  expect(requestFilterFor({ stage: "received" })).toBe("needs_action")
-  expect(requestFilterFor({ stage: "needs_information" })).toBe("needs_action")
-  expect(requestFilterFor({ stage: "quoted" })).toBe("awaiting_payment")
-  expect(
-    requestFilterFor({ stage: "confirmed", paymentStatus: "UNPAID" }),
-  ).toBe("awaiting_payment")
-  expect(
-    requestFilterFor({
-      stage: "confirmed",
-      paymentStatus: "UNPAID",
-      paymentToCheck: true,
-    }),
-  ).toBe("needs_action")
-  expect(requestFilterFor({ stage: "ready", paymentStatus: "PAID" })).toBe(
-    "paid",
-  )
-  expect(requestFilterFor({ stage: "completed", paymentStatus: "PAID" })).toBe(
-    "done",
-  )
-  expect(requestFilterFor({ stage: "declined" })).toBe("done")
+test("lifecycle statuses land in the list that needs the next step", () => {
+  expect(requestFilterFor("submitted")).toBe("needs_action")
+  expect(requestFilterFor("needs_information")).toBe("needs_action")
+  expect(requestFilterFor("quoted")).toBe("needs_action")
+  expect(requestFilterFor("payment_claimed")).toBe("needs_action")
+  expect(requestFilterFor("approved")).toBe("awaiting_payment")
+  expect(requestFilterFor("awaiting_payment")).toBe("awaiting_payment")
+  expect(requestFilterFor("paid")).toBe("paid")
+  expect(requestFilterFor("ready")).toBe("paid")
+  expect(requestFilterFor("completed")).toBe("done")
+  expect(requestFilterFor("declined")).toBe("done")
+  expect(requestFilterFor("cancelled")).toBe("done")
+  expect(requestFilterFor("withdrawn")).toBe("done")
 })
 
-test("status pill names the payment state once approved", () => {
-  expect(requestStatus({ stage: "received" }).label).toBe("New")
-  expect(
-    requestStatus({ stage: "confirmed", paymentStatus: "PARTIALLY_PAID" })
-      .label,
-  ).toBe("Part paid")
-  expect(
-    requestStatus({
-      stage: "confirmed",
-      paymentStatus: "UNPAID",
-      paymentToCheck: true,
-    }).label,
-  ).toBe("Payment to check")
+test("status pill uses the shared labels", () => {
+  expect(requestStatus("submitted")).toEqual({ label: "New", tone: "warn" })
+  expect(requestStatus("payment_claimed").label).toBe("Payment claimed")
+  expect(requestStatus("ready").tone).toBe("ok")
+  expect(canCancelAfterApproval("paid")).toBe(true)
+  expect(canCancelAfterApproval("completed")).toBe(false)
 })
 
 test("money input and exact line totals", () => {
@@ -54,30 +39,22 @@ test("money input and exact line totals", () => {
   expect(exactLineTotalMinor(333, "0.5")).toBeNull()
 })
 
-test("WhatsApp draft carries the payment link and opens at the saved number", () => {
-  const text = requestDraftText({
-    businessName: "Adaeze Styles",
-    customerName: "Ngozi Okafor",
-    reference: "SR-1",
-    kind: "order",
-    stage: "confirmed",
-    fulfilment: "delivery",
-    lines: [{ name: "Ankara dress", quantity: "1" }],
-    order: {
-      orderNumber: "ORD-9",
-      totalMinor: 2_000_000,
-      deliveryFeeMinor: 150_000,
-      balanceMinor: 2_000_000,
-      currencyCode: "NGN",
-      paymentStatus: "UNPAID",
+test("latest email of a kind is the newest one", () => {
+  const emails = [
+    {
+      emailKind: "approved",
+      status: "failed",
+      at: "2026-11-29T10:00:00Z",
+      error: "x",
     },
-    paymentUrl: "https://pay.example/abc",
-  })
-  expect(text).toStartWith("Hello Ngozi, this is Adaeze Styles.")
-  expect(text).toContain("Pay here: https://pay.example/abc")
-  expect(text).not.toContain("We'll send payment details next.")
-  expect(whatsAppDraftUrl("+2348031234567", "Hi")).toBe(
-    "https://wa.me/2348031234567?text=Hi",
-  )
-  expect(whatsAppDraftUrl("0803", "Hi")).toBeNull()
+    {
+      emailKind: "approved",
+      status: "sent",
+      at: "2026-11-29T09:00:00Z",
+      error: null,
+    },
+  ]
+  expect(latestEmail(emails, "approved")?.status).toBe("failed")
+  expect(latestEmail(emails, "completed")).toBeNull()
+  expect(latestEmail(emails, null)).toBeNull()
 })
