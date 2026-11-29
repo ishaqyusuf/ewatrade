@@ -131,6 +131,7 @@ test("original owned registration selects recovery Tenant, never current Tenant 
       },
       $transaction: async (
         run: (tx: {
+          $executeRaw: () => Promise<number>
           $queryRaw: (
             strings: TemplateStringsArray,
             tenantId: string,
@@ -138,6 +139,8 @@ test("original owned registration selects recovery Tenant, never current Tenant 
         }) => Promise<unknown>,
       ) =>
         run({
+          // Offline command identity fences are taken before the Tenant lock.
+          $executeRaw: async () => 1,
           $queryRaw: async (_strings, tenantId) => {
             lockedTenant = tenantId
             throw sentinel
@@ -206,6 +209,7 @@ test("Owner/Admin approval selects only the current authorized Tenant's command"
         {
           $transaction: async (run: (tx: unknown) => Promise<unknown>) =>
             run({
+              $executeRaw: async () => 1,
               offlineCommand: {
                 findFirst: async (query: unknown) => {
                   lookup = query
@@ -220,8 +224,9 @@ test("Owner/Admin approval selects only the current authorized Tenant's command"
     await expect(caller.decideRecovery(decision)).rejects.toMatchObject({
       cause: sentinel,
     })
-    expect(lookup).toEqual({
-      where: { id: "held-command", tenantId: "unrelated-current-tenant" },
+    expect((lookup as { where: unknown }).where).toEqual({
+      id: "held-command",
+      tenantId: "unrelated-current-tenant",
     })
   }
 })
