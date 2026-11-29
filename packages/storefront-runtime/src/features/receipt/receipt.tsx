@@ -601,7 +601,9 @@ export function StorefrontReceipt({ receipt }: { receipt: ReceiptView }) {
                 <h2 className="sf-feature-subtitle">
                   Order {order.orderNumber}
                 </h2>
-                <Badge variant="secondary">{payLabel}</Badge>
+                <Badge variant="secondary">
+                  {lifecycle === "cancelled" ? "Cancelled" : payLabel}
+                </Badge>
               </div>
               {totalChanged ? (
                 <Alert className="sf-feature-note">
@@ -650,18 +652,26 @@ export function StorefrontReceipt({ receipt }: { receipt: ReceiptView }) {
                   </span>
                 </div>
               ) : null}
-              <div className="sf-feature-total-row">
-                <span>Amount due</span>
-                <strong>
-                  {formatMoney(
-                    order.paymentStatus === "PAID" ? 0 : order.balanceMinor,
-                    order.currencyCode,
-                  )}
-                </strong>
-              </div>
-              <output className="sf-feature-muted sf-feature-block">
-                {paymentState(order)}
-              </output>
+              {lifecycle === "cancelled" ? (
+                <output className="sf-feature-muted sf-feature-block">
+                  Nothing to pay. This order was cancelled.
+                </output>
+              ) : (
+                <>
+                  <div className="sf-feature-total-row">
+                    <span>Amount due</span>
+                    <strong>
+                      {formatMoney(
+                        order.paymentStatus === "PAID" ? 0 : order.balanceMinor,
+                        order.currencyCode,
+                      )}
+                    </strong>
+                  </div>
+                  <output className="sf-feature-muted sf-feature-block">
+                    {paymentState(order)}
+                  </output>
+                </>
+              )}
               {receipt.payment && lifecycle !== "cancelled" ? (
                 <div className="sf-feature-pay">
                   <h3 className="sf-feature-subtitle">Pay by bank transfer</h3>
