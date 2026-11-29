@@ -2,7 +2,7 @@
 
 import { StorefrontAttribution } from "@ewatrade/storefront-runtime/primitives"
 import type { StorefrontClientSnapshot } from "@ewatrade/storefront-runtime/server"
-import type { CSSProperties } from "react"
+import type { CSSProperties, ReactNode } from "react"
 import type { SectionInstance } from "../../../storefront-contracts/src/manifest"
 import { CommerceStudioSectionPreview } from "../commerce-studio/render"
 import { MarketHallDetail } from "../market-hall/render"
@@ -28,25 +28,13 @@ type Props = {
   onPageChange?: (key: string) => void
 }
 
-export function CanvasStorefront({
-  snapshot,
-  domain,
-  pageKey = "home",
-  editing,
-  onPageChange,
-  customerChatOrigin,
-  after,
-  syncUrl = false,
-}: Props & { syncUrl?: boolean }) {
-  const { composition, resources } = snapshot
-  const page =
-    composition.pages.find((entry) => entry.key === pageKey) ??
-    composition.pages[0]
-  if (!page) return null
-  const family = portableFamily(composition.template.key)
+/** The template's theme variables, shared by its pages and the feature pages it hosts. */
+export function canvasThemeStyle(
+  composition: StorefrontClientSnapshot["composition"],
+) {
   const concierge = composition.template.key === "service-concierge"
   const shopfront = isShopfront(composition.template)
-  const theme = {
+  return {
     ...(shopfront
       ? { "--cv-on-accent": onAccentColor(composition.theme.accent) }
       : {}),
@@ -66,27 +54,54 @@ export function CanvasStorefront({
           ? '"Manrope", "Geist", system-ui, sans-serif'
           : '"Geist", system-ui, sans-serif',
   } as CSSProperties
-  const site = (
+}
+
+/**
+ * The template's own site frame: themed root, header, main and footer. Pages
+ * fill it with sections; checkout, receipt and other feature pages fill it with
+ * the shared journey, so they keep the store's brand. `current` is the active
+ * composition page, or null on a feature route that is no composition page.
+ */
+export function CanvasChrome({
+  snapshot,
+  domain,
+  current,
+  onPageChange,
+  sticky,
+  children,
+}: {
+  snapshot: StorefrontClientSnapshot
+  domain: string
+  current: string | null
+  onPageChange?: (key: string) => void
+  sticky: boolean
+  children: ReactNode
+}) {
+  const { composition, resources } = snapshot
+  const family = portableFamily(composition.template.key)
+  const concierge = composition.template.key === "service-concierge"
+  const shopfront = isShopfront(composition.template)
+  return (
     <div
       className={`cv-site tf-store tf-${family === "desk" ? "desk" : "retail"}${shopfront ? " cv-shopfront" : ""}`}
       data-template={composition.template.key}
-      data-page={page.key}
-      style={theme}
+      data-page={current ?? undefined}
+      style={canvasThemeStyle(composition)}
     >
       {shopfront ? (
         <ShopfrontHeader
           name={resources.business.name}
           pages={composition.pages}
-          current={page.key}
+          current={current ?? ""}
           domain={domain}
           onPageChange={onPageChange}
-          sticky={!editing && !onPageChange}
+          sticky={sticky}
         />
       ) : concierge ? (
         <ServiceConciergeHeader
           name={resources.business.name}
           pages={composition.pages}
-          current={page.key}
+          current={current ?? ""}
           onPageChange={onPageChange}
         />
       ) : (
@@ -98,7 +113,7 @@ export function CanvasStorefront({
                 <a
                   key={entry.key}
                   href={entry.key === "home" ? "/" : `/${entry.key}`}
-                  aria-current={page.key === entry.key ? "page" : undefined}
+                  aria-current={current === entry.key ? "page" : undefined}
                   onClick={
                     onPageChange
                       ? (event) => {
@@ -116,6 +131,49 @@ export function CanvasStorefront({
           </div>
         </header>
       )}
+      {children}
+      <footer className="cv-footer">
+        <div className="cv-wrap">
+          {shopfront ? (
+            <span>© {resources.business.name}</span>
+          ) : (
+            <span>
+              {resources.business.name} · {domain}
+            </span>
+          )}
+          <span>
+            <StorefrontAttribution />
+          </span>
+        </div>
+      </footer>
+    </div>
+  )
+}
+
+export function CanvasStorefront({
+  snapshot,
+  domain,
+  pageKey = "home",
+  editing,
+  onPageChange,
+  customerChatOrigin,
+  after,
+  syncUrl = false,
+}: Props & { syncUrl?: boolean }) {
+  const { composition } = snapshot
+  const page =
+    composition.pages.find((entry) => entry.key === pageKey) ??
+    composition.pages[0]
+  if (!page) return null
+  const family = portableFamily(composition.template.key)
+  const site = (
+    <CanvasChrome
+      snapshot={snapshot}
+      domain={domain}
+      current={page.key}
+      onPageChange={onPageChange}
+      sticky={!editing && !onPageChange}
+    >
       <main>
         {page.sections
           .filter(
@@ -136,21 +194,7 @@ export function CanvasStorefront({
             />
           ))}
       </main>
-      <footer className="cv-footer">
-        <div className="cv-wrap">
-          {shopfront ? (
-            <span>© {resources.business.name}</span>
-          ) : (
-            <span>
-              {resources.business.name} · {domain}
-            </span>
-          )}
-          <span>
-            <StorefrontAttribution />
-          </span>
-        </div>
-      </footer>
-    </div>
+    </CanvasChrome>
   )
   return (
     <TemplateHost snapshot={snapshot}>

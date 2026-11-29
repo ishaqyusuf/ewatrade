@@ -960,9 +960,13 @@ function CheckoutBody() {
                   ) : null}
                 </span>
                 <span className="sf-feature-summary__total">
-                  {totals.complete
-                    ? formatMoney(totals.subtotal, currency)
-                    : "To confirm"}
+                  {!bagReady ? (
+                    <span className="sf-feature-bone sf-feature-bone--amount" />
+                  ) : totals.complete ? (
+                    formatMoney(totals.subtotal, currency)
+                  ) : (
+                    "To confirm"
+                  )}
                 </span>
               </button>
             </h2>
@@ -970,8 +974,19 @@ function CheckoutBody() {
               id="sf-feature-summary-body"
               className="sf-feature-summary__body"
             >
-              <BagIntentNote lines={bag.lines} />
-              <BagLines lines={bag.lines} editable notes={notes} />
+              {bagReady ? (
+                <>
+                  <BagIntentNote lines={bag.lines} />
+                  <BagLines lines={bag.lines} editable notes={notes} />
+                </>
+              ) : (
+                // The bag lives in this browser; until it is read, draw its
+                // place instead of an empty ₦0 summary.
+                <div className="sf-feature-loading" aria-hidden="true">
+                  <span className="sf-feature-bone sf-feature-bone--line" />
+                  <span className="sf-feature-bone sf-feature-bone--line" />
+                </div>
+              )}
               {changedPrices.length ? (
                 <Alert className="sf-feature-note">
                   <AlertTitle>Prices changed</AlertTitle>
@@ -1017,9 +1032,13 @@ function CheckoutBody() {
               <div className="sf-feature-total-row">
                 <span>Subtotal</span>
                 <strong>
-                  {totals.complete
-                    ? formatMoney(totals.subtotal, currency)
-                    : "To confirm"}
+                  {!bagReady ? (
+                    <span className="sf-feature-bone sf-feature-bone--amount" />
+                  ) : totals.complete ? (
+                    formatMoney(totals.subtotal, currency)
+                  ) : (
+                    "To confirm"
+                  )}
                 </strong>
               </div>
               {fields.fulfilment === "delivery" && !noMethods ? (

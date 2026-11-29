@@ -31,10 +31,13 @@ const PresentationContext = createContext<{
 export function StorefrontShell({
   data,
   adapter,
+  domain,
   children,
 }: {
   data: StorefrontPresentation
   adapter: StorefrontCommerceAdapter
+  /** Public store domain for the template header on feature routes. */
+  domain?: string
   children: ReactNode
 }) {
   const [presentation, setPresentation] = useState(data)
@@ -56,6 +59,8 @@ export function StorefrontShell({
     pathname === "/"
       ? (presentation.activePage ?? "home")
       : (pathname.split("/")[1] ?? "home")
+  const featurePage =
+    routeKind !== "page" || storefrontUsesFeaturePage(presentation.snapshot)
   const context = useMemo(
     () => ({ revision: presentation.revision, synchronize: setPresentation }),
     [presentation.revision],
@@ -88,14 +93,19 @@ export function StorefrontShell({
           receiptRoute={routeKind === "receipt"}
           presentation={storefrontFeaturePresentation(presentation.snapshot)}
         >
-          <StorefrontFeatureShell
-            featurePage={
-              routeKind !== "page" ||
-              storefrontUsesFeaturePage(presentation.snapshot)
-            }
-          >
-            {children}
-          </StorefrontFeatureShell>
+          {featurePage ? (
+            // Feature routes render no template renderer, so the shell supplies
+            // the one named container their responsive rules query.
+            <StorefrontViewport>
+              <StorefrontFeatureShell domain={domain} featurePage>
+                {children}
+              </StorefrontFeatureShell>
+            </StorefrontViewport>
+          ) : (
+            <StorefrontFeatureShell domain={domain} featurePage={false}>
+              {children}
+            </StorefrontFeatureShell>
+          )}
         </StorefrontCommerceProvider>
       )}
     </PresentationContext.Provider>

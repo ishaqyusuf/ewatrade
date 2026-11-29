@@ -1119,3 +1119,102 @@ html:has(.sf-feature-root:not([data-preview])) {
   font-size: 13px;
   border-bottom: 1px solid var(--sf-feature-border);
 }
+
+/* Route loading state: checkout/receipt layout drawn in the store's tokens. */
+.sf-feature-loading {
+  padding-block: var(--sf-feature-section-space, 56px);
+  --sf-feature-bone: color-mix(
+    in oklab,
+    var(--sf-feature-text, currentColor) 9%,
+    transparent
+  );
+}
+.sf-feature-bone {
+  display: block;
+  height: 14px;
+  max-width: 100%;
+  border-radius: min(var(--sf-feature-radius, 6px), 8px);
+  background: var(--sf-feature-bone);
+  animation: sf-feature-bone 1.4s ease-in-out infinite;
+}
+.sf-feature-bone--link {
+  width: 120px;
+  margin-bottom: 20px;
+}
+.sf-feature-bone--title {
+  width: min(460px, 90%);
+  height: clamp(2rem, 1.4rem + 2vw, 2.75rem);
+  margin-bottom: 18px;
+}
+.sf-feature-bone--lead {
+  width: min(560px, 100%);
+  margin-bottom: 10px;
+}
+.sf-feature-bone--lead-short {
+  width: min(380px, 70%);
+}
+.sf-feature-bone--label {
+  width: 110px;
+  height: 12px;
+}
+.sf-feature-bone--input {
+  width: 100%;
+  height: 44px;
+  border-radius: var(--sf-feature-radius, 6px);
+}
+.sf-feature-bone--button {
+  width: 100%;
+  height: 48px;
+  border-radius: var(--sf-feature-radius, 6px);
+}
+.sf-feature-bone--line {
+  width: 100%;
+  height: 40px;
+}
+.sf-feature-bone--total {
+  width: 50%;
+  height: 18px;
+  margin-left: auto;
+}
+.sf-feature-loading .sf-feature-wrap {
+  max-width: var(--sf-feature-content-width, 1240px);
+  padding-inline: var(--sf-feature-padding, 20px);
+}
+.sf-feature-summary .sf-feature-loading {
+  display: grid;
+  gap: 12px;
+  padding-block: 4px;
+}
+.sf-feature-bone--amount {
+  display: inline-block;
+  width: 72px;
+  height: 16px;
+  vertical-align: middle;
+  background: color-mix(
+    in oklab,
+    var(--sf-feature-text, currentColor) 9%,
+    transparent
+  );
+}
+.sf-feature-loading__field {
+  display: grid;
+  gap: 10px;
+}
+.sf-feature-loading__summary {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid
+    var(--sf-feature-border, color-mix(in oklab, currentColor 14%, transparent));
+  border-radius: var(--sf-feature-radius, 6px);
+}
+@keyframes sf-feature-bone {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-feature-bone {
+    animation: none;
+  }
+}

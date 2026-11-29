@@ -6,26 +6,98 @@ import { StorefrontFeatureActions } from "@ewatrade/storefront-runtime/features/
 import { BagSheet } from "@ewatrade/storefront-runtime/features/bag"
 import { Toaster } from "@ewatrade/ui"
 import type { ReactNode } from "react"
+import { CanvasChrome } from "../canvas/render"
+import { storefrontUsesCanvasChrome } from "./feature-presentation"
+import { TemplateHost } from "./template-host"
 
 /** Shared feature-page chrome; each family injects its brand through the adapter. */
 export function StorefrontFeatureShell({
   children,
   featurePage,
   onReturn,
-}: { children: ReactNode; featurePage: boolean; onReturn?: () => void }) {
-  const { snapshot, themeStyle, href, preview } = useStorefrontCommerce()
-  return (
-    <>
-      {featurePage ? (
-        <div
-          className="sf-feature-root"
-          style={themeStyle}
-          data-font={snapshot.composition.theme.font}
+  domain,
+}: {
+  children: ReactNode
+  featurePage: boolean
+  onReturn?: () => void
+  /** Public store domain, for the template header's share and enquiry links. */
+  domain?: string
+}) {
+  const { snapshot, themeStyle, href, preview, navigate } =
+    useStorefrontCommerce()
+  const qaBanner =
+    snapshot.mode === "preview" && !preview ? (
+      <aside className="sf-feature-qa-banner">
+        Local QA preview · test data · no messages are sent
+      </aside>
+    ) : null
+  const dock = (
+    <div className="sf-feature-root sf-feature-dock" style={themeStyle}>
+      <StorefrontFeatureActions />
+    </div>
+  )
+  let body: ReactNode
+  if (!featurePage)
+    body = (
+      <>
+        {children}
+        {dock}
+      </>
+    )
+  else if (storefrontUsesCanvasChrome(snapshot))
+    // Checkout, receipt and item pages sit inside the template's own header,
+    // footer and theme, exactly as its pages do.
+    body = (
+      <TemplateHost snapshot={snapshot}>
+        <CanvasChrome
+          snapshot={snapshot}
+          domain={domain ?? storefrontDomain(snapshot.resources.business.slug)}
+          current={null}
+          sticky={!preview}
+          onPageChange={
+            preview
+              ? (key) => {
+                  onReturn?.()
+                  navigate(key === "home" ? "/" : `/${key}`)
+                }
+              : undefined
+          }
         >
-          <header className="sf-feature-header">
+          <div
+            className="sf-feature-root sf-feature-page"
+            style={themeStyle}
+            data-font={snapshot.composition.theme.font}
+          >
+            {qaBanner}
+            <main id="storefront-feature-main">{children}</main>
+          </div>
+        </CanvasChrome>
+        {dock}
+      </TemplateHost>
+    )
+  else
+    body = (
+      <div
+        className="sf-feature-root"
+        style={themeStyle}
+        data-font={snapshot.composition.theme.font}
+      >
+        <header className="sf-feature-header">
+          <CommerceLink
+            href={href("/")}
+            className="sf-feature-brand"
+            onClick={(event) => {
+              if (preview) {
+                event.preventDefault()
+                onReturn?.()
+              }
+            }}
+          >
+            {snapshot.resources.business.name}
+          </CommerceLink>
+          <nav aria-label="Storefront">
             <CommerceLink
               href={href("/")}
-              className="sf-feature-brand"
               onClick={(event) => {
                 if (preview) {
                   event.preventDefault()
@@ -33,43 +105,27 @@ export function StorefrontFeatureShell({
                 }
               }}
             >
-              {snapshot.resources.business.name}
+              Storefront
             </CommerceLink>
-            <nav aria-label="Storefront">
-              <CommerceLink
-                href={href("/")}
-                onClick={(event) => {
-                  if (preview) {
-                    event.preventDefault()
-                    onReturn?.()
-                  }
-                }}
-              >
-                Storefront
-              </CommerceLink>
-            </nav>
-            <StorefrontFeatureActions />
-          </header>
-          {snapshot.mode === "preview" && !preview ? (
-            <aside className="sf-feature-qa-banner">
-              Local QA preview · test data · no messages are sent
-            </aside>
-          ) : null}
-          <main id="storefront-feature-main">{children}</main>
-          <footer className="sf-feature-footer">
-            {snapshot.resources.business.name}
-          </footer>
-        </div>
-      ) : (
-        <>
-          {children}
-          <div className="sf-feature-root sf-feature-dock" style={themeStyle}>
-            <StorefrontFeatureActions />
-          </div>
-        </>
-      )}
+          </nav>
+          <StorefrontFeatureActions />
+        </header>
+        {qaBanner}
+        <main id="storefront-feature-main">{children}</main>
+        <footer className="sf-feature-footer">
+          {snapshot.resources.business.name}
+        </footer>
+      </div>
+    )
+  return (
+    <>
+      {body}
       <BagSheet />
       {preview ? null : <Toaster position="top-center" />}
     </>
   )
+}
+
+function storefrontDomain(slug: string) {
+  return `${slug || "store"}.ewatrade.com`
 }

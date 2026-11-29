@@ -13,10 +13,16 @@
 .cv-site * {
   box-sizing: border-box;
 }
-.cv-site h1,
-.cv-site h2,
-.cv-site p,
-.cv-site blockquote {
+/* Hosted feature pages keep prices and totals whole; they wrap only on overflow. */
+.cv-site > .sf-feature-page {
+  overflow-wrap: break-word;
+}
+/* Element resets stop at hosted feature pages (checkout, receipt), which carry
+   their own spacing; :where keeps the template's specificity unchanged. */
+.cv-site h1:where(:not(.sf-feature-root *)),
+.cv-site h2:where(:not(.sf-feature-root *)),
+.cv-site p:where(:not(.sf-feature-root *)),
+.cv-site blockquote:where(:not(.sf-feature-root *)) {
   margin: 0;
 }
 .cv-wrap {

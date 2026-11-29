@@ -95,7 +95,7 @@
   padding: 25px 0 20px;
   gap: 20px;
 }
-.tf-store h2 {
+.tf-store h2:where(:not(.sf-feature-root *)) {
   font-size: 18px;
   font-weight: 500;
   margin: 0;

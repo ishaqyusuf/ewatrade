@@ -39,6 +39,7 @@ export function StorefrontFeatureHost({
       presentation={storefrontFeaturePresentation(props.snapshot)}
     >
       <StorefrontFeatureShell
+        domain={props.domain}
         onReturn={() => setItemId(null)}
         featurePage={
           !props.editing &&

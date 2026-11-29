@@ -38,7 +38,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.cv-shopfront h3 {
+.cv-shopfront h3:where(:not(.sf-feature-root *)) {
   margin: 0;
 }
 
@@ -1043,4 +1043,67 @@
   background: var(--cv-background);
   border: 1px solid color-mix(in srgb, var(--cv-ink) 22%, var(--cv-background));
   border-radius: var(--cv-radius);
+}
+
+/*
+ * Hosted feature pages (checkout, request status, item pages) inside the
+ * shopfront frame: the same ink, hairlines, soft panels, display type and
+ * button weight as the shopfront's own sections.
+ */
+.cv-shopfront > .sf-feature-page {
+  min-height: 60vh;
+}
+/* Each journey opens its own feature root, which resets these defaults. */
+.cv-shopfront > .sf-feature-page,
+.cv-shopfront > .sf-feature-page .sf-feature-root {
+  --sf-feature-section-space: 48px;
+  --sf-feature-padding: 32px;
+}
+/* Content lines up with the header and footer columns. */
+.cv-shopfront > .sf-feature-page .sf-feature-wrap {
+  max-width: 1200px;
+}
+.cv-shopfront > .sf-feature-page .sf-feature-qa-banner {
+  background: var(--cv-tint);
+  border-bottom-color: var(--cv-line);
+  color: var(--cv-ink-2);
+}
+.cv-shopfront > .sf-feature-page :is(.sf-feature-title, .sf-feature-display) {
+  font-weight: 680;
+  letter-spacing: -0.035em;
+}
+.cv-shopfront
+  > .sf-feature-page
+  :is(.sf-feature-subtitle, .sf-feature-summary__title) {
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.cv-shopfront
+  > .sf-feature-page
+  :is(.sf-feature-summary, .sf-feature-card-panel) {
+  border-radius: var(--cv-r-lg);
+}
+.cv-shopfront
+  > .sf-feature-page
+  :is([data-slot="button"], .sf-feature-primary) {
+  font-weight: 550;
+}
+.cv-shopfront > .sf-feature-page .sf-feature-primary {
+  min-height: 48px;
+}
+.cv-shopfront > .sf-feature-page .sf-feature-back {
+  color: var(--cv-ink-2);
+}
+.cv-shopfront
+  > .sf-feature-page[data-font="serif"]
+  :is(.sf-feature-title, .sf-feature-display) {
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+@container cv (max-width: 640px) {
+  .cv-shopfront > .sf-feature-page,
+  .cv-shopfront > .sf-feature-page .sf-feature-root {
+    --sf-feature-section-space: 28px;
+    --sf-feature-padding: 20px;
+  }
 }
