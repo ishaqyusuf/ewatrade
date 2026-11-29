@@ -5,7 +5,7 @@ import { useGrowthIntent } from "@/hooks/use-growth-intent"
 import type { StorefrontStatusView } from "@/lib/storefront-manage"
 import { useTRPC } from "@/trpc/client"
 import { Button, cn } from "@ewatrade/ui"
-import { getStorefrontDomain } from "@ewatrade/utils"
+import { buildInternalTenantHostname } from "@ewatrade/utils"
 import {
   ArrowRight01Icon,
   ArrowUpRight01Icon,
@@ -55,9 +55,14 @@ function useStoreLinkShare() {
   return { share, copied, feedback }
 }
 
-const storefrontDomain = getStorefrontDomain(
-  process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? "ewatrade.com",
-)
+function storefrontUrl(slug: string) {
+  const hostname = buildInternalTenantHostname({
+    tenantSlug: slug,
+    surface: "storefront",
+    platformDomain: process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? "ewatrade.com",
+  })
+  return `https://${hostname}`
+}
 
 /** Native share on touch screens; desktops copy the link instead. */
 function useCanShare() {
@@ -362,11 +367,12 @@ export function OwnerBusinesses({
             <BusinessName name={business.name} />
             <a
               href={storefrontUrl(business.slug)}
+              aria-label={`Open ${business.name}'s store in a new tab`}
               target="_blank"
               rel="noreferrer"
-              className="ml-auto hidden truncate text-sm text-[var(--link)] hover:underline sm:block"
+              className="ml-auto hidden shrink-0 text-sm text-[var(--link)] hover:underline sm:block"
             >
-              {business.slug}.{storefrontDomain}
+              Open store ↗
             </a>
             <span className="ml-auto shrink-0 rounded-full bg-success px-2.5 py-0.5 text-sm font-medium text-success-foreground sm:ml-0">
               Live
