@@ -11,6 +11,10 @@ import {
 } from "@ewatrade/utils/manual-payments"
 import type { Prisma, PrismaClient } from "../../generated/prisma/client"
 import { assertAttachmentEntitlement } from "./attachment-entitlement"
+import {
+  pushBusinessAlertsSafely,
+  recordStorefrontPaymentReported,
+} from "./business-alerts"
 import { catalogFreeLineKindForRole } from "./catalog-free-lines"
 import {
   effectiveCommercialAmountPaid,
@@ -763,7 +767,7 @@ export async function submitManualPaymentReport(
   db: PrismaClient,
   input: { reportId: string; notificationDeliveryEnabled?: boolean },
 ) {
-  return runInOwnTransaction(db, async (tx) => {
+  const result = await runInOwnTransaction(db, async (tx) => {
     const origin = await tx.manualPaymentReport.findFirst({
       where: { id: input.reportId, link: { tenant: { isActive: true } } },
       select: { linkId: true },
@@ -804,6 +808,7 @@ export async function submitManualPaymentReport(
         replay: true,
         notificationTenantId: report.link.tenantId,
         notificationIntentIds: intents.map((intent) => intent.id),
+        phoneAlertEventId: null as string | null,
       }
     }
     const link = report.link
@@ -845,6 +850,10 @@ export async function submitManualPaymentReport(
         revision: { increment: 1 },
       },
     })
+    // Storefront orders also alert the business phone (idempotent per report).
+    const phoneAlert = changed.count
+      ? await recordStorefrontPaymentReported(tx, { reportId: report.id })
+      : null
     // Missing/closed policy is an in-app-only report. Never backfill old claims
     // when an account is configured or a channel is enabled at a later date.
     const alerts = input.notificationDeliveryEnabled
@@ -860,8 +869,13 @@ export async function submitManualPaymentReport(
       replay: !changed.count,
       notificationTenantId: link.tenantId,
       notificationIntentIds: alerts.intentIds,
+      phoneAlertEventId:
+        phoneAlert && !phoneAlert.replay ? phoneAlert.eventId : null,
     }
   })
+  if (result.phoneAlertEventId)
+    void pushBusinessAlertsSafely(db, [result.phoneAlertEventId])
+  return result
 }
 
 export async function manualPaymentReportStatus(
