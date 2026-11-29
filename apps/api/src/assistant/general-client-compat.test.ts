@@ -72,28 +72,24 @@ const question = {
   type: "data-channel-question",
   data: { draft: {}, choices: [] },
 }
-const messages = [
+const textPart = { type: "text", text: "Here are the latest transactions." }
+const answerPart = { type: "data-general-answer", data: answer }
+// Stored parts are untyped JSON; legacy reads may reshape them.
+const messages: { id: string; role: "assistant"; parts: unknown[] }[] = [
   {
     id: "m1",
-    role: "assistant" as const,
-    parts: [
-      { type: "text", text: "Here are the latest transactions." },
-      { type: "data-general-answer", data: answer },
-      question,
-    ],
+    role: "assistant",
+    parts: [textPart, answerPart, question],
   },
 ]
 
 test("chat reads drop channel controls for every app and new answer cards for old apps", () => {
   const current = generalMessagesForClient(messages, { legacyMobile: false })
-  expect(current[0]?.parts).toEqual([
-    messages[0]?.parts[0],
-    messages[0]?.parts[1],
-  ])
+  expect(current[0]?.parts).toEqual([textPart, answerPart])
   const legacy = generalMessagesForClient(messages, { legacyMobile: true })
   const { accountActivity: _, ...older } = answer
   expect(legacy[0]?.parts).toEqual([
-    messages[0]?.parts[0],
+    textPart,
     { type: "data-general-answer", data: older },
   ])
   // The old answer still parses with today's schema too (the field is optional).

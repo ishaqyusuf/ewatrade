@@ -84,6 +84,9 @@ export const statedAmountDescription =
   'Money the user stated, in major currency units exactly as said: ₦3,000 is "3000", ₦2,500.50 is "2500.50". Never convert to kobo/cents; the server does.'
 
 /** "3,000.5" → 300050 (or "300050"). Exact string arithmetic; no floats. */
+export function statedAmountToMinor(value: string, kind?: "number"): number
+export function statedAmountToMinor(value: string, kind: "string"): string
+export function statedAmountToMinor(value: string, kind: Kind): number | string
 export function statedAmountToMinor(value: string, kind: Kind = "number") {
   const [whole = "0", fraction = ""] = value
     .trim()

@@ -212,7 +212,7 @@ test("with more than five entries the window starts at the fifth newest", async 
   expect(
     (calls.find((call) => call.name === "activity")?.input as { from: Date })
       .from,
-  ).toEqual(entries[1]?.effectiveAt)
+  ).toEqual(new Date("2026-11-18T06:56:00.000Z"))
   expect(result.found && result.activity.rows.map((row) => row.title)).toEqual([
     "Alaja",
     "From Cash till Yaba",
