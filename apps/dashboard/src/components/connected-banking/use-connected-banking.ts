@@ -4,7 +4,15 @@ import { useTRPC } from "@/trpc/client"
 import { normalizeRole } from "@ewatrade/auth/roles"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback } from "react"
-import { type BankProvider, providerParam } from "./connected-banking-model"
+import {
+  type BankEnvironment,
+  type BankProvider,
+  providerParam,
+} from "./connected-banking-model"
+
+function runtimeEnvironment(value: string | undefined): BankEnvironment {
+  return value === "LIVE" ? "LIVE" : "TEST"
+}
 
 /**
  * The one gate for connected banking. Nothing else in this feature calls
@@ -20,7 +28,7 @@ export function useConnectedBankingAvailability() {
   )
   return {
     enabled: availability.data?.enabled === true,
-    environment: availability.data?.environment ?? "TEST",
+    environment: runtimeEnvironment(availability.data?.environment),
     pending: availability.isPending,
   }
 }

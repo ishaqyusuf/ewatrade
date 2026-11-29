@@ -5,10 +5,10 @@ import {
   openConnectedPayoutDestination,
   sealConnectedPayoutDestination,
 } from "../../connected-banking-vault"
-import { runInOwnTransaction } from "../own-transaction"
 import { isConnectedBankingCapabilityEnabled } from "../connected-banking-launch-gate"
 import { lockFinanceBook } from "../finance/access"
 import { financePayloadHash } from "../finance/rules"
+import { runInOwnTransaction } from "../own-transaction"
 import {
   CONNECTED_BANKING_FINANCE_ROLES,
   CONNECTED_BANKING_OWNER_ROLES,
@@ -732,7 +732,10 @@ async function lockPayout(tx: Tx, input: Scope) {
     SELECT "id" FROM "ConnectedBankPayout"
     WHERE "tenantId"=${input.tenantId} AND "id"=${input.payoutId} FOR UPDATE`
   if (!locked) throw connectedBankingRefusal.notFound()
-  return tx.connectedBankPayout.findUniqueOrThrow({ where: { id: locked.id } })
+  return tx.connectedBankPayout.findUniqueOrThrow({
+    where: { id: locked.id },
+    include: { financePosting: { select: payoutFinanceSummarySelect } },
+  })
 }
 
 /** Acquire the Book before the payout source, preserving Finance link lock order. */

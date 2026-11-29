@@ -88,6 +88,20 @@ function startWindow(completedThrough: Date | null, now: Date) {
 }
 
 /** Claim one page. Network work runs after the transaction releases its locks. */
+const financeMatchArgs = {
+  select: {
+    journalLineId: true,
+    sourceLinkId: true,
+    bookId: true,
+    bankAccountId: true,
+    journalLine: {
+      select: {
+        entry: { select: { reversal: { select: { id: true } } } },
+      },
+    },
+  },
+} as const
+
 export async function claimBankStatementPage(
   db: PrismaClient,
   input: StatementScope & { now: Date; respectCooldown?: boolean },
@@ -447,21 +461,9 @@ export async function readBankStatementEntries(
         purpose: true,
         reviewedAt: true,
         annotationUpdatedAt: true,
-        financeMatch: showFinanceMatching
-          ? {
-              select: {
-                journalLineId: true,
-                sourceLinkId: true,
-                bookId: true,
-                bankAccountId: true,
-                journalLine: {
-                  select: {
-                    entry: { select: { reversal: { select: { id: true } } } },
-                  },
-                },
-              },
-            }
-          : false,
+        // Always selected so the nested type survives; hidden below when
+        // the viewer can't see Finance matching.
+        financeMatch: financeMatchArgs,
         connectedPayoutPrincipal: showFinanceMatching
           ? { select: { id: true } }
           : false,
@@ -474,7 +476,11 @@ export async function readBankStatementEntries(
       where: { tenantId_connectionId: connectionKey(input) },
       select: { completedThrough: true, sourceFingerprint: true },
     })
-    const page = rows.slice(0, ENTRY_PAGE_SIZE)
+    const page = rows
+      .slice(0, ENTRY_PAGE_SIZE)
+      .map((row) =>
+        showFinanceMatching ? row : { ...row, financeMatch: null },
+      )
     const returnedDebitIds = await findStatementDebitsWithReturnEvidence(
       tx,
       scope,

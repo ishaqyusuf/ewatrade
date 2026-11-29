@@ -87,10 +87,12 @@ describe("connectedBanking router", () => {
   test("availability reports the gate and both providers", async () => {
     expect(await caller(true).availability()).toEqual({
       enabled: true,
+      environment: "TEST",
       providers: ["KUDA", "MONNIFY"],
     })
     expect(await caller(false).availability()).toEqual({
       enabled: false,
+      environment: "TEST",
       providers: ["KUDA", "MONNIFY"],
     })
   })
