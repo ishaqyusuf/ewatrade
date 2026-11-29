@@ -622,7 +622,7 @@ function OrderRequestDetail({
                   </span>
                   {stock}
                 </div>
-                {!current?.available ? (
+                {data.order ? null : !current?.available ? (
                   <span className="col-span-2 text-sm text-warning-foreground">
                     Not for sale now
                   </span>

@@ -173,19 +173,30 @@ export const storefrontRequestsRouter = createTRPCRouter({
     .input(z.object({ requestId: id }).strict())
     .query(async ({ ctx, input }) => {
       assertCanOperateOrders(ctx.tenantContext.membership.role)
-      const result = await getStorefrontOrderRequestForStaff(ctx.db, {
-        ...scope(ctx),
-        requestId: input.requestId,
-      })
-      if (!result)
+      const value = scope(ctx)
+      // The staff view and the lifecycle detail read independently: in parallel.
+      const [result, detail] = await Promise.all([
+        getStorefrontOrderRequestForStaff(ctx.db, {
+          ...value,
+          requestId: input.requestId,
+        }),
+        storefrontRequestDetail(ctx.db, value, {
+          kind: "order",
+          requestId: input.requestId,
+        }).catch((error: unknown) => {
+          if (
+            error instanceof StorefrontOrderError &&
+            error.code === "NOT_FOUND"
+          )
+            return null
+          throw error
+        }),
+      ]).catch(mapError)
+      if (!result || !detail)
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "Request not found.",
         })
-      const detail = await storefrontRequestDetail(ctx.db, scope(ctx), {
-        kind: "order",
-        requestId: input.requestId,
-      }).catch(mapError)
       // The receipt's order facts are a superset of the lifecycle's; keep them.
       return {
         ...result,

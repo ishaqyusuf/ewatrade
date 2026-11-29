@@ -4,6 +4,7 @@ import {
   type StorefrontRequestRecord,
   type StorefrontStaffScope,
   ensureStorefrontPaymentLink,
+  listStorefrontCustomerEmailSends,
   loadStorefrontRequestRecord,
   storefrontPaymentBankAccount,
   storefrontReceiptPath,
@@ -37,6 +38,32 @@ function receiptProtocol(host: string, env = process.env) {
  * the request id, so the business can always re-share it. Null when the Store
  * has no live site or signing is not configured.
  */
+/**
+ * The Store's live host changes only when a site or domain is (re)published,
+ * so it is cached briefly per process: resolving it costs several reads.
+ */
+const hostCache = new Map<string, { host: string | null; until: number }>()
+async function cachedStoreHost(
+  db: PrismaClient,
+  record: { tenantId: string; storeId: string },
+  env: NodeJS.ProcessEnv,
+) {
+  const key = `${record.tenantId}:${record.storeId}`
+  const cached = hostCache.get(key)
+  if (cached && cached.until > Date.now()) return cached.host
+  const host = await storefrontRequestHost(db, {
+    tenantId: record.tenantId,
+    storeId: record.storeId,
+    // QA businesses have local/preview sites only; never in production.
+    allowQaPreview: env.APP_ENV !== "production",
+  }).catch(() => null)
+  hostCache.set(key, {
+    host,
+    until: Date.now() + (host ? 5 * 60_000 : 30_000),
+  })
+  return host
+}
+
 export async function storefrontRequestReceiptUrl(
   db: PrismaClient,
   record: Pick<
@@ -47,12 +74,7 @@ export async function storefrontRequestReceiptUrl(
 ) {
   const secret = storefrontReceiptSecret(env)
   if (!secret) return null
-  const host = await storefrontRequestHost(db, {
-    tenantId: record.tenantId,
-    storeId: record.storeId,
-    // QA businesses have local/preview sites only; never in production.
-    allowQaPreview: env.APP_ENV !== "production",
-  }).catch(() => null)
+  const host = await cachedStoreHost(db, record, env)
   if (!host) return null
   return `${receiptProtocol(host, env)}://${host}${storefrontReceiptPath(
     record.kind,
@@ -85,24 +107,33 @@ export async function storefrontRequestDetail(
   scope: StorefrontStaffScope,
   input: { kind: StorefrontRequestKind; requestId: string },
 ) {
-  let record = await loadStorefrontRequestRecord(db, scope, input)
+  // Independent reads run together: each round trip to the database counts.
+  const [first, account] = await Promise.all([
+    loadStorefrontRequestRecord(db, scope, input),
+    storefrontPaymentBankAccount(db, scope.tenantId),
+  ])
+  let record = first
   let linkBlocked: string | null = null
   // An accepted quote (or an approval made before this flow) gets its first
   // bank-transfer link here; later links are explicit (createPaymentLink).
   if (record.order && record.order._count.manualPaymentLinks === 0) {
-    const outcome = await ensureStorefrontPaymentLink(db, scope, {
-      orderId: record.order.id,
-    })
-    if (outcome.status === "blocked") linkBlocked = outcome.reason
-    else record = await loadStorefrontRequestRecord(db, scope, input)
+    if (!account) linkBlocked = "no_bank_details"
+    else {
+      const outcome = await ensureStorefrontPaymentLink(db, scope, {
+        orderId: record.order.id,
+      })
+      if (outcome.status === "blocked") linkBlocked = outcome.reason
+      else record = await loadStorefrontRequestRecord(db, scope, input)
+    }
   }
-  const [receiptUrl, account] = await Promise.all([
+  const [receiptUrl, emails] = await Promise.all([
     storefrontRequestReceiptUrl(db, record),
-    storefrontPaymentBankAccount(db, scope.tenantId),
+    listStorefrontCustomerEmailSends(db, record),
   ])
   const view = await storefrontRequestLifecycleView(db, record, {
     receiptUrl,
     bankDetailsAvailable: Boolean(account),
+    emails,
   })
   return {
     ...view,

@@ -204,7 +204,7 @@ export async function loadStorefrontRequestRecord(
       order: row.confirmedOrder,
     }
   }
-  const row = await db.storefrontServiceRequestContext.findFirst({
+  const contextRead = db.storefrontServiceRequestContext.findFirst({
     where: {
       tenantId: scope.tenantId,
       serviceRequestId: input.requestId,
@@ -241,28 +241,32 @@ export async function loadStorefrontRequestRecord(
       },
     },
   })
-  if (!row) throw notFound()
-  const request = row.serviceRequest
-  const quote = await db.commerceQuote.findFirst({
-    where: {
-      tenantId: request.tenantId,
-      sourceType: "SERVICE_REQUEST",
-      sourceId: request.id,
-    },
-    select: {
-      versions: {
-        where: { status: { not: "DRAFT" } },
-        orderBy: { version: "desc" },
-        take: 1,
-        select: {
-          status: true,
-          totalMinor: true,
-          fulfilmentType: true,
-          acceptedOrderId: true,
+  // The quote is keyed by the request id, so both reads run together.
+  const [row, quote] = await Promise.all([
+    contextRead,
+    db.commerceQuote.findFirst({
+      where: {
+        tenantId: scope.tenantId,
+        sourceType: "SERVICE_REQUEST",
+        sourceId: input.requestId,
+      },
+      select: {
+        versions: {
+          where: { status: { not: "DRAFT" } },
+          orderBy: { version: "desc" },
+          take: 1,
+          select: {
+            status: true,
+            totalMinor: true,
+            fulfilmentType: true,
+            acceptedOrderId: true,
+          },
         },
       },
-    },
-  })
+    }),
+  ])
+  if (!row) throw notFound()
+  const request = row.serviceRequest
   const version = quote?.versions[0] ?? null
   const order = version?.acceptedOrderId
     ? await db.commercialOrder.findFirst({
@@ -333,14 +337,10 @@ export async function storefrontPaymentBankAccount(
   db: DbClient,
   tenantId: string,
 ) {
-  const book = await db.financeBook.findFirst({
-    where: { tenantId, currencyCode: "NGN" },
-    select: { id: true },
-  })
-  if (!book) return null
+  // One round trip: the NGN book is matched through the relation.
   return db.financeAccount.findFirst({
     where: {
-      bookId: book.id,
+      book: { tenantId, currencyCode: "NGN" },
       kind: "ASSET",
       purpose: "BANK",
       archivedAt: null,
@@ -505,7 +505,10 @@ export type StorefrontEmailSendRow = {
   error: string | null
 }
 
-async function emailSends(db: DbClient, record: StorefrontRequestRecord) {
+export async function listStorefrontCustomerEmailSends(
+  db: DbClient,
+  record: StorefrontRequestRecord,
+) {
   const rows = await db.storefrontCustomerEmailSend.findMany({
     where: {
       tenantId: record.tenantId,
@@ -544,7 +547,12 @@ async function emailSends(db: DbClient, record: StorefrontRequestRecord) {
 export async function storefrontRequestLifecycleView(
   db: DbClient,
   record: StorefrontRequestRecord,
-  input: { receiptUrl: string | null; bankDetailsAvailable: boolean },
+  input: {
+    receiptUrl: string | null
+    bankDetailsAvailable: boolean
+    /** Already read by the caller (in parallel); read here otherwise. */
+    emails?: StorefrontEmailSendRow[]
+  },
 ) {
   const lifecycle = storefrontRecordLifecycle(record)
   const order = record.order
@@ -642,7 +650,8 @@ export async function storefrontRequestLifecycleView(
       fulfilment: record.fulfilment,
       claimRejected,
     }),
-    emails: await emailSends(db, record),
+    emails:
+      input.emails ?? (await listStorefrontCustomerEmailSends(db, record)),
   }
 }
 export type StorefrontRequestLifecycleView = Awaited<

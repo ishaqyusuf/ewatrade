@@ -1214,45 +1214,56 @@ export async function getStorefrontOrderRequestForStaff(
     },
   })
   if (!row) return null
-  const tenant = await db.tenant.findFirst({
-    where: { id: input.tenantId },
-    select: {
-      name: true,
-      metadata: true,
-      subscription: {
-        select: {
-          plan: { select: { key: true } },
-          provider: true,
-          status: true,
-          billingSubscriptionId: true,
-          currentPeriodEndsAt: true,
+  // Current price/stock facts matter only while the request awaits review;
+  // decided requests skip the plan read and the facts transaction.
+  const reviewing =
+    row.status === "SUBMITTED" || row.status === "NEEDS_INFORMATION"
+  const [tenant, ownerPlanId] = await Promise.all([
+    db.tenant.findFirst({
+      where: { id: input.tenantId },
+      select: {
+        name: true,
+        metadata: true,
+        subscription: {
+          select: {
+            plan: { select: { key: true } },
+            provider: true,
+            status: true,
+            billingSubscriptionId: true,
+            currentPeriodEndsAt: true,
+          },
         },
       },
-    },
-  })
-  const plan = findRetailOpsPlan(
-    resolveRetailOpsPlanId({
-      metadata: tenant?.metadata,
-      subscription: tenant?.subscription,
-      ownerPlanId: await getRetailOpsOwnerPlanId(db, input.tenantId),
     }),
-  )
-  const facts = await db.$transaction(
-    (tx) =>
-      readStorefrontPurchaseFacts(
-        tx,
-        {
-          tenantId: input.tenantId,
-          storeId: row.storeId,
-          storefrontItems: plan?.limits.storefrontItems ?? null,
-        },
-        row.lines.map((line) => ({
-          itemId: line.catalogItemId,
-          offeringId: line.offeringId,
-        })),
-      ),
-    TX(),
-  )
+    reviewing ? getRetailOpsOwnerPlanId(db, input.tenantId) : null,
+  ])
+  const plan = reviewing
+    ? findRetailOpsPlan(
+        resolveRetailOpsPlanId({
+          metadata: tenant?.metadata,
+          subscription: tenant?.subscription,
+          ownerPlanId,
+        }),
+      )
+    : null
+  const facts = reviewing
+    ? await db.$transaction(
+        (tx) =>
+          readStorefrontPurchaseFacts(
+            tx,
+            {
+              tenantId: input.tenantId,
+              storeId: row.storeId,
+              storefrontItems: plan?.limits.storefrontItems ?? null,
+            },
+            row.lines.map((line) => ({
+              itemId: line.catalogItemId,
+              offeringId: line.offeringId,
+            })),
+          ),
+        TX(),
+      )
+    : new Map<string, CurrentLine>()
   return {
     ...projectReceipt(row, tenant?.name ?? row.store.name),
     id: row.id,
@@ -1262,7 +1273,8 @@ export async function getStorefrontOrderRequestForStaff(
     storeName: row.store.name,
     alerts: row.alerts,
     orderId: row.confirmedOrder?.id ?? null,
-    current: row.lines.map((line) => {
+    /** Live purchase facts while awaiting review; empty once decided. */
+    current: (reviewing ? row.lines : []).map((line) => {
       const fact = facts.get(line.offeringId)
       return {
         offeringId: line.offeringId,
