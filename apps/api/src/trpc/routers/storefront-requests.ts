@@ -17,6 +17,7 @@ import {
   listStorefrontNotifications,
   listStorefrontOrderRequests,
   listStorefrontServiceRequests,
+  loadStorefrontRequestRecord,
   markStorefrontRequestReady,
   openQuoteAccess,
   readRetailOpsOrderAllowance,
@@ -336,6 +337,12 @@ export const storefrontRequestsRouter = createTRPCRouter({
           code: "FORBIDDEN",
           message: "No access to that Store.",
         })
+      // The context lookup does not depend on the disposition write.
+      const contextRead = ctx.db.storefrontServiceRequestContext.findFirst({
+        where: { tenantId: value.tenantId, serviceRequestId: input.requestId },
+        select: { id: true },
+      })
+      contextRead.catch(() => undefined)
       const result = await updateServiceRequestDisposition(ctx.db, {
         tenantId: value.tenantId,
         storeId: input.storeId,
@@ -344,10 +351,7 @@ export const storefrontRequestsRouter = createTRPCRouter({
         response: input.message,
         expectedRevision: input.expectedRevision,
       }).catch(mapError)
-      const context = await ctx.db.storefrontServiceRequestContext.findFirst({
-        where: { tenantId: value.tenantId, serviceRequestId: input.requestId },
-        select: { id: true },
-      })
+      const context = await contextRead
       if (context)
         await ctx.db.storefrontRequestMessage.createMany({
           data: [
@@ -496,16 +500,19 @@ export const storefrontRequestsRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       assertKindAccess(ctx, input.kind)
       const value = scope(ctx)
-      const detail = await storefrontRequestDetail(ctx.db, value, input).catch(
-        mapError,
-      )
-      if (!detail.order)
+      // Only the Order id is needed here, not the full lifecycle view.
+      const record = await loadStorefrontRequestRecord(
+        ctx.db,
+        value,
+        input,
+      ).catch(mapError)
+      if (!record.order)
         throw new TRPCError({
           code: "CONFLICT",
           message: "Approve the request before sending a payment link.",
         })
       const outcome = await ensureStorefrontPaymentLink(ctx.db, value, {
-        orderId: detail.order.id,
+        orderId: record.order.id,
       }).catch(mapError)
       if (outcome.status === "blocked")
         throw new TRPCError({

@@ -955,14 +955,14 @@ export async function cancelStorefrontRequest(
       reason,
     }).catch(catalogToStorefront)
   }
-  await db.manualPaymentLink.updateMany({
-    where: { tenantId: scope.tenantId, orderId: order.id, closedAt: null },
-    data: { closedAt: new Date() },
-  })
-  await bumpRecord(db, record, {
-    cancelledAt: new Date(),
-    cancelReason: reason,
-  })
+  // Independent single-statement writes after the cancellation committed.
+  const now = new Date()
+  await Promise.all([
+    db.$executeRaw`UPDATE "ManualPaymentLink" SET "closedAt" = ${now}
+      WHERE "tenantId" = ${scope.tenantId} AND "orderId" = ${order.id}
+        AND "closedAt" IS NULL`,
+    bumpRecord(db, record, { cancelledAt: now, cancelReason: reason }),
+  ])
   return { lifecycle: "cancelled" as const, replayed: false }
 }
 

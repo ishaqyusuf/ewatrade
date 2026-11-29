@@ -26,7 +26,7 @@ import {
 } from "./retail-ops-subscriptions"
 import { assertStoreConversationTextScreened } from "./store-conversation-text-safety"
 import { resolveStorefrontCustomerScope } from "./storefront-customer-scope"
-import { loadLiveStorefrontForHost } from "./storefront-factory-loader"
+import { loadStorefrontContextForHost } from "./storefront-factory-loader"
 import { storefrontPreferredDate } from "./storefront-preferred-date"
 import { siteContentHash } from "./storefront-sites"
 import type { DbClient } from "./types"
@@ -128,9 +128,12 @@ export async function resolveStorefrontOrderingScope(
   db: DbClient,
   host: string,
 ): Promise<LiveScope | null> {
-  const current = await loadLiveStorefrontForHost(db, host, undefined, {})
+  // Publication and business facts only: ordering never needs the listing,
+  // categories or stock of the shop page, and the context already carries the
+  // active Store (status and Tenant checked) with its country and time zone.
+  const current = await loadStorefrontContextForHost(db, host)
   if (!current) return null
-  const { site, storefront } = current
+  const { site, storefront, business } = current
   const release = site.release
   const features = readStorefrontFeatureConfig(release.composition)
   const pinned = release.composition as {
@@ -144,11 +147,6 @@ export async function resolveStorefrontOrderingScope(
       .customerRequestsAllowed
   )
     return null
-  const store = await db.store.findFirst({
-    where: { id: site.storeId, tenantId: release.tenantId, status: "ACTIVE" },
-    select: { countryCode: true, tenant: { select: { timezone: true } } },
-  })
-  if (!store) return null
   return {
     tenantId: release.tenantId,
     storeId: site.storeId,
@@ -156,10 +154,10 @@ export async function resolveStorefrontOrderingScope(
     releaseId: release.id,
     businessName: storefront.name,
     currencyCode: storefront.currencyCode,
-    countryCode: store.countryCode,
+    countryCode: business.store.countryCode,
     storefrontItems: storefront.storefrontItems ?? null,
     fulfilment: features.orders.fulfilment,
-    timezone: store.tenant.timezone,
+    timezone: business.tenant.timezone,
   }
 }
 
@@ -203,14 +201,19 @@ type CurrentLine = {
   public: boolean
 }
 
-/** Current public purchase facts for product offerings, read in the caller's snapshot. */
+/**
+ * Current public purchase facts for product offerings, read in the caller's
+ * snapshot. A plain client (no transaction) runs the independent reads together.
+ */
 export async function readStorefrontPurchaseFacts(
   tx: Prisma.TransactionClient,
   scope: Pick<LiveScope, "tenantId" | "storeId" | "storefrontItems">,
   lines: { itemId: string; offeringId: string }[],
 ): Promise<Map<string, CurrentLine>> {
   const itemIds = [...new Set(lines.map((line) => line.itemId))]
-  const visible = await publicItemIds(tx, scope, itemIds)
+  // Independent reads: outside a transaction they share one round trip.
+  const visibleRead = publicItemIds(tx, scope, itemIds)
+  visibleRead.catch(() => undefined)
   const offerings = await tx.sellableOffering.findMany({
     where: {
       id: { in: lines.map((line) => line.offeringId) },
@@ -266,21 +269,26 @@ export async function readStorefrontPurchaseFacts(
       },
     },
   })
+  const [visible, availabilities] = await Promise.all([
+    visibleRead,
+    Promise.all(
+      offerings.map((offering) =>
+        getConfiguredCatalogOfferingAvailability(tx, {
+          offeringId: offering.id,
+          storeId: scope.storeId,
+          tenantId: scope.tenantId,
+        }).catch(
+          // No configured balance yet: stock is unknown, never assumed available.
+          () => null,
+        ),
+      ),
+    ),
+  ])
   const facts = new Map<string, CurrentLine>()
-  for (const offering of offerings) {
-    let availableQuantity: string | null = null
-    let configurationVersionId: string | null = null
-    try {
-      const availability = await getConfiguredCatalogOfferingAvailability(tx, {
-        offeringId: offering.id,
-        storeId: scope.storeId,
-        tenantId: scope.tenantId,
-      })
-      availableQuantity = availability.availableOfferingQuantity
-      configurationVersionId = availability.configurationVersionId
-    } catch {
-      // No configured balance yet: stock is unknown, never assumed available.
-    }
+  for (const [index, offering] of offerings.entries()) {
+    const availability = availabilities[index]
+    const availableQuantity = availability?.availableOfferingQuantity ?? null
+    const configurationVersionId = availability?.configurationVersionId ?? null
     const balances = offering.variant.stockBalanceSources
     const stock =
       availableQuantity === null
@@ -449,10 +457,12 @@ export async function submitStorefrontOrderRequest(
       "Enter a WhatsApp number we can reach, for example 0803 123 4567.",
       { field: "customerPhone" },
     )
-  await assertStoreConversationTextScreened(value.customerName)
-  if (value.notes) await assertStoreConversationTextScreened(value.notes)
-  if (value.deliveryAddress)
-    await assertStoreConversationTextScreened(value.deliveryAddress)
+  // Independent screens run together; the first refusal is reported.
+  await Promise.all(
+    [value.customerName, value.notes, value.deliveryAddress]
+      .filter((text): text is string => Boolean(text))
+      .map((text) => assertStoreConversationTextScreened(text)),
+  )
   const normalized = {
     lines: value.lines,
     customerName: value.customerName.trim(),
@@ -505,9 +515,12 @@ export async function submitStorefrontOrderRequest(
       replayed: true,
     }
   }
+  // The soft allowance read runs beside the replay lookup; a replay wins.
+  const allowance = assertStorefrontOrderAllowance(db, scope)
+  allowance.catch(() => undefined)
   const existing = await replay()
   if (existing) return existing
-  await assertStorefrontOrderAllowance(db, scope)
+  await allowance
   if (value.preferredDate) {
     try {
       requestedAt = storefrontPreferredDate(value.preferredDate, scope.timezone)
@@ -521,17 +534,24 @@ export async function submitStorefrontOrderRequest(
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       return await db.$transaction(async (tx) => {
-        await tx.$queryRaw`SELECT "id" FROM "Tenant" WHERE "id" = ${scope.tenantId} FOR SHARE`
-        await tx.$queryRaw`SELECT "id" FROM "TenantSubscription" WHERE "tenantId" = ${scope.tenantId} FOR SHARE`
-        await tx.$queryRaw`SELECT "id" FROM "Store" WHERE "id" = ${scope.storeId} FOR SHARE`
-        await tx.$queryRaw`SELECT "id" FROM "Site" WHERE "id" = ${scope.siteId} FOR SHARE`
         const itemIds = [
           ...new Set(value.lines.map((line) => line.itemId)),
         ].sort()
-        await tx.$queryRaw`SELECT "id" FROM "CatalogItem" WHERE "id" IN (${Prisma.join(itemIds)}) ORDER BY "id" FOR SHARE`
         const ids = value.lines.map((line) => line.offeringId).sort()
-        await tx.$queryRaw`SELECT "id" FROM "SellableOffering" WHERE "id" IN (${Prisma.join(ids)}) ORDER BY "id" FOR SHARE`
-        await tx.$queryRaw`SELECT "id" FROM "StoreOfferingAvailability" WHERE "storeId" = ${scope.storeId} AND "offeringId" IN (${Prisma.join(ids)}) ORDER BY "id" FOR SHARE`
+        // The same shared locks in the same order, taken in one round trip:
+        // each materialized CTE is evaluated in turn by the final SELECT.
+        await tx.$queryRaw`
+          WITH t AS MATERIALIZED (SELECT "id" FROM "Tenant" WHERE "id" = ${scope.tenantId} FOR SHARE),
+          ts AS MATERIALIZED (SELECT "id" FROM "TenantSubscription" WHERE "tenantId" = ${scope.tenantId} FOR SHARE),
+          st AS MATERIALIZED (SELECT "id" FROM "Store" WHERE "id" = ${scope.storeId} FOR SHARE),
+          si AS MATERIALIZED (SELECT "id" FROM "Site" WHERE "id" = ${scope.siteId} FOR SHARE),
+          ci AS MATERIALIZED (SELECT "id" FROM "CatalogItem" WHERE "id" IN (${Prisma.join(itemIds)}) ORDER BY "id" FOR SHARE),
+          so AS MATERIALIZED (SELECT "id" FROM "SellableOffering" WHERE "id" IN (${Prisma.join(ids)}) ORDER BY "id" FOR SHARE),
+          sa AS MATERIALIZED (SELECT "id" FROM "StoreOfferingAvailability" WHERE "storeId" = ${scope.storeId} AND "offeringId" IN (${Prisma.join(ids)}) ORDER BY "id" FOR SHARE)
+          SELECT (SELECT count(*) FROM t) AS t, (SELECT count(*) FROM ts) AS ts,
+            (SELECT count(*) FROM st) AS st, (SELECT count(*) FROM si) AS si,
+            (SELECT count(*) FROM ci) AS ci, (SELECT count(*) FROM so) AS so,
+            (SELECT count(*) FROM sa) AS sa`
         // Publication, plan and template are rechecked inside the locked snapshot.
         const fresh = await resolveStorefrontOrderingScope(tx, context.host)
         if (
@@ -1365,6 +1385,27 @@ export async function confirmStorefrontOrderRequest(
     throw new StorefrontOrderError("INVALID", "Enter a valid delivery fee.")
   if (input.deliveryAddress)
     await assertStoreConversationTextScreened(input.deliveryAddress)
+  // The plan facts do not depend on the row lock: read them on another
+  // connection while the transaction opens and locks the request.
+  const planFacts = Promise.all([
+    db.tenant.findFirst({
+      where: { id: scope.tenantId },
+      select: {
+        metadata: true,
+        subscription: {
+          select: {
+            plan: { select: { key: true } },
+            provider: true,
+            status: true,
+            billingSubscriptionId: true,
+            currentPeriodEndsAt: true,
+          },
+        },
+      },
+    }),
+    getRetailOpsOwnerPlanId(db, scope.tenantId),
+  ])
+  planFacts.catch(() => undefined)
   return db.$transaction(async (tx) => {
     const row = await lockStaffRequest(tx, scope, input.requestId)
     if (row.status === "CONFIRMED" && row.confirmedOrderId)
@@ -1405,26 +1446,12 @@ export async function confirmStorefrontOrderRequest(
       ...new Set(row.lines.map((line) => line.catalogItemId)),
     ].sort()
     await tx.$queryRaw`SELECT "id" FROM "CatalogItem" WHERE "id" IN (${Prisma.join(itemIds)}) ORDER BY "id" FOR SHARE`
-    const tenant = await tx.tenant.findFirst({
-      where: { id: scope.tenantId },
-      select: {
-        metadata: true,
-        subscription: {
-          select: {
-            plan: { select: { key: true } },
-            provider: true,
-            status: true,
-            billingSubscriptionId: true,
-            currentPeriodEndsAt: true,
-          },
-        },
-      },
-    })
+    const [tenant, ownerPlanId] = await planFacts
     const plan = findRetailOpsPlan(
       resolveRetailOpsPlanId({
         metadata: tenant?.metadata,
         subscription: tenant?.subscription,
-        ownerPlanId: await getRetailOpsOwnerPlanId(tx, scope.tenantId),
+        ownerPlanId,
       }),
     )
     const facts = await readStorefrontPurchaseFacts(
