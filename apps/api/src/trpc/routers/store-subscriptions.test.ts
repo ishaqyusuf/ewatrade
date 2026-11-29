@@ -6,6 +6,7 @@ test("disabled or unmapped catalog does not create a store billing account", asy
   const previous = {
     enabled: process.env.STORE_BILLING_ENABLED,
     products: process.env.STORE_SUBSCRIPTION_PRODUCTS,
+    ownerBilling: process.env.OWNER_BILLING_ENABLED,
   }
   const writes: unknown[] = []
   const db = {
@@ -30,6 +31,8 @@ test("disabled or unmapped catalog does not create a store billing account", asy
     },
   } as never)
   try {
+    // This covers the per-business account path, not owner-wide billing.
+    Reflect.deleteProperty(process.env, "OWNER_BILLING_ENABLED")
     process.env.STORE_BILLING_ENABLED = "false"
     process.env.STORE_SUBSCRIPTION_PRODUCTS = "[]"
     expect(await caller.catalog()).toMatchObject({
@@ -60,6 +63,7 @@ test("disabled or unmapped catalog does not create a store billing account", asy
     for (const [key, value] of [
       ["STORE_BILLING_ENABLED", previous.enabled],
       ["STORE_SUBSCRIPTION_PRODUCTS", previous.products],
+      ["OWNER_BILLING_ENABLED", previous.ownerBilling],
     ] as const) {
       if (value === undefined) Reflect.deleteProperty(process.env, key)
       else process.env[key] = value
