@@ -15,14 +15,18 @@ import { useState } from "react"
 import type { PublicCatalogItem } from "../../../storefront-contracts/src/resources"
 import { useNavigation } from "./template-host"
 
-export function TemplateActions({
+/**
+ * Share and WhatsApp enquiry behaviour behind every template's actions: the
+ * enquiry link exists only on live pages with a valid public number, and Share
+ * never shares from a preview.
+ */
+export function useTemplateActions({
   domain,
   item,
   selectedOptions,
 }: {
   domain: string
   item?: PublicCatalogItem
-  /** Option labels currently picked in the item detail; enquiry text only, never authority. */
   selectedOptions?: readonly { name: string }[] | null
 }) {
   const { mode, business } = useStorefrontContext()
@@ -78,6 +82,28 @@ export function TemplateActions({
     )
     setManualLink(result === "unavailable")
   }
+  return {
+    enquiryHref,
+    share,
+    sharing,
+    notice: notice || action.notice,
+    manualLink,
+    publicUrl,
+  }
+}
+
+export function TemplateActions({
+  domain,
+  item,
+  selectedOptions,
+}: {
+  domain: string
+  item?: PublicCatalogItem
+  /** Option labels currently picked in the item detail; enquiry text only, never authority. */
+  selectedOptions?: readonly { name: string }[] | null
+}) {
+  const { enquiryHref, share, sharing, notice, manualLink, publicUrl } =
+    useTemplateActions({ domain, item, selectedOptions })
   return (
     <div className="tf-actions">
       <Button variant="ghost" disabled={sharing} onClick={() => void share()}>
@@ -101,9 +127,9 @@ export function TemplateActions({
           WhatsApp ↗
         </Button>
       ) : null}
-      {notice || action.notice ? (
+      {notice ? (
         <output>
-          {notice || action.notice}
+          {notice}
           {manualLink ? <a href={publicUrl}>{publicUrl}</a> : null}
         </output>
       ) : null}

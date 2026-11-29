@@ -65,6 +65,19 @@ export function CatalogListingControls({
   )
 }
 
+/** Drops empty listing fields from a submitted GET form, so URLs stay clean. */
+export function useListingFormPruning() {
+  const form = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    const element = form.current
+    if (!element) return
+    const prune = (event: FormDataEvent) => pruneListingFormData(event.formData)
+    element.addEventListener("formdata", prune)
+    return () => element.removeEventListener("formdata", prune)
+  }, [])
+  return form
+}
+
 function ListingForm({
   category,
   subcategory,
@@ -86,14 +99,7 @@ function ListingForm({
 }) {
   const id = useId()
   const priceSorted = catalogListingPriceSorted(query)
-  const form = useRef<HTMLFormElement>(null)
-  useEffect(() => {
-    const element = form.current
-    if (!element) return
-    const prune = (event: FormDataEvent) => pruneListingFormData(event.formData)
-    element.addEventListener("formdata", prune)
-    return () => element.removeEventListener("formdata", prune)
-  }, [])
+  const form = useListingFormPruning()
   return (
     <Form
       ref={form}
