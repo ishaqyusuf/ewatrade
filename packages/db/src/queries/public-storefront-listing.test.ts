@@ -431,6 +431,7 @@ test("price SQL mirrors the public predicate and comparable-price semantics", ()
     `o."tenantId" = ? AND o.status = 'ACTIVE' AND o."archivedAt" IS NULL`,
     `v.status = 'ACTIVE' AND v."archivedAt" IS NULL`,
     `a."storeId" = ? AND a."isAvailable" = true`,
+    `hidden."tenantId" = ? AND hidden."storeId" = ? AND hidden."catalogItemId" = i.id AND hidden."hiddenOnStorefront" = true`,
     `i."categoryId" = ?`,
     "(i.name ILIKE ? OR i.description ILIKE ? OR i.category ILIKE ?)",
     `o."pricingPolicy" = 'FIXED' AND o."fixedPriceMinor" IS NOT NULL AND o."currencyCode" = ?`,
@@ -444,6 +445,8 @@ test("price SQL mirrors the public predicate and comparable-price semantics", ()
   expect(sql.values).toEqual([
     "NGN",
     "tenant",
+    "tenant",
+    "store",
     "tenant",
     "store",
     "category-1",
