@@ -45,9 +45,12 @@ export function StorefrontContent({
   })
   return (
     <>
-      {/* Live, published pages only: preview/draft snapshots and the private
-          checkout, account and receipt routes never describe themselves. */}
-      {snapshot.mode === "live" && (!route || route.kind === "page") ? (
+      {/* Published template pages only. Drafts and Studio previews never render
+          here; "preview" is a published QA tenant, described only in local
+          development so it can be checked. Checkout, account and receipt
+          routes are private and never describe themselves. */}
+      {(snapshot.mode === "live" || process.env.NODE_ENV === "development") &&
+      (!route || route.kind === "page") ? (
         <script
           type="application/ld+json"
           // biome-ignore lint/security/noDangerouslySetInnerHtml: serializeJsonLd escapes <, > and & as JSON unicode escapes.
