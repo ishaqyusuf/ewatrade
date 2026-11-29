@@ -1251,15 +1251,16 @@ function ServiceRequestDetail({
     accept: `sfa-${crypto.randomUUID()}`,
     message: crypto.randomUUID(),
   }))
+  // After any action here (including a payment check confirmed in the embedded
+  // review), read the detail again directly, then the lists and counts.
   const refresh = () =>
     Promise.all([
+      lifecycle.refetch(),
       queryClient.invalidateQueries({
         queryKey: trpc.storefrontRequests.services.queryKey(),
       }),
       queryClient.invalidateQueries({
-        queryKey: trpc.storefrontRequests.service.queryKey({
-          requestId: request.id,
-        }),
+        queryKey: trpc.storefrontRequests.counts.queryKey(),
       }),
     ])
   const issue = useMutation(
