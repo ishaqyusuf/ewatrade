@@ -120,9 +120,19 @@ export function getPlanBenefitGroups(
       rows: [
         { key: "sales", label: "Sales, orders, stock and customer balances" },
         { key: "received", label: "Sales for money received" },
+        // Every plan with a storefront takes order and service requests.
+        ...(plan.limits.storefrontItems === null ||
+        plan.limits.storefrontItems > 0
+          ? [
+              {
+                key: "storefrontRequests",
+                label: "Order and service requests from your website",
+              },
+            ]
+          : []),
         ...feature("attachments", "Photos, videos and documents"),
         ...feature("orderReminders", "Order reminder emails"),
-        ...feature("customerMessages", "Customer messages"),
+        ...feature("customerMessages", "WhatsApp customer messages"),
       ],
     },
     {

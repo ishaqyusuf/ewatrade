@@ -6,7 +6,10 @@ import {
 import type { DbClient } from "./types"
 
 // Exercise the repository's actual classification predicate and DTO, without a database connection.
-function fixture(classification: "QA" | "LIVE") {
+function fixture(
+  classification: "QA" | "LIVE",
+  planId: "free" | "starter" | "growth" = "starter",
+) {
   const observed: unknown[] = []
   const db = {
     tenant: {
@@ -24,7 +27,7 @@ function fixture(classification: "QA" | "LIVE") {
               name: "Test shop",
               slug: "test-shop-qa",
               dataClassification: classification,
-              metadata: { retailOpsPlanId: "starter" },
+              metadata: { retailOpsPlanId: planId },
               subscription: null,
               stores: [
                 {
@@ -39,8 +42,10 @@ function fixture(classification: "QA" | "LIVE") {
           : null
       },
     },
-    catalogItem: { findMany: async () => [] },
+    catalogItem: { findMany: async () => [], count: async () => 0 },
+    catalogCategory: { findMany: async () => [] },
     customerEntryPoint: { findFirst: async () => null },
+    $queryRaw: async () => [],
   } as unknown as DbClient
   return { db, observed }
 }
@@ -91,6 +96,20 @@ describe("public storefront local QA boundary", () => {
         whatsAppPhone: null,
       })
     }))
+  for (const planId of ["free", "starter", "growth"] as const)
+    test(`${planId} stores take order and service requests without advanced messaging`, async () =>
+      localEnvironment(async () => {
+        const { db } = fixture("QA", planId)
+        expect(
+          await getPublicStorefrontForHost(
+            db,
+            "test-shop-qa.ewatrade-storefront.localhost",
+          ),
+        ).toMatchObject({
+          customerRequestsAllowed: true,
+          customerMessages: false,
+        })
+      }))
   test("a production profile cannot admit QA through a spoofed local host", async () =>
     localEnvironment(async () => {
       process.env.NODE_ENV = "production"
