@@ -204,72 +204,73 @@ export async function handleFactoryStorefrontAction(
     host,
     "itemId" in action ? { item: action.itemId } : {},
   )
-  return handleStorefrontAction(
-    {
-      ...deps,
-      live: async (requested) => {
-        const value = await deps.current
-        const unavailable = {
-          status: "unavailable" as const,
-          message: "This is not available right now.",
-        }
-        if (!value) return unavailable
-        const store = value.storefront
-        const origin = resolveCustomerChatOrigin({
-          chatUrl: process.env.NEXT_PUBLIC_CHAT_URL ?? process.env.CHAT_URL,
-          storefrontUrl:
-            process.env.NEXT_PUBLIC_STOREFRONT_URL ??
-            process.env.STOREFRONT_URL,
-        })
-        if (requested.type === "openConversation") {
-          return store.chatToken
-            ? {
-                status: "navigate" as const,
-                href: buildCustomerChatEntryUrl({
-                  origin,
-                  publicToken: store.chatToken,
-                }),
-              }
-            : unavailable
-        }
-        const item =
-          store.highlightedItem?.id === requested.itemId
-            ? store.highlightedItem
-            : store.items.find((entry) => entry.id === requested.itemId)
-        if (!item) return unavailable
-        if (requested.type === "openItem") {
-          return {
+  const live = async (requested: typeof action) => {
+    const value = await deps.current
+    const unavailable = {
+      status: "unavailable" as const,
+      message: "This is not available right now.",
+    }
+    if (!value) return unavailable
+    const store = value.storefront
+    const origin = resolveCustomerChatOrigin({
+      chatUrl: process.env.NEXT_PUBLIC_CHAT_URL ?? process.env.CHAT_URL,
+      storefrontUrl:
+        process.env.NEXT_PUBLIC_STOREFRONT_URL ?? process.env.STOREFRONT_URL,
+    })
+    if (requested.type === "openConversation") {
+      return store.chatToken
+        ? {
             status: "navigate" as const,
-            href: `?item=${encodeURIComponent(item.id)}`,
+            href: buildCustomerChatEntryUrl({
+              origin,
+              publicToken: store.chatToken,
+            }),
           }
-        }
-        if (requested.type === "openServiceRequest") {
-          const href = serviceRequestUrl(
-            `https://${host}`,
-            store.serviceRequestEntry,
-            item,
-            requested.offeringId,
-            requested.offeringIds,
-          )
-          return href &&
-            JSON.stringify(
-              new URL(href).searchParams.getAll("serviceOfferingId"),
-            ) ===
-              JSON.stringify(requested.offeringIds ?? [requested.offeringId])
-            ? { status: "navigate" as const, href }
-            : unavailable
-        }
-        const page = new URL(`https://${host}/`)
-        page.searchParams.set("item", item.id)
-        const href = itemWhatsAppUrl(
-          store.whatsAppPhone,
-          item,
-          page.toString(),
-          requested.optionIds,
-        )
-        return href ? { status: "navigate" as const, href } : unavailable
-      },
-    },
-    action,
+        : unavailable
+    }
+    const item =
+      store.highlightedItem?.id === requested.itemId
+        ? store.highlightedItem
+        : store.items.find((entry) => entry.id === requested.itemId)
+    if (!item) return unavailable
+    if (requested.type === "openItem") {
+      return {
+        status: "navigate" as const,
+        href: `?item=${encodeURIComponent(item.id)}`,
+      }
+    }
+    if (requested.type === "openServiceRequest") {
+      const href = serviceRequestUrl(
+        `https://${host}`,
+        store.serviceRequestEntry,
+        item,
+        requested.offeringId,
+        requested.offeringIds,
+      )
+      return href &&
+        JSON.stringify(
+          new URL(href).searchParams.getAll("serviceOfferingId"),
+        ) === JSON.stringify(requested.offeringIds ?? [requested.offeringId])
+        ? { status: "navigate" as const, href }
+        : unavailable
+    }
+    const page = new URL(`https://${host}/`)
+    page.searchParams.set("item", item.id)
+    const href = itemWhatsAppUrl(
+      store.whatsAppPhone,
+      item,
+      page.toString(),
+      requested.optionIds,
+    )
+    return href ? { status: "navigate" as const, href } : unavailable
+  }
+  // A local/Preview QA store renders in preview mode, yet its own request
+  // intake is live test data (like its checkout). Opening that page sends
+  // nothing, so it is allowed; WhatsApp and chat stay preview-only.
+  if (
+    action.type === "openServiceRequest" &&
+    (await deps.current)?.storefront.isQaPreview
   )
+    return live(action)
+  return handleStorefrontAction({ ...deps, live }, action)
 }
