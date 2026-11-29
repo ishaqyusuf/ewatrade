@@ -474,10 +474,8 @@ export function ShopfrontContact({
       <div>
         <h2>{heading}</h2>
         <p>{snapshot.resources.business.name}</p>
-        <p className="cv-muted">
-          {fulfilmentLabel ? `${fulfilmentLabel} · ` : ""}
-          {domain}
-        </p>
+        {/* Customers are already on the store: its address adds nothing here. */}
+        {fulfilmentLabel ? <p className="cv-muted">{fulfilmentLabel}</p> : null}
       </div>
       <div className="cv-cta-row">
         {editing ? (
