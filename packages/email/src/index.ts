@@ -115,6 +115,8 @@ export * from "../components/lifecycle-layout"
 export * from "./lifecycle"
 export * from "../templates/lifecycle-adoption"
 export * from "../templates/lifecycle-revenue"
+export * from "../templates/storefront-customer"
+export * from "./storefront-customer"
 
 export function createEmailMessage(message: EmailMessage) {
   return message
