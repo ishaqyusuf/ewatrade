@@ -307,7 +307,10 @@ const config: ExpoConfig = {
   },
   plugins: [
     "expo-iap",
-    ["expo-notifications", { color: "#16A34A" }],
+    [
+      "expo-notifications",
+      { color: "#16A34A", icon: "./assets/images/notification-icon.png" },
+    ],
     "./plugins/with-variant-link-schemes.cjs",
     "./plugins/with-app-update.cjs",
     "./plugins/with-shared-document.cjs",
