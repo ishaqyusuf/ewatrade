@@ -353,6 +353,9 @@ const InitialLayout = ({
             options={modalOptions}
           />
           <Stack.Screen name="customer-message-modal" options={modalOptions} />
+          <Stack.Screen name="website-requests/index" options={modalOptions} />
+          <Stack.Screen name="website-requests/[id]" options={modalOptions} />
+          <Stack.Screen name="website-requests/action" options={modalOptions} />
           <Stack.Screen name="app-lock-modal" options={modalOptions} />
           <Stack.Screen name="updates" options={{ headerShown: false }} />
           <Stack.Screen name="create-sale-modal" options={modalOptions} />
