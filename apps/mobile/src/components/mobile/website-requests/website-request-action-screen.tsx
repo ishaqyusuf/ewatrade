@@ -33,13 +33,14 @@ import {
   quantityText,
 } from "./website-requests-model"
 
-export type RequestAction = "approve" | "decline" | "ask" | "quote"
+export type RequestAction = "approve" | "decline" | "ask" | "quote" | "cancel"
 
 export const REQUEST_ACTION_TITLES: Record<RequestAction, string> = {
   approve: "Approve order",
   decline: "Decline request",
   ask: "Ask for info",
   quote: "Send quote",
+  cancel: "Cancel order",
 }
 
 /** Full-screen forms for the steps that need typing. */
@@ -72,12 +73,38 @@ export function WebsiteRequestActionScreen({
   const detail = request.detail
   if (detail.kind === "order") {
     if (action === "approve") return <ApproveOrderForm data={detail.order} />
+    if (action === "cancel")
+      return (
+        <CancelForm
+          kind="order"
+          name={detail.order.customerName}
+          reference={detail.order.reference}
+          requestId={detail.order.id}
+          title="cancel"
+        />
+      )
     if (action === "decline" || action === "ask")
       return <RespondForm action={action} order={detail.order} />
   } else {
-    if (action === "quote") return <QuoteForm item={detail.service} />
+    const service = detail.service
+    const open = ["SUBMITTED", "NEEDS_INFORMATION"].includes(
+      service.serviceRequest.status,
+    )
+    if (action === "quote") return <QuoteForm item={service} />
+    // A quoted request (or an approved one) is closed through cancel, which
+    // declines before approval and cancels after.
+    if (action === "cancel" || (action === "decline" && !open))
+      return (
+        <CancelForm
+          kind="service"
+          name={service.serviceRequest.customerName}
+          reference={service.reference}
+          requestId={service.serviceRequest.id}
+          title={action === "cancel" ? "cancel" : "decline"}
+        />
+      )
     if (action === "decline" || action === "ask")
-      return <RespondForm action={action} service={detail.service} />
+      return <RespondForm action={action} service={service} />
   }
   return (
     <View className="px-[18px] pt-4">
@@ -363,6 +390,99 @@ function RespondForm({
         onPress={submit}
       >
         {action === "decline" ? "Decline request" : "Send question"}
+      </ActionButton>
+    </FinanceFormBody>
+  )
+}
+
+/* ---------------------------------------------------------------- Cancel */
+
+function CancelForm({
+  kind,
+  requestId,
+  name,
+  reference,
+  title,
+}: {
+  kind: "order" | "service"
+  requestId: string
+  name: string
+  reference: string
+  title: "cancel" | "decline"
+}) {
+  const trpc = useTRPC()
+  const done = useDone()
+  const [clientMessageId] = useState(() => Crypto.randomUUID())
+  const [reason, setReason] = useState("")
+  const [problem, setProblem] = useState<string | null>(null)
+  const cancel = useMutation(
+    trpc.storefrontRequests.cancel.mutationOptions({
+      onSuccess: done,
+      onError: (cause) =>
+        setProblem(errorText(cause, "It couldn’t be cancelled. Try again.")),
+    }),
+  )
+  const text = reason.trim()
+  const valid = text.length >= 3 && text.length <= 500
+  const submit = () => {
+    if (!valid || cancel.isPending) return
+    Alert.alert(
+      title === "cancel"
+        ? `Cancel ${name}’s order?`
+        : `Decline ${name}’s request?`,
+      title === "cancel"
+        ? "The stock held for it is released. Refund any payment yourself."
+        : "The request closes and the customer sees your reason.",
+      [
+        { text: "Keep it", style: "cancel" },
+        {
+          text: title === "cancel" ? "Cancel order" : "Decline",
+          style: "destructive",
+          onPress: () => {
+            setProblem(null)
+            cancel.mutate({ kind, requestId, reason: text, clientMessageId })
+          },
+        },
+      ],
+    )
+  }
+  return (
+    <FinanceFormBody>
+      <Text className="pt-2 text-base font-bold [-rn-line-height:22] text-foreground">
+        {name} · {reference}
+      </Text>
+      <View className="gap-2">
+        <Text className="text-sm font-bold text-foreground">Reason</Text>
+        <Textarea
+          accessibilityLabel="Reason"
+          autoFocus
+          className="min-h-32 rounded-2xl border-0 bg-card px-3.5 py-3 text-base"
+          maxLength={500}
+          numberOfLines={6}
+          onChangeText={setReason}
+          placeholder="For example: out of stock until next month"
+          testID="website-request-cancel-reason"
+          value={reason}
+        />
+      </View>
+      <InfoNote>{`${name} sees this on their order page.`}</InfoNote>
+      {problem ? (
+        <StatusBanner
+          icon="TriangleAlert"
+          message={problem}
+          tone="destructive"
+        />
+      ) : null}
+      <ActionButton
+        disabled={!valid || cancel.isPending}
+        icon="Ban"
+        isLoading={cancel.isPending}
+        loadingLabel="Saving…"
+        testID="website-request-cancel-submit"
+        variant="destructive"
+        onPress={submit}
+      >
+        {title === "cancel" ? "Cancel order" : "Decline request"}
       </ActionButton>
     </FinanceFormBody>
   )

@@ -5,10 +5,14 @@ import { StatusBanner } from "@/components/mobile/status-banner"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { cn } from "@/lib/utils"
+import { useTRPC } from "@/trpc/client"
+import type { StorefrontCustomerEmailKind } from "@ewatrade/storefront-contracts/lifecycle"
+import { useMutation } from "@tanstack/react-query"
 import * as Clipboard from "expo-clipboard"
 import { useState } from "react"
 import { Linking } from "react-native"
-import { whatsAppDraftUrl } from "./website-requests-model"
+import { useRefreshWebsiteRequests } from "./use-website-requests"
+import { type EmailSend, latestEmail } from "./website-requests-model"
 
 /** Customer contact and hand-over facts at the top of a request. */
 export function CustomerCard({
@@ -119,30 +123,53 @@ export function MessageThread({
 }
 
 /**
- * The prepared message for this status. WhatsApp opens at the customer's
- * saved number with the text; the business presses Send there. Email goes
- * through the server and shows "Sent" once accepted.
+ * The prepared message for this status, from the server's share view.
+ * WhatsApp opens at the customer's saved number with the text; the business
+ * presses Send there. Email goes through the server and every attempt is
+ * recorded, so the button shows "Sent" or "Failed, retry".
  */
 export function MessageCustomerCard({
   customerName,
-  phone,
-  text,
+  kind,
+  requestId,
+  share,
   email,
-  onNotifyEmail,
 }: {
   customerName: string
-  phone: string | null
-  text: string
-  email: string | null
-  /** Present once the server can send this status by email. */
-  onNotifyEmail?: () => Promise<unknown>
+  kind: "order" | "service"
+  requestId: string
+  share: { whatsappUrl: string | null; copyText: string } | null
+  email: {
+    canEmail: boolean
+    customerEmail: string | null
+    suggestedEmailKind: StorefrontCustomerEmailKind | null
+    emails: EmailSend[]
+  } | null
 }) {
+  const trpc = useTRPC()
+  const refresh = useRefreshWebsiteRequests()
   const [status, setStatus] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
-  const [emailState, setEmailState] = useState<"idle" | "sending" | "sent">(
-    "idle",
+  const notify = useMutation(
+    trpc.storefrontRequests.notifyByEmail.mutationOptions({
+      onSuccess: (result) => {
+        if (result.status === "sent") {
+          setProblem(null)
+          setStatus(`Email sent to ${email?.customerEmail ?? "the customer"}.`)
+        } else
+          setProblem(result.error ?? "The email couldn’t be sent. Try again.")
+        void refresh()
+      },
+      onError: (cause) =>
+        setProblem(errorText(cause, "The email couldn’t be sent. Try again.")),
+    }),
   )
-  const url = whatsAppDraftUrl(phone, text)
+  if (!share) return null
+  const url = share.whatsappUrl
+  const kindToSend = email?.suggestedEmailKind ?? null
+  const last = email ? latestEmail(email.emails, kindToSend) : null
+  const sent = last?.status === "sent"
+  const failed = last?.status === "failed"
   return (
     <View>
       <SectionHeader title={`Message ${customerName.split(/\s+/)[0]}`} />
@@ -153,12 +180,13 @@ export function MessageCustomerCard({
             className="text-sm [-rn-line-height:20] text-foreground"
             testID="website-request-draft"
           >
-            {text}
+            {share.copyText}
           </Text>
         </View>
         {url ? (
           <ActionButton
             icon="WhatsApp"
+            testID="website-request-whatsapp"
             onPress={() => {
               setProblem(null)
               void Linking.openURL(url).then(
@@ -183,10 +211,11 @@ export function MessageCustomerCard({
           <View className="flex-1">
             <ActionButton
               icon="Copy"
+              testID="website-request-copy"
               variant="outline"
               onPress={() => {
                 setProblem(null)
-                void Clipboard.setStringAsync(text).then(
+                void Clipboard.setStringAsync(share.copyText).then(
                   () => setStatus("Message copied."),
                   () =>
                     setProblem("Copy didn't work. Select the text instead."),
@@ -196,34 +225,21 @@ export function MessageCustomerCard({
               Copy message
             </ActionButton>
           </View>
-          {email && onNotifyEmail ? (
+          {email?.canEmail && kindToSend ? (
             <View className="flex-1">
               <ActionButton
-                disabled={emailState !== "idle"}
-                icon={emailState === "sent" ? "Check" : "Mail"}
-                isLoading={emailState === "sending"}
+                disabled={sent || notify.isPending}
+                icon={sent ? "Check" : "Mail"}
+                isLoading={notify.isPending}
                 loadingLabel="Sending…"
+                testID="website-request-email"
                 variant="outline"
                 onPress={() => {
                   setProblem(null)
-                  setEmailState("sending")
-                  void onNotifyEmail().then(
-                    () => {
-                      setEmailState("sent")
-                      setStatus(`Email sent to ${email}.`)
-                    },
-                    (cause: unknown) => {
-                      setEmailState("idle")
-                      setProblem(
-                        cause instanceof Error && cause.message
-                          ? cause.message
-                          : "The email couldn't be sent. Try again.",
-                      )
-                    },
-                  )
+                  notify.mutate({ kind, requestId, emailKind: kindToSend })
                 }}
               >
-                {emailState === "sent" ? "Sent" : "Notify by email"}
+                {sent ? "Sent" : failed ? "Failed, retry" : "Notify by email"}
               </ActionButton>
             </View>
           ) : null}

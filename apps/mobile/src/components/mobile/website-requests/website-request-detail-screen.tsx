@@ -16,17 +16,16 @@ import { QueryRefreshControl } from "@/components/mobile/query-refresh-control"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
-import { useOperationalModeStore } from "@/store/operationalModeStore"
 import { useTRPC } from "@/trpc/client"
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { useMutation } from "@tanstack/react-query"
 import * as Crypto from "expo-crypto"
 import { useRouter } from "expo-router"
 import { useRef, useState } from "react"
 import { Alert, ScrollView } from "react-native"
 import {
   type OrderRequestDetail,
+  type RequestLifecycleView,
   type ServiceRequestItem,
-  usePendingPaymentReports,
   useRefreshWebsiteRequests,
   useWebsiteRequest,
 } from "./use-website-requests"
@@ -38,14 +37,16 @@ import {
   errorText,
 } from "./website-request-parts"
 import {
+  canCancelAfterApproval,
   exactLineTotalMinor,
   hasDestination,
   money,
   quantityText,
   requestAge,
-  requestDraftText,
   requestStatus,
 } from "./website-requests-model"
+
+type ActionName = "approve" | "decline" | "ask" | "quote" | "cancel"
 
 /** One website request, full screen: facts, the next step and the message. */
 export function WebsiteRequestDetailScreen({
@@ -60,9 +61,9 @@ export function WebsiteRequestDetailScreen({
     return (
       <View className="px-[18px] pt-4">
         <EmptyState
-          title="You’re offline"
           icon="WifiOff"
           message="Connect to the internet to handle this request."
+          title="You’re offline"
         />
       </View>
     )
@@ -76,13 +77,13 @@ export function WebsiteRequestDetailScreen({
     return (
       <View className="gap-3 px-[18px] pt-4">
         <EmptyState
-          title="Something went wrong"
           icon="TriangleAlert"
           message={
             request.error === "missing"
               ? "This request isn’t in your stores any more."
               : errorText(request.error, "Couldn’t load this request.")
           }
+          title="Something went wrong"
         />
         <ActionButton variant="outline" onPress={() => void request.refetch()}>
           Try again
@@ -92,8 +93,20 @@ export function WebsiteRequestDetailScreen({
   return request.detail.kind === "order" ? (
     <OrderRequestView data={request.detail.order} />
   ) : (
-    <ServiceRequestView item={request.detail.service} />
+    <ServiceRequestView
+      item={request.detail.service}
+      view={request.detail.view}
+    />
   )
+}
+
+function useGoAction(kind: "order" | "service", id: string) {
+  const router = useRouter()
+  return (action: ActionName) =>
+    router.push({
+      pathname: "/website-requests/action",
+      params: { id, kind, action },
+    })
 }
 
 function Screen({ children }: { children: React.ReactNode }) {
@@ -111,18 +124,54 @@ function Screen({ children }: { children: React.ReactNode }) {
 function Header({
   reference,
   createdAt,
-  status,
+  view,
 }: {
   reference: string
   createdAt: string
-  status: { label: string; tone: Parameters<typeof StatusPill>[0]["tone"] }
+  view: Pick<RequestLifecycleView, "lifecycle"> | undefined
 }) {
+  const status = view ? requestStatus(view.lifecycle) : null
   return (
     <View className="flex-row items-center justify-between gap-3">
       <Text className="min-w-0 flex-1 text-sm font-bold [-rn-line-height:20] text-muted-foreground">
         {reference} · {requestAge(createdAt)}
       </Text>
-      <StatusPill label={status.label} tone={status.tone} />
+      {status ? <StatusPill label={status.label} tone={status.tone} /> : null}
+    </View>
+  )
+}
+
+function NextStepButtons({
+  disabled,
+  onAsk,
+  onDecline,
+}: {
+  disabled?: boolean
+  onAsk: () => void
+  onDecline: () => void
+}) {
+  return (
+    <View className="flex-row gap-3">
+      <View className="flex-1">
+        <ActionButton
+          disabled={disabled}
+          icon="HelpCircle"
+          variant="outline"
+          onPress={onAsk}
+        >
+          Ask for info
+        </ActionButton>
+      </View>
+      <View className="flex-1">
+        <ActionButton
+          disabled={disabled}
+          icon="Ban"
+          variant="outline"
+          onPress={onDecline}
+        >
+          Decline
+        </ActionButton>
+      </View>
     </View>
   )
 }
@@ -130,11 +179,9 @@ function Header({
 /* ---------------------------------------------------------------- Orders */
 
 function OrderRequestView({ data }: { data: OrderRequestDetail }) {
-  const router = useRouter()
   const trpc = useTRPC()
   const refresh = useRefreshWebsiteRequests()
-  const reports = usePendingPaymentReports(Boolean(data.orderId))
-  const reportId = data.orderId ? reports.byOrder.get(data.orderId) : undefined
+  const goAction = useGoAction("order", data.id)
   const [problem, setProblem] = useState<string | null>(null)
   const lock = useRef(false)
   const confirm = useMutation(
@@ -152,15 +199,9 @@ function OrderRequestView({ data }: { data: OrderRequestDetail }) {
       },
     }),
   )
-  const order = data.order
   const delivery = data.fulfilment === "delivery"
   const open =
-    data.status === "SUBMITTED" || data.status === "NEEDS_INFORMATION"
-  const status = requestStatus({
-    stage: data.stage,
-    paymentStatus: order?.paymentStatus ?? null,
-    paymentToCheck: Boolean(reportId),
-  })
+    data.lifecycle === "submitted" || data.lifecycle === "needs_information"
   const priceChanged = data.current.some((line) => line.priceChanged)
   const unavailable = data.current.some(
     (line) => !line.available || line.priceMinor === null,
@@ -168,37 +209,12 @@ function OrderRequestView({ data }: { data: OrderRequestDetail }) {
   const short = data.current.some((line) => !line.enoughStock)
   const subtotal = currentSubtotalMinor(data)
   const blocked = unavailable || short || subtotal === null
-  const draft = requestDraftText({
-    businessName: data.businessName,
-    customerName: data.customerName,
-    reference: data.reference,
-    kind: "order",
-    stage: data.stage,
-    fulfilment: data.fulfilment,
-    staffResponse: data.staffResponse,
-    lines: data.lines.map((line) => ({
-      name: line.itemName,
-      quantity: quantityText(line.quantity),
-      unitLabel: line.unitLabel,
-    })),
-    order: order
-      ? {
-          orderNumber: order.orderNumber,
-          totalMinor: order.totalMinor,
-          deliveryFeeMinor: order.deliveryFeeMinor,
-          balanceMinor: order.balanceMinor,
-          currencyCode: order.currencyCode,
-          paymentStatus: order.paymentStatus,
-        }
-      : null,
-    preferredDate: data.preferredDate,
-  })
 
   const approvePickup = () => {
     if (subtotal === null) return
     Alert.alert(
       `Approve ${money(subtotal, data.currencyCode)} for ${data.customerName}?`,
-      `${priceChanged ? "Prices changed since the customer sent this. It will be approved at today’s prices; tell the customer. " : ""}This creates the order and holds the stock for pickup. Nothing is charged yet.`,
+      `${priceChanged ? "Prices changed since the customer sent this. It will be approved at today’s prices; tell the customer. " : ""}This creates the order, holds the stock for pickup and makes a payment link.`,
       [
         { text: "Not now", style: "cancel" },
         {
@@ -216,18 +232,13 @@ function OrderRequestView({ data }: { data: OrderRequestDetail }) {
       ],
     )
   }
-  const goAction = (action: "approve" | "decline" | "ask") =>
-    router.push({
-      pathname: "/website-requests/action",
-      params: { id: data.id, kind: "order", action },
-    })
 
   return (
     <Screen>
       <Header
         createdAt={data.createdAt}
         reference={data.reference}
-        status={status}
+        view={data}
       />
       <CustomerCard
         email={data.customerEmail}
@@ -253,7 +264,7 @@ function OrderRequestView({ data }: { data: OrderRequestDetail }) {
             const current = data.current.find(
               (entry) => entry.offeringId === line.offeringId,
             )
-            const warning = order
+            const warning = data.order
               ? null
               : !current?.available
                 ? "Not for sale now"
@@ -296,19 +307,13 @@ function OrderRequestView({ data }: { data: OrderRequestDetail }) {
         />
       ) : null}
 
-      {order && data.orderId ? (
-        <PaymentAndHandover
-          currencyCode={order.currencyCode}
+      {data.order ? (
+        <Lifecycle
           delivery={delivery}
-          deliveryFeeMinor={order.deliveryFeeMinor}
-          orderId={data.orderId}
-          orderNumber={order.orderNumber}
-          orderStatus={order.status}
-          paidMinor={order.paidMinor}
-          paymentLinkUntil={order.paymentLink?.expiresAt ?? null}
-          paymentStatus={order.paymentStatus}
-          reportId={reportId}
-          totalMinor={order.totalMinor}
+          kind="order"
+          onCancel={() => goAction("cancel")}
+          requestId={data.id}
+          view={data}
         />
       ) : open ? (
         <View>
@@ -357,32 +362,18 @@ function OrderRequestView({ data }: { data: OrderRequestDetail }) {
                   ? "Approve"
                   : `Approve · ${money(subtotal, data.currencyCode)}`}
             </ActionButton>
-            <View className="flex-row gap-3">
-              <View className="flex-1">
-                <ActionButton
-                  disabled={confirm.isPending}
-                  icon="HelpCircle"
-                  variant="outline"
-                  onPress={() => goAction("ask")}
-                >
-                  Ask for info
-                </ActionButton>
-              </View>
-              <View className="flex-1">
-                <ActionButton
-                  disabled={confirm.isPending}
-                  icon="Ban"
-                  variant="outline"
-                  onPress={() => goAction("decline")}
-                >
-                  Decline
-                </ActionButton>
-              </View>
-            </View>
+            <NextStepButtons
+              disabled={confirm.isPending}
+              onAsk={() => goAction("ask")}
+              onDecline={() => goAction("decline")}
+            />
           </View>
         </View>
-      ) : data.staffResponse ? (
-        <NoteCard label="Your reply" text={data.staffResponse} />
+      ) : (data.cancelReason ?? data.staffResponse) ? (
+        <NoteCard
+          label="Your reply"
+          text={data.cancelReason ?? data.staffResponse ?? ""}
+        />
       ) : null}
 
       <MessageThread
@@ -395,11 +386,12 @@ function OrderRequestView({ data }: { data: OrderRequestDetail }) {
       />
 
       <MessageCustomerCard
-        key={`${data.stage}:${data.revision}:${order?.paymentStatus ?? ""}`}
+        key={`${data.lifecycle}:${data.revision}`}
         customerName={data.customerName}
-        email={data.customerEmail}
-        phone={data.customerPhone}
-        text={draft}
+        email={data}
+        kind="order"
+        requestId={data.id}
+        share={data.share}
       />
     </Screen>
   )
@@ -422,176 +414,302 @@ export function currentSubtotalMinor(data: OrderRequestDetail) {
   return Number.isSafeInteger(subtotal) ? subtotal : null
 }
 
-/* ------------------------------------------------- Payment and hand-over */
+/* --------------------------------------- Payment, hand-over and cancelling */
 
-function PaymentAndHandover({
-  currencyCode,
+const BLOCKED_TEXT: Record<string, string> = {
+  no_bank_details: "Add bank details to send a payment link.",
+  nothing_due: "Nothing is left to pay.",
+  not_ngn: "Payment links work for naira orders only.",
+  order_closed: "This order is closed.",
+  unavailable: "The payment link couldn’t be created. Try again.",
+}
+
+function shortDate(value: string | Date) {
+  return new Date(value).toLocaleString("en-NG", {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  })
+}
+
+function Lifecycle({
+  view,
+  kind,
+  requestId,
   delivery,
-  deliveryFeeMinor,
-  orderId,
-  orderNumber,
-  orderStatus,
-  paidMinor,
-  paymentLinkUntil,
-  paymentStatus,
-  reportId,
-  totalMinor,
+  onCancel,
 }: {
-  currencyCode: string
+  view: Pick<
+    RequestLifecycleView,
+    | "lifecycle"
+    | "order"
+    | "payment"
+    | "bankDetailsMissing"
+    | "linkBlocked"
+    | "claimRejected"
+  >
+  kind: "order" | "service"
+  requestId: string
   delivery: boolean
-  deliveryFeeMinor: number | null
-  orderId: string
-  orderNumber: string
-  orderStatus: string
-  paidMinor: number
-  paymentLinkUntil: Date | string | null
-  paymentStatus: string
-  reportId: string | undefined
-  totalMinor: number
+  onCancel: () => void
 }) {
   const router = useRouter()
-  const balance = Math.max(0, totalMinor - paidMinor)
-  const closed = ["COMPLETED", "CANCELLED", "REFUNDED"].includes(orderStatus)
+  const trpc = useTRPC()
+  const refresh = useRefreshWebsiteRequests()
+  const [problem, setProblem] = useState<string | null>(null)
+  const options = (fallback: string) => ({
+    onSuccess: () => {
+      setProblem(null)
+      void refresh()
+    },
+    onError: (cause: unknown) => setProblem(errorText(cause, fallback)),
+  })
+  const createLink = useMutation(
+    trpc.storefrontRequests.createPaymentLink.mutationOptions(
+      options("The payment link couldn’t be created."),
+    ),
+  )
+  const markReady = useMutation(
+    trpc.storefrontRequests.markReady.mutationOptions(
+      options("Couldn’t mark it ready."),
+    ),
+  )
+  const complete = useMutation(
+    trpc.storefrontRequests.complete.mutationOptions(
+      options("Couldn’t complete the order."),
+    ),
+  )
+  const order = view.order
+  if (!order) return null
+  const payment = view.payment
+  const lifecycle = view.lifecycle
+  const busy = createLink.isPending || markReady.isPending || complete.isPending
+  const closed = ["completed", "cancelled", "declined", "withdrawn"].includes(
+    lifecycle,
+  )
   const facts: Fact[] = [
-    { label: "Order", value: orderNumber },
-    ...(delivery && deliveryFeeMinor !== null
-      ? [
-          {
-            label: "Delivery fee",
-            value:
-              deliveryFeeMinor === 0
-                ? "Free"
-                : money(deliveryFeeMinor, currencyCode),
-            numeric: true,
-          },
-        ]
-      : []),
-    { label: "Total", value: money(totalMinor, currencyCode), numeric: true },
-    { label: "Paid", value: money(paidMinor, currencyCode), numeric: true },
+    { label: "Order", value: order.orderNumber },
+    {
+      label: "Total",
+      value: money(order.totalMinor, order.currencyCode),
+      numeric: true,
+    },
+    {
+      label: "Paid",
+      value: money(order.paidMinor, order.currencyCode),
+      numeric: true,
+    },
     {
       label: "Balance",
-      value: money(balance, currencyCode),
+      value: money(order.balanceMinor, order.currencyCode),
       numeric: true,
       strong: true,
     },
   ]
+  const linkUsable = payment && !payment.expired && payment.linkUrl
+  const blockedText = view.bankDetailsMissing
+    ? BLOCKED_TEXT.no_bank_details
+    : view.linkBlocked
+      ? (BLOCKED_TEXT[view.linkBlocked] ?? BLOCKED_TEXT.unavailable)
+      : null
+  const needsLink =
+    !closed && order.balanceMinor > 0 && !linkUsable && lifecycle !== "paid"
+  const claimToCheck =
+    payment?.reportId && payment.reportStatus === "SUBMITTED"
+      ? payment.reportId
+      : null
+  const claimed = payment?.claimedAmountMinor ?? null
+
   return (
-    <View>
-      <SectionHeader
-        title="Payment"
-        trailing={
-          <StatusPill
-            label={
-              paymentStatus === "PAID"
-                ? "Paid"
-                : reportId
-                  ? "Payment to check"
-                  : paidMinor > 0
-                    ? "Part paid"
-                    : "Not paid"
-            }
-            tone={paymentStatus === "PAID" ? "ok" : reportId ? "warn" : "info"}
-          />
-        }
-      />
-      <View className="gap-3">
-        <FactCard facts={facts} />
-        <ListCard>
-          {reportId ? (
-            <RecordRow
-              avatar={{ icon: "ReceiptText", tint: "amber" }}
-              meta="View the receipt, then confirm or reject"
-              onPress={() =>
-                router.push({
-                  pathname: "/payment-report/[reportId]",
-                  params: { reportId },
-                })
-              }
-              testID="website-request-check-payment"
-              title="Customer says they paid"
+    <View className="gap-4">
+      <View>
+        <SectionHeader title="Payment" />
+        <View className="gap-3">
+          <FactCard facts={facts} />
+          {claimToCheck ? (
+            <ListCard>
+              <RecordRow
+                avatar={{ icon: "ReceiptText", tint: "amber" }}
+                meta={[
+                  claimed !== null
+                    ? `Says they paid ${money(claimed, order.currencyCode)}`
+                    : "Says they paid",
+                  payment?.receiptAvailable
+                    ? "View the receipt, then confirm or reject"
+                    : "Check your bank, then confirm or reject",
+                ]}
+                onPress={() =>
+                  router.push({
+                    pathname: "/payment-report/[reportId]",
+                    params: { reportId: claimToCheck },
+                  })
+                }
+                testID="website-request-check-payment"
+                title="Check the customer’s payment"
+              />
+            </ListCard>
+          ) : null}
+          {view.claimRejected && !claimToCheck ? (
+            <InfoNote>
+              You said the last payment wasn’t received. The customer can try
+              again with the same link.
+            </InfoNote>
+          ) : null}
+          {linkUsable && payment && !closed && order.balanceMinor > 0 ? (
+            <FactCard
+              facts={[
+                {
+                  label: "Payment link",
+                  value: `${money(payment.amountMinor, order.currencyCode)} · until ${shortDate(payment.expiresAt)}`,
+                },
+                ...(payment.bankName
+                  ? [
+                      {
+                        label: "Pays into",
+                        value: [payment.bankName, payment.accountNumber]
+                          .filter(Boolean)
+                          .join(" · "),
+                      },
+                    ]
+                  : []),
+              ]}
             />
           ) : null}
-          {balance > 0 && !closed ? (
-            <RecordRow
-              avatar={{ icon: "Link", tint: "sky" }}
-              meta={
-                paymentLinkUntil
-                  ? `Link open until ${new Date(paymentLinkUntil).toLocaleString("en-NG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`
-                  : "Send the customer a bank transfer link"
-              }
-              onPress={() =>
-                router.push({
-                  pathname: "/payment-link/[orderId]",
-                  params: { orderId },
-                })
-              }
-              testID="website-request-payment-link"
-              title={paymentLinkUntil ? "New payment link" : "Request payment"}
-            />
+          {needsLink ? (
+            <View className="gap-2">
+              {blockedText ? (
+                <StatusBanner icon="Info" message={blockedText} tone="muted" />
+              ) : payment?.expired ? (
+                <InfoNote>The payment link expired.</InfoNote>
+              ) : null}
+              <ActionButton
+                disabled={busy}
+                icon="Link"
+                isLoading={createLink.isPending}
+                loadingLabel="Creating link…"
+                testID="website-request-create-link"
+                variant="outline"
+                onPress={() => createLink.mutate({ kind, requestId })}
+              >
+                {payment?.expired
+                  ? "Make a new payment link"
+                  : "Make payment link"}
+              </ActionButton>
+            </View>
           ) : null}
-          {!closed ? (
-            <RecordRow
-              avatar={{ icon: delivery ? "Truck" : "Package", tint: "mint" }}
-              meta={
-                orderStatus === "READY_FOR_PICKUP" ||
-                orderStatus === "OUT_FOR_DELIVERY"
-                  ? "Mark it completed once handed over"
-                  : `Mark it ready${delivery ? " or out for delivery" : " for pickup"}, then completed`
-              }
-              onPress={() =>
-                router.push({
-                  pathname: "/order/[orderId]",
-                  params: { orderId },
-                })
-              }
-              testID="website-request-open-order"
-              title={
-                orderStatus === "READY_FOR_PICKUP" ||
-                orderStatus === "OUT_FOR_DELIVERY"
-                  ? "Complete the order"
-                  : "Mark ready"
-              }
-            />
-          ) : (
-            <RecordRow
-              avatar={{ icon: "CircleCheck", tint: "muted" }}
-              meta={orderNumber}
-              onPress={() =>
-                router.push({
-                  pathname: "/order/[orderId]",
-                  params: { orderId },
-                })
-              }
-              title="Open order"
-            />
-          )}
-        </ListCard>
+        </View>
       </View>
+
+      {!closed ? (
+        <View>
+          <SectionHeader title="Hand over" />
+          <View className="gap-3">
+            {lifecycle === "ready" ? (
+              <ActionButton
+                disabled={busy}
+                icon="CircleCheck"
+                isLoading={complete.isPending}
+                loadingLabel="Completing…"
+                testID="website-request-complete"
+                onPress={() =>
+                  Alert.alert(
+                    "Complete this order?",
+                    `${order.balanceMinor > 0 ? `${money(order.balanceMinor, order.currencyCode)} is still unpaid. ` : ""}This marks it handed over and takes the items out of stock.`,
+                    [
+                      { text: "Not now", style: "cancel" },
+                      {
+                        text: "Complete",
+                        onPress: () => complete.mutate({ kind, requestId }),
+                      },
+                    ],
+                  )
+                }
+              >
+                Completed
+              </ActionButton>
+            ) : (
+              <ActionButton
+                disabled={busy}
+                icon={delivery ? "Truck" : "Package"}
+                isLoading={markReady.isPending}
+                loadingLabel="Saving…"
+                testID="website-request-ready"
+                variant={lifecycle === "paid" ? undefined : "outline"}
+                onPress={() =>
+                  Alert.alert(
+                    delivery
+                      ? "Mark it out for delivery?"
+                      : "Mark it ready for pickup?",
+                    `${order.balanceMinor > 0 ? `${money(order.balanceMinor, order.currencyCode)} is still unpaid. ` : ""}The customer’s order page shows the new status.`,
+                    [
+                      { text: "Not now", style: "cancel" },
+                      {
+                        text: delivery ? "Out for delivery" : "Ready",
+                        onPress: () => markReady.mutate({ kind, requestId }),
+                      },
+                    ],
+                  )
+                }
+              >
+                {delivery ? "Mark out for delivery" : "Mark ready"}
+              </ActionButton>
+            )}
+            {canCancelAfterApproval(lifecycle) ? (
+              <ActionButton
+                disabled={busy}
+                icon="Ban"
+                testID="website-request-cancel"
+                variant="ghost"
+                onPress={onCancel}
+              >
+                Cancel order
+              </ActionButton>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+
+      {problem ? (
+        <StatusBanner
+          icon="TriangleAlert"
+          message={problem}
+          tone="destructive"
+        />
+      ) : null}
+
+      <ListCard>
+        <RecordRow
+          avatar={{ icon: "ReceiptText", tint: "muted" }}
+          meta={order.orderNumber}
+          onPress={() =>
+            router.push({
+              pathname: "/order/[orderId]",
+              params: { orderId: order.id },
+            })
+          }
+          title="Open the order"
+        />
+      </ListCard>
     </View>
   )
 }
 
 /* -------------------------------------------------------------- Services */
 
-function ServiceRequestView({ item }: { item: ServiceRequestItem }) {
-  const router = useRouter()
+function ServiceRequestView({
+  item,
+  view,
+}: {
+  item: ServiceRequestItem
+  view: RequestLifecycleView | undefined
+}) {
   const trpc = useTRPC()
-  const offline = useOperationalModeStore((state) => state.isOfflineMode)
   const refresh = useRefreshWebsiteRequests()
-  const tenant = useQuery(
-    trpc.tenant.current.queryOptions(undefined, { enabled: !offline }),
-  )
   const request = item.serviceRequest
+  const goAction = useGoAction("service", request.id)
   const quote = item.quote
-  const orderId = quote?.acceptedOrderId ?? null
-  const order = useQuery(
-    trpc.orders.get.queryOptions(
-      { orderId: orderId ?? "" },
-      { enabled: !offline && Boolean(orderId), retry: false },
-    ),
-  )
-  const reports = usePendingPaymentReports(Boolean(orderId))
-  const reportId = orderId ? reports.byOrder.get(orderId) : undefined
+  const lifecycle = view?.lifecycle
   const [problem, setProblem] = useState<string | null>(null)
   const [acceptanceId] = useState(() => `sfa-${Crypto.randomUUID()}`)
   const accept = useMutation(
@@ -604,66 +722,20 @@ function ServiceRequestView({ item }: { item: ServiceRequestItem }) {
         setProblem(errorText(cause, "The acceptance couldn’t be recorded.")),
     }),
   )
-  const open =
-    request.status === "SUBMITTED" || request.status === "NEEDS_INFORMATION"
-  const orderData = order.data
-  const status = requestStatus({
-    stage: orderData ? orderStage(orderData.status) : item.stage,
-    paymentStatus: orderData?.paymentStatus ?? null,
-    paymentToCheck: Boolean(reportId),
-  })
+  const open = lifecycle === "submitted" || lifecycle === "needs_information"
   const preferred = request.requestedAt
     ? `${new Date(request.requestedAt).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}${item.preferredTime ? `, ${item.preferredTime}` : ""}`
     : null
-  const draft = requestDraftText({
-    businessName: tenant.data?.tenant?.name ?? "",
-    customerName: request.customerName,
-    reference: item.reference,
-    kind: "service",
-    stage: orderData ? orderStage(orderData.status) : item.stage,
-    staffResponse: request.staffResponse,
-    lines: request.lines.map((line) => ({
-      name: line.offering.catalogItem.name,
-      quantity: quantityText(String(line.requestedQuantity)),
-    })),
-    quote: quote
-      ? {
-          totalMinor: quote.totalMinor,
-          currencyCode: quote.currencyCode,
-          expiresAt: quote.expiresAt
-            ? new Date(quote.expiresAt).toISOString()
-            : null,
-        }
-      : null,
-    order: orderData
-      ? {
-          orderNumber: orderData.orderNumber,
-          totalMinor: orderData.totalMinor,
-          balanceMinor: Math.max(
-            0,
-            orderData.totalMinor - orderData.amountPaidMinor,
-          ),
-          currencyCode: orderData.currencyCode,
-          paymentStatus: orderData.paymentStatus,
-        }
-      : null,
-    preferredDate: preferred,
-  })
-  const goAction = (action: "quote" | "decline" | "ask") =>
-    router.push({
-      pathname: "/website-requests/action",
-      params: { id: request.id, kind: "service", action },
-    })
 
   return (
     <Screen>
       <Header
         createdAt={new Date(item.createdAt).toISOString()}
         reference={item.reference}
-        status={status}
+        view={view}
       />
       <CustomerCard
-        email={null}
+        email={view?.customerEmail ?? null}
         lines={[
           ...(preferred ? [`Preferred ${preferred} (not booked)`] : []),
           ...(item.collectionAddress
@@ -715,21 +787,15 @@ function ServiceRequestView({ item }: { item: ServiceRequestItem }) {
         />
       ) : null}
 
-      {orderData && orderId ? (
-        <PaymentAndHandover
-          currencyCode={orderData.currencyCode}
+      {view?.order ? (
+        <Lifecycle
           delivery={quote?.fulfilmentType === "DELIVERY"}
-          deliveryFeeMinor={quote?.fulfilmentFeeMinor ?? null}
-          orderId={orderId}
-          orderNumber={orderData.orderNumber}
-          orderStatus={orderData.status}
-          paidMinor={orderData.amountPaidMinor}
-          paymentLinkUntil={null}
-          paymentStatus={orderData.paymentStatus}
-          reportId={reportId}
-          totalMinor={orderData.totalMinor}
+          kind="service"
+          onCancel={() => goAction("cancel")}
+          requestId={request.id}
+          view={view}
         />
-      ) : quote && quote.status === "ISSUED" ? (
+      ) : lifecycle === "quoted" && quote ? (
         <View>
           <SectionHeader title="Quote sent" />
           <View className="gap-3">
@@ -755,14 +821,16 @@ function ServiceRequestView({ item }: { item: ServiceRequestItem }) {
               ]}
             />
             <InfoNote>
-              The customer can accept on their receipt. If they accepted on
-              WhatsApp, record it here; that creates the order.
+              The customer can accept on their order page. If they accepted on
+              WhatsApp, record it here; that creates the order and its payment
+              link.
             </InfoNote>
             <ActionButton
               disabled={accept.isPending}
               icon="Check"
               isLoading={accept.isPending}
               loadingLabel="Recording…"
+              testID="website-request-accept-quote"
               onPress={() =>
                 Alert.alert(
                   `Record ${request.customerName}’s acceptance?`,
@@ -783,6 +851,13 @@ function ServiceRequestView({ item }: { item: ServiceRequestItem }) {
             >
               Customer accepted on WhatsApp
             </ActionButton>
+            <ActionButton
+              icon="Ban"
+              variant="ghost"
+              onPress={() => goAction("decline")}
+            >
+              Decline
+            </ActionButton>
           </View>
         </View>
       ) : open ? (
@@ -796,30 +871,17 @@ function ServiceRequestView({ item }: { item: ServiceRequestItem }) {
             >
               Send quote
             </ActionButton>
-            <View className="flex-row gap-3">
-              <View className="flex-1">
-                <ActionButton
-                  icon="HelpCircle"
-                  variant="outline"
-                  onPress={() => goAction("ask")}
-                >
-                  Ask for info
-                </ActionButton>
-              </View>
-              <View className="flex-1">
-                <ActionButton
-                  icon="Ban"
-                  variant="outline"
-                  onPress={() => goAction("decline")}
-                >
-                  Decline
-                </ActionButton>
-              </View>
-            </View>
+            <NextStepButtons
+              onAsk={() => goAction("ask")}
+              onDecline={() => goAction("decline")}
+            />
           </View>
         </View>
-      ) : request.staffResponse ? (
-        <NoteCard label="Your reply" text={request.staffResponse} />
+      ) : (view?.cancelReason ?? request.staffResponse) ? (
+        <NoteCard
+          label="Your reply"
+          text={view?.cancelReason ?? request.staffResponse ?? ""}
+        />
       ) : null}
 
       <MessageThread
@@ -831,21 +893,16 @@ function ServiceRequestView({ item }: { item: ServiceRequestItem }) {
         }))}
       />
 
-      <MessageCustomerCard
-        key={`${item.stage}:${request.revision}:${orderData?.paymentStatus ?? ""}`}
-        customerName={request.customerName}
-        email={null}
-        phone={item.customerPhoneE164}
-        text={draft}
-      />
+      {view ? (
+        <MessageCustomerCard
+          key={`${view.lifecycle}:${request.revision}`}
+          customerName={request.customerName}
+          email={view}
+          kind="service"
+          requestId={request.id}
+          share={view.share}
+        />
+      ) : null}
     </Screen>
   )
-}
-
-function orderStage(status: string) {
-  if (status === "COMPLETED") return "completed"
-  if (status === "CANCELLED" || status === "REFUNDED") return "cancelled"
-  if (status === "READY_FOR_PICKUP" || status === "OUT_FOR_DELIVERY")
-    return "ready"
-  return "confirmed"
 }
