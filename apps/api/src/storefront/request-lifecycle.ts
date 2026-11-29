@@ -195,6 +195,11 @@ export function storefrontCustomerEmailInput(input: {
       totalMinor: order?.totalMinor ?? record.quoteTotalMinor ?? null,
       currencyCode: order?.currencyCode ?? "NGN",
       fulfilment: record.fulfilment,
+      // Storefront orders carry the delivery fee as the order's service charge.
+      deliveryFeeMinor:
+        record.kind === "order" && record.fulfilment === "delivery"
+          ? record.order?.serviceChargeMinor || null
+          : null,
     },
     receiptUrl: detail.receiptUrl,
     payment: payment
