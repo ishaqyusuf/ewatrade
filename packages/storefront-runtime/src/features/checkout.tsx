@@ -48,6 +48,7 @@ import {
   preorderDates,
   quantityProblem,
   readCheckoutDraft,
+  shopPageHref,
   stockWording,
   writeCheckoutDraft,
 } from "../commerce/model"
@@ -392,7 +393,7 @@ function CheckoutBody() {
             <EmptyContent>
               <CommerceLink
                 className={buttonVariants({ className: "sf-feature-primary" })}
-                href={href("/shop")}
+                href={href(shopPageHref(snapshot.composition.pages))}
               >
                 Browse the shop
               </CommerceLink>
@@ -560,7 +561,10 @@ function CheckoutBody() {
   return (
     <section className="sf-feature-section sf-feature-checkout">
       <div className="sf-feature-wrap">
-        <CommerceLink className="sf-feature-back" href={href("/shop")}>
+        <CommerceLink
+          className="sf-feature-back"
+          href={href(shopPageHref(snapshot.composition.pages))}
+        >
           <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} />
           Keep shopping
         </CommerceLink>

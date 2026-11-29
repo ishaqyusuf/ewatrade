@@ -29,6 +29,7 @@ import {
   offeringAvailability,
   preorderDates,
   quantityProblem,
+  shopPageHref,
   stockWording,
 } from "../commerce/model"
 import { useStorefrontCommerce } from "../commerce/provider"
@@ -137,7 +138,7 @@ function ProductDetailBody({ item }: { item: PublicCatalogItem }) {
   return (
     <article className="sf-feature-product sf-feature-wrap">
       <nav className="sf-feature-breadcrumb" aria-label="Breadcrumb">
-        <CommerceLink href={href("/shop")}>
+        <CommerceLink href={href(shopPageHref(snapshot.composition.pages))}>
           <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} />
           Shop
         </CommerceLink>
