@@ -88,3 +88,13 @@ export function readableCanvasColors(theme: {
   )
   return { background, accentText }
 }
+
+/**
+ * Text and icon colour printed on a solid accent fill (buttons, the active
+ * category chip): white or near-black, whichever contrasts more with the accent.
+ */
+export function onAccentColor(accent: string) {
+  return contrastRatio("#ffffff", accent) >= contrastRatio("#171717", accent)
+    ? "#ffffff"
+    : "#171717"
+}
