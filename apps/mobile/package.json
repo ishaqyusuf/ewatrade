@@ -79,6 +79,7 @@
     "@ewatrade/observability": "workspace:*",
     "@ewatrade/order-receipts": "workspace:*",
     "@ewatrade/service-commerce": "workspace:*",
+    "@ewatrade/storefront-contracts": "workspace:*",
     "@ewatrade/utils": "workspace:*",
     "@expo/vector-icons": "^15.0.3",
     "@gorhom/bottom-sheet": "^5.0.5",
