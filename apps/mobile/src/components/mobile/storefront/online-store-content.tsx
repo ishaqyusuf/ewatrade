@@ -247,12 +247,14 @@ export function OnlineStoreContent() {
             tint: waiting > 0 ? "amber" : "muted",
           }}
           meta={
-            waiting > 0 ? "Reply from the web dashboard" : "Nothing waiting"
+            waiting > 0 ? "Approve, take payment and reply" : "Nothing waiting"
           }
+          onPress={() => router.push("/website-requests")}
+          testID="online-store-requests"
           title={
             waiting > 0
-              ? `${waiting} ${waiting === 1 ? "order" : "orders"} from your store waiting`
-              : "Orders from your store"
+              ? `${waiting} ${waiting === 1 ? "request" : "requests"} from your store waiting`
+              : "Website requests"
           }
         />
         <RecordRow

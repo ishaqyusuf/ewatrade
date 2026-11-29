@@ -135,8 +135,18 @@ export function OnlineStoreHomeCard({
         {waiting > 0 ? (
           <RecordRow
             avatar={{ icon: "ClipboardList", tint: "amber" }}
-            meta="Reply from the web dashboard"
-            title={`${waiting} ${waiting === 1 ? "order" : "orders"} from your store waiting`}
+            meta="Approve, take payment and reply"
+            onPress={() => router.push("/website-requests")}
+            testID="online-store-home-requests"
+            title={`${waiting} ${waiting === 1 ? "request" : "requests"} from your store waiting`}
+          />
+        ) : live ? (
+          <RecordRow
+            avatar={{ icon: "ClipboardList", tint: "muted" }}
+            meta="Nothing waiting"
+            onPress={() => router.push("/website-requests")}
+            testID="online-store-home-requests"
+            title="Website requests"
           />
         ) : null}
       </ListCard>
