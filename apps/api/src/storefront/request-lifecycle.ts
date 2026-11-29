@@ -24,13 +24,18 @@ export function storefrontReceiptSecret(env = process.env) {
   return value && value.length >= 32 ? value : null
 }
 
-function receiptProtocol(host: string, env = process.env) {
+/**
+ * Public origin for a store host. Local `*.localhost` stores are opened at the
+ * storefront dev server's own port over http (what phones reach through
+ * `adb reverse`), not the Mac-only portless https proxy. Production: https.
+ */
+export function storefrontHostOrigin(host: string, env = process.env) {
   const bare = host.split(":")[0] ?? host
   if (bare === "localhost" || bare.endsWith(".localhost")) {
-    const configured = env.STOREFRONT_URL ?? env.NEXT_PUBLIC_STOREFRONT_URL
-    return configured?.startsWith("http://") ? "http" : "https"
+    const port = env.STOREFRONT_PORT?.trim() || "3091"
+    return `http://${bare}:${port}`
   }
-  return "https"
+  return `https://${host}`
 }
 
 /**
@@ -76,7 +81,7 @@ export async function storefrontRequestReceiptUrl(
   if (!secret) return null
   const host = await cachedStoreHost(db, record, env)
   if (!host) return null
-  return `${receiptProtocol(host, env)}://${host}${storefrontReceiptPath(
+  return `${storefrontHostOrigin(host, env)}${storefrontReceiptPath(
     record.kind,
     record.requestId,
     secret,
