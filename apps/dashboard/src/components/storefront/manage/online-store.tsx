@@ -7,13 +7,11 @@ import {
   ArrowRight01Icon,
   ArrowUpRight01Icon,
   BankIcon,
-  Copy01Icon,
   Globe02Icon,
   InboxIcon,
   PackageIcon,
   PaintBoardIcon,
   Share08Icon,
-  Tick02Icon,
   ViewIcon,
   WhatsappIcon,
 } from "@hugeicons/core-free-icons"
@@ -21,7 +19,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import Link from "next/link"
 import { type ReactNode, useState } from "react"
 import { StorePreviewDialog } from "./store-preview-dialog"
-import { StoreShareDialog, useCopyLink } from "./store-share-dialog"
+import { StoreShareDialog } from "./store-share-dialog"
 
 const day = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -195,7 +193,6 @@ function StatusCard({
   url: string
   onShare: () => void
 }) {
-  const { copied, copy, problem } = useCopyLink(url)
   const live = summary.state === "live"
   const title =
     summary.state === "live"
@@ -236,42 +233,28 @@ function StatusCard({
         </div>
       </div>
       {live ? (
-        <>
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex min-h-11 min-w-0 items-center gap-2 rounded-[var(--ui-radius-control)] border border-border bg-[var(--canvas)] px-4 text-[var(--link)] hover:underline"
+        // The raw address is noise: owners open the store or share it (the
+        // share dialog holds Copy, WhatsApp and the QR code).
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <Button
+            variant="outline"
+            render={
+              // biome-ignore lint/a11y/useAnchorContent: Button renders its visible children into this anchor.
+              <a href={url} target="_blank" rel="noopener noreferrer" />
+            }
           >
-            <span className="min-w-0 flex-1 truncate">
-              {url.replace(/^https:\/\//, "")}
-            </span>
+            Open store
             <HugeiconsIcon
               icon={ArrowUpRight01Icon}
-              className="size-4 shrink-0"
+              data-icon="inline-end"
               aria-label="Opens in a new tab"
             />
-          </a>
-          <div className="grid grid-cols-2 gap-2 sm:flex">
-            <Button onClick={onShare}>
-              <HugeiconsIcon icon={Share08Icon} data-icon="inline-start" />
-              Share
-            </Button>
-            <Button variant="outline" onClick={() => void copy()}>
-              <HugeiconsIcon
-                icon={copied ? Tick02Icon : Copy01Icon}
-                data-icon="inline-start"
-              />
-              {copied ? "Copied" : "Copy link"}
-            </Button>
-          </div>
-          <output
-            aria-live="polite"
-            className="block text-sm text-destructive empty:hidden"
-          >
-            {problem}
-          </output>
-        </>
+          </Button>
+          <Button onClick={onShare}>
+            <HugeiconsIcon icon={Share08Icon} data-icon="inline-start" />
+            Share
+          </Button>
+        </div>
       ) : summary.state === "paused" ? (
         <Button
           className="w-full sm:w-fit"
