@@ -1153,3 +1153,42 @@ export async function sweepStorefrontRequestReminders(
   }
   return { reminded, expired }
 }
+
+/**
+ * A customer accepted a storefront service quote on their own: give the new
+ * Order its bank-transfer link straight away, recorded as created by the staff
+ * member who issued the quote. Non-storefront quotes are left alone.
+ */
+export async function ensureStorefrontQuoteAcceptanceLink(
+  db: PrismaClient,
+  input: { orderId: string },
+) {
+  const version = await db.commerceQuoteVersion.findFirst({
+    where: { acceptedOrderId: input.orderId },
+    select: {
+      createdByUserId: true,
+      acceptedOrder: { select: { tenantId: true, storeId: true } },
+      quote: { select: { sourceType: true, sourceId: true } },
+    },
+  })
+  const order = version?.acceptedOrder
+  if (!version || !order || version.quote.sourceType !== "SERVICE_REQUEST")
+    return null
+  const storefront = await db.storefrontServiceRequestContext.findFirst({
+    where: {
+      tenantId: order.tenantId,
+      serviceRequestId: version.quote.sourceId,
+    },
+    select: { id: true },
+  })
+  if (!storefront) return null
+  return ensureStorefrontPaymentLink(
+    db,
+    {
+      tenantId: order.tenantId,
+      storeIds: [order.storeId],
+      actorUserId: version.createdByUserId,
+    },
+    { orderId: input.orderId },
+  )
+}

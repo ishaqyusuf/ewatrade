@@ -6,6 +6,7 @@ import {
   createCustomerTrackingAccess,
   createServiceRequestForm,
   createStaffServiceQuote,
+  ensureStorefrontQuoteAcceptanceLink,
   getPublicServiceQuote,
   getPublicServiceRequestForm,
   getPublicServiceTracking,
@@ -119,10 +120,19 @@ export const serviceAccessRouter = createTRPCRouter({
     .input(publicServiceQuoteAcceptSchema)
     .mutation(async ({ ctx, input }) => {
       try {
-        return await acceptServiceQuote(ctx.db, {
+        const accepted = await acceptServiceQuote(ctx.db, {
           actorUserId: "public_quote_acceptance",
           ...input,
         })
+        // Storefront service quotes get their bank-transfer link at once, so
+        // the customer's receipt can show how to pay without waiting.
+        const orderId = (accepted as { orderId?: string } | null)?.orderId
+        if (orderId)
+          await ensureStorefrontQuoteAcceptanceLink(ctx.db, { orderId }).catch(
+            (error) =>
+              console.error("storefront quote payment link failed", error),
+          )
+        return accepted
       } catch (error) {
         if (isPublicFailure(error)) throw publicFailure(error)
         throw error

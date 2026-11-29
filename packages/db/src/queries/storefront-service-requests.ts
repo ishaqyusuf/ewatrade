@@ -368,9 +368,11 @@ async function latestQuote(db: DbClient, tenantId: string, requestId: string) {
           customerNote: true,
           expiresAt: true,
           acceptedOrderId: true,
+          // Option lines too: a quote with a fee or fulfilment type puts its
+          // lines under its (single) option.
           lines: {
-            where: { quoteOptionId: null },
             select: {
+              quoteOptionId: true,
               catalogItemName: true,
               offeringName: true,
               variantName: true,
@@ -596,7 +598,10 @@ async function projectServiceReceipt(
           note: quote.customerNote,
           expiresAt: quote.expiresAt?.toISOString() ?? null,
           acceptToken: quoteToken,
-          lines: quote.lines
+          lines: (quote.lines.some((line) => !line.quoteOptionId)
+            ? quote.lines.filter((line) => !line.quoteOptionId)
+            : quote.lines
+          )
             .filter((line) => line.outcome !== "DECLINED")
             .map((line) => ({
               name: line.catalogItemName,
