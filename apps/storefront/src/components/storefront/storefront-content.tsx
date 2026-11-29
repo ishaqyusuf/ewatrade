@@ -2,12 +2,11 @@ import { storefrontPresentation } from "@/lib/storefront-presentation"
 import type { StorefrontCustomerView } from "@ewatrade/storefront-contracts/customer"
 import type { StorefrontRoute as CommerceStudioRoute } from "@ewatrade/storefront-contracts/routes"
 import { formatStorefrontPrice } from "@ewatrade/storefront-runtime/presentation"
-import {
-  serializeStorefrontStructuredData,
-  storefrontIndexingEnabled,
-  storefrontStructuredData,
-} from "@ewatrade/storefront-runtime/seo"
 import type { StorefrontClientSnapshot } from "@ewatrade/storefront-runtime/server"
+import {
+  serializeJsonLd,
+  storefrontJsonLd,
+} from "@ewatrade/storefront-runtime/structured-data"
 import { storefrontUsesFeaturePage } from "@ewatrade/storefront-templates/feature-presentation"
 import { StorefrontTemplate } from "@ewatrade/storefront-templates/render"
 import { getStorefrontDomain, resolveCustomerChatOrigin } from "@ewatrade/utils"
@@ -46,23 +45,21 @@ export function StorefrontContent({
   })
   return (
     <>
-      {snapshot.mode === "live" && storefrontIndexingEnabled(process.env) ? (
+      {/* Live, published pages only: preview/draft snapshots and the private
+          checkout, account and receipt routes never describe themselves. */}
+      {snapshot.mode === "live" && (!route || route.kind === "page") ? (
         <script
           type="application/ld+json"
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON serialization escapes every less-than character.
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: serializeJsonLd escapes <, > and & as JSON unicode escapes.
           dangerouslySetInnerHTML={{
-            __html: serializeStorefrontStructuredData(
-              storefrontStructuredData(
-                store,
-                process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? "ewatrade.com",
-                {
-                  page: pageKey === "about" ? "about" : "home",
-                  after,
-                  category: store.category,
-                  subcategory: store.subcategory,
-                  ...store.query,
-                },
-              ),
+            __html: serializeJsonLd(
+              storefrontJsonLd({
+                resources,
+                platformDomain:
+                  process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? "ewatrade.com",
+                pageKey: pageKey ?? "home",
+                after,
+              }),
             ),
           }}
         />

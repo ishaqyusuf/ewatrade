@@ -3,10 +3,8 @@ import { handleStorefrontItemClick, storefrontItemHref } from "./links"
 import {
   type StorefrontSeoStore,
   collectStorefrontSitemap,
-  serializeStorefrontStructuredData,
   storefrontIndexingEnabled,
   storefrontPageUrl,
-  storefrontStructuredData,
 } from "./seo"
 
 const item = {
@@ -76,31 +74,6 @@ test("canonical URLs retain real listing pages and share one stable domain polic
       item: "item-1",
     }),
   ).toBe("https://baker.ewatrade.com/?item=item-1")
-})
-test("structured data uses public facts, exact prices, stock and safely serialized merchant text", () => {
-  const data = storefrontStructuredData(
-    { ...store, highlightedItem: item },
-    "ewatrade.com",
-  )
-  const text = serializeStorefrontStructuredData(data)
-  expect(text).not.toContain("</script>")
-  expect(JSON.parse(text)).toEqual(data)
-  expect(text).toContain('"price":"2500.00"')
-  expect(text).toContain("https://schema.org/OutOfStock")
-  expect(text).not.toMatch(/aggregateRating|InStock|private-tenant/)
-  const unpriced = {
-    ...item,
-    kind: "SERVICE" as const,
-    options: item.options.map((option) => ({ ...option, priceMinor: null })),
-  }
-  expect(
-    serializeStorefrontStructuredData(
-      storefrontStructuredData(
-        { ...store, highlightedItem: unpriced },
-        "ewatrade.com",
-      ),
-    ),
-  ).not.toContain('"offers"')
 })
 test("sitemap walks public pages, deduplicates, and excludes preview or changed releases", async () => {
   const page = { mode: "live" as const, releaseId: "r1", about: true, store }
