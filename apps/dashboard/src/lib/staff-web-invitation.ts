@@ -15,6 +15,7 @@ export async function getStaffWebInvitation(token: string) {
           email: true,
           ageBand: true,
           name: true,
+          emailVerified: true,
           // Only whether a password exists; never read the hash itself.
           accounts: {
             where: { providerId: "credential", password: { not: null } },
@@ -36,10 +37,12 @@ export async function getStaffWebInvitation(token: string) {
     throw new Error(
       "This invitation is no longer available. Ask the business owner for a new link.",
     )
-  const { accounts, ...user } = membership.user
+  const { accounts, emailVerified, ...user } = membership.user
   return {
     ...invite,
     user,
-    needsPassword: accounts.length === 0,
+    // better-auth 1.7 drops the password of an unverified account when it
+    // signs in with an email code, so those staff set a fresh one here.
+    needsPassword: accounts.length === 0 || !emailVerified,
   }
 }

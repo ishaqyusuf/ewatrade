@@ -13,6 +13,7 @@ const member = {
     email: "staff@example.test",
     ageBand: "ADULT",
     name: "Staff",
+    emailVerified: true,
     accounts: [] as Array<{ password: string | null }>,
   },
 }
@@ -58,4 +59,18 @@ test("exposes password requirement without projecting credential hashes", async 
   expect(result.needsPassword).toBe(false)
   expect(result.user).not.toHaveProperty("accounts")
   expect(result.user).not.toHaveProperty("password")
+})
+
+test("an unverified account with a password still sets a new one", async () => {
+  find.mockResolvedValueOnce({
+    ...member,
+    user: {
+      ...member.user,
+      emailVerified: false,
+      accounts: [{ password: "fixture-hash" }],
+    },
+  })
+  const result = await getStaffWebInvitation("fixture")
+  expect(result.needsPassword).toBe(true)
+  expect(result.user).not.toHaveProperty("emailVerified")
 })
