@@ -43,12 +43,12 @@ export function ClassicCounterHeader(props: DashboardHeroProps) {
           <Icon className="size-[19px] text-foreground" name="Bell" />
           {alertCount > 0 ? (
             <View className="absolute right-[2px] top-[2px] h-[16px] min-w-[16px] items-center justify-center rounded-full bg-destructive px-[3px]">
-              <NativeText
+              <Text
+                className="text-[10px] font-extrabold [-rn-line-height:12] text-destructive-foreground"
                 maxFontSizeMultiplier={1.2}
-                style={{ color: "#fff", fontSize: 10, fontWeight: "800" }}
               >
                 {alertCount > 9 ? "9+" : alertCount}
-              </NativeText>
+              </Text>
             </View>
           ) : null}
         </Pressable>
