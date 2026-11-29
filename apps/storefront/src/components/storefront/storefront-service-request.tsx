@@ -245,8 +245,14 @@ export function StorefrontServiceRequest({
             timing with you.
           </p>
           <div className="sr-actions">
+            <Button
+              render={<a href={receipt.receiptPath}>Track your request</a>}
+            >
+              Track your request
+            </Button>
             {followUp ? (
               <Button
+                variant="outline"
                 render={
                   <a href={followUp} target="_blank" rel="noopener noreferrer">
                     Continue on WhatsApp
