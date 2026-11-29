@@ -1,10 +1,12 @@
 "use client"
 
 import type { StorefrontSummary } from "@/lib/storefront-manage"
+import type { StorefrontSetupItem } from "@/lib/storefront-setup-checklist"
 import { Button, cn } from "@ewatrade/ui"
 import {
   ArrowRight01Icon,
   ArrowUpRight01Icon,
+  BankIcon,
   Copy01Icon,
   Globe02Icon,
   InboxIcon,
@@ -13,6 +15,7 @@ import {
   Share08Icon,
   Tick02Icon,
   ViewIcon,
+  WhatsappIcon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import Link from "next/link"
@@ -25,6 +28,13 @@ const day = new Intl.DateTimeFormat("en-GB", {
   month: "short",
   year: "numeric",
 })
+
+const SETUP_ICON: Record<StorefrontSetupItem["key"], typeof ViewIcon> = {
+  items: PackageIcon,
+  whatsapp: WhatsappIcon,
+  service_form: InboxIcon,
+  bank_details: BankIcon,
+}
 
 const DOMAIN_LABEL: Record<string, string> = {
   ACTIVE: "Live",
@@ -43,11 +53,14 @@ export function OnlineStore({
   summary,
   itemLimit,
   domainsEnabled,
+  setup = [],
 }: {
   businessName: string
   summary: StorefrontSummary
   itemLimit: number | null
   domainsEnabled: boolean
+  /** Steps still missing before customers can send requests or reach the business. */
+  setup?: StorefrontSetupItem[]
 }) {
   const [sharing, setSharing] = useState(false)
   const [previewing, setPreviewing] = useState(false)
@@ -67,6 +80,25 @@ export function OnlineStore({
         url={url}
         onShare={() => setSharing(true)}
       />
+      {setup.length && summary.state !== "none" ? (
+        <section aria-labelledby="store-setup-title" className="grid gap-2">
+          <h2 id="store-setup-title" className="px-1 text-base font-medium">
+            Before customers can send requests
+          </h2>
+          <ul className="divide-y divide-border overflow-hidden rounded-[var(--ui-radius-surface)] border border-border bg-card">
+            {setup.map((item) => (
+              <Row
+                key={item.key}
+                href={item.href}
+                icon={SETUP_ICON[item.key]}
+                title={item.title}
+                detail={item.detail}
+                attention
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <ul
         aria-label="Your online store"
         className="divide-y divide-border overflow-hidden rounded-[var(--ui-radius-surface)] border border-border bg-card"

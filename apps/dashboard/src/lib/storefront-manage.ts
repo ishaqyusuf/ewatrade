@@ -1,12 +1,15 @@
 import "server-only"
 
+import { normalizeWhatsAppPhone } from "@ewatrade/customer-messages"
 import { prisma } from "@ewatrade/db"
+import { countPublicStorefrontOfferings } from "@ewatrade/db/queries"
 import {
   type StorefrontNextAction,
   type StorefrontState,
   readStorefrontStatus,
 } from "@ewatrade/db/storefront-status"
 import { isWebsiteDomainsLaunchApproved } from "@ewatrade/db/website-domains-launch-gate"
+import type { StorefrontSetupFacts } from "./storefront-setup-checklist"
 import { storefrontUrl } from "./storefront-url"
 
 export type { StorefrontNextAction, StorefrontState }
@@ -108,5 +111,83 @@ export async function getStorefrontSummary(input: {
     hiddenItems,
     toReview: status.waiting.orders + status.waiting.requests,
     domains: status.domains,
+  }
+}
+
+/**
+ * Setup checklist facts for the Online store page, Owner/Admin only: what the
+ * site's Store still needs before customers can send requests or reach it.
+ */
+export async function getStorefrontSetupFacts(input: {
+  tenantId: string
+  storeIds: readonly string[]
+  storefrontItems: number | null
+  financeAvailable: boolean | null
+}): Promise<StorefrontSetupFacts> {
+  const site = await prisma.site.findFirst({
+    where: { tenantId: input.tenantId, isPrimary: true },
+    select: { storeId: true },
+  })
+  const storeId = site?.storeId ?? input.storeIds[0] ?? null
+  if (!storeId)
+    return {
+      products: 0,
+      services: 0,
+      whatsApp: false,
+      serviceForm: false,
+      financeAvailable: input.financeAvailable,
+      bankDetails: false,
+      storeId: null,
+    }
+  const now = new Date()
+  const [counts, store, forms, banks] = await Promise.all([
+    countPublicStorefrontOfferings(prisma, {
+      tenantId: input.tenantId,
+      storeId,
+      storefrontItems: input.storefrontItems,
+    }),
+    prisma.store.findFirst({
+      where: { id: storeId, tenantId: input.tenantId },
+      select: { supportPhone: true, countryCode: true },
+    }),
+    prisma.serviceRequestForm.count({
+      where: {
+        tenantId: input.tenantId,
+        storeId,
+        status: "ACTIVE",
+        AND: [
+          { OR: [{ activeFrom: null }, { activeFrom: { lte: now } }] },
+          { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+        ],
+      },
+    }),
+    input.financeAvailable === false
+      ? Promise.resolve(0)
+      : prisma.financeAccount.count({
+          where: {
+            book: { tenantId: input.tenantId },
+            purpose: "BANK",
+            archivedAt: null,
+            paymentsPausedAt: null,
+            bankName: { not: null },
+            bankAccountNumber: { not: null },
+            bankAccountHolder: { not: null },
+          },
+        }),
+  ])
+  return {
+    products: counts.products,
+    services: counts.services,
+    whatsApp: Boolean(
+      store?.supportPhone &&
+        normalizeWhatsAppPhone(
+          store.supportPhone,
+          store.countryCode ?? undefined,
+        ),
+    ),
+    serviceForm: forms > 0,
+    financeAvailable: input.financeAvailable,
+    bankDetails: banks > 0,
+    storeId,
   }
 }

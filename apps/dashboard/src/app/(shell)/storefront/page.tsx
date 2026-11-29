@@ -1,6 +1,10 @@
 import { OnlineStore } from "@/components/storefront/manage/online-store"
 import { getServerSession } from "@/lib/session"
-import { getStorefrontSummary } from "@/lib/storefront-manage"
+import {
+  getStorefrontSetupFacts,
+  getStorefrontSummary,
+} from "@/lib/storefront-manage"
+import { storefrontSetupChecklist } from "@/lib/storefront-setup-checklist"
 import { getActiveTenant } from "@/lib/tenant"
 import { canManageTenant, normalizeRole } from "@ewatrade/auth/roles"
 import { RETAIL_OPS_SUBSCRIPTION_PLANS } from "@ewatrade/db/subscription-plans"
@@ -47,18 +51,31 @@ export default async function OnlineStorePage({
   )
     redirect("/setup")
   const domainsEnabled = isWebsiteDomainsLaunchApproved()
-  const summary = await getStorefrontSummary({
-    tenantId: ctx.tenant.id,
-    tenantSlug: ctx.tenant.slug,
-    storeIds: ctx.stores.map((store) => store.id),
-    domainsEnabled,
-  })
+  const itemLimit = storefrontItemLimit(ctx.tenant.planFeatures)
+  const storeIds = ctx.stores.map((store) => store.id)
+  const [summary, setup] = await Promise.all([
+    getStorefrontSummary({
+      tenantId: ctx.tenant.id,
+      tenantSlug: ctx.tenant.slug,
+      storeIds,
+      domainsEnabled,
+    }),
+    getStorefrontSetupFacts({
+      tenantId: ctx.tenant.id,
+      storeIds,
+      storefrontItems: itemLimit,
+      financeAvailable: ctx.tenant.planFeatures
+        ? ctx.tenant.planFeatures.includes("finance")
+        : null,
+    }),
+  ])
   return (
     <OnlineStore
       key={ctx.tenant.id}
       businessName={ctx.tenant.name}
       summary={summary}
-      itemLimit={storefrontItemLimit(ctx.tenant.planFeatures)}
+      itemLimit={itemLimit}
+      setup={storefrontSetupChecklist(setup)}
       domainsEnabled={domainsEnabled}
     />
   )
