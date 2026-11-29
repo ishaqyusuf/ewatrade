@@ -65,7 +65,7 @@ export function FinanceConnectedMoneyRecipient({
         <ActionButton
           variant="outline"
           disabled={disabled || !candidates.length}
-          onPress={modal.present}
+          onPress={() => modal.present()}
         >
           {selected?.name ?? "Choose recipient bank"}
         </ActionButton>

@@ -610,7 +610,10 @@ export async function listStoreConversationQueue(
       : [],
   ])
   const unreadByConversation = new Map(
-    unreadGroups.map((group) => [group.conversationId, group._count._all]),
+    unreadGroups.map((group): [string, number] => [
+      group.conversationId,
+      group._count._all,
+    ]),
   )
   const items = rows.map((conversation) => {
     const requests = summariesByConversation.get(conversation.id) ?? []

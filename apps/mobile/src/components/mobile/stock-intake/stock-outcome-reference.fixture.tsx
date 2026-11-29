@@ -107,6 +107,7 @@ const { StockIntakeContent } = await import("./stock-intake-screen")
 const SAVED_ID = "cmh2x9k1z0001qv8f3a7b5c2d"
 const balance: StockBalance = {
   availableQuantity: "60",
+  archived: false,
   balanceSourceId: "balance",
   catalogItemId: "catalog-rice",
   configurationVersionId: "version",

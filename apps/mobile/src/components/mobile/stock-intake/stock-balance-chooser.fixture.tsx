@@ -80,6 +80,7 @@ const { StockBalanceChooser, stockChooserLayout, stockChooserSearch } =
 
 const balance = (index: number): StockBalance => ({
   availableQuantity: "5",
+  archived: false,
   balanceSourceId: `source-${index}`,
   catalogItemId: "catalog",
   configurationVersionId: "version",

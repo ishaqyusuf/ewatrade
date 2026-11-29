@@ -65,6 +65,7 @@ const { StockIntakeReview } = await import("./stock-intake-review")
 
 const balance: StockBalance = {
   availableQuantity: "5",
+  archived: false,
   balanceSourceId: "balance",
   catalogItemId: "catalog-layer-feed",
   configurationVersionId: "version",
