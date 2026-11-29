@@ -1,4 +1,5 @@
 import { beforeEach, expect, mock, test } from "bun:test"
+import { resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { RetailOpsStaffInvitedPayload } from "@ewatrade/notifications"
 
@@ -68,7 +69,8 @@ test("public producer build graph excludes the worker registry and unrelated med
     typeof result.metafile === "string"
       ? JSON.parse(result.metafile)
       : result.metafile
-  const paths = Object.keys(meta.inputs)
+  // Metafile inputs are relative to the working directory; match absolute paths.
+  const paths = Object.keys(meta.inputs).map((path) => resolve(path))
   expect(paths.some((path) => /jobs\/src\/index\.ts$/.test(path))).toBe(false)
   expect(
     paths.some((path) =>
