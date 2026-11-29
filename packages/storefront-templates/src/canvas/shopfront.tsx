@@ -389,7 +389,7 @@ export function ShopfrontStory({
   return (
     <>
       {showStory ? (
-        <div className={`cv-story${media ? "" : " cv-story-solo"}`}>
+        <div className={`cv-story-grid${media ? "" : " cv-story-solo"}`}>
           <div>
             <p className="cv-eyebrow">{eyebrow}</p>
             <h2>{headline}</h2>

@@ -695,16 +695,16 @@
   width: 16px;
   height: 16px;
 }
-.cv-shopfront .cv-story {
+.cv-shopfront .cv-story-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 56px;
   align-items: center;
 }
-.cv-shopfront .cv-story.cv-story-solo {
+.cv-shopfront .cv-story-grid.cv-story-solo {
   grid-template-columns: minmax(0, 720px);
 }
-.cv-shopfront .cv-story .cv-eyebrow {
+.cv-shopfront .cv-story-grid .cv-eyebrow {
   margin-bottom: 10px !important;
   color: var(--cv-accent-text);
   font-size: 13px;
@@ -717,8 +717,12 @@
   border-radius: var(--cv-r-lg);
   background: var(--cv-tint-2);
 }
-.cv-shopfront .cv-story + .cv-steps {
-  margin-top: 64px;
+/* A full-bleed rule between story and steps, as between sections (paint only, no layout width). */
+.cv-shopfront .cv-story-grid + .cv-steps {
+  margin-top: 56px;
+  padding-top: 56px;
+  border-top: 1px solid transparent;
+  border-image: linear-gradient(var(--cv-line) 0 0) 1 / 1px 0 0 / 0 100vw;
 }
 .cv-shopfront .cv-steps ol {
   display: grid;
@@ -890,15 +894,16 @@
   .cv-shopfront .cv-rotate.cv-catalog > .cv-wrap {
     padding-block: 40px 36px;
   }
-  .cv-shopfront .cv-story {
+  .cv-shopfront .cv-story-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
   .cv-shopfront .cv-story-media {
     order: -1;
   }
-  .cv-shopfront .cv-story + .cv-steps {
-    margin-top: 40px;
+  .cv-shopfront .cv-story-grid + .cv-steps {
+    margin-top: 36px;
+    padding-top: 36px;
   }
   .cv-shopfront .cv-steps ol {
     grid-template-columns: minmax(0, 1fr);
