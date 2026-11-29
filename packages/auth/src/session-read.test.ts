@@ -102,7 +102,12 @@ const db = {
     },
     findMany: async (input: ReadInput) => {
       reads.push({ model: "accounts", input })
-      return [structuredClone(account)]
+      return [
+        structuredClone({
+          ...account,
+          ...(input.select?.user ? { user: currentUser } : {}),
+        }),
+      ]
     },
   },
 }
@@ -253,12 +258,11 @@ test("account joins preserve the application's accounts and user relation names"
   expect(reads[0]?.input.select?.accounts).toEqual({ take: 100 })
   reads.length = 0
   expect(
-    await context.internalAdapter.findOAuthUser(
-      user.email,
-      account.accountId,
-      account.providerId,
-    ),
-  ).toMatchObject({ user, linkedAccount: account, accounts: [account] })
+    await context.internalAdapter.findAccountOwnerByKey({
+      providerId: account.providerId,
+      accountId: account.accountId,
+    }),
+  ).toMatchObject({ kind: "owned", user, account })
   expect(reads).toHaveLength(1)
   expect(reads[0]?.input.select?.user).toBe(true)
 })

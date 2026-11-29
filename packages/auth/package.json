@@ -11,7 +11,7 @@
     "@ewatrade/db": "workspace:*",
     "@ewatrade/utils": "workspace:*",
     "bcryptjs": "^3.0.3",
-    "better-auth": "^1.5.5"
+    "better-auth": "^1.7.29"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",

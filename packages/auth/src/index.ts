@@ -235,7 +235,6 @@ function createAuthConfig(options: InitAuthOptions = {}) {
     database: prismaAdapter(prisma, {
       provider: "postgresql",
     }),
-    experimental: { joins: true },
     baseURL: baseUrl,
     secret: options.secret ?? getAuthSecret(),
     user: {
@@ -305,6 +304,7 @@ function createAuthConfig(options: InitAuthOptions = {}) {
       },
     },
     advanced: {
+      database: { joins: true },
       defaultCookieAttributes: {
         httpOnly: true,
         sameSite: "lax",
