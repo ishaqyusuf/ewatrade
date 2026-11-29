@@ -46,7 +46,11 @@ test("a form with no eligible options has no request action", async () => {
         store: {
           name: "Store",
           currencyCode: "NGN",
-          tenant: { timezone: "Africa/Lagos" },
+          tenant: {
+            name: "Business",
+            timezone: "Africa/Lagos",
+            _count: { stores: 1 },
+          },
         },
       }),
     },
