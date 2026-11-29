@@ -81,6 +81,7 @@ function ServiceDetailBody({ item }: { item: PublicCatalogItem }) {
   const [fields, setFields] = useState({
     name: "",
     phone: "",
+    email: "",
     notes: "",
     date: "",
     time: "",
@@ -106,9 +107,12 @@ function ServiceDetailBody({ item }: { item: PublicCatalogItem }) {
   const busy = useRef(false)
   const requestId = useRef<string | null>(null)
   const errorRef = useRef<HTMLDivElement>(null)
+  // Email is optional and hidden until the customer asks to add one.
+  const [addEmail, setAddEmail] = useState(false)
   const ids = {
     name: useId(),
     phone: useId(),
+    email: useId(),
     notes: useId(),
     date: useId(),
     time: useId(),
@@ -159,6 +163,10 @@ function ServiceDetailBody({ item }: { item: PublicCatalogItem }) {
     if (fields.name.trim().length < 2) next.name = "Enter your name."
     if (fields.phone.replace(/\D/g, "").length < 7)
       next.phone = "Enter your WhatsApp number."
+    if (addEmail && !fields.email.trim())
+      next.email = "Enter your email, or untick Add email."
+    else if (addEmail && !/^\S+@\S+\.\S+$/.test(fields.email.trim()))
+      next.email = "Enter a valid email."
     if (dateRequired && !fields.date) next.date = "Choose a date."
     else if (fields.date && fields.date < earliest)
       next.date = dateRequired
@@ -202,6 +210,9 @@ function ServiceDetailBody({ item }: { item: PublicCatalogItem }) {
           details: fields.notes.trim(),
         },
         extras: {
+          ...(addEmail && fields.email.trim()
+            ? { customerEmail: fields.email.trim() }
+            : {}),
           ...(bookAhead && fields.date ? { preferredDate: fields.date } : {}),
           ...(bookAhead && fields.date && fields.time
             ? { preferredTime: fields.time }
@@ -579,6 +590,42 @@ function ServiceDetailBody({ item }: { item: PublicCatalogItem }) {
                     </FieldError>
                   ) : null}
                 </Field>
+                <Field orientation="horizontal">
+                  <Checkbox
+                    id={`${ids.email}-add`}
+                    checked={addEmail}
+                    onCheckedChange={(checked) => {
+                      setAddEmail(checked === true)
+                      setErrors((current) => ({ ...current, email: "" }))
+                    }}
+                  />
+                  <FieldLabel htmlFor={`${ids.email}-add`}>
+                    Add email
+                  </FieldLabel>
+                </Field>
+                {addEmail ? (
+                  <Field data-invalid={errors.email ? true : undefined}>
+                    <FieldLabel htmlFor={ids.email}>Email</FieldLabel>
+                    <FieldDescription id={`${ids.email}-help`}>
+                      For updates by email. Optional.
+                    </FieldDescription>
+                    <Input
+                      id={ids.email}
+                      type="email"
+                      autoComplete="email"
+                      maxLength={254}
+                      value={fields.email}
+                      aria-invalid={errors.email ? true : undefined}
+                      aria-describedby={`${ids.email}-help${errors.email ? ` ${ids.email}-error` : ""}`}
+                      onChange={(event) => set("email", event.target.value)}
+                    />
+                    {errors.email ? (
+                      <FieldError id={`${ids.email}-error`}>
+                        {errors.email}
+                      </FieldError>
+                    ) : null}
+                  </Field>
+                ) : null}
               </FieldGroup>
               <div className="sf-feature-estimate" aria-live="polite">
                 <span>

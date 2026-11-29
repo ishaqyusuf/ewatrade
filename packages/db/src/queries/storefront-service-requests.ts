@@ -53,6 +53,8 @@ export const storefrontServiceExtrasSchema = z
       .regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid date.")
       .optional(),
     collectionAddress: plainText(300).optional(),
+    /** Optional customer email for "Notify by email" (not part of the intake hash). */
+    customerEmail: z.string().trim().email().max(254).optional(),
     preferredTime: z
       .string()
       .regex(
@@ -207,6 +209,11 @@ export async function submitStorefrontServiceRequestWithReceipt(
             )
           return
         }
+        if (extras.customerEmail)
+          await tx.serviceRequest.update({
+            where: { id: request.id },
+            data: { customerEmail: extras.customerEmail },
+          })
         const token = storefrontReceiptToken(
           "service",
           request.id,
