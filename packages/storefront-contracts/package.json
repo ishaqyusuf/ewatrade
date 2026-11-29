@@ -16,7 +16,8 @@
     "./customer": "./src/customer.ts",
     "./receipt": "./src/receipt.ts",
     "./routes": "./src/routes.ts",
-    "./features": "./src/features.ts"
+    "./features": "./src/features.ts",
+    "./lifecycle": "./src/lifecycle.ts"
   },
   "dependencies": {
     "zod": "catalog:"
