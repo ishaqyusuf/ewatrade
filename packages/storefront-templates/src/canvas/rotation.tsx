@@ -1,0 +1,88 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import type { SectionInstance } from "../../../storefront-contracts/src/manifest"
+import { type CanvasEditing, Copy } from "./copy"
+
+export const phraseKeys = [
+  "phrase-one",
+  "phrase-two",
+  "phrase-three",
+  "phrase-four",
+  "phrase-five",
+  "phrase-six",
+] as const
+export function Rotation({
+  section,
+  editing,
+  thumbnail,
+  phrasesOverride,
+}: {
+  section: SectionInstance
+  editing?: CanvasEditing
+  thumbnail?: boolean
+  /** Live pages swap untouched template filler for the shop's own categories. */
+  phrasesOverride?: string[]
+}) {
+  const phrases =
+    phrasesOverride ??
+    phraseKeys.map((key) => String(section.settings[key] ?? "")).filter(Boolean)
+  const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const [reduced, setReduced] = useState(false)
+  const duration =
+    section.settings["rotation-speed"] === "fast"
+      ? 1500
+      : section.settings["rotation-speed"] === "slow"
+        ? 5000
+        : 3000
+  useEffect(() => {
+    const media = matchMedia("(prefers-reduced-motion: reduce)")
+    setReduced(media.matches)
+    const update = () => setReduced(media.matches)
+    media.addEventListener("change", update)
+    return () => media.removeEventListener("change", update)
+  }, [])
+  useEffect(() => {
+    if (thumbnail || paused || reduced || phrases.length < 2) return
+    const timer = setInterval(
+      () => setIndex((current) => (current + 1) % phrases.length),
+      duration,
+    )
+    return () => clearInterval(timer)
+  }, [duration, paused, reduced, thumbnail, phrases.length])
+  return (
+    <>
+      <h1>
+        <Copy section={section} field="prefix" editing={editing} />{" "}
+        <button
+          type="button"
+          className="cv-rotation"
+          aria-label={
+            editing ? `Edit rotating phrases: ${phrases.join(", ")}` : undefined
+          }
+          onClick={(event) =>
+            editing
+              ? editing.onPhrases(section.id, event.currentTarget)
+              : setPaused(!paused)
+          }
+          title={
+            editing ? "Edit rotating phrases" : "Pause or play rotating text"
+          }
+        >
+          {phrases[index % Math.max(phrases.length, 1)] ?? "Your phrase"}
+        </button>
+      </h1>
+      {!thumbnail ? (
+        <button
+          className="cv-pause"
+          type="button"
+          aria-pressed={paused}
+          onClick={() => setPaused(!paused)}
+        >
+          {paused ? "Play" : "Pause"}
+        </button>
+      ) : null}
+    </>
+  )
+}

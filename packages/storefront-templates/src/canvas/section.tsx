@@ -1,0 +1,304 @@
+"use client"
+
+import { storefrontDesignAsset } from "@ewatrade/storefront-runtime/design-assets"
+import type { StorefrontClientSnapshot } from "@ewatrade/storefront-runtime/server"
+import type { ReactNode } from "react"
+import type { SectionInstance } from "../../../storefront-contracts/src/manifest"
+import {
+  MarketHallCounter,
+  MarketHallFloor,
+  marketHallSplit,
+} from "../market-hall/render"
+import {
+  ServiceConciergeCollection,
+  ServiceConciergeFaq,
+  ServiceConciergeStory,
+} from "../service-concierge/render"
+import { CommerceCollection, TemplateActions } from "../shared/commerce"
+import {
+  portableFamily,
+  portableSection,
+  portableSectionKind,
+  portableTemplateName,
+} from "./catalog"
+import { type CanvasEditing, Copy } from "./copy"
+import { Rotation, phraseKeys } from "./rotation"
+
+/** Shared section render: library previews, editor and published pages use the same markup. */
+export function CanvasSection({
+  section,
+  snapshot,
+  domain,
+  customerChatOrigin = "",
+  after,
+  editing,
+  thumbnail = false,
+  syncUrl = false,
+}: {
+  section: SectionInstance
+  snapshot: StorefrontClientSnapshot
+  domain: string
+  customerChatOrigin?: string
+  after?: string
+  editing?: CanvasEditing
+  thumbnail?: boolean
+  syncUrl?: boolean
+}) {
+  const kind = portableSectionKind(section.type)
+  const source =
+    section.source?.templateKey ?? snapshot.composition.template.key
+  const family = portableFamily(source)
+  const definition = portableSection(section.type)
+  const label = `${definition?.label ?? "Section"} • ${portableTemplateName(source)}`
+  const { business } = snapshot.resources
+  // Published pages only: the editor and library previews keep every field visible.
+  const live = !editing && !thumbnail
+  const fieldDefault = (field: string) =>
+    definition?.fields.find((entry) => entry.key === field)?.default
+  const untouched = (field: string) =>
+    String(section.settings[field] ?? "") === String(fieldDefault(field) ?? "")
+  const copy = (field: string, fallback = "", multiline = false) => (
+    <Copy
+      section={section}
+      field={field}
+      fallback={fallback}
+      editing={editing}
+      multiline={multiline}
+    />
+  )
+  const cover = storefrontDesignAsset(section.settings.cover)
+  const concierge = snapshot.composition.template.key === "service-concierge"
+  let body: ReactNode
+  if (concierge && kind === "story")
+    body = (
+      <ServiceConciergeStory
+        headline={copy("headline", "Our story")}
+        story={copy(
+          "tagline",
+          business.description ?? (editing ? "Tell your story…" : ""),
+          true,
+        )}
+      />
+    )
+  // The editor keeps the plain-text FAQ so questions stay directly editable.
+  else if (concierge && kind === "faq" && !editing)
+    body = (
+      <ServiceConciergeFaq
+        heading={copy("heading")}
+        entries={["one", "two", "three"].map((n) => ({
+          id: n,
+          question: String(section.settings[`question-${n}`] ?? ""),
+          answer: String(section.settings[`answer-${n}`] ?? ""),
+        }))}
+      />
+    )
+  else if (
+    kind === "story" &&
+    live &&
+    !section.settings.tagline &&
+    !business.description
+  )
+    // Nothing real to tell: no empty "Our story" heading on a published page.
+    return null
+  else if (kind === "intro" || kind === "story")
+    body = (
+      <div className={cover ? "cv-split" : ""}>
+        <div>
+          {kind === "intro" && family !== "catalog" ? (
+            <p className="cv-eyebrow">{business.name}</p>
+          ) : null}
+          {kind === "intro" ||
+          (snapshot.composition.template.key === "service-concierge" &&
+            section.type.endsWith("-story")) ? (
+            <h1>{copy("headline", business.name)}</h1>
+          ) : (
+            <h2>{copy("headline", "Our story")}</h2>
+          )}
+          <p className="cv-lede">
+            {copy(
+              "tagline",
+              kind === "intro" || live
+                ? (business.description ?? "")
+                : editing
+                  ? "Tell your story…"
+                  : "",
+              true,
+            )}
+          </p>
+        </div>
+        {cover ? (
+          <img src={cover.url} alt="" width={1200} height={560} />
+        ) : null}
+      </div>
+    )
+  else if (kind === "rotate") {
+    // Published pages never show the template's generic phrases ("everyday
+    // needs"): untouched filler becomes the shop's categories, or is hidden.
+    const filler = live && phraseKeys.every((key) => untouched(key))
+    const categories = filler
+      ? snapshot.resources.catalog.categories
+          .map((category) => category.name)
+          .slice(0, phraseKeys.length)
+      : undefined
+    // Too few categories to rotate: keep the page's main heading, plainly.
+    body =
+      categories && categories.length < 2 ? (
+        <h1>About {business.name}</h1>
+      ) : (
+        <Rotation
+          section={section}
+          editing={editing}
+          thumbnail={thumbnail}
+          phrasesOverride={categories}
+        />
+      )
+  } else if (section.type === "service-concierge-collection")
+    body = (
+      <ServiceConciergeCollection
+        domain={domain}
+        headline={copy("headline")}
+        description={copy("tagline")}
+        enquiryHeading={copy("request-heading")}
+        after={after}
+      />
+    )
+  else if (kind === "floor")
+    body = (
+      <MarketHallFloor
+        section={section}
+        copy={copy}
+        after={after}
+        editing={!!editing}
+      />
+    )
+  else if (kind === "counter") {
+    // Live pages omit an empty strip; the editor keeps it selectable.
+    if (
+      !editing &&
+      !thumbnail &&
+      !marketHallSplit(snapshot.resources.catalog.items).counter.length
+    )
+      return null
+    body = (
+      <MarketHallCounter section={section} copy={copy} editing={!!editing} />
+    )
+  } else if (kind === "collection") {
+    // The generic default names what this business actually lists.
+    const counts = snapshot.resources.catalog.offeringCounts
+    const collectionHeading =
+      live &&
+      untouched("heading") &&
+      fieldDefault("heading") === "Products & services" &&
+      counts &&
+      (counts.products === 0) !== (counts.services === 0)
+        ? counts.products
+          ? "Products"
+          : "Services"
+        : String(section.settings.heading)
+    body = (
+      <CommerceCollection
+        syncUrl={syncUrl && !editing && !thumbnail}
+        domain={domain}
+        kind={family === "desk" ? "services" : "retail"}
+        heading={collectionHeading}
+        headingContent={live ? collectionHeading : copy("heading")}
+        requestHeading={String(section.settings["request-heading"])}
+        requestHeadingContent={copy("request-heading")}
+        showCategories={section.settings["show-categories"] === true}
+        after={after}
+        customerChatOrigin={customerChatOrigin}
+      />
+    )
+  } else if (kind === "faq") {
+    // Published pages show only questions the business wrote; template filler
+    // ("How do I request a service?" on a shop with no services) is hidden.
+    const questions = ["one", "two", "three"].filter(
+      (n) =>
+        !live ||
+        (section.settings[`question-${n}`] &&
+          !(untouched(`question-${n}`) && untouched(`answer-${n}`))),
+    )
+    if (!questions.length) return null
+    body = (
+      <div className="cv-faq-layout">
+        <h2>{copy("heading")}</h2>
+        <div>
+          {questions.map((n) => (
+            <details key={n} open={!!editing || thumbnail}>
+              <summary>
+                {copy(`question-${n}`, editing ? "Your question" : "")}
+              </summary>
+              <p>{copy(`answer-${n}`, editing ? "Your answer" : "", true)}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    )
+  } else if (kind === "quotes") {
+    const quotes = ["one", "two", "three"].filter(
+      (n) => editing || thumbnail || section.settings[`quote-${n}`],
+    )
+    if (!quotes.length) return null
+    body = (
+      <>
+        <h2>{copy("heading")}</h2>
+        <div className="cv-quotes">
+          {quotes.map((n) => (
+            <blockquote key={n}>
+              <p>
+                {copy(
+                  `quote-${n}`,
+                  editing || thumbnail ? "Add a real customer quote…" : "",
+                  true,
+                )}
+              </p>
+              <cite>
+                {copy(`name-${n}`, editing || thumbnail ? "Customer name" : "")}
+              </cite>
+            </blockquote>
+          ))}
+        </div>
+      </>
+    )
+  } else if (kind === "contact")
+    body = (
+      <div className="cv-contact">
+        <div>
+          <h2>{copy("heading")}</h2>
+          <p>{business.name}</p>
+          <p>{domain}</p>
+        </div>
+        <div>
+          <span className="cv-cta-label">{copy("cta")}</span>
+          <TemplateActions domain={domain} />
+        </div>
+      </div>
+    )
+  else return null
+  return (
+    <section
+      className={`cv-section cv-${kind} cv-${family}${editing?.selectedId === section.id ? " cv-selected" : ""}`}
+      data-section-id={section.id}
+      data-source-template={source}
+      data-source-version={section.source?.templateVersion}
+      aria-label={label}
+      tabIndex={editing ? 0 : undefined}
+      onKeyDown={(event) => {
+        if (event.target === event.currentTarget && event.key === "Enter")
+          editing?.onSelect(section.id)
+      }}
+      onClick={() => editing?.onSelect(section.id)}
+    >
+      {editing ? (
+        <button
+          type="button"
+          className="cv-section-label"
+          onClick={() => editing.onSelect(section.id)}
+        >
+          {label}
+        </button>
+      ) : null}
+      <div className="cv-wrap">{body}</div>
+    </section>
+  )
+}
