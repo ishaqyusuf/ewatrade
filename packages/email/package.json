@@ -18,12 +18,12 @@
     "@ewatrade/utils": "workspace:*"
   },
   "devDependencies": {
-    "@react-email/ui": "6.9.5",
+    "@react-email/ui": "6.11.17",
     "@ewatrade/tsconfig": "workspace:*",
     "@types/node": "^24.6.0",
     "@types/react": "^19.1.13",
     "@types/react-dom": "^19.1.9",
-    "react-email": "6.9.5",
+    "react-email": "6.11.17",
     "typescript": "catalog:"
   }
 }
