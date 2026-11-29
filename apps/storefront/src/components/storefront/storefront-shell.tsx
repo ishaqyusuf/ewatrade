@@ -85,6 +85,7 @@ export function StorefrontShell({
           customer={presentation.customer}
           adapter={adapter}
           preview={false}
+          receiptRoute={routeKind === "receipt"}
           presentation={storefrontFeaturePresentation(presentation.snapshot)}
         >
           <StorefrontFeatureShell
