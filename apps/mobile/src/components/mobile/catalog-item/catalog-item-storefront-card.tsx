@@ -38,7 +38,7 @@ export function CatalogItemStorefrontCard({
     ({ offering, variant }) =>
       offering.status === "active" && variant.status === "active",
   )
-  const listed = offerings.some(({ offering }) =>
+  const savedListed = offerings.some(({ offering }) =>
     offering.stores.some(
       (store) => store.storeId === storeId && store.isAvailable,
     ),
@@ -61,8 +61,16 @@ export function CatalogItemStorefrontCard({
     trpc.catalog.setOfferingAvailability.mutationOptions(),
   )
   const save = useMutation(trpc.catalog.storefront.save.mutationOptions())
-  const busy = availability.isPending || save.isPending
+  // The whole change (writes, then the refetch) is one busy span; the
+  // switches show the requested value meanwhile so a second tap can't undo it.
+  const [working, setWorking] = useState(false)
+  const [listedDraft, setListedDraft] = useState<boolean | null>(null)
+  const [policyDraft, setPolicyDraft] = useState<Policy | null>(null)
+  const busy = working
+  const listed = listedDraft ?? savedListed
   const values = policy.data
+    ? { ...policy.data, ...(policyDraft ?? {}) }
+    : undefined
 
   async function refresh() {
     await Promise.all([
@@ -73,6 +81,9 @@ export function CatalogItemStorefrontCard({
   }
 
   async function setListed(next: boolean) {
+    if (working) return
+    setWorking(true)
+    setListedDraft(next)
     setError(null)
     try {
       for (const { offering } of offerings)
@@ -89,11 +100,18 @@ export function CatalogItemStorefrontCard({
       )
     } finally {
       await refresh()
+      setListedDraft(null)
+      setWorking(false)
     }
   }
 
   async function savePolicy(next: Partial<Policy>) {
-    if (!values) return
+    if (!values || working) return
+    setWorking(true)
+    setPolicyDraft({
+      unavailable: next.unavailable ?? values.unavailable,
+      allowBookAhead: next.allowBookAhead ?? values.allowBookAhead,
+    })
     setError(null)
     try {
       await save.mutateAsync({
@@ -112,6 +130,8 @@ export function CatalogItemStorefrontCard({
       )
     } finally {
       await refresh()
+      setPolicyDraft(null)
+      setWorking(false)
     }
   }
 
@@ -128,8 +148,8 @@ export function CatalogItemStorefrontCard({
             onValueChange={(next) => void setListed(next)}
             sub={
               listed
-                ? "Customers can find it on your online store"
-                : "Hidden from your online store"
+                ? "On your online store and in new sales"
+                : "Hidden online and from new sales"
             }
             title="Show on online store"
             value={listed}
@@ -207,7 +227,7 @@ export function CatalogItemStorefrontCard({
         <View className="mt-3">
           <ActionButton
             disabled={disabled}
-            isLoading={save.isPending}
+            isLoading={working && policyDraft !== null}
             loadingLabel="Saving…"
             onPress={() =>
               void savePolicy(
