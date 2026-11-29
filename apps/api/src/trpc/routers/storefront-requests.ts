@@ -186,7 +186,14 @@ export const storefrontRequestsRouter = createTRPCRouter({
         kind: "order",
         requestId: input.requestId,
       }).catch(mapError)
-      return { ...result, ...publicDetail(detail) }
+      // The receipt's order facts are a superset of the lifecycle's; keep them.
+      return {
+        ...result,
+        ...publicDetail(detail),
+        order: result.order
+          ? { ...result.order, id: result.orderId ?? "" }
+          : null,
+      }
     }),
 
   confirmOrder: protectedProcedure

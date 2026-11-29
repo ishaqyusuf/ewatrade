@@ -1,6 +1,5 @@
 "use client"
 
-import { CustomerMessageEditor } from "@/components/business-banking/customer-message-editor"
 import { ConfirmAlert } from "@/components/forms/confirm-alert"
 import { FormFeedback } from "@/components/forms/form-feedback"
 import { FilterPills } from "@/components/inventory/filter-pills"
@@ -41,14 +40,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { inferRouterOutputs } from "@trpc/server"
 import Link from "next/link"
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs"
-import { useEffect, useId, useMemo, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
+import {
+  LifecycleBadge,
+  StorefrontRequestLifecycle,
+} from "./storefront-request-lifecycle"
 import {
   alertLabels,
   money,
   parseMoneyInput,
   stageLabels,
-  storefrontDraftText,
-  whatsAppDraftUrl,
 } from "./storefront-requests-model"
 
 /** Lists refresh on load, on focus and after every action here; never on a timer. */
@@ -502,34 +503,6 @@ function OrderRequestDetail({
     }),
   )
   const data = detail.data
-  const draft = useMemo(() => {
-    if (!data) return ""
-    return storefrontDraftText({
-      businessName: data.businessName,
-      customerName: data.customerName,
-      reference: data.reference,
-      kind: "order",
-      stage: data.stage,
-      fulfilment: data.fulfilment,
-      staffResponse: data.staffResponse,
-      lines: data.lines.map((line) => ({
-        name: line.itemName,
-        quantity: line.quantity.replace(/\.?0+$/, ""),
-        unitLabel: line.unitLabel,
-      })),
-      order: data.order
-        ? {
-            orderNumber: data.order.orderNumber,
-            totalMinor: data.order.totalMinor,
-            deliveryFeeMinor: data.order.deliveryFeeMinor,
-            balanceMinor: data.order.balanceMinor,
-            currencyCode: data.order.currencyCode,
-            paymentStatus: data.order.paymentStatus,
-          }
-        : null,
-      preferredDate: data.preferredDate,
-    })
-  }, [data])
   if (detail.isPending)
     return (
       <SheetFrame title="Website order">
@@ -567,11 +540,7 @@ function OrderRequestDetail({
     <SheetFrame
       title={data.customerName}
       description={data.reference}
-      header={
-        <Badge className={cn("w-fit", stageTone(data.stage))}>
-          {stageLabels[data.stage] ?? data.stage}
-        </Badge>
-      }
+      header={<LifecycleBadge status={data.lifecycle} />}
     >
       <article className="grid min-w-0 gap-4" aria-label="Website order">
         <header className="grid gap-1">
@@ -683,46 +652,16 @@ function OrderRequestDetail({
           </Alert>
         ) : null}
         {data.order ? (
-          <div className="grid gap-3 rounded-[var(--ui-radius-surface)] border border-border p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <b className="font-medium">Order {data.order.orderNumber}</b>
-              <Badge variant="secondary">
-                {data.order.paymentStatus === "PAID"
-                  ? "Paid"
-                  : data.order.paidMinor > 0
-                    ? "Part paid"
-                    : data.order.paymentReport?.status === "SUBMITTED"
-                      ? "Payment to check"
-                      : "Not paid"}
-              </Badge>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              Total {money(data.order.totalMinor, data.order.currencyCode)}
-              {!delivery
-                ? ""
-                : data.order.deliveryFeeMinor === 0
-                  ? " (free delivery)"
-                  : ` (includes ${money(data.order.deliveryFeeMinor, data.order.currencyCode)} delivery)`}{" "}
-              · Balance{" "}
-              {money(data.order.balanceMinor, data.order.currencyCode)}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Link
-                className={buttonVariants({ variant: "default" })}
-                href={`/sales/orders/${data.orderId}`}
-              >
-                Open order to request payment or fulfil
-              </Link>
-              {data.order.paymentReport?.status === "SUBMITTED" ? (
-                <Link
-                  className={buttonVariants({ variant: "outline" })}
-                  href="/finance/payments"
-                >
-                  Check reported payment
-                </Link>
-              ) : null}
-            </div>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            Order {data.order.orderNumber} · Total{" "}
+            {money(data.order.totalMinor, data.order.currencyCode)}
+            {!delivery
+              ? ""
+              : data.order.deliveryFeeMinor === 0
+                ? " (free delivery)"
+                : ` (includes ${money(data.order.deliveryFeeMinor, data.order.currencyCode)} delivery)`}{" "}
+            · Balance {money(data.order.balanceMinor, data.order.currencyCode)}
+          </p>
         ) : open ? (
           <ConfirmOrderPanel
             data={data}
@@ -762,18 +701,12 @@ function OrderRequestDetail({
           </div>
         ) : null}
         <Separator />
-        <div className="grid gap-2">
-          <h3 className="text-sm font-medium">
-            WhatsApp message to {data.customerName}
-          </h3>
-          <CustomerMessageEditor
-            key={`${data.status}:${data.revision}`}
-            initialText={draft}
-            whatsappUrl={whatsAppDraftUrl(data.customerPhone, draft)}
-            recipient={data.customerName}
-            noPhoneNote="This request has no WhatsApp number."
-          />
-        </div>
+        <StorefrontRequestLifecycle
+          detail={data}
+          customerName={data.customerName}
+          timeZone={timeZone}
+          onChanged={refresh}
+        />
         {alert ? (
           <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             {alertLabels[alert.status] ?? alert.status}
@@ -1258,7 +1191,11 @@ function ServiceRequests({
       </ListShell>
       <RequestSheet open={Boolean(selected)} onClose={() => onSelect(null)}>
         {current ? (
-          <ServiceRequestDetail key={current.id} item={current} />
+          <ServiceRequestDetail
+            key={current.id}
+            item={current}
+            timeZone={timeZone}
+          />
         ) : selected && list.isSuccess ? (
           <SheetFrame title="Service request">
             <output className="grid justify-items-start gap-2 text-sm">
@@ -1287,10 +1224,17 @@ type ServiceItem =
   inferRouterOutputs<AppRouter>["storefrontRequests"]["services"]["items"][number]
 type ServiceLine = ServiceItem["serviceRequest"]["lines"][number]
 
-function ServiceRequestDetail({ item }: { item: ServiceItem }) {
+function ServiceRequestDetail({
+  item,
+  timeZone,
+}: { item: ServiceItem; timeZone: string }) {
   const trpc = useTRPC()
   const queryClient = useQueryClient()
   const request = item.serviceRequest
+  const lifecycle = useQuery({
+    ...trpc.storefrontRequests.service.queryOptions({ requestId: request.id }),
+    ...FRESH,
+  })
   const storeId = item.serviceRequest.storeId
   const [prices, setPrices] = useState<Record<string, string>>(() =>
     Object.fromEntries(
@@ -1316,9 +1260,16 @@ function ServiceRequestDetail({ item }: { item: ServiceItem }) {
     message: crypto.randomUUID(),
   }))
   const refresh = () =>
-    queryClient.invalidateQueries({
-      queryKey: trpc.storefrontRequests.services.queryKey(),
-    })
+    Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: trpc.storefrontRequests.services.queryKey(),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: trpc.storefrontRequests.service.queryKey({
+          requestId: request.id,
+        }),
+      }),
+    ])
   const issue = useMutation(
     trpc.storefrontRequests.issueServiceQuote.mutationOptions({
       onSuccess: () => void refresh(),
@@ -1364,38 +1315,18 @@ function ServiceRequestDetail({ item }: { item: ServiceItem }) {
         item.preferenceTimezone ?? null,
       )
     : null
-  const draft = storefrontDraftText({
-    businessName: "",
-    customerName: request.customerName,
-    reference: item.reference,
-    kind: "service",
-    stage: item.stage,
-    staffResponse: request.staffResponse,
-    lines: request.lines.map((line: ServiceLine) => ({
-      name: line.offering.catalogItem.name,
-      quantity: String(line.requestedQuantity).replace(/\.?0+$/, ""),
-    })),
-    quote: quote
-      ? {
-          totalMinor: quote.totalMinor,
-          currencyCode: quote.currencyCode,
-          expiresAt: quote.expiresAt
-            ? new Date(quote.expiresAt).toISOString()
-            : null,
-        }
-      : null,
-    preferredDate: preference
-      ? [preference.iso, preference.clock].filter(Boolean).join(" ")
-      : null,
-  }).replace("this is .", "here.")
   return (
     <SheetFrame
       title={request.customerName}
       description={item.reference}
       header={
-        <Badge className={cn("w-fit", stageTone(item.stage))}>
-          {stageLabels[item.stage] ?? item.stage}
-        </Badge>
+        lifecycle.data ? (
+          <LifecycleBadge status={lifecycle.data.lifecycle} />
+        ) : (
+          <Badge className={cn("w-fit", stageTone(item.stage))}>
+            {stageLabels[item.stage] ?? item.stage}
+          </Badge>
+        )
       }
     >
       <article className="grid min-w-0 gap-4" aria-label="Service request">
@@ -1580,18 +1511,20 @@ function ServiceRequestDetail({ item }: { item: ServiceItem }) {
           </ul>
         ) : null}
         <Separator />
-        <div className="grid gap-2">
-          <h3 className="text-sm font-medium">
-            WhatsApp message to {request.customerName}
-          </h3>
-          <CustomerMessageEditor
-            key={`${item.stage}:${request.revision}`}
-            initialText={draft}
-            whatsappUrl={whatsAppDraftUrl(item.customerPhoneE164, draft)}
-            recipient={request.customerName}
-            noPhoneNote="This request has no WhatsApp number."
+        {lifecycle.data ? (
+          <StorefrontRequestLifecycle
+            detail={lifecycle.data}
+            customerName={request.customerName}
+            timeZone={timeZone}
+            onChanged={refresh}
           />
-        </div>
+        ) : lifecycle.isError ? (
+          <FormFeedback appearance="dashboard">
+            {errorMessage(lifecycle.error)}
+          </FormFeedback>
+        ) : (
+          <output className="text-sm text-muted-foreground">Loading…</output>
+        )}
         <ConfirmAlert
           open={confirm === "quote"}
           title={`Send a ${money(Math.round(total), currency)} quote to ${request.customerName}?`}
