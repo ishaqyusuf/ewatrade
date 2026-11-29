@@ -79,6 +79,8 @@ export type StorefrontCustomerEmailOrder = {
   totalMinor?: number | null
   currencyCode?: string
   fulfilment?: "pickup" | "delivery" | null
+  /** Delivery fee in minor units, shown as its own line above the total. */
+  deliveryFeeMinor?: number | null
 }
 
 export type StorefrontCustomerEmailPayment = {
@@ -338,9 +340,13 @@ function summarizeLines(order: StorefrontCustomerEmailOrder) {
     }
   })
   const hidden = order.lines.length - lines.length
+  const delivery = order.deliveryFeeMinor
+    ? formatAmount(order.deliveryFeeMinor, order.currencyCode)
+    : null
   return {
     lines,
     more: hidden > 0 ? `+ ${hidden} more item${hidden === 1 ? "" : "s"}` : null,
+    delivery,
     total: formatAmount(order.totalMinor, order.currencyCode),
   }
 }
@@ -670,6 +676,9 @@ export function StorefrontCustomerEmail({
               {m.summary.more ? (
                 <TwoColumn left={m.summary.more} right={null} />
               ) : null}
+              {m.summary.delivery ? (
+                <TwoColumn left="Delivery" right={m.summary.delivery} />
+              ) : null}
               <TwoColumn
                 left="Total"
                 right={m.summary.total ?? "To be confirmed"}
@@ -735,6 +744,7 @@ function renderText(m: Model) {
       line.amount ? `- ${line.label}: ${line.amount}` : `- ${line.label}`,
     )
   if (m.summary.more) out.push(`- ${m.summary.more}`)
+  if (m.summary.delivery) out.push(`Delivery: ${m.summary.delivery}`)
   out.push(`Total: ${m.summary.total ?? "To be confirmed"}`)
   if (m.primary) out.push("", `${m.primary.label}: ${m.primary.href}`)
   if (m.primary && m.receiptUrl && m.primary.href !== m.receiptUrl)

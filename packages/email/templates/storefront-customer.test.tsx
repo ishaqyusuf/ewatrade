@@ -72,6 +72,21 @@ describe("storefront customer emails", () => {
     expect(text).toContain("Pay by 2 Dec, 6:00 PM")
   })
 
+  test("a delivery fee shows on its own line above the total", () => {
+    const { html, text } = renderStorefrontCustomerEmail({
+      ...fixtures.approved,
+      order: {
+        ...fixtures.approved.order,
+        deliveryFeeMinor: 150_000,
+        totalMinor: 4_400_000,
+      },
+    })
+    expect(text).toContain("Delivery: ₦1,500\nTotal: ₦44,000")
+    expect(html).toContain("₦1,500")
+    const plain = renderStorefrontCustomerEmail(fixtures.approved).text
+    expect(plain).not.toContain("Delivery:")
+  })
+
   test("service requests say request and line quantities drop trailing zeros", () => {
     const { text } = renderStorefrontCustomerEmail({
       ...fixtures.declined,
