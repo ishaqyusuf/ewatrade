@@ -11,6 +11,7 @@ import {
 import {
   useStorefrontCatalog,
   useStorefrontContext,
+  useStorefrontTheme,
 } from "@ewatrade/storefront-runtime/react"
 import Form from "next/form"
 import Link from "next/link"
@@ -43,7 +44,11 @@ import {
 import { useCommerceDetail } from "../shared/commerce-detail"
 import { CommerceItemDialog } from "../shared/commerce-item-dialog"
 import { CurrentLinkNav, SubcategoryNav } from "../shared/subcategory-nav"
-import { WhatsAppLink, useShopfrontEnquiry } from "./shopfront"
+import {
+  WhatsAppLink,
+  shopfrontThemeStyle,
+  useShopfrontEnquiry,
+} from "./shopfront"
 import { ShopfrontIcon } from "./shopfront-icons"
 
 /** Items in a root category or any of its subcategories. */
@@ -77,6 +82,7 @@ export function ShopfrontCollection({
 }) {
   const catalog = useStorefrontCatalog()
   const { mode, business } = useStorefrontContext()
+  const theme = useStorefrontTheme()
   const { items } = catalog
   const detail = useCommerceDetail({
     domain,
@@ -290,7 +296,13 @@ export function ShopfrontCollection({
           ) : null}
         </nav>
       ) : null}
-      <CommerceItemDialog detail={detail} domain={domain} mode={mode} />
+      <CommerceItemDialog
+        detail={detail}
+        domain={domain}
+        mode={mode}
+        className="cv-shopfront cv-sf-detail"
+        style={shopfrontThemeStyle(theme)}
+      />
     </section>
   )
 }

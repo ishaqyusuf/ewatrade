@@ -13,6 +13,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ewatrade/ui"
+import type { CSSProperties } from "react"
 import type { useCommerceDetail } from "./commerce-detail"
 import { TemplateActions } from "./template-actions"
 
@@ -21,10 +22,15 @@ export function CommerceItemDialog({
   detail,
   domain,
   mode,
+  className,
+  style,
 }: {
   detail: ReturnType<typeof useCommerceDetail>
   domain: string
   mode: string
+  /** A template's own dialog styling; the dialog renders outside the page. */
+  className?: string
+  style?: CSSProperties
 }) {
   const {
     selected,
@@ -45,7 +51,8 @@ export function CommerceItemDialog({
       }}
     >
       <DialogContent
-        className="sf-dialog tf-detail"
+        className={`sf-dialog tf-detail${className ? ` ${className}` : ""}`}
+        style={style}
         aria-describedby={
           selected?.description ? "tf-item-description" : undefined
         }

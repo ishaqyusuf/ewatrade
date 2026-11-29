@@ -925,3 +925,111 @@
     gap: 0;
   }
 }
+
+/* Item dialog: portals outside .cv-site, so it carries the theme itself. */
+.sf-dialog.cv-sf-detail[data-slot="dialog-content"] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(560px, 92vw);
+  max-width: 560px;
+  padding: 24px;
+  background: var(--cv-background);
+  border: 1px solid var(--cv-line);
+  border-radius: var(--cv-r-lg);
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.cv-sf-detail > h2 {
+  margin: 0;
+  padding-right: 48px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--cv-ink);
+}
+.cv-sf-detail #tf-item-description {
+  margin: 0;
+  color: var(--cv-ink-2);
+}
+.cv-sf-detail > .sf-tile {
+  order: -1;
+  margin: -24px -24px 0;
+  width: calc(100% + 48px);
+  max-height: 320px;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--cv-r-lg) var(--cv-r-lg) 0 0;
+  overflow: hidden;
+}
+.cv-sf-detail .sf-price-block {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.cv-sf-detail label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--cv-muted);
+}
+.cv-sf-detail select {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--cv-ink);
+  background: var(--cv-background);
+  border: 1px solid color-mix(in srgb, var(--cv-ink) 22%, var(--cv-background));
+  border-radius: var(--cv-radius);
+}
+.cv-sf-detail p {
+  margin: 0;
+}
+.cv-sf-detail .tf-dialog-actions {
+  display: grid;
+  gap: 10px;
+}
+.cv-sf-detail .tf-dialog-actions [data-slot="button"] {
+  min-height: 44px;
+  width: 100%;
+  border-radius: var(--cv-radius);
+  font-size: 15px;
+  background: var(--cv-accent);
+  color: var(--cv-on-accent);
+  border: 1px solid transparent;
+}
+.cv-sf-detail .tf-dialog-actions [data-slot="button"] + [data-slot="button"] {
+  background: var(--cv-background);
+  color: var(--cv-ink);
+  border-color: color-mix(in srgb, var(--cv-ink) 22%, var(--cv-background));
+}
+.cv-sf-detail .tf-help,
+.cv-sf-detail output {
+  font-size: 13px;
+  color: var(--cv-muted);
+}
+.cv-sf-detail a {
+  color: var(--cv-accent-text);
+}
+@media (max-width: 767px) {
+  .sf-dialog.cv-sf-detail[data-slot="dialog-content"] {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: 90dvh;
+    transform: none;
+    border-width: 1px 0 0;
+    border-radius: var(--cv-r-lg) var(--cv-r-lg) 0 0;
+    padding: 20px;
+  }
+  .cv-sf-detail > .sf-tile {
+    margin: -20px -20px 0;
+    width: calc(100% + 40px);
+    max-height: 42dvh;
+  }
+}

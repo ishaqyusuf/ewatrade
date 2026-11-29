@@ -4,9 +4,11 @@ import { useOptionalStorefrontCommerce } from "@ewatrade/storefront-runtime/comm
 import { productWhatsAppUrl } from "@ewatrade/storefront-runtime/links"
 import { storefrontInitials } from "@ewatrade/storefront-runtime/primitives"
 import type { StorefrontClientSnapshot } from "@ewatrade/storefront-runtime/server"
-import type { ReactNode } from "react"
+import type { CSSProperties, ReactNode } from "react"
+import type { StorefrontComposition } from "../../../storefront-contracts/src/manifest"
 import { useTemplateActions } from "../shared/template-actions"
 import { useNavigation } from "../shared/template-host"
+import { onAccentColor, readableCanvasColors } from "../shared/theme"
 import { canvasVersion } from "./manifests"
 import { ShopfrontIcon } from "./shopfront-icons"
 
@@ -30,6 +32,30 @@ export function isShopfront(
 }
 
 type Step = { title: string; text: string }
+
+/**
+ * The page's theme variables for UI rendered outside `.cv-site`, such as the
+ * item dialog, which portals to the document body.
+ */
+export function shopfrontThemeStyle(theme: StorefrontComposition["theme"]) {
+  const colors = readableCanvasColors(theme)
+  return {
+    "--cv-accent": theme.accent,
+    "--cv-accent-text": colors.accentText,
+    "--cv-background": colors.background,
+    "--cv-on-accent": onAccentColor(theme.accent),
+    "--cv-radius":
+      theme.radius === "none"
+        ? "0px"
+        : theme.radius === "rounded"
+          ? "14px"
+          : "4px",
+    fontFamily:
+      theme.font === "serif"
+        ? 'Georgia, "Times New Roman", serif'
+        : '"Geist", system-ui, sans-serif',
+  } as CSSProperties
+}
 
 export function shopfrontFacts(snapshot: StorefrontClientSnapshot) {
   const { catalog, commerce, contact } = snapshot.resources
