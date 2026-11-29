@@ -99,6 +99,8 @@ describe("scheduled cadences", () => {
       "assistant.whatsapp.recovery": "*/5 * * * * sweep",
       "assistant.maintenance": "0 * * * * task",
       "auth.phone-otp-expiry": "*/5 * * * * sweep",
+      "banking.connected-payout.recovery": "*/5 * * * * sweep",
+      "business-activity.in-app-fanout": "*/5 * * * * sweep",
       "catalog.ai-image.recovery": "*/5 * * * * sweep",
       "manual-payment.notification-sweep": "*/5 * * * * sweep",
       "manual-payment.outcome-sweep": "*/5 * * * * sweep",

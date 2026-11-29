@@ -39,7 +39,7 @@ function row(id: string, out = false) {
   }
 }
 function repository(
-  plan: "starter" | "growth",
+  plan: "free" | "starter" | "growth",
   pages: ReturnType<typeof row>[][],
   cursor: ReturnType<typeof row> | null = null,
 ) {
@@ -115,15 +115,17 @@ function repository(
   return { db, reads, raws, counters: () => ({ categoryReads, stockReads }) }
 }
 
-test("Starter detail links cannot expose a fourth item or enable paid filtering", async () => {
-  const { db, reads, counters } = repository("starter", [
-    [row("one"), row("two"), row("three"), row("four")],
-  ])
+test("Free plan detail links cannot expose an item past the cap or enable paid filtering", async () => {
+  // Free is the plan with an included item cap (10); Starter has no cap now.
+  const rows = Array.from({ length: 11 }, (_, index) =>
+    row(`item-${index + 1}`),
+  )
+  const { db, reads, counters } = repository("free", [rows])
   const store = await getPublicStorefront(db, "merchant", undefined, {
     category: "category-1",
-    item: "four",
+    item: "item-11",
   })
-  expect(store?.items).toHaveLength(3)
+  expect(store?.items).toHaveLength(10)
   expect(store?.highlightedItem).toBeNull()
   expect(store?.category).toBeNull()
   expect(store?.categories).toEqual([])
@@ -131,7 +133,7 @@ test("Starter detail links cannot expose a fourth item or enable paid filtering"
   expect(store?.items.every((item) => item.availability === null)).toBe(true)
   expect(counters()).toEqual({ categoryReads: 0, stockReads: 0 })
   expect(reads[0]).toMatchObject({
-    take: 4,
+    take: 11,
     where: {
       tenantId: "tenant",
       systemRole: null,

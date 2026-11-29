@@ -1,5 +1,5 @@
-import { STOREFRONT_RUNTIME_VERSION } from "@ewatrade/storefront-contracts/manifest"
 import { describe, expect, test } from "bun:test"
+import { STOREFRONT_RUNTIME_VERSION } from "@ewatrade/storefront-contracts/manifest"
 import type { PrismaClient } from "../../generated/prisma/client"
 import {
   getStorefrontServiceIntake,
