@@ -113,6 +113,12 @@ export type CommercialOrderCatalogLineInput = {
   offeringId: string
   progressiveAvailabilityAttestationId?: string
   quantity: string
+  /**
+   * Storefront item with no stock balance at all ("stocked on demand"): the
+   * Order is confirmed without a stock reservation. Items with a balance must
+   * never set this; they reserve as usual.
+   */
+  stockedOnDemand?: boolean
   trustedUnitPriceMinor?: number
 }
 
@@ -1062,7 +1068,8 @@ export async function createCommercialOrderGraphInTransaction(
       | undefined
     if (
       resolved.offering.kind === SellableOfferingKind.PRODUCT_UNIT &&
-      !resolved.input.progressiveAvailabilityAttestationId
+      !resolved.input.progressiveAvailabilityAttestationId &&
+      !resolved.input.stockedOnDemand
     ) {
       if (
         !resolved.input.expectedConfigurationVersionId ||

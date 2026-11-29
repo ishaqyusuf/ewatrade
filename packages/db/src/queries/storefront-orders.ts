@@ -1412,9 +1412,12 @@ export async function confirmStorefrontOrderRequest(
             offeringId: line.offeringId,
             quantity: line.quantity.toString(),
             expectedFixedPriceMinor: fact.priceMinor ?? undefined,
+            // No stock balance at all: stocked on demand, no reservation.
             ...(fact.configurationVersionId
               ? { expectedConfigurationVersionId: fact.configurationVersionId }
-              : {}),
+              : fact.availableQuantity === null
+                ? { stockedOnDemand: true }
+                : {}),
           }
         }),
         notes: notes.slice(0, 2000),
