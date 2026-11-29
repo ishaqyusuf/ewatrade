@@ -133,10 +133,17 @@ function Rotation({
   section,
   editing,
   thumbnail,
-}: { section: SectionInstance; editing?: CanvasEditing; thumbnail?: boolean }) {
-  const phrases = phraseKeys
-    .map((key) => String(section.settings[key] ?? ""))
-    .filter(Boolean)
+  phrasesOverride,
+}: {
+  section: SectionInstance
+  editing?: CanvasEditing
+  thumbnail?: boolean
+  /** Live pages swap untouched template filler for the shop's own categories. */
+  phrasesOverride?: string[]
+}) {
+  const phrases =
+    phrasesOverride ??
+    phraseKeys.map((key) => String(section.settings[key] ?? "")).filter(Boolean)
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const [reduced, setReduced] = useState(false)
@@ -304,11 +311,28 @@ export function CanvasSection({
         ) : null}
       </div>
     )
-  else if (kind === "rotate")
-    body = (
-      <Rotation section={section} editing={editing} thumbnail={thumbnail} />
-    )
-  else if (section.type === "service-concierge-collection")
+  else if (kind === "rotate") {
+    // Published pages never show the template's generic phrases ("everyday
+    // needs"): untouched filler becomes the shop's categories, or is hidden.
+    const filler = live && phraseKeys.every((key) => untouched(key))
+    const categories = filler
+      ? snapshot.resources.catalog.categories
+          .map((category) => category.name)
+          .slice(0, phraseKeys.length)
+      : undefined
+    // Too few categories to rotate: keep the page's main heading, plainly.
+    body =
+      categories && categories.length < 2 ? (
+        <h1>About {business.name}</h1>
+      ) : (
+        <Rotation
+          section={section}
+          editing={editing}
+          thumbnail={thumbnail}
+          phrasesOverride={categories}
+        />
+      )
+  } else if (section.type === "service-concierge-collection")
     body = (
       <ServiceConciergeCollection
         domain={domain}

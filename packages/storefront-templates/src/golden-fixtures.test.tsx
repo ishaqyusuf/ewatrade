@@ -123,6 +123,23 @@ describe("golden rules", () => {
     expect(empty).not.toContain("Our story")
   })
 
+  test("About never shows the template's generic rotating phrases", () => {
+    for (const name of GOLDEN_FIXTURE_NAMES) {
+      const fixture = goldenFixture(name)
+      const visible = text(render(fixture, "about"))
+      for (const filler of [
+        "everyday needs",
+        "something special",
+        "your next idea",
+      ])
+        expect(visible).not.toContain(filler)
+      const categories = fixture.resources.catalog.categories
+      if (categories.length >= 2)
+        expect(visible).toContain(`Here for ${categories[0]?.name}`)
+      else expect(visible).toContain(`About ${fixture.resources.business.name}`)
+    }
+  })
+
   test("the Free plan limit is explained", () => {
     expect(text(render(goldenFixture("free-plan-limit"), "home"))).toContain(
       "A selection of this shop’s items is shown.",
