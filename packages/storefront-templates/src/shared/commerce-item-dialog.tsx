@@ -181,7 +181,14 @@ export function CommerceItemDialog({
                   ↗
                 </Button>
               ) : null}
-              {!addToBag && !ahead && !requestAction && !itemAction ? (
+              {!addToBag &&
+              !ahead &&
+              !requestAction &&
+              !itemAction &&
+              // "Out of stock" above already says why; this line is for the rest.
+              !availabilityLabel(
+                currentOption?.availability ?? selected.availability,
+              ) ? (
                 <p>
                   Customer requests and messaging are unavailable for this
                   offering.

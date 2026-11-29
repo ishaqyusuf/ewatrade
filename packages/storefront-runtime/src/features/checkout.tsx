@@ -720,6 +720,7 @@ function CheckoutBody() {
                   <Field orientation="horizontal">
                     <Checkbox
                       id={`${ids.email}-add`}
+                      aria-label="Add email"
                       checked={addEmail}
                       onCheckedChange={(checked) => {
                         setAddEmail(checked === true)
