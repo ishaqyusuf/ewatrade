@@ -950,6 +950,8 @@ export async function listStorefrontServiceRequests(
       collectionAddress: true,
       preferredTime: true,
       preferenceTimezone: true,
+      readyAt: true,
+      cancelledAt: true,
       serviceRequest: {
         select: {
           id: true,
@@ -995,7 +997,43 @@ export async function listStorefrontServiceRequests(
   const items = await Promise.all(
     rows.slice(0, take).map(async (row) => {
       const quote = await latestQuote(db, input.tenantId, row.serviceRequest.id)
+      const order = quote?.acceptedOrderId
+        ? await db.commercialOrder.findFirst({
+            where: { id: quote.acceptedOrderId, tenantId: input.tenantId },
+            select: {
+              status: true,
+              paymentStatus: true,
+              manualPaymentLinks: {
+                where: { closedAt: null },
+                orderBy: { createdAt: "desc" },
+                take: 1,
+                select: {
+                  expiresAt: true,
+                  reports: {
+                    where: { status: { not: "DRAFT" } },
+                    orderBy: { createdAt: "desc" },
+                    take: 1,
+                    select: { status: true },
+                  },
+                },
+              },
+            },
+          })
+        : null
+      const link = order?.manualPaymentLinks[0] ?? null
+      const reportStatus = link?.reports[0]?.status ?? null
       return {
+        lifecycle: storefrontLifecycle({
+          requestStatus: row.serviceRequest.status,
+          quoteStatus: quote?.status ?? null,
+          order,
+          link: link ? { closedAt: null } : null,
+          reportStatus,
+          readyAt: row.readyAt,
+          cancelledAt: row.cancelledAt,
+        }),
+        paymentLinkOpen: Boolean(link && link.expiresAt > new Date()),
+        claimPending: reportStatus === "SUBMITTED",
         ...row,
         // Saved as typed by the customer; drafts need the international form.
         customerPhoneE164: row.serviceRequest.customerPhone

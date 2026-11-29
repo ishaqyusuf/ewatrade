@@ -1115,6 +1115,8 @@ export async function listStorefrontOrderRequests(
       observedSubtotalMinor: true,
       createdAt: true,
       storeId: true,
+      readyAt: true,
+      cancelledAt: true,
       _count: { select: { lines: true } },
       confirmedOrder: {
         select: {
@@ -1123,6 +1125,20 @@ export async function listStorefrontOrderRequests(
           status: true,
           paymentStatus: true,
           totalMinor: true,
+          manualPaymentLinks: {
+            where: { closedAt: null },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            select: {
+              expiresAt: true,
+              reports: {
+                where: { status: { not: "DRAFT" } },
+                orderBy: { createdAt: "desc" },
+                take: 1,
+                select: { status: true },
+              },
+            },
+          },
         },
       },
       alerts: {
@@ -1138,15 +1154,29 @@ export async function listStorefrontOrderRequests(
     _count: { _all: true },
   })
   return {
-    items: rows.slice(0, take).map((row) => ({
-      ...row,
-      stage: storefrontOrderStage({
-        status: row.status,
-        order: row.confirmedOrder,
-      }),
-      lineCount: row._count.lines,
-      alert: row.alerts[0] ?? null,
-    })),
+    items: rows.slice(0, take).map((row) => {
+      const link = row.confirmedOrder?.manualPaymentLinks[0] ?? null
+      const reportStatus = link?.reports[0]?.status ?? null
+      return {
+        ...row,
+        lifecycle: storefrontLifecycle({
+          requestStatus: row.status,
+          order: row.confirmedOrder,
+          link: link ? { closedAt: null } : null,
+          reportStatus,
+          readyAt: row.readyAt,
+          cancelledAt: row.cancelledAt,
+        }),
+        paymentLinkOpen: Boolean(link && link.expiresAt > new Date()),
+        claimPending: reportStatus === "SUBMITTED",
+        stage: storefrontOrderStage({
+          status: row.status,
+          order: row.confirmedOrder,
+        }),
+        lineCount: row._count.lines,
+        alert: row.alerts[0] ?? null,
+      }
+    }),
     nextCursor: rows.length > take ? (rows[take - 1]?.id ?? null) : null,
     counts: Object.fromEntries(
       counts.map((entry) => [entry.status, entry._count._all]),

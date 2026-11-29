@@ -49,7 +49,6 @@ import {
   alertLabels,
   money,
   parseMoneyInput,
-  stageLabels,
 } from "./storefront-requests-model"
 
 /** Lists refresh on load, on focus and after every action here; never on a timer. */
@@ -70,15 +69,6 @@ const kinds = ["products", "services"] as const
 const filters = ["open", "confirmed", "closed", "all"] as const
 
 /** New requests stand out; every other stage is a quiet pill (both themes). */
-function stageTone(stage: string) {
-  return cn(
-    "rounded-full border-transparent",
-    stage === "received"
-      ? "bg-info text-info-foreground"
-      : "bg-[var(--neutral)] text-[var(--neutral-foreground)]",
-  )
-}
-
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "That didn't work. Try again."
 }
@@ -433,9 +423,7 @@ function OrderRequests({
                       item.currencyCode,
                     )}
                   </b>
-                  <Badge className={stageTone(item.stage)}>
-                    {stageLabels[item.stage] ?? item.stage}
-                  </Badge>
+                  <LifecycleBadge status={item.lifecycle} />
                 </span>
               </button>
             </li>
@@ -1181,9 +1169,7 @@ function ServiceRequests({
                     })}
                   </span>
                 </span>
-                <Badge className={stageTone(item.stage)}>
-                  {stageLabels[item.stage] ?? item.stage}
-                </Badge>
+                <LifecycleBadge status={item.lifecycle} />
               </button>
             </li>
           ))}
@@ -1323,9 +1309,7 @@ function ServiceRequestDetail({
         lifecycle.data ? (
           <LifecycleBadge status={lifecycle.data.lifecycle} />
         ) : (
-          <Badge className={cn("w-fit", stageTone(item.stage))}>
-            {stageLabels[item.stage] ?? item.stage}
-          </Badge>
+          <LifecycleBadge status={item.lifecycle} />
         )
       }
     >
