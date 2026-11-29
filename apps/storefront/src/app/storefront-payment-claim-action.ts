@@ -22,17 +22,23 @@ type Result = { ok: true } | { ok: false; message: string; field?: string }
 const sha256 = (value: string | Uint8Array) =>
   createHash("sha256").update(value).digest("hex")
 
-function paymentLinkToken(link: { id: string; expiresAt: Date }) {
-  const short = manualPaymentShortCode(link.id)
-  if (short) return short
+/** Same signing key as the dashboard/API manual payment links. */
+function signingKey() {
   const key =
     process.env.PAYMENT_LINK_SIGNING_KEY ??
     process.env.BETTER_AUTH_SECRET ??
     process.env.AUTH_SECRET
   if (!key || key.length < 32) throw new Error("Payment links are unavailable.")
-  return createPaymentLinkToken(
-    { intentId: link.id, expiresAt: link.expiresAt },
-    key,
+  return key
+}
+
+function paymentLinkToken(link: { id: string; expiresAt: Date }) {
+  return (
+    manualPaymentShortCode(link.id) ??
+    createPaymentLinkToken(
+      { intentId: link.id, expiresAt: link.expiresAt },
+      signingKey(),
+    )
   )
 }
 
@@ -85,6 +91,20 @@ export async function claimStorefrontPayment(form: FormData): Promise<Result> {
     const digest = bytes ? sha256(bytes) : null
 
     const paymentToken = paymentLinkToken(link)
+    // A rejected claim closes its payment attempt; start the next one first.
+    const rejected = order.paymentReport
+    if (rejected?.status === "NOT_RECEIVED" && "id" in rejected && rejected.id)
+      await trpc.businessBanking.nextPaymentAttempt.mutate({
+        reportToken: createPaymentLinkToken(
+          {
+            intentId: rejected.id,
+            expiresAt: new Date(Date.now() + 3600_000),
+          },
+          signingKey(),
+          "manual-report",
+        ),
+        clientAttemptId: `sf-retry-${rejected.id}`.slice(0, 120),
+      })
     const page = await trpc.businessBanking.paymentLink.query({
       token: paymentToken,
     })

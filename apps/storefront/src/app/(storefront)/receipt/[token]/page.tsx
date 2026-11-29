@@ -208,7 +208,13 @@ export default async function ReceiptPage({ params }: Props) {
             paidMinor: service.order.paidMinor,
             balanceMinor: service.order.balanceMinor,
             currencyCode: service.order.currencyCode,
-            paymentReport: service.order.paymentReport,
+            paymentReport: service.order.paymentReport
+              ? {
+                  status: service.order.paymentReport.status,
+                  claimedAmountMinor:
+                    service.order.paymentReport.claimedAmountMinor,
+                }
+              : null,
           }
         : null,
       payment: paymentDetails(service.order),

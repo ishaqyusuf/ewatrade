@@ -512,7 +512,7 @@ async function projectServiceReceipt(
                 where: { status: { not: "DRAFT" } },
                 orderBy: { createdAt: "desc" },
                 take: 1,
-                select: { status: true, claimedAmountMinor: true },
+                select: { id: true, status: true, claimedAmountMinor: true },
               },
             },
           },

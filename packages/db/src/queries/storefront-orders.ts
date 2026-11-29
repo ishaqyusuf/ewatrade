@@ -762,6 +762,7 @@ const receiptSelect = {
             orderBy: { createdAt: "desc" as const },
             take: 1,
             select: {
+              id: true,
               status: true,
               claimedAmountMinor: true,
               receivedAmountMinor: true,
@@ -859,6 +860,7 @@ function projectReceipt(row: ReceiptRow, businessName: string) {
           ),
           paymentReport: report
             ? {
+                id: report.id,
                 status: report.status,
                 claimedAmountMinor: report.claimedAmountMinor,
                 receivedAmountMinor: report.receivedAmountMinor,
