@@ -1,0 +1,171 @@
+import type { PrismaClient } from "@ewatrade/db"
+import {
+  type StorefrontRequestKind,
+  type StorefrontRequestRecord,
+  type StorefrontStaffScope,
+  ensureStorefrontPaymentLink,
+  loadStorefrontRequestRecord,
+  storefrontPaymentBankAccount,
+  storefrontReceiptPath,
+  storefrontRequestHost,
+  storefrontRequestLifecycleView,
+} from "@ewatrade/db/queries"
+import type { SendStorefrontCustomerEmailInput } from "@ewatrade/email"
+import { createPaymentLinkToken, paymentLinkUrl } from "@ewatrade/payments"
+import type { StorefrontCustomerEmailKind } from "@ewatrade/storefront-contracts/lifecycle"
+import { manualPaymentShortCode } from "@ewatrade/utils/manual-payments"
+import { paymentLinkOrigin, paymentLinkSigningKey } from "../banking/config"
+
+/** Same key the storefront signs guest receipt links with. */
+export function storefrontReceiptSecret(env = process.env) {
+  const value =
+    env.STOREFRONT_RECEIPT_SECRET ?? env.BETTER_AUTH_SECRET ?? env.AUTH_SECRET
+  return value && value.length >= 32 ? value : null
+}
+
+function receiptProtocol(host: string, env = process.env) {
+  const bare = host.split(":")[0] ?? host
+  if (bare === "localhost" || bare.endsWith(".localhost")) {
+    const configured = env.STOREFRONT_URL ?? env.NEXT_PUBLIC_STOREFRONT_URL
+    return configured?.startsWith("http://") ? "http" : "https"
+  }
+  return "https"
+}
+
+/**
+ * Recoverable guest receipt link: the token is a deterministic capability of
+ * the request id, so the business can always re-share it. Null when the Store
+ * has no live site or signing is not configured.
+ */
+export async function storefrontRequestReceiptUrl(
+  db: PrismaClient,
+  record: Pick<
+    StorefrontRequestRecord,
+    "kind" | "requestId" | "tenantId" | "storeId"
+  >,
+  env = process.env,
+) {
+  const secret = storefrontReceiptSecret(env)
+  if (!secret) return null
+  const host = await storefrontRequestHost(db, {
+    tenantId: record.tenantId,
+    storeId: record.storeId,
+    // QA businesses have local/preview sites only; never in production.
+    allowQaPreview: env.APP_ENV !== "production",
+  }).catch(() => null)
+  if (!host) return null
+  return `${receiptProtocol(host, env)}://${host}${storefrontReceiptPath(
+    record.kind,
+    record.requestId,
+    secret,
+  )}`
+}
+
+/** Public manual payment page for a link (the receipt page is preferred). */
+export function storefrontPaymentPageUrl(link: {
+  id: string
+  expiresAt: Date | string
+}) {
+  try {
+    const token =
+      manualPaymentShortCode(link.id) ??
+      createPaymentLinkToken(
+        { intentId: link.id, expiresAt: new Date(link.expiresAt) },
+        paymentLinkSigningKey(),
+      )
+    return paymentLinkUrl(paymentLinkOrigin(), token)
+  } catch {
+    return null
+  }
+}
+
+/** Full business view of one request, creating its first payment link if due. */
+export async function storefrontRequestDetail(
+  db: PrismaClient,
+  scope: StorefrontStaffScope,
+  input: { kind: StorefrontRequestKind; requestId: string },
+) {
+  let record = await loadStorefrontRequestRecord(db, scope, input)
+  let linkBlocked: string | null = null
+  // An accepted quote (or an approval made before this flow) gets its first
+  // bank-transfer link here; later links are explicit (createPaymentLink).
+  if (record.order && record.order._count.manualPaymentLinks === 0) {
+    const outcome = await ensureStorefrontPaymentLink(db, scope, {
+      orderId: record.order.id,
+    })
+    if (outcome.status === "blocked") linkBlocked = outcome.reason
+    else record = await loadStorefrontRequestRecord(db, scope, input)
+  }
+  const [receiptUrl, account] = await Promise.all([
+    storefrontRequestReceiptUrl(db, record),
+    storefrontPaymentBankAccount(db, scope.tenantId),
+  ])
+  const view = await storefrontRequestLifecycleView(db, record, {
+    receiptUrl,
+    bankDetailsAvailable: Boolean(account),
+  })
+  return {
+    ...view,
+    linkBlocked,
+    payment: view.payment
+      ? {
+          ...view.payment,
+          linkUrl: storefrontPaymentPageUrl({
+            id: view.payment.linkId,
+            expiresAt: view.payment.expiresAt,
+          }),
+        }
+      : null,
+    record,
+  }
+}
+
+/** Email input for the customer at the current status. */
+export function storefrontCustomerEmailInput(input: {
+  emailKind: StorefrontCustomerEmailKind
+  record: StorefrontRequestRecord
+  detail: Awaited<ReturnType<typeof storefrontRequestDetail>>
+  attempt: number
+}): SendStorefrontCustomerEmailInput | null {
+  const { record, detail } = input
+  if (!record.customerEmail || !detail.receiptUrl) return null
+  const order = detail.order
+  const payment = detail.payment
+  return {
+    kind: input.emailKind,
+    to: record.customerEmail,
+    business: { name: record.businessName },
+    order: {
+      id: `${record.kind}:${record.requestId}`,
+      reference: record.reference,
+      requestType: record.kind,
+      customerName: record.customerName,
+      lines: record.lines.map((line) => ({
+        name: line.name,
+        quantity: line.quantity,
+      })),
+      totalMinor: order?.totalMinor ?? record.quoteTotalMinor ?? null,
+      currencyCode: order?.currencyCode ?? "NGN",
+      fulfilment: record.fulfilment,
+    },
+    receiptUrl: detail.receiptUrl,
+    payment: payment
+      ? {
+          amountMinor: order?.balanceMinor ?? payment.amountMinor,
+          paymentUrl: detail.receiptUrl,
+          bankName: payment.bankName,
+          accountName: payment.accountName,
+          accountNumber: payment.accountNumber,
+          instructions:
+            'Transfer the amount, then tap "I\'ve paid" on your order page.',
+        }
+      : null,
+    reason:
+      input.emailKind === "cancelled"
+        ? record.cancelReason
+        : input.emailKind === "declined"
+          ? record.staffResponse
+          : null,
+    idempotencyKey: `storefront-customer:${record.kind}:${record.requestId}:${input.emailKind}:${input.attempt}`,
+  }
+}
