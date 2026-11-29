@@ -52,3 +52,10 @@ test("receipt approval links open the native approval screen", () => {
   ])
     expect(resolveSavedRecordLink(link, dash)).toBeNull()
 })
+
+test("website request links open the request screen", () => {
+  expect(
+    resolveSavedRecordLink("ewatrade-dev://open/website-request/cmx1j0s8z"),
+  ).toBe("/website-requests/cmx1j0s8z")
+  expect(resolveSavedRecordLink("/open/website-request/bad id")).toBeNull()
+})

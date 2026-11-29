@@ -19,7 +19,8 @@ function dashboardBase(dashboardUrl?: string) {
 /**
  * Saved-Product links (`/open/catalog-item/<id>`) from WhatsApp and the
  * assistant open that exact Catalog item; receipt approval links
- * (`/open/receipt-approval/<id>`) open the approval screen. The link carries
+ * (`/open/receipt-approval/<id>`) open the approval screen; website request
+ * links (`/open/website-request/<id>`) open that storefront request. The link carries
  * no scope: each screen reads it with the signed-in business, Store and role.
  */
 export function resolveSavedRecordLink(path: string, dashboardUrl?: string) {
@@ -40,7 +41,7 @@ export function resolveSavedRecordLink(path: string, dashboardUrl?: string) {
     pathname = path.split(/[?#]/)[0] ?? ""
   }
   const match = pathname.match(
-    /^\/open\/(catalog-item|receipt-approval)\/([^/]+)\/?$/,
+    /^\/open\/(catalog-item|receipt-approval|website-request)\/([^/]+)\/?$/,
   )
   if (!match?.[1] || !match[2]) return null
   let id: string
@@ -49,5 +50,8 @@ export function resolveSavedRecordLink(path: string, dashboardUrl?: string) {
   } catch {
     return null
   }
-  return RECORD_ID.test(id) ? `/${match[1]}/${id}` : null
+  if (!RECORD_ID.test(id)) return null
+  return match[1] === "website-request"
+    ? `/website-requests/${id}`
+    : `/${match[1]}/${id}`
 }
