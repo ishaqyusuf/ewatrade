@@ -11,6 +11,9 @@ expo-env.d.ts
 
 # Native
 credentials.json
+# Firebase Android config: local builds read it here; EAS builds get it from
+# the GOOGLE_SERVICES_JSON file env var.
+google-services.json
 .kotlin/
 *.orig.*
 *.jks
