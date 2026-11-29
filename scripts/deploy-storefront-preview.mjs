@@ -267,7 +267,9 @@ function prepareStage(stage) {
   const configPath = path.join(stage, "apps/storefront/next.config.ts")
   const config = readFileSync(configPath, "utf8")
   const marker = "const nextConfig: NextConfig = {"
-  if (!config.includes(marker) || config.includes("ignoreBuildErrors"))
+  // The perf-budget build sets its own nested override (8-space indent); only
+  // a top-level `typescript` key would clash with the one injected here.
+  if (!config.includes(marker) || /^ {2}typescript:/m.test(config))
     throw new Error("Storefront build-only TypeScript override is ambiguous.")
   writeFileSync(
     configPath,
