@@ -30,7 +30,6 @@ import {
   Sheet,
   Spinner,
   Textarea,
-  buttonVariants,
   cn,
 } from "@ewatrade/ui"
 import { multiplyExactDecimals } from "@ewatrade/utils/exact-decimal"
@@ -38,9 +37,9 @@ import { InboxIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { inferRouterOutputs } from "@trpc/server"
-import Link from "next/link"
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs"
 import { useEffect, useId, useRef, useState } from "react"
+import { OrderCapAlert } from "./order-cap-alert"
 import {
   LifecycleBadge,
   StorefrontRequestLifecycle,
@@ -251,28 +250,7 @@ export function StorefrontRequestsInbox({
             </ul>
           </nav>
         ) : null}
-        {orderCap ? (
-          <Alert>
-            <AlertTitle>Website orders paused this month</AlertTitle>
-            <AlertDescription className="grid justify-items-start gap-2">
-              {orderCap.planName} includes {orderCap.limit} orders a month, and
-              this month's are used. Customers can't send new order requests
-              until{" "}
-              {new Intl.DateTimeFormat("en-GB", {
-                day: "numeric",
-                month: "long",
-                timeZone: "UTC",
-              }).format(new Date(orderCap.resetsAt))}
-              .
-              <Link
-                href="/settings/billing"
-                className={buttonVariants({ size: "sm", variant: "outline" })}
-              >
-                See plans
-              </Link>
-            </AlertDescription>
-          </Alert>
-        ) : null}
+        {orderCap ? <OrderCapAlert cap={orderCap} /> : null}
         <FilterPills
           label="Show"
           value={filter}
