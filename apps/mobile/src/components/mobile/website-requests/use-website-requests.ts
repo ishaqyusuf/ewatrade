@@ -61,28 +61,36 @@ export function usePendingPaymentReports(enabled = true) {
 export function useWebsiteRequestList() {
   const trpc = useTRPC()
   const offline = useOperationalModeStore((state) => state.isOfflineMode)
-  const orders = useInfiniteQuery(
-    trpc.storefrontRequests.orders.infiniteQueryOptions(
-      { filter: "all" },
-      {
-        enabled: !offline,
-        retry: false,
-        getNextPageParam: (page) => page.nextCursor ?? undefined,
-        ...FRESH,
-      },
-    ),
-  )
-  const services = useInfiniteQuery(
-    trpc.storefrontRequests.services.infiniteQueryOptions(
-      { filter: "all" },
-      {
-        enabled: !offline,
-        retry: false,
-        getNextPageParam: (page) => page.nextCursor ?? undefined,
-        ...FRESH,
-      },
-    ),
-  )
+  const client = useTRPCClient()
+  // The request routers take a strict { filter, cursor } input, so pages are
+  // fetched by hand rather than with tRPC's infinite helpers (which add
+  // `direction`). Keys stay under each procedure's path for invalidation.
+  const orders = useInfiniteQuery({
+    queryKey: [...trpc.storefrontRequests.orders.queryKey(), "pages"],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      client.storefrontRequests.orders.query({
+        filter: "all",
+        ...(pageParam ? { cursor: pageParam } : {}),
+      }),
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+    enabled: !offline,
+    retry: false,
+    ...FRESH,
+  })
+  const services = useInfiniteQuery({
+    queryKey: [...trpc.storefrontRequests.services.queryKey(), "pages"],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      client.storefrontRequests.services.query({
+        filter: "all",
+        ...(pageParam ? { cursor: pageParam } : {}),
+      }),
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+    enabled: !offline,
+    retry: false,
+    ...FRESH,
+  })
   const reports = usePendingPaymentReports()
 
   // Fill the first few pages so a filter isn't empty just because its

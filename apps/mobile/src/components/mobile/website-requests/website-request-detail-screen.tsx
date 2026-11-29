@@ -1,5 +1,4 @@
 import { ActionButton } from "@/components/mobile/action-button"
-import { AuthMethodButton } from "@/components/mobile/auth-header"
 import { EmptyState } from "@/components/mobile/empty-state"
 import {
   ListCard,
@@ -85,10 +84,9 @@ export function WebsiteRequestDetailScreen({
               : errorText(request.error, "Couldn’t load this request.")
           }
         />
-        <AuthMethodButton
-          label="Try again"
-          onPress={() => void request.refetch()}
-        />
+        <ActionButton variant="outline" onPress={() => void request.refetch()}>
+          Try again
+        </ActionButton>
       </View>
     )
   return request.detail.kind === "order" ? (

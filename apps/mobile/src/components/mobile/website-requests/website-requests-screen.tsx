@@ -1,5 +1,5 @@
+import { ActionButton } from "@/components/mobile/action-button"
 import { ClassicOrdersFilterRow } from "@/components/mobile/appearances/classic/orders-screen"
-import { AuthMethodButton } from "@/components/mobile/auth-header"
 import { recordAvatar } from "@/components/mobile/dashboard/green-till-home-model"
 import { EmptyState } from "@/components/mobile/empty-state"
 import {
@@ -85,10 +85,9 @@ export function WebsiteRequestsScreen({
             icon="TriangleAlert"
             message="Couldn’t load website requests."
           />
-          <AuthMethodButton
-            label="Try again"
-            onPress={() => void list.refetch()}
-          />
+          <ActionButton variant="outline" onPress={() => void list.refetch()}>
+            Try again
+          </ActionButton>
         </View>
       ) : rows.length === 0 ? (
         <EmptyState
@@ -127,7 +126,9 @@ export function WebsiteRequestsScreen({
         </ListCard>
       )}
       {list.canLoadMore && rows.length > 0 ? (
-        <AuthMethodButton label="Show older requests" onPress={list.loadMore} />
+        <ActionButton variant="outline" onPress={list.loadMore}>
+          Show older requests
+        </ActionButton>
       ) : list.loadingMore ? (
         <Text className="text-center text-sm text-muted-foreground">
           Loading older requests…
