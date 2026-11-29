@@ -11,6 +11,10 @@ import {
   type HomeRecentOrder,
 } from "@/components/mobile/appearances/classic/green-till-home"
 import { ClassicCounterHeader } from "@/components/mobile/appearances/classic/home-counter-parts"
+import {
+  receivesBusinessAlerts,
+  useBusinessAlertCount,
+} from "@/components/mobile/business-alerts/use-business-alert-push"
 import { DashboardActionRow } from "@/components/mobile/dashboard-kit"
 import { HomeSkeleton } from "@/components/mobile/loading-skeletons"
 import { PaymentNotificationsSection } from "@/components/mobile/payment-links/payment-notifications"
@@ -107,6 +111,8 @@ export function OperationsDashboardSurface({
   const canEditCatalog = canEditMobileCatalog(profile)
   const isAttendant = isSalesRepRole(profile?.role)
   const isClassicOwner = !isAttendant && !scopedStaff
+  const receivesAlerts = !isAttendant && receivesBusinessAlerts(profile?.role)
+  const alertCount = useBusinessAlertCount(receivesAlerts)
   const featureAvailabilityQuery = useQuery(
     trpc.tenant.featureAvailability.queryOptions(undefined, {
       enabled: !isOffline,
@@ -541,9 +547,15 @@ export function OperationsDashboardSurface({
           />
         ) : (
           <ClassicCounterHeader
+            alertCount={alertCount}
             businessName={profile?.businessName ?? "Business"}
             greetingName={firstName}
             hasNotification={isOffline || pendingCommandCount > 0}
+            onAlertsPress={
+              receivesAlerts
+                ? () => router.push("/business-alerts" as never)
+                : undefined
+            }
             onBusinessPress={() =>
               router.push("/business-switch-modal" as never)
             }

@@ -28,6 +28,9 @@ export type DashboardHeroProps = {
   roleLabel?: string
   /** Sales reps have no global search on Home. */
   hideSearch?: boolean
+  /** Unread storefront and stock alerts; the bell shows only with a handler. */
+  alertCount?: number
+  onAlertsPress?: () => void
 }
 
 export type DashboardSyncProps = {

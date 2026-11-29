@@ -323,7 +323,8 @@ export function pushBusinessAlertsAfterCommit(eventIds: readonly string[]) {
         )
       }
     }, delays[index])
-    timer.unref?.()
+    const handle: { unref?: () => void } = timer as never
+    handle.unref?.()
   }
   attempt(0)
 }
