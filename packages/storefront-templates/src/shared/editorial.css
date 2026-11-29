@@ -408,3 +408,74 @@
     min-height: 44px;
   }
 }
+
+/* Item dialog for the editorial and desk templates. catalog-v4 1.x zeroes
+   `.sf-dialog` padding for its own two-column body, and the Shopfront dialog
+   (.cv-sf-detail) has its own styles, so both are left alone here. */
+.sf-dialog.tf-detail:not(.cv-sf-detail)[data-slot="dialog-content"] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(560px, 92vw);
+  max-width: 560px;
+  padding: 24px;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.tf-detail:not(.cv-sf-detail) > h2 {
+  margin: 0;
+  padding-right: 48px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.tf-detail:not(.cv-sf-detail) > p {
+  margin: 0;
+}
+.tf-detail:not(.cv-sf-detail) > .sf-tile {
+  order: -1;
+  margin: -24px -24px 0;
+  width: calc(100% + 48px);
+  max-height: 280px;
+}
+.tf-detail:not(.cv-sf-detail) label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.tf-detail:not(.cv-sf-detail) select,
+.tf-detail:not(.cv-sf-detail) input[type="date"] {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 15px;
+  background: #fff;
+  border: 1px solid #cdd2c4;
+}
+.tf-detail:not(.cv-sf-detail) .tf-dialog-actions {
+  display: grid;
+  gap: 10px;
+}
+.tf-detail:not(.cv-sf-detail) .tf-dialog-actions [data-slot="button"] {
+  min-height: 44px;
+  width: 100%;
+  white-space: normal;
+}
+@media (max-width: 767px) {
+  .sf-dialog.tf-detail:not(.cv-sf-detail)[data-slot="dialog-content"] {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: 90dvh;
+    transform: none;
+    padding: 20px;
+  }
+  .tf-detail:not(.cv-sf-detail) > .sf-tile {
+    margin: -20px -20px 0;
+    width: calc(100% + 40px);
+  }
+}

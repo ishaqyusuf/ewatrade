@@ -1033,3 +1033,14 @@
     max-height: 42dvh;
   }
 }
+.cv-sf-detail input[type="date"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--cv-ink);
+  background: var(--cv-background);
+  border: 1px solid color-mix(in srgb, var(--cv-ink) 22%, var(--cv-background));
+  border-radius: var(--cv-radius);
+}

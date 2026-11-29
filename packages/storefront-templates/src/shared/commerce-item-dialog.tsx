@@ -6,6 +6,7 @@ import {
   availabilityLabel,
   formatStorefrontItemPrice,
 } from "@ewatrade/storefront-runtime/primitives"
+import { useStorefrontContext } from "@ewatrade/storefront-runtime/react"
 import {
   Button,
   Dialog,
@@ -13,9 +14,9 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ewatrade/ui"
-import { type CSSProperties, useState } from "react"
+import { type CSSProperties, useId, useState } from "react"
 import type { useCommerceDetail } from "./commerce-detail"
-import { useQuickAddToBag } from "./quick-add"
+import { useQuickAddToBag, useRequestAhead } from "./quick-add"
 import { TemplateActions } from "./template-actions"
 
 /** The shared item detail dialog: photo, price, option picker and contact actions. */
@@ -45,6 +46,14 @@ export function CommerceItemDialog({
     action,
   } = detail
   const addToBag = useQuickAddToBag(selected, currentOption?.id)
+  const { business } = useStorefrontContext()
+  const ahead = useRequestAhead(
+    selected,
+    currentOption?.id,
+    business.timezone ?? undefined,
+  )
+  const [aheadDate, setAheadDate] = useState("")
+  const dateId = useId()
   const [bagNotice, setBagNotice] = useState({ itemId: "", message: "" })
   return (
     <Dialog
@@ -109,7 +118,35 @@ export function CommerceItemDialog({
                 )}
               </p>
             ) : null}
+            {ahead ? (
+              <label htmlFor={dateId}>
+                Preferred date
+                <input
+                  id={dateId}
+                  type="date"
+                  min={ahead.earliest}
+                  value={aheadDate}
+                  onChange={(event) => setAheadDate(event.target.value)}
+                />
+                <span className="tf-help">
+                  A preference, not a reservation. {business.name} confirms
+                  stock and the date before you pay.
+                </span>
+              </label>
+            ) : null}
             <div className="tf-dialog-actions">
+              {ahead ? (
+                <Button
+                  onClick={() => {
+                    const failure = ahead.add(aheadDate)
+                    if (failure)
+                      setBagNotice({ itemId: selected.id, message: failure })
+                    else close()
+                  }}
+                >
+                  Request ahead
+                </Button>
+              ) : null}
               {addToBag ? (
                 <Button
                   onClick={() => {
@@ -144,7 +181,7 @@ export function CommerceItemDialog({
                   ↗
                 </Button>
               ) : null}
-              {!addToBag && !requestAction && !itemAction ? (
+              {!addToBag && !ahead && !requestAction && !itemAction ? (
                 <p>
                   Customer requests and messaging are unavailable for this
                   offering.

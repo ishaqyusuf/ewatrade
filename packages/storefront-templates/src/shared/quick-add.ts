@@ -1,6 +1,13 @@
 "use client"
 
-import { offeringAvailability } from "@ewatrade/storefront-runtime/commerce/model"
+import {
+  addDays,
+  dateInZone,
+  defaultBusinessTimeZone,
+  formatPreferredDate,
+  offeringAvailability,
+  preorderDates,
+} from "@ewatrade/storefront-runtime/commerce/model"
 import { useOptionalStorefrontCommerce } from "@ewatrade/storefront-runtime/commerce/provider"
 import type { PublicCatalogItem } from "../../../storefront-contracts/src/resources"
 
@@ -57,5 +64,70 @@ export function useQuickAddToBag(item: Item | null, optionId?: string) {
     })
     if (!failure) commerce.setBagOpen(true)
     return failure
+  }
+}
+
+/**
+ * The option a dated "Request ahead" would use: only for a product that can't
+ * be ordered now (sold out or marked unavailable) and whose business allows
+ * requests ahead. The full product page does the same; legacy designs only
+ * have this dialog, so it offers the path too.
+ */
+export function requestAheadOption(item: Item, optionId?: string) {
+  if (item.kind !== "PRODUCT" || quickAddOption(item, optionId)) return null
+  const eligible = (option: Item["options"][number]) => {
+    const state = offeringAvailability(item, option)
+    return option.priceMinor !== null && state.blockedNow && state.bookAhead
+  }
+  const picked = optionId
+    ? item.options.find((option) => option.id === optionId)
+    : undefined
+  if (picked) return eligible(picked) ? picked : null
+  return item.options.find(eligible) ?? null
+}
+
+/**
+ * Dated request-ahead from a template dialog. Returns null when the item can be
+ * added now, ordering is off, or the business doesn't allow requests ahead.
+ * `add(date)` returns an error message, or null after adding and opening the bag.
+ */
+export function useRequestAhead(
+  item: Item | null,
+  optionId: string | undefined,
+  timeZone: string | undefined,
+) {
+  const commerce = useOptionalStorefrontCommerce()
+  const option = item ? requestAheadOption(item, optionId) : null
+  if (!commerce?.ordering || !item || !option) return null
+  const earliest = addDays(dateInZone(timeZone ?? defaultBusinessTimeZone), 1)
+  return {
+    earliest,
+    add(date: string) {
+      if (!date) return "Choose a date."
+      if (date < earliest) return "Choose a date after today."
+      // One request carries one preferred date for everything requested ahead.
+      const other = preorderDates(commerce.bag.lines).find(
+        (entry) => entry !== date,
+      )
+      if (other)
+        return `Your bag already has items requested ahead for ${formatPreferredDate(other)}. Choose that date or send this separately.`
+      const failure = commerce.addToBag({
+        itemId: item.id,
+        offeringId: option.id,
+        quantity: "1",
+        priceMinor: option.priceMinor,
+        currencyCode: option.currencyCode,
+        itemName: item.name.slice(0, 160),
+        optionName: item.options.length > 1 ? option.name.slice(0, 160) : "",
+        unitLabel: option.unit?.label ?? null,
+        scale: option.unit?.scale ?? 0,
+        photoUrl: option.photoUrl ?? item.photoUrl ?? null,
+        illustrationId: item.illustrationId,
+        intent: "preorder",
+        preferredDate: date,
+      })
+      if (!failure) commerce.setBagOpen(true)
+      return failure
+    },
   }
 }
