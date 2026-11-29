@@ -616,6 +616,72 @@
   height: 18px;
   color: var(--sf-feature-accent-ink, var(--sf-feature-accent));
 }
+/* Lifecycle timeline: a vertical list on phones, one row on wider screens. */
+.sf-feature-timeline {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+.sf-feature-timeline li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 0;
+  border-left: 3px solid var(--sf-feature-border);
+  padding: 6px 0 6px 12px;
+}
+.sf-feature-timeline li[data-done] {
+  border-left-color: var(--sf-feature-accent-ink, var(--sf-feature-accent));
+}
+.sf-feature-timeline li[data-closed] {
+  border-left-color: var(--sf-feature-muted);
+}
+.sf-feature-timeline li[data-closed] .sf-feature-progress__dot svg {
+  color: var(--sf-feature-muted);
+}
+.sf-feature-timeline .sf-feature-progress__dot {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+@media (min-width: 720px) {
+  .sf-feature-timeline {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .sf-feature-timeline li {
+    display: grid;
+    align-items: start;
+    gap: 6px;
+    border-left: 0;
+    border-top: 3px solid var(--sf-feature-border);
+    padding: 8px 0 0;
+  }
+  .sf-feature-timeline li[data-done] {
+    border-top-color: var(--sf-feature-accent-ink, var(--sf-feature-accent));
+  }
+  .sf-feature-timeline li[data-closed] {
+    border-top-color: var(--sf-feature-muted);
+  }
+}
+.sf-feature-pay {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--sf-feature-border);
+}
+.sf-feature-pay__copy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sf-feature-pay__copy strong {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
 .sf-feature-summary-lines {
   list-style: none;
   padding: 0;

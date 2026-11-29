@@ -23,11 +23,16 @@ import {
 } from "@ewatrade/ui/alert-dialog"
 import { Badge } from "@ewatrade/ui/badge"
 import { Button, buttonVariants } from "@ewatrade/ui/button"
-import { Field, FieldLabel } from "@ewatrade/ui/field"
+import { Field, FieldDescription, FieldLabel } from "@ewatrade/ui/field"
+import { Input } from "@ewatrade/ui/input"
 import { Separator } from "@ewatrade/ui/separator"
 import { Spinner } from "@ewatrade/ui/spinner"
 import { Textarea } from "@ewatrade/ui/textarea"
-import { CheckmarkCircle02Icon, WhatsappIcon } from "@hugeicons/core-free-icons"
+import {
+  CheckmarkCircle02Icon,
+  Copy01Icon,
+  WhatsappIcon,
+} from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useEffect, useId, useRef, useState } from "react"
 import {
@@ -39,6 +44,10 @@ import {
 import { useStorefrontCommerce } from "../../commerce/provider"
 
 export type { ReceiptView } from "@ewatrade/storefront-contracts/receipt"
+import {
+  type StorefrontLifecycle,
+  storefrontLifecycleStepIndex,
+} from "@ewatrade/storefront-contracts/lifecycle"
 import type {
   OrderFacts,
   ReceiptView,
@@ -99,6 +108,85 @@ const stageCopy: Record<Stage, { title: string; next: string; tone: string }> =
     },
   }
 
+/** Customer wording for the shared lifecycle timeline. */
+const timelineSteps = [
+  "Submitted",
+  "Approved",
+  "Awaiting payment",
+  "Payment sent",
+  "Paid",
+  "Ready",
+  "Completed",
+] as const
+const terminalLabels: Partial<Record<StorefrontLifecycle, string>> = {
+  declined: "Declined",
+  cancelled: "Cancelled",
+  withdrawn: "Withdrawn",
+}
+
+function Timeline({
+  lifecycle,
+  delivery,
+}: {
+  lifecycle: StorefrontLifecycle
+  delivery: boolean
+}) {
+  const terminal = terminalLabels[lifecycle]
+  const current = storefrontLifecycleStepIndex(lifecycle)
+  const labels = terminal
+    ? (["Submitted", terminal] as const)
+    : timelineSteps.map((label) =>
+        label === "Ready" && delivery ? "On its way" : label,
+      )
+  const at = terminal ? 1 : current
+  return (
+    <ol
+      className="sf-feature-progress sf-feature-timeline"
+      aria-label="Progress"
+    >
+      {labels.map((label, index) => (
+        <li
+          key={label}
+          data-done={index <= at || undefined}
+          data-closed={(terminal && index === 1) || undefined}
+          aria-current={index === at ? "step" : undefined}
+        >
+          <span className="sf-feature-progress__dot" aria-hidden="true">
+            {index <= at ? (
+              <HugeiconsIcon icon={CheckmarkCircle02Icon} strokeWidth={2} />
+            ) : null}
+          </span>
+          {label}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function CopyButton({ value, label }: { value: string; label: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      aria-label={`Copy ${label}`}
+      onClick={() => {
+        void navigator.clipboard
+          ?.writeText(value)
+          .then(() => {
+            setCopied(true)
+            setTimeout(() => setCopied(false), 2000)
+          })
+          .catch(() => undefined)
+      }}
+    >
+      <HugeiconsIcon icon={Copy01Icon} strokeWidth={1.8} />
+      <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+    </Button>
+  )
+}
+
 const steps = ["Sent", "Confirmed", "Paid", "Done"] as const
 function progress(receipt: ReceiptView) {
   if (["declined", "withdrawn", "cancelled"].includes(receipt.stage)) return -1
@@ -130,7 +218,7 @@ export function StorefrontReceipt({ receipt }: { receipt: ReceiptView }) {
     receipt.fulfilment === "delivery" &&
     !receipt.deliveryAddress?.trim()
   // Confirmed orders say what to do about payment from canonical Order facts.
-  const copy =
+  const stageBased =
     receipt.stage === "confirmed" && receipt.order
       ? receipt.order.paymentStatus === "PAID"
         ? {
@@ -164,6 +252,38 @@ export function StorefrontReceipt({ receipt }: { receipt: ReceiptView }) {
             next: "Reply with your address or a landmark so they can confirm the delivery cost.",
           }
         : base
+  const lifecycle = receipt.lifecycle
+  const copy =
+    lifecycle === "cancelled"
+      ? {
+          ...stageCopy.cancelled,
+          next: "The business cancelled this order. Their reason is below.",
+        }
+      : lifecycle === "ready"
+        ? receipt.fulfilment === "delivery"
+          ? {
+              ...stageCopy.ready,
+              title: "On its way",
+              next: "Your order is on its way to you.",
+            }
+          : {
+              ...stageCopy.ready,
+              title: "Ready for pickup",
+              next: "Your order is ready. Pick it up from the business.",
+            }
+        : lifecycle === "awaiting_payment" && receipt.payment
+          ? {
+              ...stageCopy.confirmed,
+              title:
+                receipt.order?.paymentReport?.status === "NOT_RECEIVED"
+                  ? "Payment not received yet"
+                  : "Ready to pay",
+              next:
+                receipt.order?.paymentReport?.status === "NOT_RECEIVED"
+                  ? "The business hasn't received your transfer. Check the details below and tap I've paid once it's sent."
+                  : "Transfer the amount below to the business's bank account, then tap I've paid.",
+            }
+          : stageBased
   const order = receipt.order
   const payLabel = order ? paymentLabel(order, receipt.paymentUrl) : null
   // Items the customer saw versus what the business confirmed.
@@ -173,6 +293,8 @@ export function StorefrontReceipt({ receipt }: { receipt: ReceiptView }) {
     order.subtotalMinor !== receipt.observedSubtotalMinor
   const aheadLines = receipt.lines.some((line) => line.preorder === true)
   const step = progress(receipt)
+  const [claimOpen, setClaimOpen] = useState(false)
+  const [claimFile, setClaimFile] = useState<File | null>(null)
   const [reply, setReply] = useState("")
   const [declineReason, setDeclineReason] = useState("")
   const [busy, setBusy] = useState<string | null>(null)
@@ -187,7 +309,7 @@ export function StorefrontReceipt({ receipt }: { receipt: ReceiptView }) {
   useEffect(() => {
     headingRef.current?.focus()
   }, [])
-  const ids = { reply: useId(), decline: useId() }
+  const ids = { reply: useId(), decline: useId(), proof: useId() }
   const run = async (
     key: string,
     action: () => Promise<{ ok: boolean; message?: string }>,
@@ -203,6 +325,8 @@ export function StorefrontReceipt({ receipt }: { receipt: ReceiptView }) {
         setReply("")
         setDeclineReason("")
         setConfirmWithdraw(false)
+        setClaimOpen(false)
+        setClaimFile(null)
         replyId.current = newClientId()
         refresh()
       } else
@@ -243,7 +367,12 @@ export function StorefrontReceipt({ receipt }: { receipt: ReceiptView }) {
             {copy.title}
           </h1>
           <p className="sf-feature-lead">{copy.next}</p>
-          {step >= 0 ? (
+          {lifecycle ? (
+            <Timeline
+              lifecycle={lifecycle}
+              delivery={receipt.fulfilment === "delivery"}
+            />
+          ) : step >= 0 ? (
             <ol className="sf-feature-progress" aria-label="Progress">
               {steps.map((label, index) => (
                 <li
@@ -274,6 +403,12 @@ export function StorefrontReceipt({ receipt }: { receipt: ReceiptView }) {
               role={message.tone === "error" ? "alert" : "status"}
             >
               <AlertDescription>{message.text}</AlertDescription>
+            </Alert>
+          ) : null}
+          {lifecycle === "cancelled" && receipt.cancelReason ? (
+            <Alert className="sf-feature-note">
+              <AlertTitle>Reason from the business</AlertTitle>
+              <AlertDescription>{receipt.cancelReason}</AlertDescription>
             </Alert>
           ) : null}
           {receipt.staffResponse &&
@@ -527,7 +662,123 @@ export function StorefrontReceipt({ receipt }: { receipt: ReceiptView }) {
               <output className="sf-feature-muted sf-feature-block">
                 {paymentState(order)}
               </output>
-              {receipt.paymentUrl && order.paymentStatus !== "PAID" ? (
+              {receipt.payment && lifecycle !== "cancelled" ? (
+                <div className="sf-feature-pay">
+                  <h3 className="sf-feature-subtitle">Pay by bank transfer</h3>
+                  <dl className="sf-feature-facts sf-feature-pay__facts">
+                    <dt>Bank</dt>
+                    <dd>{receipt.payment.bankName}</dd>
+                    <dt>Account name</dt>
+                    <dd>{receipt.payment.accountName}</dd>
+                    <dt>Account number</dt>
+                    <dd className="sf-feature-pay__copy">
+                      <strong>{receipt.payment.accountNumber}</strong>
+                      <CopyButton
+                        value={receipt.payment.accountNumber}
+                        label="account number"
+                      />
+                    </dd>
+                    <dt>Amount</dt>
+                    <dd className="sf-feature-pay__copy">
+                      <strong>
+                        {formatMoney(
+                          receipt.payment.amountMinor,
+                          receipt.payment.currencyCode,
+                        )}
+                      </strong>
+                      <CopyButton
+                        value={(receipt.payment.amountMinor / 100).toFixed(
+                          receipt.payment.amountMinor % 100 ? 2 : 0,
+                        )}
+                        label="amount"
+                      />
+                    </dd>
+                  </dl>
+                  {order.paymentReport?.status === "SUBMITTED" ? (
+                    <p className="sf-feature-muted">
+                      You told the business you've paid. They'll confirm once it
+                      arrives.
+                    </p>
+                  ) : adapter.claimPayment && !claimOpen ? (
+                    <Button
+                      type="button"
+                      size="lg"
+                      className="sf-feature-primary"
+                      disabled={refreshing || busy !== null}
+                      onClick={() => setClaimOpen(true)}
+                    >
+                      I've paid
+                    </Button>
+                  ) : adapter.claimPayment ? (
+                    <form
+                      className="sf-feature-reply"
+                      onSubmit={(event) => {
+                        event.preventDefault()
+                        const claim = adapter.claimPayment
+                        if (!claim) return
+                        const form = new FormData()
+                        form.set("token", receipt.token)
+                        form.set("kind", receipt.kind)
+                        if (claimFile) form.set("receipt", claimFile)
+                        void run(
+                          "claim",
+                          () => claim(form),
+                          "Thanks. The business has been told you've paid.",
+                        )
+                      }}
+                    >
+                      <Field>
+                        <FieldLabel htmlFor={ids.proof}>
+                          Payment receipt (optional)
+                        </FieldLabel>
+                        <FieldDescription>
+                          A screenshot or PDF of the transfer helps the business
+                          find it faster.
+                        </FieldDescription>
+                        <Input
+                          id={ids.proof}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,application/pdf"
+                          onChange={(event) =>
+                            setClaimFile(event.target.files?.[0] ?? null)
+                          }
+                        />
+                      </Field>
+                      <div className="sf-feature-row-actions">
+                        <Button
+                          type="submit"
+                          className="sf-feature-primary"
+                          disabled={refreshing || busy !== null}
+                        >
+                          {busy === "claim" ? <Spinner /> : null}
+                          Tell the business I've paid
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          disabled={busy !== null}
+                          onClick={() => {
+                            setClaimOpen(false)
+                            setClaimFile(null)
+                          }}
+                        >
+                          Not yet
+                        </Button>
+                      </div>
+                    </form>
+                  ) : null}
+                </div>
+              ) : receipt.paymentExpired &&
+                order.paymentStatus !== "PAID" &&
+                lifecycle !== "cancelled" ? (
+                <p className="sf-feature-muted">
+                  The payment details expired. Message the business for new
+                  ones.
+                </p>
+              ) : null}
+              {!receipt.payment &&
+              receipt.paymentUrl &&
+              order.paymentStatus !== "PAID" ? (
                 <CommerceLink
                   className={buttonVariants({
                     size: "lg",

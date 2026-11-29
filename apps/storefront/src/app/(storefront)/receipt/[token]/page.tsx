@@ -26,6 +26,32 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 }
 
+/** Bank-transfer details while the Order's payment link is open and unpaid. */
+function paymentDetails(
+  order: {
+    paymentStatus: string
+    balanceMinor: number
+    currencyCode: string
+    paymentLink: {
+      expiresAt: Date
+      bankName: string
+      accountName: string
+      accountNumber: string
+    } | null
+  } | null,
+): ReceiptView["payment"] {
+  const link = order?.paymentLink
+  if (!order || !link || order.paymentStatus === "PAID") return null
+  return {
+    bankName: link.bankName,
+    accountName: link.accountName,
+    accountNumber: link.accountNumber,
+    amountMinor: order.balanceMinor,
+    currencyCode: order.currencyCode,
+    expiresAt: link.expiresAt.toISOString(),
+  }
+}
+
 /** Guest receipt: the token must belong to a request of the business behind this Host. */
 export default async function ReceiptPage({ params }: Props) {
   const { token } = await params
@@ -52,6 +78,8 @@ export default async function ReceiptPage({ params }: Props) {
       reference: order.reference,
       businessName: order.businessName,
       stage: order.stage,
+      lifecycle: order.lifecycle,
+      cancelReason: order.cancelReason,
       revision: order.revision,
       createdAt: order.createdAt,
       customerName: order.customerName,
@@ -92,6 +120,8 @@ export default async function ReceiptPage({ params }: Props) {
               : null,
           }
         : null,
+      payment: paymentDetails(order.order),
+      paymentExpired: order.order?.paymentLinkExpired ?? false,
       paymentUrl: manualPaymentUrl(order.order?.paymentLink ?? null),
       businessWhatsApp: whatsapp,
       canLinkToAccount: Boolean(
@@ -118,6 +148,8 @@ export default async function ReceiptPage({ params }: Props) {
       reference: service.reference,
       businessName: service.businessName,
       stage: service.stage,
+      lifecycle: service.lifecycle,
+      cancelReason: service.cancelReason,
       revision: service.revision,
       createdAt: service.createdAt,
       customerName: service.customerName,
@@ -179,6 +211,8 @@ export default async function ReceiptPage({ params }: Props) {
             paymentReport: service.order.paymentReport,
           }
         : null,
+      payment: paymentDetails(service.order),
+      paymentExpired: service.order?.paymentLinkExpired ?? false,
       paymentUrl: manualPaymentUrl(service.order?.paymentLink ?? null),
       businessWhatsApp: whatsapp,
       canLinkToAccount: Boolean(session && owner && !owner.customerId),

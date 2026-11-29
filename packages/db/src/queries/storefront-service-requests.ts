@@ -6,6 +6,7 @@ import {
 } from "node:crypto"
 import { normalizeWhatsAppPhone } from "@ewatrade/customer-messages"
 import { storefrontServiceRequestSchema } from "@ewatrade/service-commerce"
+import { storefrontLifecycle } from "@ewatrade/storefront-contracts/lifecycle"
 import {
   storefrontRequestReplySchema,
   storefrontWithdrawSchema,
@@ -303,6 +304,9 @@ const serviceReceiptSelect = {
   customerId: true,
   quoteVersionId: true,
   quoteAccessCiphertext: true,
+  readyAt: true,
+  cancelledAt: true,
+  cancelReason: true,
   createdAt: true,
   messages: {
     orderBy: { createdAt: "asc" as const },
@@ -501,6 +505,9 @@ async function projectServiceReceipt(
               id: true,
               expiresAt: true,
               amountMinor: true,
+              bankName: true,
+              bankAccountNumber: true,
+              bankAccountHolder: true,
               reports: {
                 where: { status: { not: "DRAFT" } },
                 orderBy: { createdAt: "desc" },
@@ -530,6 +537,16 @@ async function projectServiceReceipt(
       quoteStatus: quote?.status ?? null,
       order,
     }),
+    lifecycle: storefrontLifecycle({
+      requestStatus: request.status,
+      quoteStatus: quote?.status ?? null,
+      order,
+      link: link ? { closedAt: null } : null,
+      reportStatus: link?.reports[0]?.status ?? null,
+      readyAt: row.readyAt,
+      cancelledAt: row.cancelledAt,
+    }),
+    cancelReason: row.cancelReason,
     status: request.status,
     revision: request.revision,
     createdAt: row.createdAt.toISOString(),
@@ -606,8 +623,14 @@ async function projectServiceReceipt(
                   id: link.id,
                   expiresAt: link.expiresAt,
                   amountMinor: link.amountMinor,
+                  bankName: link.bankName,
+                  accountNumber: link.bankAccountNumber,
+                  accountName: link.bankAccountHolder,
                 }
               : null,
+          paymentLinkExpired: Boolean(
+            link && link.expiresAt.getTime() <= Date.now(),
+          ),
           paymentReport: link?.reports[0] ?? null,
         }
       : null,

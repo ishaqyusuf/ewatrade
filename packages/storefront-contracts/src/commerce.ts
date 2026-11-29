@@ -69,6 +69,11 @@ export type StorefrontCommerceAdapter = {
   logout(): Promise<CommerceResult>
   linkVerified(): Promise<CommerceResult<{ linked: number }>>
   linkReceipt(token: string): Promise<CommerceResult>
+  /**
+   * "I've paid" on a receipt: FormData with `token`, `kind` and an optional
+   * `receipt` file (JPEG, PNG, WebP or PDF up to 4 MB). Idempotent per payment.
+   */
+  claimPayment?(form: FormData): Promise<CommerceResult>
   /** After WhatsApp OTP: open one of the verified number's own requests by reference. */
   findRequest(input: {
     reference: string

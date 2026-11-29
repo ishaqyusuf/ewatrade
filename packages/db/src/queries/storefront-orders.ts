@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomInt } from "node:crypto"
 import { normalizeWhatsAppPhone } from "@ewatrade/customer-messages"
 import { readStorefrontFeatureConfig } from "@ewatrade/storefront-contracts/features"
+import { storefrontLifecycle } from "@ewatrade/storefront-contracts/lifecycle"
 import {
   type StorefrontOrderLineIssue,
   storefrontOrderRequestSchema,
@@ -701,6 +702,9 @@ const receiptSelect = {
   createdAt: true,
   decidedAt: true,
   confirmedAt: true,
+  readyAt: true,
+  cancelledAt: true,
+  cancelReason: true,
   lines: {
     orderBy: { position: "asc" as const },
     select: {
@@ -750,6 +754,9 @@ const receiptSelect = {
           id: true,
           expiresAt: true,
           amountMinor: true,
+          bankName: true,
+          bankAccountNumber: true,
+          bankAccountHolder: true,
           reports: {
             where: { status: { not: "DRAFT" as const } },
             orderBy: { createdAt: "desc" as const },
@@ -779,6 +786,15 @@ function projectReceipt(row: ReceiptRow, businessName: string) {
     reference: row.reference,
     businessName,
     stage: storefrontOrderStage({ status: row.status, order }),
+    lifecycle: storefrontLifecycle({
+      requestStatus: row.status,
+      order,
+      link: link ? { closedAt: null } : null,
+      reportStatus: report?.status ?? null,
+      readyAt: row.readyAt,
+      cancelledAt: row.cancelledAt,
+    }),
+    cancelReason: row.cancelReason,
     status: row.status,
     revision: row.revision,
     createdAt: row.createdAt.toISOString(),
@@ -833,8 +849,14 @@ function projectReceipt(row: ReceiptRow, businessName: string) {
                   id: link.id,
                   expiresAt: link.expiresAt,
                   amountMinor: link.amountMinor,
+                  bankName: link.bankName,
+                  accountNumber: link.bankAccountNumber,
+                  accountName: link.bankAccountHolder,
                 }
               : null,
+          paymentLinkExpired: Boolean(
+            link && link.expiresAt.getTime() <= Date.now(),
+          ),
           paymentReport: report
             ? {
                 status: report.status,

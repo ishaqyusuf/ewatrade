@@ -30,4 +30,5 @@ export const previewCommerceAdapter: StorefrontCommerceAdapter = {
   linkVerified: async () => previewFailure,
   linkReceipt: async () => previewFailure,
   findRequest: async () => previewFailure,
+  claimPayment: async () => previewFailure,
 }

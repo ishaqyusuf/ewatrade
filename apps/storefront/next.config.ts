@@ -27,6 +27,8 @@ const nextConfig: NextConfig = {
           process.env.STOREFRONT_ALLOWED_DEV_ORIGINS,
         ),
   reactStrictMode: true,
+  // "I've paid" carries an optional 4 MB payment receipt (plus multipart overhead).
+  experimental: { serverActions: { bodySizeLimit: "5mb" } },
   async rewrites() {
     return [
       {

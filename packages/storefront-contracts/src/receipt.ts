@@ -1,3 +1,5 @@
+import type { StorefrontLifecycle } from "./lifecycle"
+
 export type StorefrontReceiptStage =
   | "received"
   | "needs_information"
@@ -30,6 +32,10 @@ export type ReceiptView = {
   reference: string
   businessName: string
   stage: StorefrontReceiptStage
+  /** Shared lifecycle status (timeline). Older hosts may omit it. */
+  lifecycle?: StorefrontLifecycle
+  /** Customer-facing reason when the business cancelled after approval. */
+  cancelReason?: string | null
   revision: number
   createdAt: string
   customerName: string
@@ -79,6 +85,17 @@ export type ReceiptView = {
     serviceName?: string | null
   } | null
   order: OrderFacts | null
+  /** Bank-transfer details while a payment link is open. */
+  payment?: {
+    bankName: string
+    accountName: string
+    accountNumber: string
+    amountMinor: number
+    currencyCode: string
+    expiresAt: string
+  } | null
+  /** The last payment link expired; the business must send a new one. */
+  paymentExpired?: boolean
   paymentUrl: string | null
   businessWhatsApp: string | null
   canLinkToAccount: boolean
