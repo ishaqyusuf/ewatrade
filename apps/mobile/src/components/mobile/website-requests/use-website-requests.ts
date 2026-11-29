@@ -1,10 +1,7 @@
 import { useOperationalModeStore } from "@/store/operationalModeStore"
 import { useTRPC, useTRPCClient } from "@/trpc/client"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
-import {
-  type StorefrontLifecycle,
-  storefrontLifecycle,
-} from "@ewatrade/storefront-contracts/lifecycle"
+import type { StorefrontLifecycle } from "@ewatrade/storefront-contracts/lifecycle"
 import {
   useInfiniteQuery,
   useQuery,
@@ -44,25 +41,6 @@ const MAX_PAGES = 4
 
 const FRESH = { staleTime: 0, refetchOnMount: "always" as const }
 
-/** Orders whose customer says "I have paid" and the business hasn't checked. */
-export function usePendingPaymentReports(enabled = true) {
-  const trpc = useTRPC()
-  const offline = useOperationalModeStore((state) => state.isOfflineMode)
-  const query = useQuery(
-    trpc.businessBanking.pendingReports.queryOptions(
-      { limit: 50 },
-      { enabled: enabled && !offline, retry: false, ...FRESH },
-    ),
-  )
-  const byOrder = useMemo(() => {
-    const map = new Map<string, string>()
-    for (const item of query.data?.items ?? [])
-      if (!map.has(item.orderId)) map.set(item.orderId, item.id)
-    return map
-  }, [query.data])
-  return { query, byOrder }
-}
-
 export function useWebsiteRequestList() {
   const trpc = useTRPC()
   const offline = useOperationalModeStore((state) => state.isOfflineMode)
@@ -96,7 +74,6 @@ export function useWebsiteRequestList() {
     retry: false,
     ...FRESH,
   })
-  const reports = usePendingPaymentReports()
 
   // Fill the first few pages so a filter isn't empty just because its
   // requests sit on page two.
@@ -121,21 +98,7 @@ export function useWebsiteRequestList() {
     const list: WebsiteRequestRow[] = []
     for (const item of orders.data?.pages.flatMap((page) => page.items) ?? []) {
       const order = item.confirmedOrder
-      // The list has no link or ready facts; a claim waiting to be checked
-      // comes from the payment reports. The detail screen has the full view.
-      const lifecycle = storefrontLifecycle({
-        requestStatus: item.status,
-        order,
-        link: null,
-        reportStatus:
-          order && reports.byOrder.has(order.id) ? "SUBMITTED" : null,
-        readyAt:
-          order?.status === "READY_FOR_PICKUP" ||
-          order?.status === "OUT_FOR_DELIVERY"
-            ? item.createdAt
-            : null,
-        cancelledAt: null,
-      })
+      const lifecycle = item.lifecycle
       list.push({
         key: `order:${item.id}`,
         id: item.id,
@@ -156,15 +119,7 @@ export function useWebsiteRequestList() {
       const first = request.lines[0]
       const name = first?.offering.catalogItem.name ?? "Service"
       const more = request.lines.length - 1
-      const lifecycle = storefrontLifecycle({
-        requestStatus: request.status,
-        quoteStatus: item.quote?.status ?? null,
-        order: null,
-        link: null,
-        reportStatus: null,
-        readyAt: null,
-        cancelledAt: null,
-      })
+      const lifecycle = item.lifecycle
       list.push({
         key: `service:${request.id}`,
         id: request.id,
@@ -181,10 +136,9 @@ export function useWebsiteRequestList() {
       })
     }
     return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  }, [orders.data, services.data, reports.byOrder])
+  }, [orders.data, services.data])
 
-  const refetch = () =>
-    Promise.all([orders.refetch(), services.refetch(), reports.query.refetch()])
+  const refetch = () => Promise.all([orders.refetch(), services.refetch()])
 
   return {
     rows,
