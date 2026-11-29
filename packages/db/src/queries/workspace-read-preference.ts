@@ -1,6 +1,7 @@
 import { AccountAgeBand } from "../../generated/prisma/enums"
 import { getRetailOpsOwnerPlanId } from "./retail-ops-subscriptions"
 import { isEligibleAccountAgeBand } from "./store-conversation-age-authority"
+import { StoreConversationError } from "./store-conversations-core"
 import {
   projectTenantContext,
   tenantContextMembershipSelect,
@@ -72,5 +73,57 @@ export async function getWorkspaceReadPreference(
             ),
           }
         : null,
+  }
+}
+
+/**
+ * Age admission and the protected Tenant context in one statement. Membership
+ * rows are filtered by an eligible age in SQL, so an undeclared or ineligible
+ * account never receives a Tenant profile; the caller still rejects on age first.
+ */
+export async function getEligibleTenantForUser(
+  db: DbClient,
+  input: {
+    userId: string
+    tenantSlug?: string | null
+    storeId?: string | null
+  },
+) {
+  const tenantSlug = input.tenantSlug?.trim() || undefined
+  const user = await db.user.findUnique({
+    where: { id: input.userId },
+    select: {
+      ageBand: true,
+      memberships: {
+        where: {
+          status: "ACTIVE",
+          tenant: {
+            isActive: true,
+            ...(tenantSlug ? { slug: tenantSlug } : {}),
+          },
+          user: { ageBand: { in: eligibleBands } },
+        },
+        orderBy: { createdAt: "asc" },
+        take: 1,
+        select: tenantContextMembershipSelect,
+      },
+    },
+  })
+  if (!user)
+    throw new StoreConversationError(
+      "NOT_FOUND",
+      "This account is unavailable.",
+    )
+  const eligible = isEligibleAccountAgeBand(user.ageBand)
+  const membership = eligible ? (user.memberships[0] ?? null) : null
+  return {
+    eligible,
+    tenantContext: projectTenantContext(
+      membership,
+      input.storeId,
+      membership
+        ? await getRetailOpsOwnerPlanId(db, membership.tenantId)
+        : null,
+    ),
   }
 }
