@@ -68,7 +68,7 @@ type OrderFacts = {
     }[]
   }[]
   _count: { manualPaymentLinks: number }
-  serviceJobs: { id: string }[]
+  serviceJobs: { id: string; lines: { status: string }[] }[]
 }
 
 const orderSelect = {
@@ -108,7 +108,10 @@ const orderSelect = {
   },
   _count: { select: { manualPaymentLinks: true } },
   // Booked services run through their service job, which completes the Order.
-  serviceJobs: { select: { id: true }, take: 1 },
+  serviceJobs: {
+    select: { id: true, lines: { select: { status: true } } },
+    take: 1,
+  },
 }
 
 export type StorefrontRequestRecord = {
@@ -320,6 +323,20 @@ function latestLink(order: OrderFacts | null) {
   return order?.manualPaymentLinks[0] ?? null
 }
 
+/** A booked service counts as ready once its job's work is ready for handoff. */
+function jobReady(order: OrderFacts | null) {
+  const lines = order?.serviceJobs[0]?.lines ?? []
+  return (
+    lines.length > 0 &&
+    lines.every(
+      (line) =>
+        line.status === "READY_FOR_HANDOFF" ||
+        line.status === "COMPLETED" ||
+        line.status === "CANCELLED",
+    )
+  )
+}
+
 export function storefrontRecordLifecycle(
   record: StorefrontRequestRecord,
 ): StorefrontLifecycle {
@@ -330,7 +347,7 @@ export function storefrontRecordLifecycle(
     order: record.order,
     link: link ? { closedAt: link.closedAt } : null,
     reportStatus: link?.reports[0]?.status ?? null,
-    readyAt: record.readyAt,
+    readyAt: record.readyAt ?? (jobReady(record.order) ? new Date() : null),
     cancelledAt: record.cancelledAt,
   })
 }
