@@ -21,6 +21,7 @@ import { publicStockState } from "./public-storefront-display"
 import { findRetailOpsPlan } from "./retail-ops-subscription-plans"
 import {
   getRetailOpsOwnerPlanId,
+  readRetailOpsOrderAllowance,
   resolveRetailOpsPlanId,
 } from "./retail-ops-subscriptions"
 import { assertStoreConversationTextScreened } from "./store-conversation-text-safety"
@@ -395,6 +396,27 @@ export type SubmitStorefrontOrderResult = {
   replayed: boolean
 }
 
+/**
+ * A request the business could not approve this month would only wait, so a
+ * capped plan at its monthly order limit refuses new ones with a clear reason.
+ * Soft check outside the locks: approval re-checks inside the Order writer.
+ */
+export async function assertStorefrontOrderAllowance(
+  db: DbClient,
+  scope: Pick<LiveScope, "tenantId" | "businessName">,
+  now?: Date,
+) {
+  const allowance = await readRetailOpsOrderAllowance(db, {
+    now,
+    tenantId: scope.tenantId,
+  })
+  if (allowance?.isAtLimit)
+    throw new StorefrontOrderError(
+      "UNAVAILABLE",
+      `${scope.businessName} can't take more online orders this month. Message them directly to order.`,
+    )
+}
+
 /** Customer submission. Host-derived scope; idempotent on clientRequestId + payload. */
 export async function submitStorefrontOrderRequest(
   db: PrismaClient,
@@ -485,6 +507,7 @@ export async function submitStorefrontOrderRequest(
   }
   const existing = await replay()
   if (existing) return existing
+  await assertStorefrontOrderAllowance(db, scope)
   if (value.preferredDate) {
     try {
       requestedAt = storefrontPreferredDate(value.preferredDate, scope.timezone)

@@ -1,6 +1,7 @@
 import {
   CatalogError,
   CommerceQuoteError,
+  RetailOpsSubscriptionError,
   ServiceCommercePolicyError,
   StorefrontOrderError,
   acceptServiceQuote,
@@ -18,6 +19,7 @@ import {
   listStorefrontServiceRequests,
   markStorefrontRequestReady,
   openQuoteAccess,
+  readRetailOpsOrderAllowance,
   readStorefrontNotification,
   recordStorefrontCustomerEmailSend,
   retryStorefrontMerchantAlert,
@@ -112,6 +114,13 @@ function mapError(error: unknown): never {
   // Same mapping as the service router: domain refusals are readable, not 500s.
   if (error instanceof ServiceCommercePolicyError)
     throw new TRPCError({ code: "FORBIDDEN", cause: ruleRejectedError(error) })
+  // Plan caps (e.g. Free's monthly orders) carry server-authored upgrade text.
+  if (error instanceof RetailOpsSubscriptionError)
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: error.publicMessage,
+      cause: error,
+    })
   if (error instanceof CommerceQuoteError || error instanceof CatalogError)
     throw new TRPCError({
       code: "BAD_REQUEST",
@@ -147,6 +156,17 @@ export const storefrontRequestsRouter = createTRPCRouter({
       assertCanOperateOrders(ctx.tenantContext.membership.role)
       return readStorefrontNotification(ctx.db, scope(ctx), input.alertId)
     }),
+  /** Set only while a capped plan has used this month's orders: the website
+   * then refuses new order requests, so the inbox says why. Not polled. */
+  orderAllowance: protectedProcedure.input(z.void()).query(async ({ ctx }) => {
+    assertCanOperateOrders(ctx.tenantContext.membership.role)
+    const allowance = await readRetailOpsOrderAllowance(ctx.db, {
+      tenantId: ctx.tenantContext.tenant.id,
+    })
+    if (!allowance?.isAtLimit) return null
+    const { limit, planName, resetsAt, used } = allowance
+    return { limit, planName, resetsAt, used }
+  }),
   counts: protectedProcedure.query(({ ctx }) => {
     assertCanOperateOrders(ctx.tenantContext.membership.role)
     const value = scope(ctx)

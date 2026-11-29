@@ -184,6 +184,10 @@ export function StorefrontRequestsInbox({
         ? COUNT_CHECK_MS
         : false,
   })
+  // Read once per visit: only a capped plan at its monthly order limit sets it.
+  const orderCap = useQuery(
+    trpc.storefrontRequests.orderAllowance.queryOptions(),
+  ).data
   const total = counts.data?.total
   const seenTotal = useRef(total)
   useEffect(() => {
@@ -246,6 +250,28 @@ export function StorefrontRequestsInbox({
               })}
             </ul>
           </nav>
+        ) : null}
+        {orderCap ? (
+          <Alert>
+            <AlertTitle>Website orders paused this month</AlertTitle>
+            <AlertDescription className="grid justify-items-start gap-2">
+              {orderCap.planName} includes {orderCap.limit} orders a month, and
+              this month's are used. Customers can't send new order requests
+              until{" "}
+              {new Intl.DateTimeFormat("en-GB", {
+                day: "numeric",
+                month: "long",
+                timeZone: "UTC",
+              }).format(new Date(orderCap.resetsAt))}
+              .
+              <Link
+                href="/settings/billing"
+                className={buttonVariants({ size: "sm", variant: "outline" })}
+              >
+                See plans
+              </Link>
+            </AlertDescription>
+          </Alert>
         ) : null}
         <FilterPills
           label="Show"
