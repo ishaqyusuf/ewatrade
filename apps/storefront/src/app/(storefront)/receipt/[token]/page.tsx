@@ -55,23 +55,28 @@ function paymentDetails(
 /** Guest receipt: the token must belong to a request of the business behind this Host. */
 export default async function ReceiptPage({ params }: Props) {
   const { token } = await params
-  const { load, storefront } = await loadStorefrontFrame("receipt")
+  const host = (await headers()).get("host") ?? ""
+  // Independent reads run together; the order lookup is host-scoped, so it
+  // reveals nothing before the publication checks below.
+  const [{ load, storefront }, session, order, orderOwner] = await Promise.all([
+    loadStorefrontFrame("receipt"),
+    loadCustomerSession(),
+    getStorefrontOrderReceipt(prisma, { host, token }),
+    prisma.storefrontOrderRequest.findFirst({
+      where: { receiptTokenDigest: storefrontReceiptDigest(token) },
+      select: { customerId: true },
+    }),
+  ])
   if (
     load.status !== "ready" ||
     !load.snapshot.resources.commerce ||
     !storefront
   )
     notFound()
-  const host = (await headers()).get("host") ?? ""
-  const session = await loadCustomerSession()
   const whatsapp = storefront.whatsAppPhone
   let receipt: ReceiptView | null = null
-  const order = await getStorefrontOrderReceipt(prisma, { host, token })
   if (order) {
-    const owner = await prisma.storefrontOrderRequest.findFirst({
-      where: { receiptTokenDigest: storefrontReceiptDigest(token) },
-      select: { customerId: true },
-    })
+    const owner = orderOwner
     receipt = {
       token,
       kind: "order",
