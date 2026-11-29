@@ -21,6 +21,9 @@ const reads = new Set([
   "businessNotifications.listMine",
   "businessNotifications.unreadCount",
   "businessNotifications.myPreferences",
+  // Personal phone alerts; the repository rechecks membership and role.
+  "businessAlerts.list",
+  "businessAlerts.unreadCount",
   // Activity applies fresh domain/Store/creator scope before rows and counts.
   "activity.listPage",
   "activity.get",
@@ -264,6 +267,9 @@ export const businessNotificationSelfMutations = new Set([
   "businessNotifications.archive",
   "businessNotifications.markAllRead",
   "businessNotifications.updateMyPreferences",
+  "businessAlerts.markRead",
+  "businessAlerts.registerDevice",
+  "businessAlerts.unregisterDevice",
 ])
 export const businessNotificationSelfQueries = new Set([
   "businessNotifications.listMine",
