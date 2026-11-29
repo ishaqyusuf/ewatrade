@@ -213,6 +213,9 @@ function publicEligibleItemsFromSql(input: PublicListingSqlScope) {
         AND EXISTS (SELECT 1 FROM "StoreOfferingAvailability" a
           WHERE a."offeringId" = o.id AND a."storeId" = ${input.storeId}
             AND a."isAvailable" = true)
+        AND NOT EXISTS (SELECT 1 FROM "CatalogStorefrontPolicy" hidden
+          WHERE hidden."tenantId" = ${input.tenantId} AND hidden."storeId" = ${input.storeId}
+            AND hidden."catalogItemId" = i.id AND hidden."hiddenOnStorefront" = true)
         ${filters.length ? Prisma.join(filters, " ") : Prisma.empty}`
 }
 

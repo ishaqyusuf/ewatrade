@@ -234,6 +234,10 @@ export function publicCatalogItemWhere(tenantId: string, storeId: string) {
     status: "ACTIVE" as const,
     archivedAt: null,
     offerings: { some: publicOfferingWhere(tenantId, storeId) },
+    // Hidden from the online store only; POS availability is unaffected.
+    storefrontPolicies: {
+      none: { tenantId, storeId, hiddenOnStorefront: true },
+    },
   } satisfies Prisma.CatalogItemWhereInput
 }
 

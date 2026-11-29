@@ -16,12 +16,17 @@ import { useState } from "react"
 import { catalogItemOfferings } from "./catalog-item-model"
 import type { CatalogItem } from "./catalog-item-presentation"
 
-type Policy = { unavailable: boolean; allowBookAhead: boolean }
+type Policy = {
+  unavailable: boolean
+  allowBookAhead: boolean
+  hiddenOnStorefront: boolean
+}
 
 /**
- * What the online store shows for this item in the current Store: listed or
- * hidden, unavailable (with or without requests ahead), the low stock alert
- * level, and a one-tap Out of stock / Back in stock.
+ * What the online store shows for this item in the current Store: shown or
+ * hidden online (POS keeps it), for sale at all (Store availability, which
+ * also covers POS), unavailable (with or without requests ahead), the low
+ * stock alert level, and a one-tap Out of stock / Back in stock.
  */
 export function CatalogItemStorefrontCard({
   item,
@@ -111,6 +116,7 @@ export function CatalogItemStorefrontCard({
     setPolicyDraft({
       unavailable: next.unavailable ?? values.unavailable,
       allowBookAhead: next.allowBookAhead ?? values.allowBookAhead,
+      hiddenOnStorefront: next.hiddenOnStorefront ?? values.hiddenOnStorefront,
     })
     setError(null)
     try {
@@ -119,6 +125,8 @@ export function CatalogItemStorefrontCard({
         catalogItemId: item.id,
         unavailable: next.unavailable ?? values.unavailable,
         allowBookAhead: next.allowBookAhead ?? values.allowBookAhead,
+        hiddenOnStorefront:
+          next.hiddenOnStorefront ?? values.hiddenOnStorefront,
         expectedRevision: values.revision,
         clientOperationId: Crypto.randomUUID(),
       })
@@ -144,14 +152,32 @@ export function CatalogItemStorefrontCard({
       <View className="overflow-hidden rounded-[20px] bg-card shadow-sm">
         <View className="px-3.5">
           <ToggleRow
+            disabled={disabled || !listed}
+            onValueChange={(next) =>
+              void savePolicy({ hiddenOnStorefront: !next })
+            }
+            sub={
+              !listed
+                ? "Turn on For sale first"
+                : values?.hiddenOnStorefront
+                  ? "Hidden online. Still in new sales in the shop"
+                  : "Customers see it on your online store"
+            }
+            title="Show on online store"
+            value={listed && !(values?.hiddenOnStorefront ?? false)}
+          />
+        </View>
+        <View className="h-px bg-border mx-3.5" />
+        <View className="px-3.5">
+          <ToggleRow
             disabled={busy || !offerings.length || item.status !== "active"}
             onValueChange={(next) => void setListed(next)}
             sub={
               listed
-                ? "On your online store and in new sales"
-                : "Hidden online and from new sales"
+                ? "In new sales and on the online store"
+                : "Hidden from new sales and online"
             }
-            title="Show on online store"
+            title="For sale"
             value={listed}
           />
         </View>

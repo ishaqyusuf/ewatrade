@@ -12,6 +12,8 @@ export type CatalogStorefrontPolicyValue = {
   allowBookAhead: boolean
   /** Shown on the platform-hosted catalog once the Store is listed; products only. */
   platformListed: boolean
+  /** Hidden from the online store only; POS and in-store sales keep it. */
+  hiddenOnStorefront: boolean
   revision: number
 }
 
@@ -19,6 +21,7 @@ export const defaultCatalogStorefrontPolicy: CatalogStorefrontPolicyValue = {
   unavailable: false,
   allowBookAhead: false,
   platformListed: false,
+  hiddenOnStorefront: false,
   revision: 0,
 }
 
@@ -68,6 +71,7 @@ export async function readCatalogStorefrontPolicy(
           unavailable: true,
           allowBookAhead: true,
           platformListed: true,
+          hiddenOnStorefront: true,
           revision: true,
         },
       })
@@ -95,6 +99,8 @@ export async function setCatalogStorefrontPolicy(
     allowBookAhead: boolean
     /** Omitted keeps the current listing, so older clients never unlist. */
     platformListed?: boolean
+    /** Omitted keeps the current value, so older clients never unhide. */
+    hiddenOnStorefront?: boolean
     expectedRevision: number
     clientOperationId: string
   },
@@ -110,6 +116,9 @@ export async function setCatalogStorefrontPolicy(
         input.expectedRevision,
         // Appended only when sent, so existing receipts keep their hashes.
         ...(input.platformListed === undefined ? [] : [input.platformListed]),
+        ...(input.hiddenOnStorefront === undefined
+          ? []
+          : [`hidden:${input.hiddenOnStorefront}`]),
       ]),
     )
     .digest("hex")
@@ -159,13 +168,15 @@ export async function setCatalogStorefrontPolicy(
               catalogItemId: input.catalogItemId,
             },
           },
-          select: { platformListed: true },
+          select: { platformListed: true, hiddenOnStorefront: true },
         })
         return {
           unavailable: input.unavailable,
           allowBookAhead: input.allowBookAhead,
           platformListed:
             input.platformListed ?? stored?.platformListed ?? false,
+          hiddenOnStorefront:
+            input.hiddenOnStorefront ?? stored?.hiddenOnStorefront ?? false,
           revision: input.expectedRevision + 1,
           replayed: true,
         }
@@ -190,6 +201,7 @@ export async function setCatalogStorefrontPolicy(
           unavailable: input.unavailable,
           allowBookAhead: input.allowBookAhead,
           platformListed: input.platformListed ?? false,
+          hiddenOnStorefront: input.hiddenOnStorefront ?? false,
         },
         update: {
           unavailable: input.unavailable,
@@ -197,12 +209,16 @@ export async function setCatalogStorefrontPolicy(
           ...(input.platformListed === undefined
             ? {}
             : { platformListed: input.platformListed }),
+          ...(input.hiddenOnStorefront === undefined
+            ? {}
+            : { hiddenOnStorefront: input.hiddenOnStorefront }),
           revision: { increment: 1 },
         },
         select: {
           unavailable: true,
           allowBookAhead: true,
           platformListed: true,
+          hiddenOnStorefront: true,
           revision: true,
         },
       })
