@@ -390,14 +390,17 @@ export async function ensureStorefrontPaymentLink(
   input: { orderId: string; now?: Date },
 ): Promise<StorefrontPaymentLinkOutcome> {
   const now = input.now ?? new Date()
-  const order = await db.commercialOrder.findFirst({
-    where: {
-      id: input.orderId,
-      tenantId: scope.tenantId,
-      storeId: { in: [...scope.storeIds] },
-    },
-    select: orderSelect,
-  })
+  const [order, account] = await Promise.all([
+    db.commercialOrder.findFirst({
+      where: {
+        id: input.orderId,
+        tenantId: scope.tenantId,
+        storeId: { in: [...scope.storeIds] },
+      },
+      select: orderSelect,
+    }),
+    storefrontPaymentBankAccount(db, scope.tenantId),
+  ])
   if (!order) throw new StorefrontOrderError("NOT_FOUND", "Order not found.")
   if (["DRAFT", "CANCELLED", "REFUNDED", "COMPLETED"].includes(order.status))
     return {
@@ -430,7 +433,6 @@ export async function ensureStorefrontPaymentLink(
         amountMinor: open.amountMinor,
       },
     }
-  const account = await storefrontPaymentBankAccount(db, scope.tenantId)
   if (!account)
     return {
       status: "blocked",
@@ -756,16 +758,28 @@ export async function completeStorefrontRequest(
         !line.serviceFulfillment &&
         line.snapshot?.customLineRole),
   )
+  let fulfilledStatus: string | null = null
   if (batchable)
-    await fulfillCommercialOrderProducts(db, {
-      actorUserId: scope.actorUserId,
-      clientOperationId: `storefront-complete:${order.id}`,
-      orderId: order.id,
-      reason: `Storefront ${record.reference} completed`,
-      schemaVersion: 1,
-      tenantId: scope.tenantId,
-      storeId: order.storeId,
-    }).catch(catalogToStorefront)
+    fulfilledStatus = (
+      await fulfillCommercialOrderProducts(db, {
+        actorUserId: scope.actorUserId,
+        clientOperationId: `storefront-complete:${order.id}`,
+        orderId: order.id,
+        reason: `Storefront ${record.reference} completed`,
+        schemaVersion: 1,
+        tenantId: scope.tenantId,
+        storeId: order.storeId,
+      }).catch(catalogToStorefront)
+    ).status
+  const serviceLines = lines.filter(
+    (line) =>
+      line.kind === "SERVICE" &&
+      !line.serviceFulfillment &&
+      !line.snapshot?.customLineRole,
+  )
+  // The batch already completed the Order: no follow-up read is needed.
+  if (fulfilledStatus === "COMPLETED" && !serviceLines.length)
+    return { lifecycle: "completed" as const, replayed: false }
   for (const line of lines) {
     if (
       line.kind !== "SERVICE" ||
