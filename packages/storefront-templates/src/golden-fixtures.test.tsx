@@ -140,6 +140,16 @@ describe("golden rules", () => {
     }
   })
 
+  test("the heading names the one kind listed even without host counts", () => {
+    const base = goldenFixture("single-item")
+    const { offeringCounts: _counts, ...catalog } = base.resources.catalog
+    const visible = text(
+      render({ ...base, resources: { ...base.resources, catalog } }, "home"),
+    )
+    expect(visible).not.toContain("Products & services")
+    expect(visible).toContain("Products")
+  })
+
   test("the Free plan limit is explained", () => {
     expect(text(render(goldenFixture("free-plan-limit"), "home"))).toContain(
       "A selection of this shop’s items is shown.",

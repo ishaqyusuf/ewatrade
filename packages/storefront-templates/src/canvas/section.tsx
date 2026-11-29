@@ -248,7 +248,24 @@ export function CanvasSection({
     )
   } else if (kind === "collection") {
     // The generic default names what this business actually lists.
-    const counts = snapshot.resources.catalog.offeringCounts
+    // Hosts may not send counts; a complete, unfiltered page is its own count.
+    const catalog = snapshot.resources.catalog
+    const complete =
+      !catalog.nextCursor &&
+      !catalog.hasHiddenItems &&
+      !catalog.category &&
+      !catalog.query?.q &&
+      !catalog.query?.availability
+    const counts =
+      catalog.offeringCounts ??
+      (complete && catalog.items.length
+        ? {
+            products: catalog.items.filter((item) => item.kind === "PRODUCT")
+              .length,
+            services: catalog.items.filter((item) => item.kind === "SERVICE")
+              .length,
+          }
+        : undefined)
     const collectionHeading =
       live &&
       untouched("heading") &&
