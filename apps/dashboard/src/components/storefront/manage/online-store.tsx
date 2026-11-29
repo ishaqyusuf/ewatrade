@@ -83,7 +83,7 @@ export function OnlineStore({
       {setup.length && summary.state !== "none" ? (
         <section aria-labelledby="store-setup-title" className="grid gap-2">
           <h2 id="store-setup-title" className="px-1 text-base font-medium">
-            Before customers can send requests
+            Finish setting up your store
           </h2>
           <ul className="divide-y divide-border overflow-hidden rounded-[var(--ui-radius-surface)] border border-border bg-card">
             {setup.map((item) => (
