@@ -9,7 +9,6 @@ import { getStorefrontDomain } from "@ewatrade/utils"
 import {
   ArrowRight01Icon,
   ArrowUpRight01Icon,
-  Copy01Icon,
   InboxIcon,
   PackageIcon,
   PaintBoardIcon,
@@ -49,7 +48,8 @@ function useStoreLinkShare() {
       }
     } catch (cause) {
       if (cause instanceof Error && cause.name === "AbortError") return
-      setFeedback("Can’t share from this browser. Copy the link instead.")
+      // Only when sharing and copying both fail does the address appear.
+      setFeedback(`Couldn’t copy here. Your store link: ${url}`)
     }
   }
   return { share, copied, feedback }
@@ -185,40 +185,35 @@ export function OnlineStoreStrip({
           </div>
         </div>
         {live ? (
+          // The address itself is noise here: Open and Share are what owners do.
           <div className="flex flex-wrap items-center gap-2">
-            <a
-              href={status.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex min-h-10 min-w-0 flex-[1_1_16rem] items-center gap-2 rounded-[var(--ui-radius-control)] border border-border bg-[var(--canvas)] px-3 text-sm text-[var(--link)] hover:underline"
-            >
-              <span className="min-w-0 flex-1 truncate">
-                {status.url.replace(/^https:\/\//, "")}
-              </span>
-              <HugeiconsIcon
-                icon={ArrowUpRight01Icon}
-                className="size-4 shrink-0"
-                aria-label="Opens in a new tab"
-              />
-            </a>
-            {canShare ? (
-              <Button
-                variant="outline"
-                onClick={() => void share(tenant.name, status.url, true)}
-              >
-                <HugeiconsIcon icon={Share08Icon} className="size-4" />
-                Share
-              </Button>
-            ) : null}
             <Button
               variant="outline"
-              onClick={() => void share(tenant.name, status.url, false)}
+              render={
+                // biome-ignore lint/a11y/useAnchorContent: Button renders its visible children into this anchor.
+                <a
+                  href={status.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              }
+            >
+              Open store
+              <HugeiconsIcon
+                icon={ArrowUpRight01Icon}
+                className="size-4"
+                aria-label="Opens in a new tab"
+              />
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => void share(tenant.name, status.url, canShare)}
             >
               <HugeiconsIcon
-                icon={copied ? Tick02Icon : Copy01Icon}
+                icon={copied ? Tick02Icon : Share08Icon}
                 className="size-4"
               />
-              {copied ? "Copied" : "Copy link"}
+              {copied ? "Link copied" : "Share"}
             </Button>
           </div>
         ) : null}
@@ -235,7 +230,7 @@ export function OnlineStoreStrip({
           </div>
         ) : null}
         <output
-          className="block text-sm text-muted-foreground empty:hidden"
+          className="block break-all text-sm text-muted-foreground empty:hidden"
           aria-live="polite"
         >
           {feedback}
