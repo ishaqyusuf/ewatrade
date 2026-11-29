@@ -1021,7 +1021,12 @@ export const storefrontExpiryReasons = {
 export async function sweepStorefrontRequestReminders(
   db: PrismaClient,
   now = new Date(),
+  /** Tests only: limit the sweep to these businesses. */
+  scope: { tenantIds?: string[] } = {},
 ) {
+  const tenantFilter = scope.tenantIds
+    ? { tenantId: { in: scope.tenantIds } }
+    : {}
   const remindBefore = new Date(
     now.getTime() - STOREFRONT_REQUEST_REMINDER_AFTER_MS,
   )
@@ -1033,6 +1038,7 @@ export async function sweepStorefrontRequestReminders(
 
   const staleOrders = await db.storefrontOrderRequest.findMany({
     where: {
+      ...tenantFilter,
       status: { in: ["SUBMITTED", "NEEDS_INFORMATION"] },
       createdAt: { lt: expireBefore },
     },
@@ -1057,6 +1063,7 @@ export async function sweepStorefrontRequestReminders(
 
   const dueOrders = await db.storefrontOrderRequest.findMany({
     where: {
+      ...tenantFilter,
       status: "SUBMITTED",
       reminderSentAt: null,
       createdAt: { lt: remindBefore, gte: expireBefore },
@@ -1086,6 +1093,7 @@ export async function sweepStorefrontRequestReminders(
 
   const staleServices = await db.storefrontServiceRequestContext.findMany({
     where: {
+      ...tenantFilter,
       createdAt: { lt: expireBefore },
       serviceRequest: { status: { in: ["SUBMITTED", "NEEDS_INFORMATION"] } },
     },
@@ -1112,6 +1120,7 @@ export async function sweepStorefrontRequestReminders(
 
   const dueServices = await db.storefrontServiceRequestContext.findMany({
     where: {
+      ...tenantFilter,
       reminderSentAt: null,
       createdAt: { lt: remindBefore, gte: expireBefore },
       serviceRequest: { status: "SUBMITTED" },
