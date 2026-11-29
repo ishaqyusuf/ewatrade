@@ -739,7 +739,7 @@ function CheckoutBody() {
                     >
                       <FieldLabel htmlFor={ids.email}>Email</FieldLabel>
                       <FieldDescription id={`${ids.email}-help`}>
-                        For order updates by email. Optional.
+                        We send order updates here.
                       </FieldDescription>
                       <Input
                         id={ids.email}

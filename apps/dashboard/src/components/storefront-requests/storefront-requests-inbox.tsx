@@ -578,7 +578,13 @@ function OrderRequestDetail({
               (entry) => entry.offeringId === line.offeringId,
             )
             const stock = data.order ? (
-              <Badge variant="secondary">Reserved</Badge>
+              <Badge variant="secondary">
+                {data.lifecycle === "completed"
+                  ? "Fulfilled"
+                  : data.lifecycle === "cancelled"
+                    ? "Released"
+                    : "Reserved"}
+              </Badge>
             ) : !current?.available ? (
               <Badge variant="destructive">Unavailable</Badge>
             ) : !current.enoughStock ? (

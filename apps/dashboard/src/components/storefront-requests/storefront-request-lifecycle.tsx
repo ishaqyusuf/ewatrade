@@ -161,7 +161,8 @@ export function StorefrontRequestLifecycle({
             <b className="font-medium">Payment</b>
             <LifecycleBadge status={status} />
           </div>
-          {payment ? (
+          {payment &&
+          (status === "awaiting_payment" || status === "payment_claimed") ? (
             <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
               <dt className="text-muted-foreground">Bank</dt>
               <dd>
@@ -259,7 +260,7 @@ export function StorefrontRequestLifecycle({
             </Button>
           </div>
           {reviewing && payment?.reportId ? (
-            <div className="rounded-[var(--ui-radius-surface)] border border-border p-3">
+            <div>
               <PaymentReportReview
                 reportId={payment.reportId}
                 timeZone={timeZone}

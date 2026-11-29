@@ -607,7 +607,7 @@ function ServiceDetailBody({ item }: { item: PublicCatalogItem }) {
                   <Field data-invalid={errors.email ? true : undefined}>
                     <FieldLabel htmlFor={ids.email}>Email</FieldLabel>
                     <FieldDescription id={`${ids.email}-help`}>
-                      For updates by email. Optional.
+                      We send updates about your request here.
                     </FieldDescription>
                     <Input
                       id={ids.email}
