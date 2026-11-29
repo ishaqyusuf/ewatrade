@@ -45,7 +45,10 @@
  *   PLAYWRIGHT_WS_ENDPOINT=ws://127.0.0.1:3555/ bun run storefront:golden --update-baselines
  *
  * (The remote browser reaches your `localhost` through Playwright's
- * `exposeNetwork`.) `darwin/` is a convenience for local Macs; it depends on
+ * `exposeNetwork`.) Without Docker, run the workflow by hand with
+ * `update_baselines` ticked and commit its `storefront-golden-linux-baselines`
+ * artifact. While a platform has no baselines folder at all, missing
+ * baselines are warnings, so CI checks findings but cannot diff pixels yet. `darwin/` is a convenience for local Macs; it depends on
  * the local Chromium build, so refresh it with `--update-baselines` when a
  * Playwright upgrade changes rendering. Locally the script never downloads a
  * browser.
@@ -129,6 +132,12 @@ const baselineDir = resolve(
   platform,
   `${BASELINE.template}-${BASELINE.version}`,
 )
+/**
+ * No baselines at all for this platform yet (first CI run before the Linux set
+ * is committed): report the gap as a warning instead of failing every page.
+ * Once the folder exists, a missing file is an error.
+ */
+const bootstrapping = pinned && !updateBaselines && !existsSync(baselineDir)
 if (pinned) {
   for (const folder of ["baseline", "actual", "diff"])
     mkdirSync(resolve(outDir, folder), { recursive: true })
@@ -542,7 +551,7 @@ try {
             entry.pixel.updated = true
           } else if (!hasBaseline) {
             findings.push({
-              level: "error",
+              level: bootstrapping ? "warn" : "error",
               rule: "pixel-baseline-missing",
               detail: `no ${platform} baseline; run with --update-baselines`,
             })
@@ -692,5 +701,9 @@ console.log(
 if (pixelSummary)
   console.log(
     `pixel baselines (${platform}): ${pixelSummary.files} files, ${kb(baselineBytes)}; ${pixelSummary.compared} compared, ${pixelSummary.changedPages} with changed pixels${pixelSummary.updated ? `, ${pixelSummary.updated} updated` : ""}`,
+  )
+if (bootstrapping)
+  console.log(
+    `no ${platform} pixel baselines yet: pixel diffs skipped. Generate them (see the script header) and commit ${baselineDir}`,
   )
 if (strict && errorCount) process.exit(1)

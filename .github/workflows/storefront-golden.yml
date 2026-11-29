@@ -1,0 +1,111 @@
+name: Storefront golden screenshots
+
+# Renders the golden businesses through /qa-fixture-preview, runs the
+# accessibility checks and compares the flagship against the committed Linux
+# pixel baselines (scripts/storefront-golden-baselines/linux). The job runs in
+# the official Playwright image so fonts and rendering match the image used to
+# generate those baselines (see the header of the script).
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/storefront/**"
+      - "packages/storefront-templates/**"
+      - "packages/storefront-runtime/**"
+      - "scripts/storefront-golden-screenshots.mjs"
+      - "scripts/storefront-golden-baselines/**"
+      - ".github/workflows/storefront-golden.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/storefront/**"
+      - "packages/storefront-templates/**"
+      - "packages/storefront-runtime/**"
+      - "scripts/storefront-golden-screenshots.mjs"
+      - "scripts/storefront-golden-baselines/**"
+      - ".github/workflows/storefront-golden.yml"
+  # Regenerate the Linux baselines here when Docker is not at hand: download
+  # the `storefront-golden-linux-baselines` artifact and commit it.
+  workflow_dispatch:
+    inputs:
+      update_baselines:
+        description: Rewrite the Linux pixel baselines instead of comparing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: storefront-golden-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  golden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Keep the tag equal to the playwright version in bun.lock.
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-noble
+      options: --ipc=host --init
+    env:
+      HOME: /root
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Tools the image lacks (unzip for setup-bun, openssl for Prisma)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends unzip curl openssl ca-certificates
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.9
+      - run: bun install --frozen-lockfile
+      - name: Generate client from schema only
+        working-directory: packages/db
+        run: bun --env-file=/dev/null run db:generate
+      - name: Start the storefront in local mode (no database)
+        working-directory: apps/storefront
+        env:
+          NODE_ENV: development
+          APP_ENV: local
+          TZ: UTC
+        run: |
+          nohup ../../node_modules/.bin/next dev --turbopack -p 3091 > "$RUNNER_TEMP/storefront.log" 2>&1 &
+          for attempt in $(seq 1 90); do
+            status=$(curl -s -o /dev/null -w "%{http_code}" --max-time 120 \
+              "http://localhost:3091/qa-fixture-preview?fixture=single-item&page=home&template=catalog-v4&version=2.0.0" || true)
+            if [ "$status" = "200" ]; then echo "storefront ready"; exit 0; fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/storefront.log"
+          exit 1
+      - name: Golden screenshots, checks and pixel diffs
+        env:
+          STOREFRONT_ORIGIN: http://localhost:3091
+          UPDATE: ${{ github.event_name == 'workflow_dispatch' && inputs.update_baselines }}
+        run: |
+          if [ "$UPDATE" = "true" ]; then
+            bun run storefront:golden --update-baselines --out output/storefront-golden/ci
+          else
+            bun run storefront:golden --strict --out output/storefront-golden/ci
+          fi
+      - name: Storefront server log
+        if: failure()
+        run: tail -n 200 "$RUNNER_TEMP/storefront.log" || true
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: storefront-golden-report
+          path: output/storefront-golden/ci
+          if-no-files-found: ignore
+      - name: Upload regenerated Linux baselines
+        if: github.event_name == 'workflow_dispatch' && inputs.update_baselines
+        uses: actions/upload-artifact@v4
+        with:
+          name: storefront-golden-linux-baselines
+          path: scripts/storefront-golden-baselines/linux
