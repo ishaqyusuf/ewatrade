@@ -7,7 +7,8 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
-import { useEffect, useMemo } from "react"
+import { useFocusEffect } from "expo-router"
+import { useCallback, useEffect, useMemo, useRef } from "react"
 import {
   type RequestFilter,
   quantityText,
@@ -139,6 +140,15 @@ export function useWebsiteRequestList() {
   }, [orders.data, services.data])
 
   const refetch = () => Promise.all([orders.refetch(), services.refetch()])
+  const firstFocus = useRef(true)
+  const refetchRef = useRef(refetch)
+  refetchRef.current = refetch
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) firstFocus.current = false
+      else void refetchRef.current()
+    }, []),
+  )
 
   return {
     rows,
@@ -239,6 +249,21 @@ export function useWebsiteRequest(id: string, kind?: string) {
         ? (service.error ?? (service.data === null ? "missing" : null))
         : order.error
       : null
+  // Payment review, payment link and order screens change this request;
+  // read it again whenever the screen comes back into view.
+  const firstFocus = useRef(true)
+  const refetchAll = useRef(() => {})
+  refetchAll.current = () => {
+    if (order.data) void order.refetch()
+    if (service.data) void service.refetch()
+    if (view.data) void view.refetch()
+  }
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) firstFocus.current = false
+      else refetchAll.current()
+    }, []),
+  )
   return {
     detail,
     pending,

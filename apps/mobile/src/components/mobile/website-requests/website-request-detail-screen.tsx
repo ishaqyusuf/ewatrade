@@ -282,7 +282,9 @@ function OrderRequestView({ data }: { data: OrderRequestDetail }) {
                 avatar={{ icon: "Package", tint: warning ? "amber" : "muted" }}
                 meta={[
                   [
-                    line.optionName && line.optionName !== line.itemName
+                    line.optionName &&
+                    line.optionName !== line.itemName &&
+                    line.optionName !== line.unitLabel
                       ? line.optionName
                       : null,
                     `× ${quantityText(line.quantity)}${line.unitLabel ? ` ${line.unitLabel}` : ""}`,
