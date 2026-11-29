@@ -218,9 +218,55 @@ test("the tool schema shows stated fields in major units", () => {
     z.toJSONSchema(order.schema, { io: "input" }),
   )
   const paths = minorPaths(schema as JsonNode)
-  expect([...paths.keys()]).toEqual(["lines[].expectedFixedPriceMinor"])
+  // Only copied fields keep minor units: the read price snapshot and the
+  // server's prepared order.
+  expect([...paths.keys()]).toEqual([
+    "prepared.lines[].unitPriceMinor",
+    "prepared.lines[].totalMinor",
+    "prepared.totalMinor",
+    "lines[].expectedFixedPriceMinor",
+  ])
   const json = JSON.stringify(schema)
   expect(json).toContain('"amount":{"type":"string"')
   expect(json).toContain('"enteredTotal":{"type":"string"')
   expect(json).toContain("Never convert to kobo/cents")
+})
+
+test("a stated shipment cost can add or remove an amount", () => {
+  const draft = {
+    action: "shipment_cost_adjust",
+    bookId: "book",
+    shipmentId: "shipment",
+    lineId: "line",
+    reason: "customs",
+  }
+  for (const [amount, amountMinor] of [
+    ["6000", "600000"],
+    ["-6,000.50", "-600050"],
+    ["-0.05", "-5"],
+  ])
+    expect(
+      generalActionSchema.parse(
+        canonicalStatedMoneyDraft({ ...draft, amount }),
+      ),
+    ).toMatchObject({ amountMinor })
+  expect(
+    statedMoneyFromCanonical({ ...draft, amountMinor: "-600050" }),
+  ).toMatchObject({ amount: "-6000.50" })
+  expect(() =>
+    canonicalStatedMoneyDraft({ ...draft, amountMinor: "600000" }),
+  ).toThrow("Write amount in major units")
+  // Only signed fields take a minus.
+  expect(() =>
+    canonicalStatedMoneyDraft({ action: "money_movement", amount: "-3000" }),
+  ).toThrow(z.ZodError)
+  const schema = JSON.stringify(
+    statedMoneyJsonSchema(
+      z.toJSONSchema(generalActionSchema, {
+        io: "input",
+        unrepresentable: "any",
+      }),
+    ),
+  )
+  expect(schema).toContain('Start with \\"-\\" to remove an amount.')
 })

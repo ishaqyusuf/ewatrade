@@ -9,7 +9,8 @@ import type { GeneralAction } from "./contracts"
  * input the model sees changes.
  */
 type Kind = "number" | "string"
-type StatedField = { kind: Kind; as?: string }
+/** `signed` fields take a leading "-" (a cost removed, not added). */
+type StatedField = { kind: Kind; as?: string; signed?: true }
 type ActionName = GeneralAction["action"]
 
 /**
@@ -63,15 +64,39 @@ export const statedMoneyFields = {
   purchase_payment: { amountMinor: { kind: "string" } },
   supplier_opening: { amountMinor: { kind: "string" } },
   supplier_advance: { amountMinor: { kind: "string" } },
+  shipment_cost_adjust: { amountMinor: { kind: "string", signed: true } },
 } as const satisfies Partial<Record<ActionName, Record<string, StatedField>>>
 
 /**
  * `*Minor` fields the model copies from saved reads and keeps in minor units:
- * the price snapshot a sale is checked against, and amounts of existing
- * ledger credits and allocations.
+ * the price snapshot a sale is checked against, values the server fills in,
+ * and amounts of existing ledger credits and allocations.
  */
 export const copiedMinorFields = {
-  order_create: ["lines[].expectedFixedPriceMinor"],
+  order_create: [
+    "lines[].expectedFixedPriceMinor",
+    // The prepared order is rebuilt from the catalog on every prepare.
+    "prepared.lines[].unitPriceMinor",
+    "prepared.lines[].totalMinor",
+    "prepared.totalMinor",
+  ],
+  // Set by the server: the below-zero warning from a balance read, the
+  // receipt's printed amount, and a move carried from an earlier draft.
+  expense_record_simple: ["belowZero.amountMinor", "belowZero.balanceMinor"],
+  money_transfer_simple: [
+    "belowZero.amountMinor",
+    "belowZero.balanceMinor",
+    "receipt.receiptAmountMinor",
+  ],
+  money_payment_out: [
+    "belowZero.amountMinor",
+    "belowZero.balanceMinor",
+    "receipt.receiptAmountMinor",
+  ],
+  money_account_create: [
+    "thenMove.amountMinor",
+    "thenMove.receipt.receiptAmountMinor",
+  ],
   customer_credit_apply: ["amountMinor"],
   customer_allocation_release: ["amountMinor"],
   supplier_allocation_release: ["amountMinor"],
@@ -80,6 +105,9 @@ export const copiedMinorFields = {
 
 export const statedAmountPattern =
   /^(?:\d{1,3}(?:,\d{3})+|\d{1,12})(?:\.\d{1,2})?$/
+export const signedStatedAmountPattern = new RegExp(
+  `^-?${statedAmountPattern.source.slice(1)}`,
+)
 export const statedAmountDescription =
   'Money the user stated, in major currency units exactly as said: ₦3,000 is "3000", ₦2,500.50 is "2500.50". Never convert to kobo/cents; the server does.'
 
@@ -88,21 +116,26 @@ export function statedAmountToMinor(value: string, kind?: "number"): number
 export function statedAmountToMinor(value: string, kind: "string"): string
 export function statedAmountToMinor(value: string, kind: Kind): number | string
 export function statedAmountToMinor(value: string, kind: Kind = "number") {
-  const [whole = "0", fraction = ""] = value
-    .trim()
+  const trimmed = value.trim()
+  const negative = trimmed.startsWith("-")
+  const [whole = "0", fraction = ""] = trimmed
+    .replace(/^-/, "")
     .replaceAll(",", "")
     .split(".")
-  const minor = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"))
+  const magnitude = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"))
+  const minor = negative ? -magnitude : magnitude
   return kind === "number" ? Number(minor) : minor.toString()
 }
 
 /** 150 → "1.50", 250000 → "2500". */
 export function minorToStatedAmount(value: number | string) {
   const minor = BigInt(value)
-  const cents = minor % 100n
+  const sign = minor < 0n ? "-" : ""
+  const magnitude = minor < 0n ? -minor : minor
+  const cents = magnitude % 100n
   return cents
-    ? `${minor / 100n}.${cents.toString().padStart(2, "0")}`
-    : `${minor / 100n}`
+    ? `${sign}${magnitude / 100n}.${cents.toString().padStart(2, "0")}`
+    : `${sign}${magnitude / 100n}`
 }
 
 function fieldsFor(action: unknown) {
@@ -115,6 +148,7 @@ function fieldsFor(action: unknown) {
         return {
           segments,
           kind: field.kind,
+          signed: field.signed === true,
           canonicalKey,
           modelKey: field.as ?? canonicalKey.replace(/Minor$/, ""),
         }
@@ -164,7 +198,10 @@ export function canonicalStatedMoneyDraft(input: unknown): unknown {
         )
       if (!(field.modelKey in parent)) return
       const value = parent[field.modelKey]
-      if (typeof value !== "string" || !statedAmountPattern.test(value.trim()))
+      const pattern = field.signed
+        ? signedStatedAmountPattern
+        : statedAmountPattern
+      if (typeof value !== "string" || !pattern.test(value.trim()))
         throw issue(
           [...path, field.modelKey],
           `Write ${field.modelKey} as a decimal string in major units, e.g. "3000" or "3,000.50".`,
@@ -266,11 +303,17 @@ export function statedMoneyJsonSchema<T extends object>(schema: T): T {
             key === field.canonicalKey
               ? [
                   field.modelKey,
-                  {
-                    type: "string",
-                    pattern: statedAmountPattern.source,
-                    description: statedAmountDescription,
-                  },
+                  field.signed
+                    ? {
+                        type: "string",
+                        pattern: signedStatedAmountPattern.source,
+                        description: `${statedAmountDescription} Start with "-" to remove an amount.`,
+                      }
+                    : {
+                        type: "string",
+                        pattern: statedAmountPattern.source,
+                        description: statedAmountDescription,
+                      },
                 ]
               : [key, value],
           ),
