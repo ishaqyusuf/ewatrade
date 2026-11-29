@@ -41,7 +41,7 @@
     "@hono/trpc-server": "^0.4.2",
     "@hono/zod-openapi": "^1.4.0",
     "@napi-rs/canvas": "0.1.100",
-    "@sentry/bun": "^10.72.0",
+    "@sentry/bun": "^10.78.0",
     "@trpc/server": "^11.16.0",
     "ai": "6.0.141",
     "google-auth-library": "^11.1.0",

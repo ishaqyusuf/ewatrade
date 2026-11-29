@@ -39,7 +39,7 @@
     "@ewatrade/utils": "workspace:*",
     "@trigger.dev/build": "4.5.16",
     "@trigger.dev/core": "4.5.16",
-    "@sentry/node": "^10.72.0",
+    "@sentry/node": "^10.78.0",
     "@trigger.dev/sdk": "4.5.16",
     "sharp": "0.35.5",
     "libheif-js": "1.23.2",
