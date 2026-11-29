@@ -12,6 +12,14 @@ function getApiOrigin() {
 }
 
 const nextConfig: NextConfig = {
+  // Performance budget build (scripts/storefront-perf-budget.mjs): builds
+  // beside the dev server's `.next` and leaves type checks to `typecheck`.
+  ...(process.env.STOREFRONT_PERF_BUILD === "1"
+    ? {
+        distDir: "../../output/storefront-perf/next",
+        typescript: { ignoreBuildErrors: true },
+      }
+    : {}),
   allowedDevOrigins:
     process.env.NODE_ENV === "production"
       ? undefined

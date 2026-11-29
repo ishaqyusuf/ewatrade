@@ -27,13 +27,25 @@ type Props = {
 }
 
 /**
+ * Local only: `next dev`, or a production build started with
+ * `STOREFRONT_QA_FIXTURES=1` so the performance budget measures real bundles
+ * (`scripts/storefront-perf-budget.mjs`). Always APP_ENV=local, never deployed.
+ */
+function qaFixturesAllowed() {
+  if (process.env.APP_ENV !== "local") return false
+  return (
+    process.env.NODE_ENV === "development" ||
+    process.env.STOREFRONT_QA_FIXTURES === "1"
+  )
+}
+
+/**
  * Local development only: renders a synthetic golden business through the
  * real template renderer, with no database, tenant or network reads. The
  * screenshot matrix (`scripts/storefront-golden-screenshots.mjs`) drives it.
  */
 export default async function QaFixturePreview({ searchParams }: Props) {
-  if (process.env.NODE_ENV !== "development" || process.env.APP_ENV !== "local")
-    notFound()
+  if (!qaFixturesAllowed()) notFound()
   const params = await searchParams
   const name = params.fixture as GoldenFixtureName
   if (!GOLDEN_FIXTURE_NAMES.includes(name)) notFound()

@@ -50,6 +50,7 @@
     "dev:services": "node ./scripts/with-workspace-env.mjs bun --env-file=/dev/null ../local-infra-kit/bin/dev-services.ts --profile ewatrade",
     "dev:storefront": "bun run dev --filter storefront",
     "storefront:golden": "node scripts/storefront-golden-screenshots.mjs",
+    "storefront:perf": "node scripts/storefront-perf-budget.mjs",
     "dev:marketing": "bun run dev --filter marketing",
     "dev:pos": "bun run dev --filter pos",
     "dev:dashboard": "bun run dev --filter dashboard",
