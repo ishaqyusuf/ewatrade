@@ -9,10 +9,8 @@ import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useRouter } from "expo-router"
-import { useState } from "react"
-import { Share } from "react-native"
+import { StoreLinkActions } from "./store-link-actions"
 import {
-  displayUrl,
   storefrontNeedsOwner,
   storefrontStatusCopy,
   useStorefrontStatus,
@@ -31,7 +29,6 @@ export function OnlineStoreHomeCard({
 }) {
   const router = useRouter()
   const { owner, offline, query } = useStorefrontStatus()
-  const [shareError, setShareError] = useState<string | null>(null)
   if (!owner) return null
   const status = query.data
   if (!status) {
@@ -88,38 +85,8 @@ export function OnlineStoreHomeCard({
           </View>
         </Pressable>
         {live ? (
-          <View className="gap-3 py-3">
-            <Text
-              selectable
-              className="text-sm font-bold text-primary"
-              numberOfLines={1}
-            >
-              {displayUrl(status.url)}
-            </Text>
-            <AuthMethodButton
-              icon="Share"
-              label="Share store link"
-              tone={copy.action ? "subtle" : "primary"}
-              onPress={() => {
-                setShareError(null)
-                void Share.share({
-                  message: status.url,
-                  url: status.url,
-                }).catch(() =>
-                  setShareError(
-                    "Couldn’t open sharing. Press and hold the link to copy it.",
-                  ),
-                )
-              }}
-            />
-            {shareError ? (
-              <Text
-                accessibilityRole="alert"
-                className="text-xs text-destructive"
-              >
-                {shareError}
-              </Text>
-            ) : null}
+          <View className="py-3">
+            <StoreLinkActions primary={!copy.action} url={status.url} />
           </View>
         ) : null}
         {copy.action ? (

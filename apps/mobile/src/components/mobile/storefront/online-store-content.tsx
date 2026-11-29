@@ -11,16 +11,12 @@ import { useGrowthIntent } from "@/hooks/use-growth-intent"
 import { getPlan } from "@/lib/retail-ops-subscription"
 import { useTRPC } from "@/trpc/client"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import * as Clipboard from "expo-clipboard"
 import * as Crypto from "expo-crypto"
 import { useRouter } from "expo-router"
 import { useState } from "react"
-import { Alert, Linking, ScrollView, Share } from "react-native"
-import {
-  displayUrl,
-  storefrontStatusCopy,
-  useStorefrontStatus,
-} from "./storefront-status"
+import { Alert, ScrollView } from "react-native"
+import { StoreLinkActions } from "./store-link-actions"
+import { storefrontStatusCopy, useStorefrontStatus } from "./storefront-status"
 
 /**
  * Online store on the phone: status, the link, and the one step that gets a
@@ -118,7 +114,7 @@ export function OnlineStoreContent() {
   const confirmPublish = () =>
     Alert.alert(
       status.state === "live" ? "Publish your changes?" : "Publish your store?",
-      `Customers will see your saved design at ${displayUrl(status.url)}.`,
+      "Customers will see your saved design.",
       [
         { text: "Not now", style: "cancel" },
         { text: "Publish", onPress: () => void publishNow() },
@@ -149,41 +145,7 @@ export function OnlineStoreContent() {
         </View>
 
         {live ? (
-          <View className="gap-3">
-            <Text
-              selectable
-              className="rounded-2xl border border-border px-3.5 py-3 text-sm font-bold text-primary"
-            >
-              {displayUrl(status.url)}
-            </Text>
-            <AuthMethodButton
-              icon="Share"
-              label="Share store link"
-              tone={copy.action ? "subtle" : "primary"}
-              onPress={() =>
-                void Share.share({ message: status.url, url: status.url })
-              }
-            />
-            <View className="flex-row gap-3">
-              <View className="flex-1">
-                <AuthMethodButton
-                  icon="Copy"
-                  label="Copy link"
-                  onPress={() => {
-                    void Clipboard.setStringAsync(status.url)
-                    setMessage({ tone: "ok", text: "Link copied." })
-                  }}
-                />
-              </View>
-              <View className="flex-1">
-                <AuthMethodButton
-                  icon="Eye"
-                  label="Open store"
-                  onPress={() => void Linking.openURL(status.url)}
-                />
-              </View>
-            </View>
-          </View>
+          <StoreLinkActions primary={!copy.action} url={status.url} />
         ) : null}
 
         {status.nextAction === "set_up" ? (
@@ -281,10 +243,10 @@ export function OnlineStoreContent() {
           }}
           meta={
             status.customDomain
-              ? status.customDomain
+              ? "Your own domain"
               : status.pendingDomain
-                ? `${status.pendingDomain.hostname} · not connected yet`
-                : displayUrl(status.platformUrl)
+                ? "Your domain isn’t connected yet"
+                : "Free ẸwáTrade address"
           }
           onPress={() => router.push("/domain-management-modal")}
           title="Web address"
