@@ -8,10 +8,11 @@ import { CommerceStudioSectionPreview } from "../commerce-studio/render"
 import { MarketHallDetail } from "../market-hall/render"
 import { ServiceConciergeHeader } from "../service-concierge/render"
 import { TemplateActions, TemplateHost } from "../shared/commerce"
-import { readableCanvasColors } from "../shared/theme"
+import { onAccentColor, readableCanvasColors } from "../shared/theme"
 import { portableFamily, portableSectionKind } from "./catalog"
 import type { CanvasEditing } from "./copy"
 import { CanvasSection } from "./section"
+import { ShopfrontHeader, isShopfront } from "./shopfront"
 
 export type { CanvasEditing } from "./copy"
 export { phraseKeys } from "./rotation"
@@ -44,7 +45,11 @@ export function CanvasStorefront({
   if (!page) return null
   const family = portableFamily(composition.template.key)
   const concierge = composition.template.key === "service-concierge"
+  const shopfront = isShopfront(composition.template)
   const theme = {
+    ...(shopfront
+      ? { "--cv-on-accent": onAccentColor(composition.theme.accent) }
+      : {}),
     "--cv-accent": composition.theme.accent,
     "--cv-accent-text": readableCanvasColors(composition.theme).accentText,
     "--cv-background": readableCanvasColors(composition.theme).background,
@@ -63,12 +68,21 @@ export function CanvasStorefront({
   } as CSSProperties
   const site = (
     <div
-      className={`cv-site tf-store tf-${family === "desk" ? "desk" : "retail"}`}
+      className={`cv-site tf-store tf-${family === "desk" ? "desk" : "retail"}${shopfront ? " cv-shopfront" : ""}`}
       data-template={composition.template.key}
       data-page={page.key}
       style={theme}
     >
-      {concierge ? (
+      {shopfront ? (
+        <ShopfrontHeader
+          name={resources.business.name}
+          pages={composition.pages}
+          current={page.key}
+          domain={domain}
+          onPageChange={onPageChange}
+          sticky={!editing && !onPageChange}
+        />
+      ) : concierge ? (
         <ServiceConciergeHeader
           name={resources.business.name}
           pages={composition.pages}
@@ -124,9 +138,13 @@ export function CanvasStorefront({
       </main>
       <footer className="cv-footer">
         <div className="cv-wrap">
-          <span>
-            {resources.business.name} · {domain}
-          </span>
+          {shopfront ? (
+            <span>© {resources.business.name}</span>
+          ) : (
+            <span>
+              {resources.business.name} · {domain}
+            </span>
+          )}
           <span>
             <StorefrontAttribution />
           </span>
@@ -177,7 +195,14 @@ export function CanvasSectionPreview({
       },
     },
   }
+  const shopfront = isShopfront(
+    snapshot.composition.template,
+    section.source?.templateKey ?? snapshot.composition.template.key,
+  )
   const theme = {
+    ...(shopfront
+      ? { "--cv-on-accent": onAccentColor(snapshot.composition.theme.accent) }
+      : {}),
     "--cv-accent": snapshot.composition.theme.accent,
     "--cv-accent-text": readableCanvasColors(snapshot.composition.theme)
       .accentText,
@@ -196,7 +221,10 @@ export function CanvasSectionPreview({
   } as CSSProperties
   return (
     <TemplateHost snapshot={minimal}>
-      <div className="cv-site tf-store tf-retail" style={theme}>
+      <div
+        className={`cv-site tf-store tf-retail${shopfront ? " cv-shopfront" : ""}`}
+        style={theme}
+      >
         <CanvasSection
           section={section}
           snapshot={minimal}

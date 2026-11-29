@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import type { SectionInstance } from "../../../storefront-contracts/src/manifest"
 import { type CanvasEditing, Copy } from "./copy"
+import { ShopfrontIcon } from "./shopfront-icons"
 
 export const phraseKeys = [
   "phrase-one",
@@ -17,12 +18,15 @@ export function Rotation({
   editing,
   thumbnail,
   phrasesOverride,
+  iconPause = false,
 }: {
   section: SectionInstance
   editing?: CanvasEditing
   thumbnail?: boolean
   /** Live pages swap untouched template filler for the shop's own categories. */
   phrasesOverride?: string[]
+  /** Catalog shopfront: a round icon button named by what it does next. */
+  iconPause?: boolean
 }) {
   const phrases =
     phrasesOverride ??
@@ -73,7 +77,20 @@ export function Rotation({
           {phrases[index % Math.max(phrases.length, 1)] ?? "Your phrase"}
         </button>
       </h1>
-      {!thumbnail ? (
+      {!thumbnail && iconPause ? (
+        <button
+          className="cv-pause cv-pause-icon"
+          type="button"
+          aria-label={
+            paused || reduced
+              ? "Play rotating headline"
+              : "Pause rotating headline"
+          }
+          onClick={() => setPaused(!paused)}
+        >
+          <ShopfrontIcon name={paused || reduced ? "play" : "pause"} />
+        </button>
+      ) : !thumbnail ? (
         <button
           className="cv-pause"
           type="button"

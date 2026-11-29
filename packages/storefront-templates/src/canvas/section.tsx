@@ -23,6 +23,14 @@ import {
 } from "./catalog"
 import { type CanvasEditing, Copy } from "./copy"
 import { Rotation, phraseKeys } from "./rotation"
+import {
+  ShopfrontContact,
+  ShopfrontHero,
+  ShopfrontStory,
+  isShopfront,
+  shopfrontFacts,
+} from "./shopfront"
+import { ShopfrontCollection } from "./shopfront-collection"
 
 /** Shared section render: library previews, editor and published pages use the same markup. */
 export function CanvasSection({
@@ -68,8 +76,63 @@ export function CanvasSection({
   )
   const cover = storefrontDesignAsset(section.settings.cover)
   const concierge = snapshot.composition.template.key === "service-concierge"
+  const shopfront = isShopfront(snapshot.composition.template, source)
   let body: ReactNode
-  if (concierge && kind === "story")
+  if (shopfront && kind === "intro") {
+    const pageSections =
+      snapshot.composition.pages.find((page) =>
+        page.sections.some((entry) => entry.id === section.id),
+      )?.sections ?? []
+    body = (
+      <ShopfrontHero
+        snapshot={snapshot}
+        headline={copy("headline", business.name)}
+        tagline={copy("tagline", business.description ?? "", true)}
+        cover={cover ?? null}
+        browse={pageSections.some(
+          (entry) =>
+            entry.visible && portableSectionKind(entry.type) === "collection",
+        )}
+        domain={domain}
+      />
+    )
+  } else if (shopfront && kind === "story") {
+    const showStory = !(
+      live &&
+      !section.settings.tagline &&
+      !business.description
+    )
+    if (!showStory && !shopfrontFacts(snapshot).steps.length) return null
+    body = (
+      <ShopfrontStory
+        snapshot={snapshot}
+        eyebrow={business.name}
+        headline={copy("headline", "Our story")}
+        story={copy(
+          "tagline",
+          live
+            ? (business.description ?? "")
+            : editing
+              ? "Tell your story…"
+              : "",
+          true,
+        )}
+        cover={cover ?? null}
+        showStory={showStory}
+      />
+    )
+  } else if (shopfront && kind === "contact")
+    body = (
+      <ShopfrontContact
+        snapshot={snapshot}
+        heading={copy("heading")}
+        cta={copy("cta", "Message us")}
+        ctaText={String(section.settings.cta || "Message us")}
+        domain={domain}
+        editing={!!editing}
+      />
+    )
+  else if (concierge && kind === "story")
     body = (
       <ServiceConciergeStory
         headline={copy("headline", "Our story")}
@@ -150,6 +213,7 @@ export function CanvasSection({
           editing={editing}
           thumbnail={thumbnail}
           phrasesOverride={categories}
+          iconPause={shopfront}
         />
       )
   } else if (section.type === "service-concierge-collection")
@@ -195,7 +259,16 @@ export function CanvasSection({
           ? "Products"
           : "Services"
         : String(section.settings.heading)
-    body = (
+    body = shopfront ? (
+      <ShopfrontCollection
+        syncUrl={syncUrl && !editing && !thumbnail}
+        domain={domain}
+        heading={collectionHeading}
+        headingContent={live ? collectionHeading : copy("heading")}
+        showCategories={section.settings["show-categories"] === true}
+        after={after}
+      />
+    ) : (
       <CommerceCollection
         syncUrl={syncUrl && !editing && !thumbnail}
         domain={domain}
