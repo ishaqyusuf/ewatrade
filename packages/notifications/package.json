@@ -10,6 +10,7 @@
     "./core-types": "./src/core-types.ts",
     "./delivery": "./src/delivery.ts",
     "./payload-utils": "./src/payload-utils/index.ts",
+    "./push": "./src/push/expo-push.ts",
     "./services/email-service": "./src/services/email-service.ts",
     "./services/customer-messaging-service": "./src/services/customer-messaging-service.ts",
     "./services": "./src/services/triggers.ts",
