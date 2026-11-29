@@ -131,9 +131,16 @@ export async function storefrontRequestDetail(
       else record = await loadStorefrontRequestRecord(db, scope, input)
     }
   }
-  const [receiptUrl, emails] = await Promise.all([
+  const [receiptUrl, emails, book] = await Promise.all([
     storefrontRequestReceiptUrl(db, record),
     listStorefrontCustomerEmailSends(db, record),
+    // Without bank details, say where to add them: finance comes first.
+    account
+      ? null
+      : db.financeBook.findFirst({
+          where: { tenantId: scope.tenantId, currencyCode: "NGN" },
+          select: { id: true },
+        }),
   ])
   const view = await storefrontRequestLifecycleView(db, record, {
     receiptUrl,
@@ -143,6 +150,11 @@ export async function storefrontRequestDetail(
   return {
     ...view,
     linkBlocked,
+    bankSetupHref: account
+      ? null
+      : book
+        ? "/finance/accounts?financeSheet=bank-details"
+        : "/finance",
     payment: view.payment
       ? {
           ...view.payment,

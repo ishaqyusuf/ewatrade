@@ -45,6 +45,8 @@ export type LifecycleDetail = Pick<
   | "payment"
   | "claimRejected"
   | "bankDetailsMissing"
+  | "serviceJobId"
+  | "bankSetupHref"
   | "linkBlocked"
   | "canEmail"
   | "customerEmail"
@@ -191,9 +193,11 @@ export function StorefrontRequestLifecycle({
                 add the account they should pay into.
                 <Link
                   className={buttonVariants({ size: "sm", variant: "outline" })}
-                  href={BANK_DETAILS_HREF}
+                  href={detail.bankSetupHref ?? BANK_DETAILS_HREF}
                 >
-                  Add bank details
+                  {detail.bankSetupHref === "/finance"
+                    ? "Set up finance first"
+                    : "Add bank details"}
                 </Link>
               </AlertDescription>
             </Alert>
@@ -243,14 +247,25 @@ export function StorefrontRequestLifecycle({
                 Mark ready
               </Button>
             ) : null}
-            <Button
-              variant={status === "ready" ? "default" : "outline"}
-              disabled={busy}
-              onClick={() => complete.mutate(target)}
-            >
-              {complete.isPending ? <Spinner /> : null}
-              Mark completed
-            </Button>
+            {detail.serviceJobId ? (
+              <Link
+                className={buttonVariants({
+                  variant: status === "ready" ? "default" : "outline",
+                })}
+                href={`/services?serviceSheet=job&jobId=${encodeURIComponent(detail.serviceJobId)}`}
+              >
+                Open service job to complete
+              </Link>
+            ) : (
+              <Button
+                variant={status === "ready" ? "default" : "outline"}
+                disabled={busy}
+                onClick={() => complete.mutate(target)}
+              >
+                {complete.isPending ? <Spinner /> : null}
+                Mark completed
+              </Button>
+            )}
             <Button
               variant="ghost"
               disabled={busy}

@@ -1369,12 +1369,9 @@ function ServiceRequestDetail({
         ) : quote?.acceptedOrderId ? (
           <div className="grid gap-2 rounded-[var(--ui-radius-surface)] border border-border p-4">
             <b className="font-medium">Quote accepted · order created</b>
-            <Link
-              className={buttonVariants({ className: "w-fit" })}
-              href={`/sales/orders/${quote.acceptedOrderId}`}
-            >
-              Open order to request payment or schedule
-            </Link>
+            <p className="text-sm text-muted-foreground">
+              Payment, the booking and completion continue below.
+            </p>
           </div>
         ) : open ? (
           <div className="grid gap-3 rounded-[var(--ui-radius-surface)] border border-border p-4">

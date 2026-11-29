@@ -68,6 +68,7 @@ type OrderFacts = {
     }[]
   }[]
   _count: { manualPaymentLinks: number }
+  serviceJobs: { id: string }[]
 }
 
 const orderSelect = {
@@ -106,6 +107,8 @@ const orderSelect = {
     },
   },
   _count: { select: { manualPaymentLinks: true } },
+  // Booked services run through their service job, which completes the Order.
+  serviceJobs: { select: { id: true }, take: 1 },
 }
 
 export type StorefrontRequestRecord = {
@@ -640,6 +643,8 @@ export async function storefrontRequestLifecycleView(
           }
         : null,
     claimRejected,
+    /** Complete this one from its service job (work record and sign-off). */
+    serviceJobId: order?.serviceJobs[0]?.id ?? null,
     bankDetailsMissing:
       Boolean(order) &&
       !linkOpen &&
@@ -780,6 +785,11 @@ export async function completeStorefrontRequest(
   // The batch already completed the Order: no follow-up read is needed.
   if (fulfilledStatus === "COMPLETED" && !serviceLines.length)
     return { lifecycle: "completed" as const, replayed: false }
+  if (serviceLines.length && order.serviceJobs.length)
+    throw new StorefrontOrderError(
+      "INVALID_STATE",
+      "Finish this booking on its service job. The job records the work and completes the order.",
+    )
   for (const line of lines) {
     if (
       line.kind !== "SERVICE" ||
