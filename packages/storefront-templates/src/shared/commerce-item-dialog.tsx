@@ -13,8 +13,9 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ewatrade/ui"
-import type { CSSProperties } from "react"
+import { type CSSProperties, useState } from "react"
 import type { useCommerceDetail } from "./commerce-detail"
+import { useQuickAddToBag } from "./quick-add"
 import { TemplateActions } from "./template-actions"
 
 /** The shared item detail dialog: photo, price, option picker and contact actions. */
@@ -43,6 +44,8 @@ export function CommerceItemDialog({
     itemAction,
     action,
   } = detail
+  const addToBag = useQuickAddToBag(selected, currentOption?.id)
+  const [bagNotice, setBagNotice] = useState({ itemId: "", message: "" })
   return (
     <Dialog
       open={!!selected}
@@ -107,6 +110,18 @@ export function CommerceItemDialog({
               </p>
             ) : null}
             <div className="tf-dialog-actions">
+              {addToBag ? (
+                <Button
+                  onClick={() => {
+                    const failure = addToBag()
+                    if (failure)
+                      setBagNotice({ itemId: selected.id, message: failure })
+                    else close()
+                  }}
+                >
+                  Add to bag
+                </Button>
+              ) : null}
               {requestAction ? (
                 <Button
                   disabled={
@@ -120,7 +135,7 @@ export function CommerceItemDialog({
               ) : null}
               {itemAction ? (
                 <Button
-                  variant="outline"
+                  variant={addToBag ? "ghost" : "outline"}
                   disabled={action.busy}
                   onClick={() => void action.run(itemAction)}
                 >
@@ -129,7 +144,7 @@ export function CommerceItemDialog({
                   ↗
                 </Button>
               ) : null}
-              {!requestAction && !itemAction ? (
+              {!addToBag && !requestAction && !itemAction ? (
                 <p>
                   Customer requests and messaging are unavailable for this
                   offering.
@@ -151,6 +166,9 @@ export function CommerceItemDialog({
               item={selected}
               selectedOptions={selectedOptions}
             />
+            {bagNotice.itemId === selected.id && bagNotice.message ? (
+              <output>{bagNotice.message}</output>
+            ) : null}
             {action.notice ? <output>{action.notice}</output> : null}
           </>
         ) : null}
