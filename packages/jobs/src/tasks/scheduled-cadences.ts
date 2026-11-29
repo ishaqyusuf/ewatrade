@@ -8,6 +8,7 @@ import {
   isWebsiteDomainsLaunchApproved,
   purgeExpiredAccountPrivacyVerification,
   purgeExpiredPhoneOtpChallenges,
+  sweepStorefrontRequestReminders,
 } from "@ewatrade/db/queries"
 import { listActiveTenantPhotoErasureRuns } from "@ewatrade/db/tenant-photo-erasure"
 import { idempotencyKeys, logger, schedules } from "@trigger.dev/sdk/v3"
@@ -193,6 +194,10 @@ export const SCHEDULED_CADENCES = {
       sweep(
         "storefront.template-update-emails",
         runStorefrontTemplateUpdateEmails,
+      ),
+      // One business reminder after a day, expiry after a week (no own run).
+      sweep("storefront.request-reminders", () =>
+        sweepStorefrontRequestReminders(prisma),
       ),
       start(accountPrivacyNoticeAlert, () =>
         env("ACCOUNT_PRIVACY_NOTICE_ALERTS_ENABLED"),

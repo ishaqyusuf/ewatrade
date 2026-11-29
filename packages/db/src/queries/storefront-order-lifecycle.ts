@@ -974,3 +974,149 @@ export function countStorefrontCustomerEmailSends(
     },
   })
 }
+
+/** Unhandled requests get one business reminder after a day... */
+export const STOREFRONT_REQUEST_REMINDER_AFTER_MS = 24 * 3600_000
+/** ...and close as declined (with a customer-facing reason) after a week. */
+export const STOREFRONT_REQUEST_EXPIRY_AFTER_MS = 7 * 24 * 3600_000
+const SWEEP_BATCH = 100
+
+export const storefrontExpiryReasons = {
+  business:
+    "This request expired because the business didn't reply in time. You can send a new request.",
+  customer:
+    "This request expired because we didn't hear back. You can send a new request.",
+} as const
+
+/**
+ * Hourly safety net (a sweep step in the existing cadence, so it costs no
+ * extra Trigger.dev run): remind the business once about requests still
+ * waiting after a day, through the existing merchant-alert/in-app path, and
+ * expire requests nobody handled within a week.
+ */
+export async function sweepStorefrontRequestReminders(
+  db: PrismaClient,
+  now = new Date(),
+) {
+  const remindBefore = new Date(
+    now.getTime() - STOREFRONT_REQUEST_REMINDER_AFTER_MS,
+  )
+  const expireBefore = new Date(
+    now.getTime() - STOREFRONT_REQUEST_EXPIRY_AFTER_MS,
+  )
+  let reminded = 0
+  let expired = 0
+
+  const staleOrders = await db.storefrontOrderRequest.findMany({
+    where: {
+      status: { in: ["SUBMITTED", "NEEDS_INFORMATION"] },
+      createdAt: { lt: expireBefore },
+    },
+    take: SWEEP_BATCH,
+    select: { id: true, status: true },
+  })
+  for (const row of staleOrders) {
+    const changed = await db.storefrontOrderRequest.updateMany({
+      where: { id: row.id, status: row.status },
+      data: {
+        status: "DECLINED",
+        staffResponse:
+          row.status === "NEEDS_INFORMATION"
+            ? storefrontExpiryReasons.customer
+            : storefrontExpiryReasons.business,
+        decidedAt: now,
+        revision: { increment: 1 },
+      },
+    })
+    expired += changed.count
+  }
+
+  const dueOrders = await db.storefrontOrderRequest.findMany({
+    where: {
+      status: "SUBMITTED",
+      reminderSentAt: null,
+      createdAt: { lt: remindBefore, gte: expireBefore },
+    },
+    take: SWEEP_BATCH,
+    select: { id: true, tenantId: true, storeId: true },
+  })
+  for (const row of dueOrders) {
+    await db.storefrontMerchantAlert.createMany({
+      data: [
+        {
+          tenantId: row.tenantId,
+          storeId: row.storeId,
+          kind: "ORDER",
+          orderRequestId: row.id,
+          dedupeKey: `order-request:${row.id}:reminder`,
+        },
+      ],
+      skipDuplicates: true,
+    })
+    await db.storefrontOrderRequest.updateMany({
+      where: { id: row.id, reminderSentAt: null },
+      data: { reminderSentAt: now },
+    })
+    reminded++
+  }
+
+  const staleServices = await db.storefrontServiceRequestContext.findMany({
+    where: {
+      createdAt: { lt: expireBefore },
+      serviceRequest: { status: { in: ["SUBMITTED", "NEEDS_INFORMATION"] } },
+    },
+    take: SWEEP_BATCH,
+    select: {
+      serviceRequest: { select: { id: true, status: true } },
+    },
+  })
+  for (const row of staleServices) {
+    const request = row.serviceRequest
+    const changed = await db.serviceRequest.updateMany({
+      where: { id: request.id, status: request.status },
+      data: {
+        status: "DECLINED",
+        staffResponse:
+          request.status === "NEEDS_INFORMATION"
+            ? storefrontExpiryReasons.customer
+            : storefrontExpiryReasons.business,
+        revision: { increment: 1 },
+      },
+    })
+    expired += changed.count
+  }
+
+  const dueServices = await db.storefrontServiceRequestContext.findMany({
+    where: {
+      reminderSentAt: null,
+      createdAt: { lt: remindBefore, gte: expireBefore },
+      serviceRequest: { status: "SUBMITTED" },
+    },
+    take: SWEEP_BATCH,
+    select: {
+      id: true,
+      tenantId: true,
+      serviceRequest: { select: { id: true, storeId: true } },
+    },
+  })
+  for (const row of dueServices) {
+    await db.storefrontMerchantAlert.createMany({
+      data: [
+        {
+          tenantId: row.tenantId,
+          storeId: row.serviceRequest.storeId,
+          kind: "SERVICE",
+          serviceContextId: row.id,
+          dedupeKey: `service-request:${row.serviceRequest.id}:reminder`,
+        },
+      ],
+      skipDuplicates: true,
+    })
+    await db.storefrontServiceRequestContext.updateMany({
+      where: { id: row.id, reminderSentAt: null },
+      data: { reminderSentAt: now },
+    })
+    reminded++
+  }
+  return { reminded, expired }
+}
