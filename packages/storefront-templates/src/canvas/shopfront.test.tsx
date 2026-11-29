@@ -119,3 +119,15 @@ test("other canvas templates keep their own design", () => {
     expect(html).not.toContain("--cv-on-accent")
   }
 })
+
+test("About, which loads no catalog, never claims the shop is empty", () => {
+  const base = snapshot("mixed-catalog")
+  const { offeringCounts: _counts, ...catalog } = base.resources.catalog
+  const about = shopfrontFacts({
+    ...base,
+    resources: { ...base.resources, catalog: { ...catalog, items: [] } },
+  })
+  expect(about.steps[0]?.text).toBe("See what is available and what it costs.")
+  const empty = shopfrontFacts(snapshot("empty-catalog"))
+  expect(empty.steps[0]?.text ?? "").not.toContain("See what is available")
+})

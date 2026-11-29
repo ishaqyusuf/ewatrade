@@ -64,6 +64,7 @@ export function shopfrontFacts(snapshot: StorefrontClientSnapshot) {
     services: catalog.items.filter((item) => item.kind === "SERVICE").length,
   }
   const total = counts.products + counts.services
+  const knownEmpty = catalog.offeringCounts !== undefined
   const offer =
     counts.services && !counts.products
       ? "services"
@@ -111,9 +112,12 @@ export function shopfrontFacts(snapshot: StorefrontClientSnapshot) {
           : offer === "products"
             ? "Browse the products"
             : "Browse the catalog",
-      text: total
-        ? "See what is available and what it costs."
-        : `New ${offer === "mixed" ? "products and services" : offer} are being added.`,
+      // Pages such as About load no catalog: an empty list there is unknown,
+      // not empty, so only known counts may say nothing is listed yet.
+      text:
+        total || !knownEmpty
+          ? "See what is available and what it costs."
+          : `New ${offer === "mixed" ? "products and services" : offer} are being added.`,
     },
   ]
   if (whatsapp)
