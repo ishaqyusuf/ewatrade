@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto"
 import { Prisma, type PrismaClient } from "../../generated/prisma/client"
+import {
+  type RecordedBusinessAlert,
+  pushBusinessAlertsSafely,
+  recordBusinessAlert,
+} from "./business-alerts"
 import type { DbClient } from "./types"
 
 /**
@@ -75,6 +80,7 @@ export async function dispatchStorefrontMerchantAlerts(
       FOR UPDATE SKIP LOCKED)
     RETURNING "id"`
   const results: { id: string; status: string }[] = []
+  const phoneEventIds: string[] = []
   for (const { id } of claimed) {
     const alert = await db.storefrontMerchantAlert.findFirst({
       where: { id, claimId },
@@ -85,6 +91,7 @@ export async function dispatchStorefrontMerchantAlerts(
         kind: true,
         attemptCount: true,
         dedupeKey: true,
+        orderRequestId: true,
         tenant: { select: { name: true } },
         orderRequest: {
           select: {
@@ -96,6 +103,7 @@ export async function dispatchStorefrontMerchantAlerts(
         serviceContext: {
           select: {
             reference: true,
+            serviceRequestId: true,
             serviceRequest: {
               select: {
                 customerName: true,
@@ -114,6 +122,8 @@ export async function dispatchStorefrontMerchantAlerts(
       },
     })
     if (!alert) continue
+    const phoneAlert = await recordPhoneAlert(db, alert)
+    if (phoneAlert && !phoneAlert.replay) phoneEventIds.push(phoneAlert.eventId)
     const finish = (data: {
       status: "SENT" | "FAILED" | "SKIPPED" | "PENDING"
       lastError?: string | null
@@ -192,7 +202,101 @@ export async function dispatchStorefrontMerchantAlerts(
       results.push({ id, status: attempt >= MAX_ATTEMPTS ? "FAILED" : "RETRY" })
     }
   }
+  if (phoneEventIds.length) await pushBusinessAlertsSafely(db, phoneEventIds)
   return results
+}
+
+const firstNames = (names: string[]) => {
+  const unique = [...new Set(names.filter(Boolean))]
+  return unique.length ? unique.join(", ").slice(0, 240) : null
+}
+
+/**
+ * Mirror the storefront alert into the business's phone alerts (in-app list
+ * and push). Idempotent per alert row; failures never block WhatsApp dispatch.
+ */
+async function recordPhoneAlert(
+  db: PrismaClient,
+  alert: {
+    id: string
+    tenantId: string
+    storeId: string
+    kind: "ORDER" | "SERVICE"
+    dedupeKey: string
+    orderRequestId: string | null
+    orderRequest: {
+      reference: string
+      customerName: string
+      lines: { itemName: string }[]
+    } | null
+    serviceContext: {
+      reference: string
+      serviceRequestId: string
+      serviceRequest: {
+        customerName: string
+        lines: { offering: { catalogItem: { name: string } } }[]
+      }
+    } | null
+  },
+): Promise<RecordedBusinessAlert | null> {
+  const order = alert.orderRequest
+  const service = alert.serviceContext
+  const requestId =
+    alert.kind === "ORDER" ? alert.orderRequestId : service?.serviceRequestId
+  const reference = order?.reference ?? service?.reference
+  if (!requestId || !reference) return null
+  const customerLabel =
+    (order?.customerName ?? service?.serviceRequest.customerName)
+      ?.trim()
+      .slice(0, 240) || null
+  const event = eventOf(alert.dedupeKey)
+  const source = {
+    kind: "storefront_merchant_alert",
+    id: alert.id,
+    action: event,
+  }
+  try {
+    if (event === "new")
+      return await recordBusinessAlert(db, {
+        tenantId: alert.tenantId,
+        storeId: alert.storeId,
+        type:
+          alert.kind === "ORDER"
+            ? "order.storefront_requested"
+            : "service.storefront_requested",
+        source,
+        payload: {
+          requestId,
+          reference,
+          customerLabel,
+          itemSummary: order
+            ? firstNames(order.lines.map((line) => line.itemName))
+            : firstNames(
+                service?.serviceRequest.lines.map(
+                  (line) => line.offering.catalogItem.name,
+                ) ?? [],
+              ),
+        },
+      })
+    return await recordBusinessAlert(db, {
+      tenantId: alert.tenantId,
+      storeId: alert.storeId,
+      type: "customer.storefront_replied",
+      source,
+      payload: {
+        requestKind: alert.kind === "ORDER" ? "order" : "service",
+        requestId,
+        reference,
+        customerLabel,
+      },
+    })
+  } catch (error) {
+    console.error(
+      "storefront phone alert failed",
+      error instanceof Error ? error.message : error,
+    )
+    return null
+  }
 }
 
 /** Staff retry of a failed/skipped alert: re-queues the same deduplicated row. */
