@@ -1,3 +1,4 @@
+import { STOREFRONT_RUNTIME_VERSION } from "@ewatrade/storefront-contracts/manifest"
 import { describe, expect, test } from "bun:test"
 import type { PrismaClient } from "../../generated/prisma/client"
 import {
@@ -84,12 +85,21 @@ function fixture(
     store: {
       name: "Main Store",
       currencyCode: "NGN",
-      tenant: { timezone: "Africa/Lagos" },
+      tenant: { name: "Sample Crafts", timezone: "Africa/Lagos" },
     },
     offerings: offerings.map((offering) => ({
       offeringId: offering.id,
       offering,
     })),
+  }
+  const publicItem = {
+    id: "item-1",
+    name: "Leather Bag Cleaning",
+    kind: "SERVICE",
+    description: null,
+    categoryRecord: null,
+    illustrations: [],
+    offerings,
   }
   const db = {
     tenant: {
@@ -130,7 +140,32 @@ function fixture(
                 storeId: "store-1",
                 tenantId: "tenant-1",
                 status: "PUBLISHED",
-                store: { status: "ACTIVE" },
+                // The loader reads business facts on the Site row (one join).
+                tenant: {
+                  id: "tenant-1",
+                  name: "Sample Crafts",
+                  slug: "sample-crafts",
+                  dataClassification: "LIVE",
+                  timezone: "Africa/Lagos",
+                  metadata: { retailOpsPlanId: "growth" },
+                  subscription: {
+                    plan: { key: "growth" },
+                    provider: "MANUAL",
+                    status: "ACTIVE",
+                    billingSubscriptionId: null,
+                    currentPeriodEndsAt: null,
+                  },
+                },
+                store: {
+                  id: "store-1",
+                  name: "Main Store",
+                  status: "ACTIVE",
+                  tenantId: "tenant-1",
+                  currencyCode: "NGN",
+                  countryCode: "NG",
+                  description: null,
+                  supportPhone: null,
+                },
                 activeRelease: {
                   id: "release-1",
                   siteId: "site-1",
@@ -138,24 +173,19 @@ function fixture(
                   tenantId: "tenant-1",
                   composition: {},
                   contentHash: siteContentHash({}),
+                  runtimeVersion: STOREFRONT_RUNTIME_VERSION,
                 },
               },
             ]
           : [],
     },
     catalogItem: {
-      findMany: async () => [
-        {
-          id: "item-1",
-          name: "Leather Bag Cleaning",
-          kind: "SERVICE",
-          description: null,
-          categoryRecord: null,
-          illustrations: [],
-          offerings,
-        },
-      ],
-      findFirst: async () => null,
+      findMany: async () => [publicItem],
+      // The requested item is read on its own (highlighted) as well.
+      findFirst: async ({ where }: { where: { AND?: { id?: string }[] } }) =>
+        where.AND?.some((part) => part.id === publicItem.id)
+          ? publicItem
+          : null,
     },
     catalogCategory: { findMany: async () => [] },
     stockBalanceSource: { groupBy: async () => [] },
