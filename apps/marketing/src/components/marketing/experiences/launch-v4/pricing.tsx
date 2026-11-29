@@ -105,10 +105,12 @@ export function LaunchPricing({ signupEnabled }: { signupEnabled: boolean }) {
               {icons.users ?? icons.check}
             </span>
             <div>
-              <h3>Customer messages · Growth and Pro</h3>
+              <h3>WhatsApp customer messages · Growth and Pro</h3>
               <p>
-                Sending messages to your customers is a different feature. Your
-                assistant only talks to you about your business.
+                Every plan takes order and service requests from your
+                storefront. Messaging customers from ẸwáTrade is a Growth and
+                Pro feature. Your assistant only talks to you about your
+                business.
               </p>
             </div>
           </div>
@@ -189,7 +191,20 @@ export function LaunchPricing({ signupEnabled }: { signupEnabled: boolean }) {
                     "Included",
                     "Included",
                   ],
-                  ["Customer messages", "—", "—", "Included", "Included"],
+                  [
+                    "Order and service requests from your storefront",
+                    "Included",
+                    "Included",
+                    "Included",
+                    "Included",
+                  ],
+                  [
+                    "WhatsApp customer messages",
+                    "—",
+                    "—",
+                    "Included",
+                    "Included",
+                  ],
                   ["Offline sales devices · Coming soon", "1", "1", "5", "20"],
                 ].map(([label, ...values]) => (
                   <tr key={label}>

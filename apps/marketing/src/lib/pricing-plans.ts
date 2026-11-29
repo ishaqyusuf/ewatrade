@@ -8,7 +8,7 @@ import { getCreateStoreCta } from "./create-store-url"
 import { getMarketingPlanCta } from "./marketing-offers"
 
 export const PLAN_FEATURE_LABELS: Record<RetailOpsPlanFeature, string> = {
-  customerMessages: "Customer messages",
+  customerMessages: "WhatsApp customer messages",
   invoices: "Invoices",
   finance: "Finance",
   staff: "Staff accounts",
