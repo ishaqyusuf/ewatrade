@@ -171,7 +171,7 @@ export async function loadStorefrontRequestRecord(
           orderBy: { position: "asc" },
           select: { itemName: true, quantity: true, unitLabel: true },
         },
-        store: { select: { name: true } },
+        tenant: { select: { name: true } },
         confirmedOrder: { select: orderSelect },
       },
     })
@@ -183,7 +183,7 @@ export async function loadStorefrontRequestRecord(
       tenantId: row.tenantId,
       storeId: row.storeId,
       reference: row.reference,
-      businessName: row.store.name,
+      businessName: row.tenant.name,
       customerName: row.customerName,
       customerPhoneE164: row.customerPhone,
       customerEmail: row.customerEmail,
@@ -227,7 +227,8 @@ export async function loadStorefrontRequestRecord(
           customerPhone: true,
           customerEmail: true,
           staffResponse: true,
-          store: { select: { name: true, countryCode: true } },
+          store: { select: { countryCode: true } },
+          tenant: { select: { name: true } },
           lines: {
             select: {
               offeringName: true,
@@ -276,7 +277,7 @@ export async function loadStorefrontRequestRecord(
     tenantId: request.tenantId,
     storeId: request.storeId,
     reference: row.reference,
-    businessName: request.store.name,
+    businessName: request.tenant.name,
     customerName: request.customerName,
     customerPhoneE164: request.customerPhone
       ? (normalizeWhatsAppPhone(
