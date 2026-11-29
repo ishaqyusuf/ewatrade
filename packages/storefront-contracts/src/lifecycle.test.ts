@@ -128,6 +128,15 @@ describe("storefront lifecycle", () => {
     expect(pay).toContain("Hello Ngozi")
     expect(pay).toContain("https://shop.example/receipt/token")
     expect(pay).toContain("I've paid")
+    const expired = storefrontLifecycleDraftText({
+      ...facts,
+      status: "awaiting_payment",
+      paymentExpired: true,
+    })
+    expect(expired).toContain("have expired")
+    expect(expired).toContain("new ones shortly")
+    expect(expired).not.toContain("I've paid")
+    expect(expired).toContain("https://shop.example/receipt/token")
     const cancelled = storefrontLifecycleDraftText({
       ...facts,
       status: "cancelled",

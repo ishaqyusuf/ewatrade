@@ -615,6 +615,9 @@ export async function storefrontRequestLifecycleView(
         : null,
     receiptUrl: input.receiptUrl,
     claimRejected,
+    paymentExpired: Boolean(
+      link && !link.closedAt && link.expiresAt.getTime() <= Date.now(),
+    ),
   })
   const linkOpen = Boolean(link && !link.closedAt)
   return {

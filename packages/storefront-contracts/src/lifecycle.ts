@@ -171,6 +171,8 @@ export type StorefrontDraftFacts = {
   quote?: { totalMinor: number; currencyCode: string } | null
   receiptUrl?: string | null
   claimRejected?: boolean
+  /** The open payment link expired; a new one has to be sent. */
+  paymentExpired?: boolean
 }
 
 export function formatStorefrontMoney(minor: number, currency: string) {
@@ -232,6 +234,8 @@ export function storefrontLifecycleDraftText(facts: StorefrontDraftFacts) {
       const head = facts.claimRejected
         ? `${hello} We haven't received your payment for order ${order.orderNumber} yet. Please check the transfer and try again.`
         : `${hello} We've approved your ${what} (${ref}, order ${order.orderNumber}).\n\n${itemsText(facts.lines)}${fee}\nTotal: ${money(order.totalMinor)}`
+      if (facts.status === "awaiting_payment" && facts.paymentExpired)
+        return `${hello} The payment details for order ${order.orderNumber} have expired. We'll send you new ones shortly.${track}`
       const pay =
         facts.status === "awaiting_payment" && link
           ? `\n\nPay ${money(order.balanceMinor)} by bank transfer. The account details are here, and tap "I've paid" when done: ${link}`
