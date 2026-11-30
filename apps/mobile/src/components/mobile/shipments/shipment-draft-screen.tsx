@@ -15,6 +15,7 @@ import {
   shipmentDraftCurrencies,
   shipmentDraftFromDetail,
   shipmentHandFreightLeftMinor,
+  shipmentHandFreightProblem,
   shipmentMissingRates,
 } from "@ewatrade/utils/shipment-draft"
 import { SHIPMENT_SOURCE_CURRENCIES } from "@ewatrade/utils/shipments"
@@ -162,6 +163,13 @@ export function ShipmentDraftScreen({
       setView("rates")
       return
     }
+    const handProblem =
+      view === "costs" && detail
+        ? shipmentHandFreightProblem(draft, detail.totals.freightMinor, (m) =>
+            money(m, book.currencyCode),
+          )
+        : null
+    if (handProblem) return setError(handProblem)
     const built = buildShipmentDraftInput(draft, {
       bookId: book.id,
       storeId,

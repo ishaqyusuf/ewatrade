@@ -4,6 +4,7 @@ import {
   emptyShipmentDraft,
   emptyShipmentLine,
   shipmentHandFreightLeftMinor,
+  shipmentHandFreightProblem,
   shipmentMissingRates,
 } from "./shipment-draft"
 
@@ -87,5 +88,23 @@ describe("shipment draft", () => {
     expect(
       result.ok && result.input.lines.map((l) => l.freightOverrideMinor),
     ).toEqual(["300000", "800000"])
+  })
+
+  test("a by-hand split saves only when the shares match the freight", () => {
+    const draft = chinaDraft()
+    const naira = (minor: string) => `₦${Number(minor) / 100}`
+    expect(shipmentHandFreightProblem(draft, "1200000", naira)).toBeNull()
+    draft.split = "hand"
+    draft.lines = draft.lines.map((line, index) => ({
+      ...line,
+      freightOverride: index ? "8000" : "3000",
+    }))
+    expect(shipmentHandFreightProblem(draft, "1200000", naira)).toBe(
+      "Share the last ₦1000 of freight before saving.",
+    )
+    expect(shipmentHandFreightProblem(draft, "1000000", naira)).toBe(
+      "The shares are ₦1000 more than the freight.",
+    )
+    expect(shipmentHandFreightProblem(draft, "1100000", naira)).toBeNull()
   })
 })

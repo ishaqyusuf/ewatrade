@@ -26,6 +26,7 @@ import {
   shipmentDraftCurrencies,
   shipmentDraftFromDetail,
   shipmentHandFreightLeftMinor,
+  shipmentHandFreightProblem,
   shipmentMissingRates,
 } from "@ewatrade/utils/shipment-draft"
 import {
@@ -107,6 +108,16 @@ export function ShipmentDraftForm({
     setTried(true)
     if (step === "edit" && missingRates.length) {
       onStep("rates")
+      return
+    }
+    const handProblem =
+      step === "costs" && detail
+        ? shipmentHandFreightProblem(draft, detail.totals.freightMinor, (m) =>
+            money(m, bookCurrencyCode),
+          )
+        : null
+    if (handProblem) {
+      setError(handProblem)
       return
     }
     const built = buildShipmentDraftInput(draft, {

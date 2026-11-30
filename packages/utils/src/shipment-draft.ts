@@ -161,6 +161,23 @@ export function shipmentHandFreightLeftMinor(
   )
 }
 
+/**
+ * Why a by-hand freight split can't be saved yet (shares must add up to the
+ * freight exactly), or null when it can. `format` writes a minor amount.
+ */
+export function shipmentHandFreightProblem(
+  draft: ShipmentDraft,
+  freightMinor: string,
+  format: (minor: string) => string,
+) {
+  if (draft.split !== "hand") return null
+  const left = shipmentHandFreightLeftMinor(draft, freightMinor)
+  if (left === BigInt(0)) return null
+  return left > BigInt(0)
+    ? `Share the last ${format(left.toString())} of freight before saving.`
+    : `The shares are ${format((-left).toString())} more than the freight.`
+}
+
 /** finance.shipments.create/update body, or the first thing to fix. */
 export function buildShipmentDraftInput(
   draft: ShipmentDraft,
