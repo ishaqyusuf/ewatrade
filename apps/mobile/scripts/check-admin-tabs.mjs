@@ -36,7 +36,7 @@ const contracts = [
     markers: [
       "DISPLAY_TEXT_FONT_SCALE_CAP",
       "useLargeTextLayout",
-      "adjustsFontSizeToFit={!largeTextLayout}",
+      "DOCK_LABEL_LARGE_TEXT_SCALE_CAP",
       "numberOfLines={largeTextLayout ? 2 : 1}",
       "isOperationalNavigation",
       'textAlign: "center"',
@@ -91,7 +91,7 @@ const contracts = [
     file: "src/lib/admin-create-actions.ts",
     markers: [
       'label: "Goods"',
-      'label: "Service"',
+      'label: "Services"',
       "statusLabel: availability.hasProductItems",
     ],
   },
