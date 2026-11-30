@@ -80,7 +80,7 @@ export function ClassicSearchHeader({
         <Pressable
           accessibilityLabel="Close global search"
           accessibilityRole="button"
-          className="size-10 items-center justify-center rounded-full active:opacity-80"
+          className="size-11 items-center justify-center rounded-full"
           haptic
           onPress={onClose}
           transition
@@ -190,7 +190,7 @@ export function ClassicSearchScopes({
               accessibilityLabel={`${group.label}, ${group.count}`}
               accessibilityRole="button"
               accessibilityState={{ selected }}
-              className="min-h-[34px] flex-row items-center gap-1.5 rounded-full px-3 py-1.5 active:opacity-80"
+              className="min-h-11 flex-row items-center gap-1.5 rounded-full px-3.5 py-1.5"
               haptic
               onPress={() => onChange(selected ? "all" : group.type)}
               transition
@@ -313,7 +313,7 @@ export function ClassicSearchRow({
       accessibilityLabel={`${sell ? "Sell" : "Open"} ${item.title}, ${subtitle}${payment ? `, ${payment.label}` : ""}`}
       onPress={onPress}
       haptic
-      className="-mx-3.5 min-h-[62px] flex-row items-center gap-3 px-3.5 py-3 active:opacity-80"
+      className="-mx-3.5 min-h-[62px] flex-row items-center gap-3 px-3.5 py-3"
     >
       <View
         style={{
@@ -399,7 +399,7 @@ export function ClassicSearchActionChips({
             accessibilityHint={action.detail}
             accessibilityLabel={action.label}
             accessibilityRole="button"
-            className="min-h-[38px] flex-row items-center gap-[7px] rounded-xl px-3 py-2 active:opacity-80"
+            className="min-h-11 flex-row items-center gap-[7px] rounded-xl px-3 py-2"
             haptic
             onPress={action.onPress}
             transition
@@ -439,7 +439,7 @@ function SoftButton({
       <Pressable
         accessibilityLabel={label}
         accessibilityRole="button"
-        className="min-h-11 flex-row items-center justify-center gap-1.5 rounded-xl px-3 py-2 active:opacity-80"
+        className="min-h-11 flex-row items-center justify-center gap-1.5 rounded-xl px-3 py-2"
         haptic
         onPress={onPress}
         transition
