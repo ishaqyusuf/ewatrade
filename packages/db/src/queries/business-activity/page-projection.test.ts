@@ -542,6 +542,23 @@ test("empty actor or history results preserve scope and planned types without pl
   expect(empty.timeZone).toBe("UTC")
 })
 
+test("type choices: catalog keeps planned types, available drops them, none skips them", async () => {
+  await people()
+  const catalog = (await filters()).value
+  const available = (await filters({ types: "available" })).value
+  const none = (await filters({ types: "none" })).value
+  expect(catalog.types.some((type) => type.availability === "planned")).toBe(
+    true,
+  )
+  expect(available.types).toEqual(
+    catalog.types.filter((type) => type.availability !== "planned"),
+  )
+  expect(available.types.length).toBeGreaterThan(0)
+  expect(none.types).toEqual([])
+  expect(none.actors).toEqual(catalog.actors)
+  expect(none.actorNextCursor).toBe(catalog.actorNextCursor)
+})
+
 test("filter projection bounds people and availability despite unknown types and arbitrary origins", async () => {
   await people()
   await memory.exec(`INSERT INTO "BusinessActivityEvent" (id,"tenantId","storeId",type,category,"schemaVersion","businessEventKey","payloadHash","sourceKind","sourceId","sourceAction","actorKind","originChannel","actorMembershipId","occurredAt","recordedAt","recordingOrigin",payload)

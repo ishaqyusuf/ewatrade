@@ -14,6 +14,12 @@ export const businessActivityFiltersInput = z
   .object({
     actorQuery: z.string().trim().min(1).max(160).optional(),
     actorCursor: cursor,
+    /**
+     * Event types to include: the whole catalog (default, the assistant's
+     * contract), only types this Business records (Activity page), or none
+     * (person search pages).
+     */
+    types: z.enum(["catalog", "available", "none"]).default("catalog"),
   })
   .strict()
 

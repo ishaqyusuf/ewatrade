@@ -71,7 +71,10 @@ function ActivityPageBody({ timeZone }: { timeZone: string }) {
   const [personNames, setPersonNames] =
     useState<ReadonlyMap<string, string>>(NO_NAMES)
   const filters = useQuery(
-    mountOwnedRead(trpc.activity.filters.queryOptions({}, freshRead), mount),
+    mountOwnedRead(
+      trpc.activity.filters.queryOptions({ types: "available" }, freshRead),
+      mount,
+    ),
   )
   const list = useInfiniteQuery(
     mountOwnedRead(

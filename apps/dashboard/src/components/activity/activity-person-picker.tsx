@@ -99,6 +99,8 @@ function PersonResults({
     mountOwnedRead(
       trpc.activity.filters.queryOptions(
         {
+          // Person search only; the page reads the type choices once.
+          types: "none",
           ...(query ? { actorQuery: query } : {}),
           ...(cursor ? { actorCursor: cursor } : {}),
         },

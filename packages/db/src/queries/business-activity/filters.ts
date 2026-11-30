@@ -82,10 +82,14 @@ export async function getBusinessActivityFiltersInTransaction(
       ${pattern ? Prisma.sql`AND (u.name ILIKE ${pattern} OR u."displayName" ILIKE ${pattern})` : Prisma.empty}
       ORDER BY m.id ASC LIMIT 26
     ) actor),'[]'::jsonb) AS actors,
-    COALESCE((SELECT jsonb_agg(choice ORDER BY choice.type,choice."recordingOrigin") FROM (
+    ${
+      input.types === "none"
+        ? Prisma.sql`'[]'::jsonb`
+        : Prisma.sql`COALESCE((SELECT jsonb_agg(choice ORDER BY choice.type,choice."recordingOrigin") FROM (
       SELECT DISTINCT e.type, CASE WHEN e."recordingOrigin"='legacy_fact' THEN 'legacy_fact' ELSE 'snapshot' END AS "recordingOrigin"
       FROM "activitySources" e WHERE ${businessActivityScopeSql(scope)} AND e.type IN (${Prisma.join(knownTypes)})
-    ) choice),'[]'::jsonb) AS types`,
+    ) choice),'[]'::jsonb)`
+    } AS types`,
   )
   const rows = projection[0]?.actors ?? []
   const typeRows = projection[0]?.types ?? []
@@ -100,11 +104,16 @@ export async function getBusinessActivityFiltersInTransaction(
         availability[type] = legacy ? "legacy" : "recorded"
     }
   }
-  const types = businessEventCatalog(availability).filter((type) =>
-    scope.manages
-      ? scope.finance || type.category !== "finance"
-      : type.category === "orders" || type.category === "payments",
-  )
+  const types =
+    input.types === "none"
+      ? []
+      : businessEventCatalog(availability).filter(
+          (type) =>
+            (input.types === "catalog" || type.availability !== "planned") &&
+            (scope.manages
+              ? scope.finance || type.category !== "finance"
+              : type.category === "orders" || type.category === "payments"),
+        )
   const actors = rows.slice(0, 25)
   const last = actors.at(-1)
   return {
