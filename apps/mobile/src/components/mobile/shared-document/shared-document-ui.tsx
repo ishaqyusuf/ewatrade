@@ -2,6 +2,7 @@ import { Icon, type IconKeys } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import type { SharedDocument } from "@/lib/shared-document"
+import { formatSharedDocumentSize } from "@/lib/shared-document-policy"
 import { View } from "react-native"
 
 export function SharedDocumentBar({
@@ -31,10 +32,7 @@ export function SharedDocumentBar({
 
 export function SharedFileLabel({ document }: { document: SharedDocument }) {
   const isPdf = document.contentType === "application/pdf"
-  const size =
-    document.size < 1024 * 1024
-      ? `${Math.max(1, Math.round(document.size / 1024))} KB`
-      : `${(document.size / (1024 * 1024)).toFixed(1)} MB`
+  const size = formatSharedDocumentSize(document.size)
   const format = {
     "image/jpeg": "JPG",
     "image/png": "PNG",
