@@ -12,6 +12,7 @@ import {
 import type { Prisma, PrismaClient } from "../../generated/prisma/client"
 import { assertAttachmentEntitlement } from "./attachment-entitlement"
 import {
+  newBusinessAlertEventId,
   pushBusinessAlertsSafely,
   recordStorefrontPaymentReported,
 } from "./business-alerts"
@@ -850,7 +851,7 @@ export async function submitManualPaymentReport(
         revision: { increment: 1 },
       },
     })
-    // Storefront orders also alert the business phone (idempotent per report).
+    // Every submitted claim alerts the business phone (idempotent per report).
     const phoneAlert = changed.count
       ? await recordStorefrontPaymentReported(tx, { reportId: report.id })
       : null
@@ -869,12 +870,11 @@ export async function submitManualPaymentReport(
       replay: !changed.count,
       notificationTenantId: link.tenantId,
       notificationIntentIds: alerts.intentIds,
-      phoneAlertEventId:
-        phoneAlert && !phoneAlert.replay ? phoneAlert.eventId : null,
+      phoneAlertEventId: newBusinessAlertEventId(phoneAlert),
     }
   })
   if (result.phoneAlertEventId)
-    void pushBusinessAlertsSafely(db, [result.phoneAlertEventId])
+    await pushBusinessAlertsSafely(db, [result.phoneAlertEventId])
   return result
 }
 

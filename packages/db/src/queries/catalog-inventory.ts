@@ -21,7 +21,10 @@ import {
   StockReservationStatus,
   UnitConfigurationStatus,
 } from "../../generated/prisma/enums"
-import { recordStockThresholdAlertInTransaction } from "./business-alerts"
+import {
+  businessAlertPushScope,
+  recordStockThresholdAlertInTransaction,
+} from "./business-alerts"
 import { CatalogError } from "./catalog"
 import { recordReservationCommitValuationInTransaction } from "./finance/valuation-reservations"
 import { lockInventoryFinancialStore } from "./inventory-finance-locks"
@@ -435,9 +438,12 @@ export async function reserveCatalogOfferingStock(
   db: PrismaClient,
   input: ReserveCatalogOfferingStockInput,
 ) {
-  return db.$transaction((tx) =>
-    reserveCatalogOfferingStockInTransaction(tx, input),
+  const alerts = businessAlertPushScope(db)
+  const reservation = await db.$transaction((tx) =>
+    reserveCatalogOfferingStockInTransaction(alerts.track(tx), input),
   )
+  await alerts.flush()
+  return reservation
 }
 
 export async function releaseCatalogStockReservation(

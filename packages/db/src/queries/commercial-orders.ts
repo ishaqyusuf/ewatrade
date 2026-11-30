@@ -36,6 +36,7 @@ import {
   WorkAuthorizationPolicy,
   WorkAuthorizationStatus,
 } from "../../generated/prisma/enums"
+import { businessAlertPushScope } from "./business-alerts"
 import { CatalogError } from "./catalog"
 import {
   type CommercialOrderCustomLineInput,
@@ -1316,11 +1317,15 @@ export async function createCommercialOrder(
   db: PrismaClient,
   input: CreateCommercialOrderInput,
 ) {
+  const alerts = businessAlertPushScope(db)
   try {
-    return await db.$transaction(
-      (tx) => createCommercialOrderInTransaction(tx, input),
+    const order = await db.$transaction(
+      (tx) => createCommercialOrderInTransaction(alerts.track(tx), input),
       { maxWait: 10_000, timeout: 30_000 },
     )
+    // Stock alerts from this sale go out now that it has committed.
+    await alerts.flush()
+    return order
   } catch (error) {
     if (
       !(error instanceof Prisma.PrismaClientKnownRequestError) ||

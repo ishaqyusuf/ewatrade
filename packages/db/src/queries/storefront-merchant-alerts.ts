@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { Prisma, type PrismaClient } from "../../generated/prisma/client"
 import {
   type RecordedBusinessAlert,
+  newBusinessAlertEventId,
   pushBusinessAlertsSafely,
   recordBusinessAlert,
 } from "./business-alerts"
@@ -26,8 +27,14 @@ export type StorefrontMerchantAlertMessage = {
   kind: "order" | "service"
   reference: string
   summary: string
-  event: "new" | "reply" | "quote_declined"
+  event: StorefrontMerchantAlertEvent
 }
+
+export type StorefrontMerchantAlertEvent =
+  | "new"
+  | "reply"
+  | "quote_declined"
+  | "reminder"
 
 export type StorefrontMerchantAlertAdapter = {
   name: string
@@ -46,11 +53,16 @@ const CLAIM_MS = 2 * 60_000
 const backoffMs = (attempt: number) =>
   Math.min(60 * 60_000, 30_000 * 2 ** Math.max(0, attempt - 1))
 
-function eventOf(dedupeKey: string): StorefrontMerchantAlertMessage["event"] {
+/** Which kind of business alert a StorefrontMerchantAlert row is. */
+export function storefrontMerchantAlertEventOf(
+  dedupeKey: string,
+): StorefrontMerchantAlertEvent {
   if (dedupeKey.includes(":reply:")) return "reply"
   if (dedupeKey.includes(":quote-declined:")) return "quote_declined"
+  if (dedupeKey.endsWith(":reminder")) return "reminder"
   return "new"
 }
+const eventOf = storefrontMerchantAlertEventOf
 
 export async function dispatchStorefrontMerchantAlerts(
   db: PrismaClient,
@@ -123,7 +135,8 @@ export async function dispatchStorefrontMerchantAlerts(
     })
     if (!alert) continue
     const phoneAlert = await recordPhoneAlert(db, alert)
-    if (phoneAlert && !phoneAlert.replay) phoneEventIds.push(phoneAlert.eventId)
+    const phoneEventId = newBusinessAlertEventId(phoneAlert)
+    if (phoneEventId) phoneEventIds.push(phoneEventId)
     const finish = (data: {
       status: "SENT" | "FAILED" | "SKIPPED" | "PENDING"
       lastError?: string | null
@@ -281,7 +294,10 @@ async function recordPhoneAlert(
     return await recordBusinessAlert(db, {
       tenantId: alert.tenantId,
       storeId: alert.storeId,
-      type: "customer.storefront_replied",
+      type:
+        event === "reminder"
+          ? "request.storefront_reminder"
+          : "customer.storefront_replied",
       source,
       payload: {
         requestKind: alert.kind === "ORDER" ? "order" : "service",

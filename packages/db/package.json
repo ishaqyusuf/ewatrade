@@ -6,6 +6,7 @@
   "files": ["src", "generated", "prisma", "prisma.config.ts"],
   "exports": {
     "./catalog-ai-images": "./src/queries/catalog-ai-images/index.ts",
+    "./phone-alerts": "./src/queries/phone-alerts/index.ts",
     "./storefront-customer-scope": "./src/queries/storefront-customer-scope.ts",
     "./storefront-status": "./src/queries/storefront-status.ts",
     "./payment-report-notifications": "./src/queries/payment-report-notifications/index.ts",

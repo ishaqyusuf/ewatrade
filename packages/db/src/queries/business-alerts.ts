@@ -1,9 +1,12 @@
+import { createHash } from "node:crypto"
 import {
   type BusinessAlertPayloadByType,
   type BusinessAlertType,
+  type PhoneAlertDecision,
   businessActivityMoneySchema,
   businessAlertPath,
   businessAlertTypes,
+  phoneAlertDecision,
   presentBusinessAlert,
   stockThresholdCrossed,
 } from "@ewatrade/notifications/business-events"
@@ -14,6 +17,7 @@ import {
 } from "@ewatrade/notifications/push"
 import type { Prisma, PrismaClient } from "../../generated/prisma/client"
 import { recordBusinessActivityInTransaction } from "./business-activity/record"
+import { phoneAlertPolicyForEnforcement } from "./phone-alerts/policy"
 import type { DbClient } from "./types"
 
 /**
@@ -21,12 +25,18 @@ import type { DbClient } from "./types"
  *
  * Each alert is one Business Activity event (deduplicated by its source key)
  * whose receipts are written inline for the store's owners, admins and
- * managers. Push delivery runs after commit and never blocks the source
- * command. No scheduled work is involved.
+ * managers. The Oversight phone alert policy decides whether an alert is
+ * recorded and whether it is pushed. Pushes run after commit and are logged
+ * per device in BusinessPushDelivery; a sweep in the scheduled cadence pushes
+ * anything a request did not.
  */
 
 const ALERT_ROLES = ["OWNER", "ADMIN", "MANAGER"] as const
 export const BUSINESS_ALERT_PUSH_CHANNEL = "business-alerts"
+/** Sweep window: older unpushed alerts are stale and stay in-app only. */
+const SWEEP_WINDOW_MS = 60 * 60_000
+/** Leave the request that recorded an alert time to push it itself. */
+const SWEEP_GRACE_MS = 30_000
 
 export type RecordBusinessAlertInput<Type extends BusinessAlertType> = {
   tenantId: string
@@ -39,10 +49,55 @@ export type RecordBusinessAlertInput<Type extends BusinessAlertType> = {
   occurredAt?: Date
 }
 
-export type RecordedBusinessAlert = {
-  eventId: string
-  replay: boolean
-  recipients: number
+export type RecordedBusinessAlert =
+  | { eventId: string; replay: boolean; recipients: number; skipped: null }
+  | {
+      eventId: null
+      replay: false
+      recipients: 0
+      skipped: Extract<PhoneAlertDecision, { record: false }>["reason"]
+    }
+
+/** The event to push after commit: new, not replayed, not skipped by policy. */
+export function newBusinessAlertEventId(
+  recorded: RecordedBusinessAlert | null,
+): string | null {
+  return recorded && !recorded.replay ? recorded.eventId : null
+}
+
+// Events recorded inside a caller's transaction, keyed by that transaction
+// client, so the owner of the transaction can push them once it commits.
+const notedAlertEvents = new WeakMap<object, Set<string>>()
+
+function noteAlertEvent(tx: object, eventId: string) {
+  const ids = notedAlertEvents.get(tx) ?? new Set<string>()
+  ids.add(eventId)
+  notedAlertEvents.set(tx, ids)
+}
+
+export function takeNotedBusinessAlertEvents(tx: object): string[] {
+  const ids = notedAlertEvents.get(tx)
+  notedAlertEvents.delete(tx)
+  return ids ? [...ids] : []
+}
+
+/**
+ * For a command that owns its transaction: `track(tx)` inside, then
+ * `await flush()` after commit pushes every alert recorded in it (awaited,
+ * never throws). Alerts from a rolled-back transaction are never flushed.
+ */
+export function businessAlertPushScope(db: PrismaClient) {
+  const txs: object[] = []
+  return {
+    track<T extends object>(tx: T): T {
+      txs.push(tx)
+      return tx
+    },
+    async flush() {
+      const ids = txs.flatMap(takeNotedBusinessAlertEvents)
+      if (ids.length) await pushBusinessAlertsSafely(db, ids)
+    },
+  }
 }
 
 /** Call inside the transaction (or right after it) that caused the alert. */
@@ -52,6 +107,17 @@ export async function recordBusinessAlertInTransaction<
   tx: Prisma.TransactionClient,
   input: RecordBusinessAlertInput<Type>,
 ): Promise<RecordedBusinessAlert> {
+  const decision = phoneAlertDecision(
+    await phoneAlertPolicyForEnforcement(tx),
+    { tenantId: input.tenantId, type: input.type },
+  )
+  if (!decision.record)
+    return {
+      eventId: null,
+      replay: false,
+      recipients: 0,
+      skipped: decision.reason,
+    }
   const recorded = await recordBusinessActivityInTransaction(tx, {
     tenantId: input.tenantId,
     storeId: input.storeId,
@@ -63,7 +129,7 @@ export async function recordBusinessAlertInTransaction<
     payload: input.payload,
   })
   if (recorded.replay)
-    return { eventId: recorded.id, replay: true, recipients: 0 }
+    return { eventId: recorded.id, replay: true, recipients: 0, skipped: null }
   const members = await tx.$queryRaw<Array<{ id: string }>>`
     SELECT m.id FROM "Membership" m
     WHERE m."tenantId"=${input.tenantId} AND m.status='ACTIVE'
@@ -90,7 +156,13 @@ export async function recordBusinessAlertInTransaction<
     where: { tenantId: input.tenantId, eventId: recorded.id },
     data: { status: "COMPLETED", completedAt: new Date() },
   })
-  return { eventId: recorded.id, replay: false, recipients: created.count }
+  noteAlertEvent(tx, recorded.id)
+  return {
+    eventId: recorded.id,
+    replay: false,
+    recipients: created.count,
+    skipped: null,
+  }
 }
 
 export async function recordBusinessAlert<Type extends BusinessAlertType>(
@@ -101,10 +173,10 @@ export async function recordBusinessAlert<Type extends BusinessAlertType>(
 }
 
 /**
- * "I've paid" on a storefront order. Call inside the transaction that moves a
- * ManualPaymentReport to SUBMITTED (first submission only), then pass the
- * returned eventId to `pushBusinessAlertsSafely` after commit. Returns null
- * when the paid order did not come from the online store.
+ * "I've paid" on any order. Call inside the transaction that moves a
+ * ManualPaymentReport to SUBMITTED (first submission only), then push the
+ * returned event after commit. `requestId` is set when the order came from the
+ * online store, so the alert opens the website request; otherwise the order.
  */
 export async function recordStorefrontPaymentReported(
   tx: Prisma.TransactionClient,
@@ -139,7 +211,6 @@ export async function recordStorefrontPaymentReported(
     where: { tenantId: report.link.tenantId, confirmedOrderId: order.id },
     select: { id: true, customerName: true },
   })
-  if (!request) return null
   const currency = businessActivityMoneySchema.shape.currencyCode.safeParse(
     report.link.currencyCode,
   )
@@ -155,12 +226,12 @@ export async function recordStorefrontPaymentReported(
       action: "submitted",
     },
     payload: {
-      requestId: request.id,
+      requestId: request?.id ?? null,
       orderId: order.id,
       orderNumber: order.orderNumber.slice(0, 240),
       reportId: report.id,
       customerLabel:
-        (request.customerName || order.customerName || report.payerName)
+        (request?.customerName || order.customerName || report.payerName)
           ?.trim()
           .slice(0, 240) || null,
       amount: { minor: String(report.claimedAmountMinor), currencyCode },
@@ -208,15 +279,32 @@ export async function unregisterBusinessPushDevice(
   return { unregistered: result.count > 0 }
 }
 
-/** After commit: push each event to its recipients' registered devices. */
+/** Delivery rows store a hash, never the push token itself. */
+export function businessPushTokenHash(token: string) {
+  return createHash("sha256").update(token).digest("hex")
+}
+
+export type BusinessAlertPushResult = {
+  sent: number
+  failed: number
+  skipped: number
+}
+
+/**
+ * After commit: push each event to its unread recipients' registered devices.
+ * Each (event, device) pair is claimed in BusinessPushDelivery before sending,
+ * so a retry or the sweep never pushes it twice. When the policy has push off
+ * (or no longer allows the alert), the pairs are logged SKIPPED instead.
+ */
 export async function pushBusinessAlerts(
   db: PrismaClient,
   eventIds: readonly string[],
   options: { send?: typeof sendExpoPushMessages } = {},
-) {
+): Promise<BusinessAlertPushResult> {
   const ids = [...new Set(eventIds)].filter(Boolean)
-  const delegate = pushDevices(db)
-  if (!ids.length) return { sent: 0, failed: 0, skipped: true }
+  const result: BusinessAlertPushResult = { sent: 0, failed: 0, skipped: 0 }
+  if (!ids.length) return result
+  const policy = await phoneAlertPolicyForEnforcement(db)
   const events = await db.businessActivityEvent.findMany({
     where: { id: { in: ids }, type: { in: [...businessAlertTypes] } },
     select: {
@@ -231,14 +319,11 @@ export async function pushBusinessAlerts(
     },
   })
   const messages: ExpoPushMessage[] = []
+  const deliveryIds: string[] = []
   for (const event of events) {
     const type = event.type as BusinessAlertType
     const userIds = [...new Set(event.receipts.map((r) => r.membership.userId))]
     if (!userIds.length) continue
-    const devices = await delegate.findMany({
-      where: { userId: { in: userIds }, disabledAt: null },
-      select: { token: true, userId: true },
-    })
     let copy: { title: string; body: string }
     let url: string | null
     try {
@@ -247,10 +332,43 @@ export async function pushBusinessAlerts(
     } catch {
       continue
     }
+    const devices = await pushDevices(db).findMany({
+      where: { userId: { in: userIds }, disabledAt: null },
+      select: { token: true, userId: true, platform: true },
+    })
+    if (!devices.length) continue
+    const pushOff =
+      !policy.pushEnabled ||
+      !phoneAlertDecision(policy, { tenantId: event.tenantId, type }).record
+    const byHash = new Map(
+      devices.map((device) => [businessPushTokenHash(device.token), device]),
+    )
+    const claimed = await db.businessPushDelivery.createManyAndReturn({
+      data: [...byHash].map(([tokenHash, device]) => ({
+        tenantId: event.tenantId,
+        eventId: event.id,
+        type,
+        userId: device.userId,
+        platform: device.platform,
+        tokenHash,
+        // Claimed as FAILED; only a confirmed ticket turns it into SENT.
+        status: pushOff ? ("SKIPPED" as const) : ("FAILED" as const),
+        skipReason: pushOff ? "policy_push_off" : null,
+      })),
+      skipDuplicates: true,
+      select: { id: true, tokenHash: true },
+    })
+    if (pushOff) {
+      result.skipped += claimed.length
+      continue
+    }
     const receiptByUser = new Map(
       event.receipts.map((r) => [r.membership.userId, r.id]),
     )
-    for (const device of devices)
+    for (const delivery of claimed) {
+      const device = byHash.get(delivery.tokenHash)
+      if (!device) continue
+      deliveryIds.push(delivery.id)
       messages.push({
         to: device.token,
         title: copy.title,
@@ -266,24 +384,41 @@ export async function pushBusinessAlerts(
           tenantId: event.tenantId,
         },
       })
+    }
   }
-  if (!messages.length) return { sent: 0, failed: 0, skipped: false }
-  const result = await (options.send ?? sendExpoPushMessages)(messages, {
+  if (!messages.length) return result
+  const sent = await (options.send ?? sendExpoPushMessages)(messages, {
     accessToken: process.env.EXPO_ACCESS_TOKEN ?? null,
   })
-  if (result.unregisteredTokens.length)
-    await delegate.updateMany({
-      where: { token: { in: result.unregisteredTokens } },
+  const idsWith = (outcome: "sent" | "unregistered") =>
+    deliveryIds.filter((_, index) => sent.outcomes[index] === outcome)
+  const sentIds = idsWith("sent")
+  const unregisteredIds = idsWith("unregistered")
+  if (sentIds.length)
+    await db.businessPushDelivery.updateMany({
+      where: { id: { in: sentIds } },
+      data: { status: "SENT" },
+    })
+  if (unregisteredIds.length)
+    await db.businessPushDelivery.updateMany({
+      where: { id: { in: unregisteredIds } },
+      data: { status: "UNREGISTERED" },
+    })
+  if (sent.unregisteredTokens.length)
+    await pushDevices(db).updateMany({
+      where: { token: { in: sent.unregisteredTokens } },
       data: { disabledAt: new Date() },
     })
-  return { sent: result.sent, failed: result.failed, skipped: false }
+  result.sent += sent.sent
+  result.failed += sent.failed
+  return result
 }
 
 /** Never let alert delivery fail the command that caused it. */
 export async function pushBusinessAlertsSafely(
   db: PrismaClient,
   eventIds: readonly string[],
-) {
+): Promise<BusinessAlertPushResult> {
   try {
     return await pushBusinessAlerts(db, eventIds)
   } catch (error) {
@@ -291,52 +426,58 @@ export async function pushBusinessAlertsSafely(
       "business alert push failed",
       error instanceof Error ? error.message : error,
     )
-    return { sent: 0, failed: eventIds.length, skipped: false }
+    return { sent: 0, failed: eventIds.length, skipped: 0 }
   }
 }
 
 /**
- * Push events recorded inside a longer transaction once it has committed.
- * Events from a rolled-back transaction never become visible, so they are
- * never pushed. Retries a few times while the source transaction finishes.
+ * Safety net in the scheduled cadence: push recent alerts that no request
+ * pushed (a lost response, or a write path that only records). Only events
+ * with an unread recipient on an active device and no delivery row yet.
  */
-export function pushBusinessAlertsAfterCommit(eventIds: readonly string[]) {
-  const ids = [...new Set(eventIds)].filter(Boolean)
-  if (!ids.length || process.env.NODE_ENV === "test") return
-  const delays = [1500, 5000, 20000]
-  const attempt = (index: number) => {
-    const timer = setTimeout(async () => {
-      try {
-        const { prisma } = await import("../client")
-        const visible = await prisma.businessActivityEvent.findMany({
-          where: { id: { in: ids } },
-          select: { id: true },
-        })
-        if (visible.length)
-          await pushBusinessAlertsSafely(
-            prisma,
-            visible.map((row) => row.id),
-          )
-        else if (index + 1 < delays.length) attempt(index + 1)
-      } catch (error) {
-        console.error(
-          "business alert deferred push failed",
-          error instanceof Error ? error.message : error,
-        )
-      }
-    }, delays[index])
-    const handle: { unref?: () => void } = timer as never
-    handle.unref?.()
+export async function pushUnsentBusinessAlerts(
+  db: PrismaClient,
+  input: { now?: Date; limit?: number } = {},
+) {
+  const now = input.now ?? new Date()
+  const events = await db.businessActivityEvent.findMany({
+    where: {
+      type: { in: [...businessAlertTypes] },
+      recordedAt: {
+        gte: new Date(now.getTime() - SWEEP_WINDOW_MS),
+        lte: new Date(now.getTime() - SWEEP_GRACE_MS),
+      },
+      pushDeliveries: { none: {} },
+      receipts: {
+        some: {
+          state: "UNREAD",
+          membership: {
+            user: { pushDevices: { some: { disabledAt: null } } },
+          },
+        },
+      },
+    },
+    orderBy: { recordedAt: "asc" },
+    take: Math.min(input.limit ?? 50, 200),
+    select: { id: true },
+  })
+  return {
+    events: events.length,
+    ...(await pushBusinessAlertsSafely(
+      db,
+      events.map((event) => event.id),
+    )),
   }
-  attempt(0)
 }
 
 /**
  * Stock alert hook: call right after a write that lowers a Store's available
  * loose stock (on hand minus reserved) for one balance source. Fires at most
  * once per downward crossing: the balance revision is the dedupe key, and a
- * crossing only exists when the level was above before this write.
- * Never throws; a failed alert must not fail the sale.
+ * crossing only exists when the level was above before this write. The
+ * event is noted on `tx`; the transaction owner pushes it after commit (and
+ * the cadence sweep catches any it does not).
+ * Never throws; a failed alert must not fail the stock write.
  */
 export async function recordStockThresholdAlertInTransaction(
   tx: Prisma.TransactionClient,
@@ -353,6 +494,9 @@ export async function recordStockThresholdAlertInTransaction(
   },
 ): Promise<RecordedBusinessAlert | null> {
   try {
+    const before = Number(input.availableBefore)
+    const after = Number(input.availableAfter)
+    if (!(after < before)) return null
     const product = await tx.catalogProduct.findFirst({
       where: { id: input.productId, catalogItem: { tenantId: input.tenantId } },
       select: {
@@ -361,13 +505,11 @@ export async function recordStockThresholdAlertInTransaction(
       },
     })
     if (!product || product.catalogItem.status !== "ACTIVE") return null
-    const before = Number(input.availableBefore)
-    const after = Number(input.availableAfter)
     const lowStockLevel =
       product.lowStockLevel === null ? null : Number(product.lowStockLevel)
     const type = stockThresholdCrossed({ before, after, lowStockLevel })
     if (!type) return null
-    const recorded = await recordBusinessAlertInTransaction(tx, {
+    return await recordBusinessAlertInTransaction(tx, {
       tenantId: input.tenantId,
       storeId: input.storeId,
       type,
@@ -384,8 +526,6 @@ export async function recordStockThresholdAlertInTransaction(
         lowStockLevel,
       },
     })
-    if (!recorded.replay) pushBusinessAlertsAfterCommit([recorded.eventId])
-    return recorded
   } catch (error) {
     console.error(
       "stock threshold alert failed",
@@ -393,6 +533,47 @@ export async function recordStockThresholdAlertInTransaction(
     )
     return null
   }
+}
+
+type DecimalLike = { toString(): string }
+
+/**
+ * Stock alert for a write that set a balance's on-hand quantity (adjustment,
+ * internal use, count, transfer out). Only loose (Shared Pool) stock is in
+ * the units the low-stock level uses, matching the sale path. Reserved stock
+ * is unchanged by these writes.
+ */
+export function recordStockDecreaseAlertInTransaction(
+  tx: Prisma.TransactionClient,
+  input: {
+    tenantId: string
+    storeId: string
+    balance: {
+      id: string
+      kind: string
+      productId: string
+      revision: number
+      onHandQuantity: DecimalLike
+      reservedQuantity: DecimalLike
+    }
+    onHandAfter: DecimalLike
+    origin?: "online" | "pos" | "dashboard" | "native" | "system"
+  },
+) {
+  if (input.balance.kind !== "SHARED_POOL") return Promise.resolve(null)
+  const reserved = Number(input.balance.reservedQuantity.toString())
+  return recordStockThresholdAlertInTransaction(tx, {
+    tenantId: input.tenantId,
+    storeId: input.storeId,
+    balanceSourceId: input.balance.id,
+    balanceRevision: input.balance.revision + 1,
+    productId: input.balance.productId,
+    availableBefore: String(
+      Number(input.balance.onHandQuantity.toString()) - reserved,
+    ),
+    availableAfter: String(Number(input.onHandAfter.toString()) - reserved),
+    origin: input.origin ?? "dashboard",
+  })
 }
 
 // ---- Phone inbox -----------------------------------------------------------
@@ -523,5 +704,27 @@ export async function markMyBusinessAlertsRead(
     },
     data: { state: "READ", readAt: new Date() },
   })
+  // Opened from a phone notification: mark this member's deliveries of those
+  // alerts as opened (even when the receipt was already read in the list).
+  if (input.source === "push" && input.receiptIds?.length) {
+    const receipts = await db.businessNotificationReceipt.findMany({
+      where: {
+        tenantId: viewer.tenantId,
+        membershipId: member.id,
+        id: { in: input.receiptIds },
+      },
+      select: { eventId: true },
+    })
+    if (receipts.length)
+      await db.businessPushDelivery.updateMany({
+        where: {
+          tenantId: viewer.tenantId,
+          userId: viewer.userId,
+          eventId: { in: receipts.map((receipt) => receipt.eventId) },
+          openedAt: null,
+        },
+        data: { openedAt: new Date() },
+      })
+  }
   return { changed: result.count }
 }
