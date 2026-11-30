@@ -48,7 +48,7 @@ export function PlatformProductBuy({
     : platformItemPrice(item)
   const optionLabel = single ? null : (selected?.name ?? null)
   const out = availability.kind === "out"
-  const draft = (intent: "order" | "ask") =>
+  const draft = (intent: "order" | "ask" | "restock") =>
     platformWhatsAppUrl({
       phone: business.whatsAppPhone,
       intent,
@@ -56,7 +56,7 @@ export function PlatformProductBuy({
       pageUrl,
       item: { name: item.name, option: optionLabel, quantity },
     })
-  const orderUrl = draft(out ? "ask" : "order")
+  const orderUrl = draft(out ? "restock" : "order")
   const askUrl = draft("ask")
 
   return (

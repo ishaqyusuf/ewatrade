@@ -111,7 +111,7 @@ export function platformCatalogHref(
  */
 export function platformWhatsAppUrl(input: {
   phone: string | null
-  intent: "order" | "ask" | "business"
+  intent: "order" | "ask" | "restock" | "business"
   businessName: string
   pageUrl: string
   item?: { name: string; option?: string | null; quantity?: number }
@@ -124,6 +124,11 @@ export function platformWhatsAppUrl(input: {
     lines.push(`Hello ${clean(input.businessName)}, I’d like to order:`)
     lines.push(
       `${input.item.quantity ?? 1} × ${clean(input.item.name)}${input.item.option ? ` (${clean(input.item.option)})` : ""}`,
+    )
+  } else if (input.item && input.intent === "restock") {
+    // Unavailable is not Draft: the listing stays public and the customer may ask.
+    lines.push(
+      `Hello ${clean(input.businessName)}, is ${clean(input.item.name)}${input.item.option ? ` (${clean(input.item.option)})` : ""} back in stock?`,
     )
   } else if (input.item) {
     lines.push(

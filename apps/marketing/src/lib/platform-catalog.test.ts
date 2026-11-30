@@ -153,3 +153,18 @@ test("WhatsApp questions keep Unicode, punctuation and query strings intact", ()
     "Hello Jawdah, I found you on ẸwáTrade.\nhttps://ewatrade.com/b/jawdah",
   )
 })
+
+test("a sold-out product asks whether it is back, with the option and link", () => {
+  const url = new URL(
+    platformWhatsAppUrl({
+      phone: "+2348030000000",
+      intent: "restock",
+      businessName: "Jawdah Shoes",
+      pageUrl: "https://ewatrade.com/b/jawdah/p/loafers",
+      item: { name: "Leather Loafers", option: "Black / 42", quantity: 3 },
+    }) ?? "",
+  )
+  expect(url.searchParams.get("text")).toBe(
+    "Hello Jawdah Shoes, is Leather Loafers (Black / 42) back in stock?\nhttps://ewatrade.com/b/jawdah/p/loafers",
+  )
+})
