@@ -1,6 +1,7 @@
+import { FullScreenModal } from "@/components/mobile/full-screen-form"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Icon } from "@/components/ui/icon"
-import { Modal, useModal } from "@/components/ui/modal"
+import { useModal } from "@/components/ui/modal"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
@@ -137,7 +138,7 @@ export function CustomerConversationSafetyControl({
         accessibilityHint="Report a concern or block this Store"
         accessibilityLabel="Report or block Store"
         accessibilityRole="button"
-        className="min-h-14 w-full flex-row items-center gap-3 border-y border-border px-2 py-2 active:bg-accent"
+        className="min-h-14 w-full flex-row items-center gap-3 border-y border-border px-2 py-2"
         haptic
         onPress={() => modal.present()}
       >
@@ -157,14 +158,15 @@ export function CustomerConversationSafetyControl({
         <Icon className="size-sm text-muted-foreground" name="ChevronRight" />
       </Pressable>
 
-      <Modal
-        enableDynamicSizing
-        maxDynamicContentSize={760}
+      {/* Two flows (report with six reasons, then block) belong on a full
+          screen, not a sheet. */}
+      <FullScreenModal
+        closeLabel="Close report or block"
         ref={modal.ref}
         title="Report or block Store"
       >
-        <ScrollView contentContainerStyle={{ paddingBottom: 80 }}>
-          <View className="gap-5 px-5 pb-6">
+        <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+          <View className="gap-5 px-[18px] pt-2 pb-6">
             <View className="gap-2">
               <Text
                 accessibilityRole="header"
@@ -185,7 +187,7 @@ export function CustomerConversationSafetyControl({
                       checked: reason === option.value,
                       disabled: reportSubmitted,
                     }}
-                    className="min-h-12 flex-row items-center gap-3 border-t border-border px-1 py-2 active:bg-accent"
+                    className="min-h-12 flex-row items-center gap-3 border-t border-border px-1 py-2"
                     disabled={reportSubmitted}
                     key={option.value}
                     onPress={() => setReason(option.value)}
@@ -286,7 +288,7 @@ export function CustomerConversationSafetyControl({
             </View>
           </View>
         </ScrollView>
-      </Modal>
+      </FullScreenModal>
     </>
   )
 }
