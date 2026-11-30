@@ -50,12 +50,16 @@ export function CustomerLedgerEntryDetail({
       pathname: "/customer-ledger-action/[accountId]",
       params: { accountId: account.id, entryId: e.id, mode, ...extra },
     } as Href)
+  // Only a return of paid-ahead money can be undone; an Order refund can't.
+  const heldRefund =
+    e.kind === "REFUND" && e.sourceKind === "CUSTOMER_HELD_CREDIT_REFUND"
   const reversible =
-    ["OPENING_DEBT", "OPENING_CREDIT", "RECEIPT", "REFUND"].includes(e.kind) &&
+    (["OPENING_DEBT", "OPENING_CREDIT", "RECEIPT"].includes(e.kind) ||
+      heldRefund) &&
     !e.reversalOfId &&
     !d.reversal &&
     !d.reconciliationRequired &&
-    (e.kind === "REFUND" || d.usedAmountMinor === "0")
+    (heldRefund || d.usedAmountMinor === "0")
   return (
     <FinanceFormBody>
       <Text className="text-xl font-bold">
