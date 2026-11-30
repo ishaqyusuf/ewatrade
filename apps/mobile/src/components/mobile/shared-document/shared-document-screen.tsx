@@ -217,59 +217,62 @@ export function SharedDocumentScreen({
       />
       <SharedFileLabel document={document} />
       <View
-        className="min-h-0 flex-1 overflow-hidden rounded-[18px] border border-border bg-muted"
-        style={
-          showSheet ? { marginBottom: Math.min(225, height * 0.28) } : undefined
-        }
+        style={{
+          flex: 1,
+          marginBottom: showSheet ? Math.min(225, height * 0.28) : 0,
+          minHeight: 0,
+        }}
       >
-        {unavailable ? (
-          <View className="justify-center gap-3 p-3">
-            <StatusBanner
-              tone="destructive"
-              title="Preview unavailable"
-              message="The document could not be rendered."
-            />
-            <ActionButton
-              variant="outline"
-              onPress={() => {
-                setPdf(undefined)
-                setImageFailed(false)
-                setLoadAttempt((value) => value + 1)
-              }}
-            >
-              Try again
-            </ActionButton>
-          </View>
-        ) : !preview ? (
-          <View className="flex-1 justify-center">
-            <ActivityIndicator accessibilityLabel="Preparing preview" />
-          </View>
-        ) : zoom ? (
-          <ScrollView className="flex-1" horizontal>
-            <ScrollView
-              style={{ width: width * 1.7 }}
-              contentContainerStyle={{ flexGrow: 1 }}
-            >
-              <Image
-                accessibilityLabel="Enlarged shared file"
-                cachePolicy="none"
-                contentFit="contain"
-                source={preview}
-                style={{ width: "100%", height: width * 2.1 }}
+        <View className="min-h-0 flex-1 overflow-hidden rounded-[18px] border border-border bg-muted">
+          {unavailable ? (
+            <View className="justify-center gap-3 p-3">
+              <StatusBanner
+                tone="destructive"
+                title="Preview unavailable"
+                message="The document could not be rendered."
               />
+              <ActionButton
+                variant="outline"
+                onPress={() => {
+                  setPdf(undefined)
+                  setImageFailed(false)
+                  setLoadAttempt((value) => value + 1)
+                }}
+              >
+                Try again
+              </ActionButton>
+            </View>
+          ) : !preview ? (
+            <View className="flex-1 justify-center">
+              <ActivityIndicator accessibilityLabel="Preparing preview" />
+            </View>
+          ) : zoom ? (
+            <ScrollView className="flex-1" horizontal>
+              <ScrollView
+                style={{ width: width * 1.7 }}
+                contentContainerStyle={{ flexGrow: 1 }}
+              >
+                <Image
+                  accessibilityLabel="Enlarged shared file"
+                  cachePolicy="none"
+                  contentFit="contain"
+                  source={preview}
+                  style={{ width: "100%", height: width * 2.1 }}
+                />
+              </ScrollView>
             </ScrollView>
-          </ScrollView>
-        ) : (
-          <Image
-            key={`${preview}:${loadAttempt}`}
-            accessibilityLabel="Shared file preview"
-            cachePolicy="none"
-            contentFit="contain"
-            source={preview}
-            style={{ flex: 1, margin: 12 }}
-            onError={() => setImageFailed(true)}
-          />
-        )}
+          ) : (
+            <Image
+              key={`${preview}:${loadAttempt}`}
+              accessibilityLabel="Shared file preview"
+              cachePolicy="none"
+              contentFit="contain"
+              source={preview}
+              style={{ flex: 1, margin: 12 }}
+              onError={() => setImageFailed(true)}
+            />
+          )}
+        </View>
       </View>
       {!showSheet ? (
         <>

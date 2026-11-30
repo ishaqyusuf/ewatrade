@@ -137,8 +137,13 @@ function DockedPhotoCameraBody({
       />
       <View
         accessibilityViewIsModal
-        className="overflow-hidden rounded-t-[20px] bg-overlay"
-        style={{ height: Math.round(height * 0.62) }}
+        style={{
+          backgroundColor: colors.overlay,
+          borderTopLeftRadius: 20,
+          borderTopRightRadius: 20,
+          height: Math.round(height * 0.62),
+          overflow: "hidden",
+        }}
       >
         {live ? (
           <CameraView
@@ -155,8 +160,14 @@ function DockedPhotoCameraBody({
           />
         ) : (
           <View
-            className="flex-1 items-center justify-center gap-3 px-6"
-            style={{ paddingBottom: CONTROLS + insets.bottom }}
+            style={{
+              alignItems: "center",
+              flex: 1,
+              gap: 12,
+              justifyContent: "center",
+              paddingBottom: CONTROLS + insets.bottom,
+              paddingHorizontal: 24,
+            }}
           >
             <Text className="text-center text-sm text-cream">
               {!permission
@@ -194,9 +205,18 @@ function DockedPhotoCameraBody({
           </View>
         ) : null}
         <View
-          className="absolute inset-x-0 bottom-0 flex-row items-center justify-between px-7"
           pointerEvents="box-none"
-          style={{ paddingBottom: insets.bottom + 16 }}
+          style={{
+            alignItems: "center",
+            bottom: 0,
+            flexDirection: "row",
+            justifyContent: "space-between",
+            left: 0,
+            paddingBottom: insets.bottom + 16,
+            paddingHorizontal: 28,
+            position: "absolute",
+            right: 0,
+          }}
         >
           <Pressable
             accessibilityLabel="Back"
@@ -246,9 +266,8 @@ function DockedPhotoCameraBody({
             {live ? (
               // Flash and flip stack above the close button, as in the design.
               <View
-                className="gap-2"
                 pointerEvents="box-none"
-                style={{ bottom: SHUTTER - 14 + 8, position: "absolute" }}
+                style={{ bottom: SHUTTER - 14 + 8, gap: 8, position: "absolute" }}
               >
                 <Pressable
                   accessibilityLabel={

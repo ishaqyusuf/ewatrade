@@ -181,13 +181,14 @@ export function GreenTillAuthScreen({
               </Svg>
             </View>
           ) : null}
+          {/* Dimmed uses a StyleSheet, otherwise classes: never both at once. */}
           <View
-            className={
-              dimmed
-                ? undefined
-                : "absolute left-5 right-4 top-3 min-h-11 flex-row items-center gap-2"
-            }
-            style={dimmed ? styles.stageControls : undefined}
+            {...(dimmed
+              ? { style: styles.stageControls }
+              : {
+                  className:
+                    "absolute left-5 right-4 top-3 min-h-11 flex-row items-center gap-2",
+                })}
           >
             <BrandLogo reverse={colorScheme === "dark"} width={92} />
             <View className="ml-auto flex-row items-center gap-2">
@@ -235,20 +236,18 @@ export function GreenTillAuthScreen({
               <View className="gap-1">
                 <Text
                   accessibilityRole="header"
-                  className={
-                    dimmed
-                      ? undefined
-                      : "text-[23px] font-extrabold tracking-tight [-rn-line-height:28] text-foreground"
-                  }
-                  style={
-                    dimmed
-                      ? [
+                  {...(dimmed
+                    ? {
+                        style: [
                           styles.dimmedTitle,
                           narrow && styles.narrowDimmedTitle,
                           { color: colors.foreground },
-                        ]
-                      : undefined
-                  }
+                        ],
+                      }
+                    : {
+                        className:
+                          "text-[23px] font-extrabold tracking-tight [-rn-line-height:28] text-foreground",
+                      })}
                 >
                   {title}
                 </Text>

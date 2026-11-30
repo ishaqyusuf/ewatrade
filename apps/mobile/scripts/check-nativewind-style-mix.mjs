@@ -120,6 +120,22 @@ function readOpeningTagEnd(source, start) {
       continue
     }
 
+    // Comments inside prop expressions can hold apostrophes ("box's"); skip
+    // them so they are not read as the start of a string.
+    if (braceDepth > 0 && character === "/" && source[index + 1] === "/") {
+      const lineEnd = source.indexOf("\n", index)
+      if (lineEnd === -1) return -1
+      index = lineEnd
+      continue
+    }
+
+    if (braceDepth > 0 && character === "/" && source[index + 1] === "*") {
+      const commentEnd = source.indexOf("*/", index + 2)
+      if (commentEnd === -1) return -1
+      index = commentEnd + 1
+      continue
+    }
+
     if (character === '"' || character === "'" || character === "`") {
       quote = character
       continue
