@@ -964,6 +964,54 @@ export async function disconnectDomainConnection(
   })
 }
 
+/** Statuses where the bought domain no longer reaches the store. */
+export const LAPSED_MANAGED_DOMAIN_STATUSES = [
+  "EXPIRED",
+  "TRANSFERRED_OUT",
+] as const satisfies ManagedDomainStatus[]
+
+/**
+ * A bought domain that expired or moved to another registrar stops being the
+ * store's address; the free EwaTrade address takes over. Connect again after
+ * renewing it.
+ */
+export async function disconnectLapsedManagedDomain(
+  db: PrismaClient,
+  input: { managedDomainId: string },
+) {
+  const managedDomain = await db.managedDomain.findUnique({
+    select: { status: true, tenantId: true },
+    where: { id: input.managedDomainId },
+  })
+
+  if (
+    !managedDomain ||
+    !(LAPSED_MANAGED_DOMAIN_STATUSES as readonly string[]).includes(
+      managedDomain.status,
+    )
+  ) {
+    return 0
+  }
+
+  const connections = await db.domainConnection.findMany({
+    select: { id: true },
+    where: {
+      managedDomainId: input.managedDomainId,
+      status: { not: "DISCONNECTED" },
+      tenantId: managedDomain.tenantId,
+    },
+  })
+
+  for (const connection of connections) {
+    await disconnectDomainConnection(db, {
+      connectionId: connection.id,
+      tenantId: managedDomain.tenantId,
+    })
+  }
+
+  return connections.length
+}
+
 /** Paid-for refunds whose refund request never reached the payment provider. */
 export async function listStalledDomainRefunds(
   db: DbClient,

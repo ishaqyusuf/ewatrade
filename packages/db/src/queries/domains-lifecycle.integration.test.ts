@@ -6,6 +6,7 @@ import {
   createDomainOrder,
   createDomainQuote,
   disconnectDomainConnection,
+  disconnectLapsedManagedDomain,
   failDomainRegistrationAttempt,
   listDueManagedDomains,
   listStalledDomainRefunds,
@@ -376,6 +377,32 @@ describeWithDatabase("managed domain lifecycle on the dev database", () => {
         where: { hostname: boughtDomain },
       })
       expect(reconnected.isPrimary).toBe(true)
+
+      // Still active at the registrar: nothing is disconnected.
+      expect(
+        await disconnectLapsedManagedDomain(prisma, {
+          managedDomainId: completed.managedDomain.id,
+        }),
+      ).toBe(0)
+      // Expired at the registrar: the free address takes over again.
+      await reconcileManagedDomain(prisma, {
+        expiresAt: null,
+        managedDomainId: completed.managedDomain.id,
+        providerDomainId: null,
+        providerStatus: "expired",
+      })
+      expect(
+        await disconnectLapsedManagedDomain(prisma, {
+          managedDomainId: completed.managedDomain.id,
+        }),
+      ).toBe(1)
+      expect(
+        (
+          await prisma.tenantHostname.findMany({
+            where: { isPrimary: true, tenantId },
+          })
+        ).map((row) => row.hostname),
+      ).toEqual([platformHostname])
 
       // A definite registrar failure: refund pending, then a stalled retry.
       const failed = await quoteAndOrder(failedDomain, `key-failed-${marker}`)

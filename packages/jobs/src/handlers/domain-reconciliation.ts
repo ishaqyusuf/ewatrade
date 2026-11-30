@@ -1,6 +1,7 @@
 import { prisma } from "@ewatrade/db/client"
 import {
   completeDomainRegistration,
+  disconnectLapsedManagedDomain,
   listDomainConnectionsForReconciliation,
   listDueManagedDomains,
   listStalledDomainRefunds,
@@ -140,14 +141,18 @@ export async function domainReconciliationHandler(
 
     await createDomainProvider(domain.provider)
       .getDomain(domain.hostname)
-      .then((providerState) =>
-        reconcileManagedDomain(prisma, {
+      .then(async (providerState) => {
+        await reconcileManagedDomain(prisma, {
           expiresAt: providerState.expiresAt,
           managedDomainId: domain.id,
           providerDomainId: providerState.providerDomainId,
           providerStatus: providerState.status,
-        }),
-      )
+        })
+        // Expired or transferred out: the free address takes over.
+        await disconnectLapsedManagedDomain(prisma, {
+          managedDomainId: domain.id,
+        })
+      })
       .catch(() => null)
   }
 
