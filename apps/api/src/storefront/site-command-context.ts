@@ -6,6 +6,7 @@ import {
   type listSiteDesignRunsInTransaction,
   lockSiteInTransaction,
   lockStorefrontAuthorityInTransaction,
+  readStorefrontAuthority,
   siteContentHash,
   storefrontTransactionOptions,
 } from "@ewatrade/db/queries"
@@ -101,7 +102,13 @@ export async function authorize(
     storeId,
   })
   if (result.ok) return result.authority
-  if (result.reason === "forbidden")
+  authorityError(result.reason)
+}
+
+function authorityError(
+  reason: "forbidden" | "store-unavailable" | "plan-unavailable",
+): never {
+  if (reason === "forbidden")
     throw new TRPCError({
       code: "FORBIDDEN",
       message:
@@ -110,7 +117,7 @@ export async function authorize(
   throw new TRPCError({
     code: "PRECONDITION_FAILED",
     message:
-      result.reason === "store-unavailable"
+      reason === "store-unavailable"
         ? "The storefront's Store is not active."
         : "The business plan doesn't currently allow a public storefront.",
   })
@@ -133,6 +140,29 @@ export async function openPrimarySite(
   if (lock && !(await lockSiteInTransaction(tx, scope))) return null
   const site = lock ? await getScopedSite(tx, scope) : primary
   return site ? { site, scope, authority } : null
+}
+
+/**
+ * Read-only `openPrimarySite`: the same Owner/Admin, Store and plan decision
+ * without a transaction or row locks, for screens that only display the draft.
+ */
+export async function readPrimarySite(
+  db: PrismaClient,
+  actor: StorefrontActor,
+) {
+  const site = await getPrimarySite(db, actor.tenantId)
+  if (!site) return null
+  const result = await readStorefrontAuthority(db, {
+    ...actor,
+    storeId: site.storeId,
+  })
+  if (!result.ok) authorityError(result.reason)
+  const scope: SiteScope = {
+    tenantId: actor.tenantId,
+    storeId: site.storeId,
+    siteId: site.id,
+  }
+  return { site, scope, authority: result.authority }
 }
 
 export function requireSite<T>(value: T | null): T {

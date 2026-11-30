@@ -102,20 +102,33 @@ export type StorefrontAuthority = {
  * Tenant and actor come from the server session, never request input. Returns null
  * with a reason instead of throwing so the command maps errors once.
  */
-export async function lockStorefrontAuthorityInTransaction(
-  tx: Tx,
-  input: { tenantId: string; actorUserId: string; storeId: string },
-): Promise<
+type StorefrontAuthorityResult =
   | { ok: true; authority: StorefrontAuthority }
   | {
       ok: false
       reason: "forbidden" | "store-unavailable" | "plan-unavailable"
     }
-> {
+
+export async function lockStorefrontAuthorityInTransaction(
+  tx: Tx,
+  input: { tenantId: string; actorUserId: string; storeId: string },
+): Promise<StorefrontAuthorityResult> {
   await tx.$queryRaw`SELECT "id" FROM "Tenant" WHERE "id" = ${input.tenantId} FOR SHARE`
   await tx.$queryRaw`SELECT "id" FROM "TenantSubscription" WHERE "tenantId" = ${input.tenantId} FOR SHARE`
   await tx.$queryRaw`SELECT "id" FROM "Membership" WHERE "tenantId" = ${input.tenantId} AND "userId" = ${input.actorUserId} FOR SHARE`
   await tx.$queryRaw`SELECT "id" FROM "Store" WHERE "id" = ${input.storeId} AND "tenantId" = ${input.tenantId} FOR SHARE`
+  return readStorefrontAuthority(tx, input)
+}
+
+/**
+ * The same Owner/Admin, active Store and plan decision without row locks, for
+ * reads that only display it (Studio draft, readiness). Every command still
+ * takes `lockStorefrontAuthorityInTransaction` and decides again.
+ */
+export async function readStorefrontAuthority(
+  tx: DbClient,
+  input: { tenantId: string; actorUserId: string; storeId: string },
+): Promise<StorefrontAuthorityResult> {
   const membership = await tx.membership.findFirst({
     where: {
       tenantId: input.tenantId,

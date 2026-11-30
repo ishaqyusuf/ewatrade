@@ -95,6 +95,7 @@ import {
   inTx,
   openPrimarySite,
   presentGeneration,
+  readPrimarySite,
   requireSite,
   usableTemplate,
 } from "./site-command-context"
@@ -157,9 +158,16 @@ function presentDraft(
   }
 }
 
-/** Current draft and publication pointer; null before initialization. */
-export function readStorefrontDraft(db: PrismaClient, actor: StorefrontActor) {
-  return inTx(db, (tx) => readStorefrontDraftInTransaction(tx, actor))
+/**
+ * Current draft and publication pointer; null before initialization. Display
+ * read: no transaction or locks; every draft command decides again.
+ */
+export async function readStorefrontDraft(
+  db: PrismaClient,
+  actor: StorefrontActor,
+) {
+  const opened = await readPrimarySite(db, actor)
+  return opened ? presentDraft(opened.site) : null
 }
 
 export async function readStorefrontDraftInTransaction(
@@ -489,24 +497,27 @@ export function saveStorefrontDraft(
 }
 
 /** Separate facts: draft/template validity, assets, Store/plan and hostnames. */
-export function readStorefrontReadiness(
+export async function readStorefrontReadiness(
   db: PrismaClient,
   actor: StorefrontActor,
 ) {
-  return inTx(db, async (tx) => {
-    const { site, authority } = requireSite(
-      await openPrimarySite(tx, actor, false),
-    )
-    const { checked, blockers } = publishBlockers(site.draftComposition)
-    const active = site.activeReleaseId
-      ? await findSiteReleaseInTransaction(
-          tx,
-          { tenantId: actor.tenantId, storeId: site.storeId, siteId: site.id },
+  // Display read: no transaction or locks; publish decides again under lock.
+  const { site, authority } = requireSite(await readPrimarySite(db, actor))
+  const { checked, blockers } = publishBlockers(site.draftComposition)
+  const [active, hostnames, check] = await Promise.all([
+    site.activeReleaseId
+      ? findSiteReleaseInTransaction(
+          db,
+          {
+            tenantId: actor.tenantId,
+            storeId: site.storeId,
+            siteId: site.id,
+          },
           { id: site.activeReleaseId },
         )
-      : null
-    const hostnames = await listTenantStorefrontHostnames(tx, actor.tenantId)
-    const check = await tx.businessActivityOutbox.findFirst({
+      : null,
+    listTenantStorefrontHostnames(db, actor.tenantId),
+    db.businessActivityOutbox.findFirst({
       where: {
         tenantId: actor.tenantId,
         consumer: "storefront_release",
@@ -523,64 +534,64 @@ export function readStorefrontReadiness(
         completedAt: true,
         event: { select: { payload: true } },
       },
-    })
-    return {
-      draftRevision: site.draftRevision,
-      activeReleaseId: site.activeReleaseId,
-      canPublish: blockers.length === 0,
-      blockers,
-      template: checked.ok
+    }),
+  ])
+  return {
+    draftRevision: site.draftRevision,
+    activeReleaseId: site.activeReleaseId,
+    canPublish: blockers.length === 0,
+    blockers,
+    template: checked.ok
+      ? {
+          key: checked.manifest.key,
+          version: checked.manifest.version,
+          runtimeVersion: checked.manifest.runtimeVersion,
+        }
+      : null,
+    store: {
+      id: authority.store.id,
+      name: authority.store.name,
+      active: true,
+    },
+    plan: planFacts(authority),
+    // Domain status is separate from the storefront; neither implies live traffic.
+    hostnames: {
+      tenantSlug: authority.tenant.slug,
+      customDomains: hostnames.map((row) => ({
+        hostname: row.hostname,
+        status: row.status,
+        linkedToSite: row.siteId === site.id,
+      })),
+    },
+    publication: {
+      status: site.status,
+      activeRelease: active
         ? {
-            key: checked.manifest.key,
-            version: checked.manifest.version,
-            runtimeVersion: checked.manifest.runtimeVersion,
+            id: active.id,
+            draftRevision: active.draftRevision,
+            templateKey: active.templateKey,
+            templateVersion: active.templateVersion,
+            publishedAt: active.createdAt,
           }
         : null,
-      store: {
-        id: authority.store.id,
-        name: authority.store.name,
-        active: true,
-      },
-      plan: planFacts(authority),
-      // Domain status is separate from the storefront; neither implies live traffic.
-      hostnames: {
-        tenantSlug: authority.tenant.slug,
-        customDomains: hostnames.map((row) => ({
-          hostname: row.hostname,
-          status: row.status,
-          linkedToSite: row.siteId === site.id,
-        })),
-      },
-      publication: {
-        status: site.status,
-        activeRelease: active
-          ? {
-              id: active.id,
-              draftRevision: active.draftRevision,
-              templateKey: active.templateKey,
-              templateVersion: active.templateVersion,
-              publishedAt: active.createdAt,
-            }
-          : null,
-      },
-      sourceCheck: check
-        ? {
-            releaseId:
-              check.event.payload &&
-              typeof check.event.payload === "object" &&
-              !Array.isArray(check.event.payload) &&
-              typeof check.event.payload.releaseId === "string"
-                ? check.event.payload.releaseId
-                : null,
-            status: check.status,
-            result: check.failureCode,
-            checkedAt: check.completedAt,
-          }
-        : null,
-      // A successful source check does not establish deployed host/TLS delivery.
-      delivery: { status: "unverified" as const },
-    }
-  })
+    },
+    sourceCheck: check
+      ? {
+          releaseId:
+            check.event.payload &&
+            typeof check.event.payload === "object" &&
+            !Array.isArray(check.event.payload) &&
+            typeof check.event.payload.releaseId === "string"
+              ? check.event.payload.releaseId
+              : null,
+          status: check.status,
+          result: check.failureCode,
+          checkedAt: check.completedAt,
+        }
+      : null,
+    // A successful source check does not establish deployed host/TLS delivery.
+    delivery: { status: "unverified" as const },
+  }
 }
 
 function planFacts(authority: StorefrontAuthority) {
