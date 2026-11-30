@@ -42,7 +42,7 @@ export function MarketingInfoPage({ kind }: { kind: "contact" | "support" }) {
           <p>
             {support
               ? "Include a short description of the issue and any error reference you received. Do not send passwords, one-time codes, full payment card details or prescription documents."
-              : "Share a little about the work you want to connect. Ask about Growth or Pro here too — they are free during launch."}
+              : "Share a little about the work you want to connect. Ask about Growth or Pro here too."}
           </p>
         </section>
         {support ? (

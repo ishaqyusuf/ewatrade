@@ -217,8 +217,8 @@ const CONTRACTS = [
       "All one business",
       "Each separate",
       "StoreLinkField",
-      "free during launch",
-      "Starter for now",
+      "subscribe after signup",
+      "Decide later",
     ],
     reason:
       "Grouping must retain drag and accessible Move alternatives, exact links and launch plan choices",

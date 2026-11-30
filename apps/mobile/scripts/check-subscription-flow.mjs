@@ -96,7 +96,7 @@ const CONTRACTS = [
       "releaseScope.softwarePlanPurchases &&",
       '(Platform.OS === "android" || Platform.OS === "ios")',
       "usesNativeBilling ?",
-      "EwaTrade is free during launch. No subscription or payment is",
+      "Starter, Growth and Pro are monthly subscriptions. The Free plan",
       "() => void subscriptionQuery.refetch()",
       'testID="subscription-scroll"',
       "contentContainerStyle={{ paddingBottom: 40 }}",

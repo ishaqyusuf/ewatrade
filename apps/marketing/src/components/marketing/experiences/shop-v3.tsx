@@ -83,7 +83,7 @@ const questions = [
   ],
   [
     "How can I get started?",
-    "Create your store, tell the setup assistant what you sell, and start trading. The Free plan is free forever, and Starter, Growth and Pro are free during launch.",
+    "Create your store, tell the setup assistant what you sell, and start trading. The Free plan is free forever, and you can move to Starter, Growth or Pro when you need more.",
   ],
 ]
 function Arrow() {

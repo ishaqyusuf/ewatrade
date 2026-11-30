@@ -331,8 +331,8 @@ export function OwnerGroupStep({
           </div>
           <p>
             Starter includes 1. {neededPlan === "growth" ? "Growth" : "Pro"}{" "}
-            runs up to {OWNER_PLAN_LIMITS[neededPlan]} and is free during
-            launch.
+            runs up to {OWNER_PLAN_LIMITS[neededPlan]}. Your first business
+            starts on Free; subscribe after signup to set up the rest.
           </p>
           <div className="owner-ref-chips">
             <button
@@ -341,21 +341,18 @@ export function OwnerGroupStep({
               disabled={count > OWNER_PLAN_LIMITS[neededPlan]}
               onClick={() => onChange({ ...draft, planId: neededPlan })}
             >
-              Use {neededPlan === "growth" ? "Growth" : "Pro"} · free during
-              launch
+              Use {neededPlan === "growth" ? "Growth" : "Pro"}
             </button>
             <button
               type="button"
               className={`owner-ref-chip${draft.planId === "starter" ? " owner-ref-on" : ""}`}
               onClick={() => onChange({ ...draft, planId: "starter" })}
             >
-              Starter for now
+              Decide later
             </button>
           </div>
           <span className="owner-ref-help">
-            {draft.planId === "starter"
-              ? `Only ${draft.businesses[0]?.name} is set up now. The rest wait until you upgrade.`
-              : `All ${count} are set up now. Nothing is charged.`}
+            {`Only ${draft.businesses[0]?.name} is set up now. The rest wait until you subscribe.`}
           </span>
         </section>
       )}
