@@ -1,5 +1,5 @@
 /** Source versions stay immutable once approved and used for acceptance. */
-export const LEGAL_DOCUMENT_VERSION = "2026-11-12-web-subscriptions-1"
+export const LEGAL_DOCUMENT_VERSION = "2026-11-30-mobile-subscriptions-1"
 export const LEGAL_DOCUMENT_STATUS: "draft" | "approved" = "approved"
 
 export type LegalDocumentKey =
@@ -77,7 +77,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentKey, LegalDocument> = {
       },
       {
         title: "Purposes and providers",
-        text: "We use account and business information to authenticate users, run the merchant workspace, process requested transactions and communications, prevent abuse, provide support and meet applicable obligations. We share the information needed for each task with the service providers used for hosting and databases, email, payments and sign-in, private media, messaging and operational diagnostics. App-store software purchases are not offered in this mobile release; if introduced later, the applicable store and verification provider will process the purchase. A pharmacy's prescription workflow may use additional approved processing services, including OCR, only when that workflow is enabled and the pharmacy's notices and controls apply. We do not treat acceptance of this notice as consent to optional marketing or clinical processing. The provider and location details for the active service are available through the published privacy contact.",
+        text: "We use account and business information to authenticate users, run the merchant workspace, process requested transactions and communications, prevent abuse, provide support and meet applicable obligations. We share the information needed for each task with the service providers used for hosting and databases, email, payments and sign-in, private media, messaging and operational diagnostics. If you buy an EwaTrade software plan in the mobile app, Apple (App Store) or Google (Google Play) processes the payment. EwaTrade receives purchase and subscription status details from the store, such as the product, order or transaction identifier and renewal state, to verify the purchase and apply the plan to your account. EwaTrade does not receive your card details from the store. A pharmacy's prescription workflow may use additional approved processing services, including OCR, only when that workflow is enabled and the pharmacy's notices and controls apply. We do not treat acceptance of this notice as consent to optional marketing or clinical processing. The provider and location details for the active service are available through the published privacy contact.",
       },
       {
         title: "Sensitive information",
@@ -133,7 +133,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentKey, LegalDocument> = {
       },
       {
         title: "Submit and track a request",
-        text: "You can start an account-deletion request in the EwaTrade app or on this page, including when you can no longer sign in. We verify the request using the account's contact channel and may need to resolve business ownership or regulated-record obligations before finishing. We will tell you the request status and send a result explaining which categories were deleted or de-identified and which were retained, with the reason. This first mobile release has no in-app EwaTrade software subscription. If one is offered in a later release, deleting your EwaTrade login will not automatically cancel a subscription billed by Apple or Google; manage that subscription through the applicable store. You can still request account deletion without waiting for its term to end.",
+        text: "You can start an account-deletion request in the EwaTrade app or on this page, including when you can no longer sign in. We verify the request using the account's contact channel and may need to resolve business ownership or regulated-record obligations before finishing. We will tell you the request status and send a result explaining which categories were deleted or de-identified and which were retained, with the reason. Deleting your EwaTrade login does not cancel a software subscription billed by Apple or Google; cancel it in your App Store or Google Play subscription settings. You can still request account deletion without waiting for its term to end.",
       },
     ],
   },
@@ -144,11 +144,11 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentKey, LegalDocument> = {
     sections: [
       {
         title: "Separate types of payment",
-        text: "The EwaTrade mobile app is free to download. A business owner can pay for a paid EwaTrade software plan (Starter, Growth or Pro) on the EwaTrade website by card through our payment provider, Paystack. The mobile app does not sell software plans in this release. Payments to merchants for physical goods or services are separate transactions governed by the merchant’s sale, fulfilment and refund policies. Payment-provider charges may also be separate.",
+        text: "The EwaTrade mobile app is free to download. A business owner can pay for a paid EwaTrade software plan (Starter, Growth or Pro) on the EwaTrade website by card through our payment provider, Paystack, or in the EwaTrade mobile app through the Apple App Store or Google Play. Payments to merchants for physical goods or services are separate transactions governed by the merchant’s sale, fulfilment and refund policies. Payment-provider charges may also be separate.",
       },
       {
         title: "Before purchase",
-        text: "If paid EwaTrade mobile software plans are introduced in a later release, the purchase surface must show the selected plan, currency, billing interval, applicable taxes, renewal terms, any trial conversion and the cancellation process before confirmation. Published pricing must match checkout and the resulting entitlement. No such plan can be purchased in the current mobile release.",
+        text: "Before you buy a paid EwaTrade software plan, the website checkout or the app-store purchase screen shows the selected plan, price, currency, billing interval, applicable taxes, renewal terms, any introductory terms and how to cancel. Published pricing must match checkout and the resulting entitlement.",
       },
       {
         title: "Website software subscriptions",
@@ -157,11 +157,11 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentKey, LegalDocument> = {
       },
       {
         title: "Mobile software subscriptions",
-        text: "No EwaTrade mobile software subscription is sold in this release. If mobile plans are later offered through Apple or Google, the applicable app store will manage purchase, renewal and cancellation, and EwaTrade will verify a purchase before granting a software entitlement. Merchant payments for goods or services remain separate from any future software plan.",
+        text: "In the mobile app, a business owner can buy Starter, Growth or Pro as a monthly subscription through the Apple App Store or Google Play. The store charges your store account when you subscribe and then each month until you cancel, at the price and in the currency the store shows for your country. EwaTrade verifies each purchase with the store before applying the plan. A paid plan covers the number of businesses your plan allows; you choose which of your businesses it applies to on Plan and billing. If a renewal payment fails, the store may keep the plan active for a short grace period while it retries; if the payment is not recovered, your paid plan ends and the business goes back to the plan it had before you paid (for new businesses, the Free plan). Your data stays in your account. Merchant payments for goods or services remain separate from a software plan.",
       },
       {
         title: "Renewals, cancellation and refunds",
-        text: "For website subscriptions, see Website software subscriptions above. The current mobile release has no EwaTrade software-subscription renewal or app-store software refund to manage. If a later release introduces a mobile software subscription, its app-store offer will show the price, currency, billing period and any introductory terms before purchase. Apple or Google will manage renewal, payment method and cancellation; cancel through the same store and use its refund process for that purchase. Cancellation of a software plan will not itself cancel an unrelated merchant order or close a business workspace. Contact EwaTrade support about a future software-entitlement mismatch. For a merchant order or service refund, contact the seller identified in that transaction.",
+        text: "For website subscriptions, see Website software subscriptions above. For a subscription bought in the mobile app, Apple or Google manages renewal, payment method and cancellation. Cancel in your App Store or Google Play subscription settings before the renewal date to stop the next charge; you keep the paid plan until the end of the period you already paid for. Refunds for app-store purchases go through that store's refund process, and a refunded or revoked purchase ends the plan it paid for. Cancellation of a software plan will not itself cancel an unrelated merchant order or close a business workspace. Contact EwaTrade support if your plan does not match a purchase. For a merchant order or service refund, contact the seller identified in that transaction.",
       },
     ],
   },
