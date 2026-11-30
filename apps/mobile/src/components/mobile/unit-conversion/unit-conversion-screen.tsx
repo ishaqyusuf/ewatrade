@@ -355,7 +355,7 @@ function ClassicConversionBody({ model }: { model: ConversionModel }) {
     <Pressable
       accessibilityLabel={`Change ${direction === "from" ? "source" : "target"} balance`}
       accessibilityRole="button"
-      className="-mx-3.5 min-h-[62px] flex-row items-center gap-3 px-3.5 py-3 active:opacity-80"
+      className="min-h-[62px] flex-row items-center gap-3 px-3.5 py-3"
       disabled={model.locked}
       haptic
       onPress={onPress}
@@ -382,7 +382,7 @@ function ClassicConversionBody({ model }: { model: ConversionModel }) {
         />
       </NativeView>
       <View className="min-w-0 flex-1">
-        <Text className="text-sm font-bold text-foreground" numberOfLines={1}>
+        <Text className="text-sm font-bold [-rn-line-height:20] text-foreground">
           {balance
             ? `${balance.productName} · ${balance.inventoryUnitName}`
             : direction === "from"
@@ -390,10 +390,7 @@ function ClassicConversionBody({ model }: { model: ConversionModel }) {
               : "Choose the unit"}
         </Text>
         {balance ? (
-          <Text
-            className="text-xs tabular-nums text-muted-foreground"
-            numberOfLines={1}
-          >
+          <Text className="text-xs tabular-nums [-rn-line-height:18] text-muted-foreground">
             {balance.onHandQuantity} on hand · {conversionCustody(balance)}
           </Text>
         ) : null}
@@ -438,7 +435,7 @@ function ClassicConversionBody({ model }: { model: ConversionModel }) {
       ) : null}
       <SectionHeader title="From and to" />
       <View className="-mt-2 rounded-[20px] bg-card shadow-sm">
-        <View className="overflow-hidden rounded-[20px] px-3.5">
+        <View className="overflow-hidden rounded-[20px]">
           {balanceRow(source, "from", () => sourcePicker.present())}
           {balanceRow(target, "to", () => targetPicker.present())}
         </View>
