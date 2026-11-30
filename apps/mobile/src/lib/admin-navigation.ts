@@ -41,6 +41,7 @@ export type AdminMoreItemId =
   | "sync-offline"
   | "app-updates"
   | "assistant-whatsapp"
+  | "alerts"
   | "account"
   | "about"
   | "sign-out"
@@ -316,7 +317,7 @@ export function buildAdminMoreSections({
       ],
       title: "Offline & sync",
     },
-    ...buildAccountSections(),
+    ...buildAccountSections({ alerts: true }),
   )
 
   return staffAccessMode === "SCOPED" && role === "MANAGER"
@@ -325,11 +326,27 @@ export function buildAdminMoreSections({
 }
 
 /** Device/account actions are also available outside the management tabs. */
-export function buildAccountSections(): AdminMoreSection[] {
+export function buildAccountSections({
+  alerts = false,
+}: {
+  /** Owners, admins and managers get business alerts on this phone. */
+  alerts?: boolean
+} = {}): AdminMoreSection[] {
+  const alertItems: AdminMoreItem[] = alerts
+    ? [
+        {
+          action: { href: "/business-alerts", kind: "route" },
+          icon: "Bell",
+          id: "alerts",
+          label: "Alerts",
+        },
+      ]
+    : []
   return [
     {
       id: "account-settings",
       items: [
+        ...alertItems,
         {
           action: { href: "/assistant-whatsapp", kind: "route" },
           icon: "WhatsApp",

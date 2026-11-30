@@ -97,6 +97,7 @@ describe("admin mobile navigation", () => {
       "website-domain",
       "plan-billing",
       "sync-offline",
+      "alerts",
       "assistant-whatsapp",
       "app-theme",
       "app-lock",
@@ -186,4 +187,21 @@ test("account access has no management tools", () => {
     kind: "route",
     href: "/assistant-whatsapp",
   })
+})
+
+test("management More opens Alerts; account-only access has none", () => {
+  const managerItems = buildAdminMoreSections({
+    availability,
+    role: "MANAGER",
+    staffAccessMode: "SCOPED",
+  }).flatMap((section) => section.items)
+  expect(managerItems.find((item) => item.id === "alerts")?.action).toEqual({
+    kind: "route",
+    href: "/business-alerts",
+  })
+  expect(
+    buildAccountSections()
+      .flatMap((section) => section.items)
+      .some((item) => item.id === "alerts"),
+  ).toBe(false)
 })
