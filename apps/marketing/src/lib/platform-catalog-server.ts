@@ -3,36 +3,39 @@ import { prisma } from "@ewatrade/db"
 import { getPlatformBusinessCatalog } from "@ewatrade/db/queries"
 import { headers } from "next/headers"
 import { cache } from "react"
-import { isLocalPlatformCatalogPreview } from "./platform-catalog"
+import {
+  type PlatformCatalogState,
+  isLocalPlatformCatalogPreview,
+  platformCatalogState,
+} from "./platform-catalog"
 
-type Search = Record<string, string | string[] | undefined>
-
-const first = (value: string | string[] | undefined) =>
-  typeof value === "string" ? value : undefined
-
-/** One read per request, shared by metadata and the page. Opt-in/listing is enforced in the query. */
-export const loadPlatformCatalog = cache(
-  async (
-    slug: string,
-    q?: string,
-    category?: string,
-    after?: string,
-    item?: string,
-  ) =>
-    getPlatformBusinessCatalog(prisma, {
-      slug,
-      query: { q, category, item },
-      after,
-      localQaPreview: isLocalPlatformCatalogPreview(
-        (await headers()).get("host"),
-      ),
-    }),
-)
-
-export function catalogSearch(search: Search) {
-  return {
-    q: first(search.q)?.slice(0, 120),
-    category: first(search.category),
-    after: first(search.after),
-  }
+type Listing = Omit<PlatformCatalogState, "sort"> & {
+  sort?: Exclude<PlatformCatalogState["sort"], "featured" | null>
+  item?: string
 }
+
+// Keyed by a string so metadata and the page share one read per request.
+const read = cache(async (slug: string, key: string) => {
+  const { after, ...query } = JSON.parse(key) as Listing
+  return getPlatformBusinessCatalog(prisma, {
+    slug,
+    query: {
+      q: query.q ?? undefined,
+      category: query.category ?? undefined,
+      availability: query.availability ?? undefined,
+      sort: query.sort ?? undefined,
+      item: query.item,
+    },
+    after: after ?? undefined,
+    localQaPreview: isLocalPlatformCatalogPreview(
+      (await headers()).get("host"),
+    ),
+  })
+})
+
+/** Opt-in/listing is enforced in the query. */
+export function loadPlatformCatalog(slug: string, listing: Listing = {}) {
+  return read(slug, JSON.stringify(listing))
+}
+
+export const catalogSearch = platformCatalogState

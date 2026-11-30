@@ -93,13 +93,56 @@ export function platformPreviewImage(
 }
 
 /** Catalog link preserving only the public listing state. */
-export function platformCatalogHref(
-  slug: string,
-  state: { q?: string | null; category?: string | null; after?: string | null },
+/** Sort choices in menu order; `featured` is the business order (no `sort` param). */
+export const PLATFORM_CATALOG_SORTS = [
+  { key: "featured", label: "Featured" },
+  { key: "price_asc", label: "Lowest price" },
+  { key: "price_desc", label: "Highest price" },
+  { key: "name_asc", label: "Name A–Z" },
+  { key: "name_desc", label: "Name Z–A" },
+] as const
+export type PlatformCatalogSort = (typeof PLATFORM_CATALOG_SORTS)[number]["key"]
+
+export type PlatformCatalogState = {
+  q?: string | null
+  category?: string | null
+  /** Only "available" is offered: hides sold out, keeps made to order. */
+  availability?: "available" | null
+  sort?: PlatformCatalogSort | null
+  after?: string | null
+}
+
+const sortKeys = new Set<string>(PLATFORM_CATALOG_SORTS.map((s) => s.key))
+const firstParam = (value: string | string[] | undefined) =>
+  typeof value === "string" ? value : undefined
+
+/** Accepted listing state from the URL; anything unknown is dropped. */
+export function platformCatalogState(
+  search: Record<string, string | string[] | undefined>,
 ) {
+  const sort = firstParam(search.sort)
+  return {
+    q: firstParam(search.q)?.slice(0, 120),
+    category: firstParam(search.category),
+    availability:
+      firstParam(search.availability) === "available"
+        ? ("available" as const)
+        : undefined,
+    sort:
+      sort && sort !== "featured" && sortKeys.has(sort)
+        ? (sort as Exclude<PlatformCatalogSort, "featured">)
+        : undefined,
+    after: firstParam(search.after),
+  }
+}
+
+export function platformCatalogHref(slug: string, state: PlatformCatalogState) {
   const params = new URLSearchParams()
   if (state.q?.trim()) params.set("q", state.q.trim())
   if (state.category) params.set("category", state.category)
+  if (state.availability === "available")
+    params.set("availability", "available")
+  if (state.sort && state.sort !== "featured") params.set("sort", state.sort)
   if (state.after) params.set("after", state.after)
   const query = params.toString()
   return `/b/${encodeURIComponent(slug)}${query ? `?${query}` : ""}`

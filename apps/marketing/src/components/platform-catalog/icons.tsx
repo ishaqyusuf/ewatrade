@@ -7,6 +7,8 @@ const paths = {
   back: "M15 5l-7 7 7 7",
   minus: "M5 12h14",
   plus: "M12 5v14M5 12h14",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  chev: "m6 9 6 6 6-6",
 } as const
 
 export function PlatformIcon({ name }: { name: keyof typeof paths }) {

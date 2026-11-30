@@ -23,13 +23,7 @@ type Props = { params: Promise<{ slug: string; productId: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, productId } = await params
-  const result = await loadPlatformCatalog(
-    slug,
-    undefined,
-    undefined,
-    undefined,
-    productId,
-  )
+  const result = await loadPlatformCatalog(slug, { item: productId })
   const item = result.status === "available" ? result.highlightedItem : null
   if (result.status !== "available" || !item)
     return { title: "Product · ẸwáTrade", robots: { index: false } }
@@ -64,13 +58,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PlatformProductPage({ params }: Props) {
   const { slug, productId } = await params
-  const result = await loadPlatformCatalog(
-    slug,
-    undefined,
-    undefined,
-    undefined,
-    productId,
-  )
+  const result = await loadPlatformCatalog(slug, { item: productId })
   // A live Site owns its products; `/?item=` is the storefront's item deep link.
   if (result.status === "site")
     redirect(`https://${result.host}/?item=${encodeURIComponent(productId)}`)

@@ -3,6 +3,7 @@ import {
   isLocalPlatformCatalogPreview,
   platformAvailability,
   platformCatalogHref,
+  platformCatalogState,
   platformItemPrice,
   platformOrigin,
   platformPreviewImage,
@@ -167,4 +168,40 @@ test("a sold-out product asks whether it is back, with the option and link", () 
   expect(url.searchParams.get("text")).toBe(
     "Hello Jawdah Shoes, is Leather Loafers (Black / 42) back in stock?\nhttps://ewatrade.com/b/jawdah/p/loafers",
   )
+})
+
+test("hide sold out and sort travel as plain GET params; featured is the default", () => {
+  expect(
+    platformCatalogHref("hypnos", {
+      q: "oud",
+      category: "cat_1",
+      availability: "available",
+      sort: "price_asc",
+    }),
+  ).toBe("/b/hypnos?q=oud&category=cat_1&availability=available&sort=price_asc")
+  expect(platformCatalogHref("hypnos", { sort: "featured" })).toBe("/b/hypnos")
+})
+
+test("listing state from the URL keeps only accepted values", () => {
+  expect(
+    platformCatalogState({
+      q: "x".repeat(200),
+      availability: "available",
+      sort: "price_desc",
+      category: ["a", "b"],
+    }),
+  ).toEqual({
+    q: "x".repeat(120),
+    category: undefined,
+    availability: "available",
+    sort: "price_desc",
+    after: undefined,
+  })
+  const loose = platformCatalogState({
+    availability: "out_of_stock",
+    sort: "featured",
+  })
+  expect(loose.availability).toBeUndefined()
+  expect(loose.sort).toBeUndefined()
+  expect(platformCatalogState({ sort: "drop table" }).sort).toBeUndefined()
 })

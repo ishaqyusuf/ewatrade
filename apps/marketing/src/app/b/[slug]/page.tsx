@@ -5,6 +5,7 @@ import {
 } from "@/components/platform-catalog/chrome"
 import { PlatformIcon } from "@/components/platform-catalog/icons"
 import { PlatformProductGrid } from "@/components/platform-catalog/product-card"
+import { PlatformCatalogToolbar } from "@/components/platform-catalog/toolbar"
 import {
   platformCatalogHref,
   platformOrigin,
@@ -30,8 +31,8 @@ export async function generateMetadata({
   searchParams,
 }: Props): Promise<Metadata> {
   const { slug } = await params
-  const { q, category, after } = catalogSearch(await searchParams)
-  const result = await loadPlatformCatalog(slug, q, category, after)
+  const state = catalogSearch(await searchParams)
+  const result = await loadPlatformCatalog(slug, state)
   if (result.status !== "available")
     return { title: "Business page · ẸwáTrade", robots: { index: false } }
   const { business } = result
@@ -50,7 +51,8 @@ export async function generateMetadata({
       title: business.name,
       description,
     },
-    robots: q || category || after ? { index: false } : undefined,
+    // Filtered, sorted and paged views share the one canonical page.
+    robots: Object.values(state).some(Boolean) ? { index: false } : undefined,
   }
 }
 
@@ -59,8 +61,9 @@ export default async function PlatformBusinessCatalogPage({
   searchParams,
 }: Props) {
   const { slug } = await params
-  const { q, category, after } = catalogSearch(await searchParams)
-  const result = await loadPlatformCatalog(slug, q, category, after)
+  const state = catalogSearch(await searchParams)
+  const { q, after } = state
+  const result = await loadPlatformCatalog(slug, state)
   if (result.status === "site") redirect(`https://${result.host}/`)
   if (result.status !== "available") notFound()
   const { business, items, categories } = result
@@ -71,7 +74,20 @@ export default async function PlatformBusinessCatalogPage({
     businessName: business.name,
     pageUrl,
   })
-  const filtered = Boolean(q?.trim() || result.category)
+  // Echo only the state the query accepted (an unknown collection is dropped).
+  const listing = {
+    q,
+    category: result.category,
+    availability: state.availability,
+    sort: state.sort,
+  }
+  const hideSoldOut = state.availability === "available"
+  const filtered = Boolean(q?.trim() || result.category || hideSoldOut)
+  const collectionName = categories.find(
+    (entry) => entry.id === result.category,
+  )?.name
+  const slugHref = (next: Parameters<typeof platformCatalogHref>[1]) =>
+    platformCatalogHref(business.slug, next)
   return (
     <>
       <PlatformStrip />
@@ -115,12 +131,18 @@ export default async function PlatformBusinessCatalogPage({
               {result.category ? (
                 <input type="hidden" name="category" value={result.category} />
               ) : null}
+              {hideSoldOut ? (
+                <input type="hidden" name="availability" value="available" />
+              ) : null}
+              {state.sort ? (
+                <input type="hidden" name="sort" value={state.sort} />
+              ) : null}
             </form>
             {categories.length ? (
               <nav className="chips" aria-label="Collections">
                 <Link
                   className="chip"
-                  href={platformCatalogHref(business.slug, { q })}
+                  href={slugHref({ ...listing, category: null })}
                   aria-current={!result.category}
                 >
                   All
@@ -129,10 +151,7 @@ export default async function PlatformBusinessCatalogPage({
                   <Link
                     key={entry.id}
                     className="chip"
-                    href={platformCatalogHref(business.slug, {
-                      q,
-                      category: entry.id,
-                    })}
+                    href={slugHref({ ...listing, category: entry.id })}
                     aria-current={result.category === entry.id}
                   >
                     {entry.name}
@@ -141,13 +160,36 @@ export default async function PlatformBusinessCatalogPage({
               </nav>
             ) : null}
           </div>
+          {items.length || filtered || state.sort ? (
+            <PlatformCatalogToolbar slug={business.slug} state={listing} />
+          ) : null}
           {items.length ? (
             <PlatformProductGrid slug={business.slug} items={items} />
+          ) : hideSoldOut ? (
+            <div className="no-results">
+              <h3>
+                {q?.trim()
+                  ? `No available products match “${q.trim()}”`
+                  : `Nothing available in ${collectionName ?? "this list"} right now`}
+              </h3>
+              <p>Sold-out products are hidden.</p>
+              <div className="nr-actions">
+                <Link
+                  className="btn btn-line"
+                  href={slugHref({ ...listing, availability: null })}
+                >
+                  Show sold-out products
+                </Link>
+                <Link className="nr-clear" href={slugHref({})}>
+                  Clear all
+                </Link>
+              </div>
+            </div>
           ) : (
             <div className="no-results">
               <h3>
                 {filtered
-                  ? `No products match “${q?.trim() || "this collection"}”`
+                  ? `No products match “${q?.trim() || collectionName || "this collection"}”`
                   : "New products are on the way"}
               </h3>
               <p>
@@ -156,10 +198,7 @@ export default async function PlatformBusinessCatalogPage({
                   : `${business.name} is adding products. Check back soon.`}
               </p>
               {filtered ? (
-                <Link
-                  className="btn btn-line"
-                  href={platformCatalogHref(business.slug, {})}
-                >
+                <Link className="btn btn-line" href={slugHref({})}>
                   Clear search
                 </Link>
               ) : null}
@@ -170,23 +209,13 @@ export default async function PlatformBusinessCatalogPage({
               {result.nextCursor ? (
                 <Link
                   className="btn btn-line"
-                  href={platformCatalogHref(business.slug, {
-                    q,
-                    category: result.category,
-                    after: result.nextCursor,
-                  })}
+                  href={slugHref({ ...listing, after: result.nextCursor })}
                 >
                   More products
                 </Link>
               ) : null}
               {after ? (
-                <Link
-                  className="pager-back"
-                  href={platformCatalogHref(business.slug, {
-                    q,
-                    category: result.category,
-                  })}
-                >
+                <Link className="pager-back" href={slugHref(listing)}>
                   Back to the first page
                 </Link>
               ) : null}
