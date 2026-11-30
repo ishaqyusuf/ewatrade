@@ -3,6 +3,7 @@ import { BusinessNotificationSettingsPage } from "@/components/settings/business
 import {
   SettingsHeader,
   SettingsPage,
+  SettingsSection,
 } from "@/components/settings/settings-page"
 import { getServerSession } from "@/lib/session"
 import { getActiveTenant } from "@/lib/tenant"
@@ -22,23 +23,22 @@ export default async function NotificationSettingsPage() {
   return (
     <SettingsPage>
       <SettingsHeader title="Notifications" />
-      <BusinessNotificationSettingsPage
-        scopeKey={JSON.stringify([
-          session.user.id,
-          ctx.tenant.id,
-          ctx.activeStore?.id ?? null,
-        ])}
-        stores={ctx.stores.map((store) => ({ id: store.id, name: store.name }))}
-      />
-      <section
-        aria-labelledby="emails-from-ewatrade"
-        className="grid gap-4 border-t border-border pt-6"
-      >
-        <h2 id="emails-from-ewatrade" className="text-base font-semibold">
-          Emails to you from EwaTrade
-        </h2>
+      <SettingsSection title="Alerts" bare>
+        <BusinessNotificationSettingsPage
+          scopeKey={JSON.stringify([
+            session.user.id,
+            ctx.tenant.id,
+            ctx.activeStore?.id ?? null,
+          ])}
+          stores={ctx.stores.map((store) => ({
+            id: store.id,
+            name: store.name,
+          }))}
+        />
+      </SettingsSection>
+      <SettingsSection title="Emails from EwaTrade" bare>
         <EmailPreferencesForm />
-      </section>
+      </SettingsSection>
     </SettingsPage>
   )
 }

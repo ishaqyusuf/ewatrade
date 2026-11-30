@@ -63,13 +63,39 @@ export function EmailPreferencesForm({
     token ? byToken.mutate({ token, ...change }) : bySession.mutate(change)
 
   if (preferences.isPending)
-    return <p className="text-sm text-muted-foreground">Loading…</p>
-  if (preferences.isError || !preferences.data)
     return (
+      <div
+        className="h-[13.5rem] animate-pulse rounded-[10px] border border-border bg-card"
+        aria-busy="true"
+        aria-label="Loading your email choices"
+      />
+    )
+  if (preferences.isError || !preferences.data)
+    return token ? (
       <p className="text-sm text-muted-foreground">
         This link has expired or is not valid. Sign in to EwaTrade and open
         Settings → Notifications to change your emails.
       </p>
+    ) : (
+      // Signed in: a failed read is a load problem, not a bad link.
+      <div
+        role="alert"
+        className="grid justify-items-center gap-2 rounded-[10px] border border-border bg-card px-6 py-8 text-center"
+      >
+        <h3 className="text-base font-medium">
+          Couldn’t load your email choices
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          Check your connection and try again.
+        </p>
+        <Button
+          variant="outline"
+          disabled={preferences.isFetching}
+          onClick={() => void preferences.refetch()}
+        >
+          Try again
+        </Button>
+      </div>
     )
   const values = preferences.data
 
@@ -96,11 +122,14 @@ export function EmailPreferencesForm({
           </Button>
         </div>
       ) : null}
-      <ul className="grid gap-4">
+      <ul className="divide-y divide-border rounded-[10px] border border-border bg-card">
         {CATEGORIES.map((category) => {
           const checked = !values.unsubscribedAll && values[category.key]
           return (
-            <li key={category.key} className="flex items-start gap-4">
+            <li
+              key={category.key}
+              className="flex min-h-16 items-center gap-4 px-4 py-3"
+            >
               <div className="grid min-w-0 flex-1 gap-0.5">
                 <label
                   htmlFor={`email-${category.key}`}

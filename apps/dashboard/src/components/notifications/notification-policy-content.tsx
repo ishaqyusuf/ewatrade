@@ -33,6 +33,13 @@ function roleLabels(roles: string[]) {
     .join(", ")
 }
 
+/** Whether any alert type can be set up yet; planned ones can't. */
+export function hasConfigurableAlerts(
+  catalog: ReadonlyArray<Pick<BusinessEventCatalogItem, "availability">>,
+) {
+  return catalog.some((entry) => entry.availability !== "planned")
+}
+
 function policySummary(policy: BusinessNotificationPolicyView | undefined) {
   if (!policy?.allowed.inApp) return "Off. Nobody gets it."
   if (!policy.defaults.inApp || !policy.recipientRoles.length)
@@ -60,9 +67,7 @@ export function NotificationPolicyContent({
     trigger: HTMLButtonElement,
   ) => void
 }) {
-  // Planned types can't be configured yet; list them once, collapsed, instead
-  // of a long run of unavailable rows.
-  const planned = catalog.filter((entry) => entry.availability === "planned")
+  // Planned types can't be configured yet, so they aren't listed.
   const byCategory = new Map<
     BusinessActivityCategory,
     BusinessEventCatalogItem[]
@@ -75,23 +80,15 @@ export function NotificationPolicyContent({
   }
   return (
     <div className="grid gap-5">
-      <p className="text-sm text-muted-foreground">
-        Alerts show in the dashboard. Email alerts aren't available yet.
-      </p>
-      {byCategory.size ? null : (
-        <p className="border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-          No alerts are available yet. More are coming.
-        </p>
-      )}
       {[...byCategory].map(([category, entries]) => (
         <section key={category} aria-labelledby={`policy-${category}`}>
           <h3
             id={`policy-${category}`}
-            className="border-b pb-2 text-sm font-medium"
+            className="mb-2 text-sm font-medium text-muted-foreground"
           >
             {ACTIVITY_CATEGORY_LABELS[category]}
           </h3>
-          <ul>
+          <ul className="divide-y divide-border rounded-[10px] border border-border bg-card">
             {entries.map((entry) => {
               const policy = items.find((item) => item.type === entry.type)
               const editable =
@@ -99,12 +96,12 @@ export function NotificationPolicyContent({
               return (
                 <li
                   key={entry.type}
-                  className="grid grid-cols-[1fr_auto] items-center gap-4 border-b py-3"
+                  className="grid grid-cols-[1fr_auto] items-center gap-4 px-4 py-3"
                 >
                   <div className="min-w-0 text-sm">
                     <p className="font-medium">{sentenceCase(entry.label)}</p>
                     <p className="text-muted-foreground">{entry.description}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-muted-foreground">
                       {editable ? policySummary(policy) : "Not available yet."}
                     </p>
                   </div>
@@ -124,25 +121,6 @@ export function NotificationPolicyContent({
           </ul>
         </section>
       ))}
-      {planned.length ? (
-        <details className="border-t pt-3 text-sm">
-          <summary className="cursor-pointer text-muted-foreground">
-            {planned.length} more alert{planned.length === 1 ? " is" : "s are"}{" "}
-            coming
-          </summary>
-          <p className="mt-2 text-xs text-muted-foreground">
-            These aren't available yet.
-          </p>
-          <ul className="mt-2 grid gap-1 text-sm text-muted-foreground sm:grid-cols-2">
-            {planned.map((entry) => (
-              <li key={entry.type}>
-                {ACTIVITY_CATEGORY_LABELS[entry.category]} ·{" "}
-                {sentenceCase(entry.label)}
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
     </div>
   )
 }

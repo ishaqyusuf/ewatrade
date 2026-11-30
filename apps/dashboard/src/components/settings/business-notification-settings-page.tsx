@@ -5,6 +5,7 @@ import { MyPreferences } from "@/components/notification-center/business-notific
 import {
   NotificationPolicyContent,
   PolicyEditor,
+  hasConfigurableAlerts,
 } from "@/components/notifications/notification-policy-content"
 import {
   type AlertMember,
@@ -34,6 +35,8 @@ import {
   TabsList,
   TabsTrigger,
 } from "@ewatrade/ui"
+import { NotificationOff01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query"
 import { TRPCClientError } from "@trpc/client"
 import { parseAsString, useQueryState } from "nuqs"
@@ -69,6 +72,23 @@ export function BusinessNotificationSettingsPage({
 }) {
   // A linked member sheet opens on its own tab.
   const [alertMember] = useQueryState("alertMember", parseAsString)
+  const trpc = useTRPC()
+  // Tabs only once an alert type can be set up; until then one card says so.
+  const catalog = useQuery(
+    trpc.businessNotifications.policy.queryOptions(undefined, {
+      retry: false,
+    }),
+  )
+  if (catalog.isPending)
+    return (
+      <ReadState
+        state="checking"
+        label="Alerts"
+        onRetry={() => void catalog.refetch()}
+      />
+    )
+  if (catalog.isSuccess && !hasConfigurableAlerts(catalog.data.catalog))
+    return <NoAlertsYet />
   return (
     <Tabs
       defaultValue={alertMember ? "recipients" : "types"}
@@ -90,6 +110,24 @@ export function BusinessNotificationSettingsPage({
         <MyPreferences />
       </TabsContent>
     </Tabs>
+  )
+}
+
+function NoAlertsYet() {
+  return (
+    <div className="grid justify-items-center gap-2 rounded-[10px] border border-border bg-card px-6 py-10 text-center">
+      <span className="mb-1 grid size-12 place-items-center rounded-xl bg-muted text-muted-foreground">
+        <HugeiconsIcon
+          icon={NotificationOff01Icon}
+          className="size-6"
+          aria-hidden="true"
+        />
+      </span>
+      <h3 className="text-base font-medium">No alerts to set up yet</h3>
+      <p className="max-w-sm text-sm text-muted-foreground">
+        When alerts arrive, you choose here who gets each one.
+      </p>
+    </div>
   )
 }
 
