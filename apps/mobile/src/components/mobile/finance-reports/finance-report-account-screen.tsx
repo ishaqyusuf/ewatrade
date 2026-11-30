@@ -18,7 +18,7 @@ import {
   collectFinanceLedgerPages,
 } from "./report-ledger-csv"
 import { prepareFinanceReportLink } from "./report-link"
-import { ReportAmount } from "./report-section"
+import { ReportAmount, ReportRows } from "./report-section"
 
 type Link = {
   accountId: string
@@ -119,19 +119,22 @@ function AccountRows({
                 Positive balances represent the account’s normal{" "}
                 {data.normalSide.toLowerCase()} side.
               </Text>
-              {[
-                ["Opening", data.openingBalanceMinor],
-                ["Period debits", data.debitMinor],
-                ["Period credits", data.creditMinor],
-                ["Closing", data.closingBalanceMinor],
-              ].map(([label, value]) => (
-                <ReportAmount
-                  key={label}
-                  label={label ?? ""}
-                  amount={value ?? "0"}
-                  currency={data.currencyCode}
-                />
-              ))}
+              <ReportRows>
+                {[
+                  ["Opening", data.openingBalanceMinor],
+                  ["Period debits", data.debitMinor],
+                  ["Period credits", data.creditMinor],
+                  ["Closing", data.closingBalanceMinor],
+                ].map(([label, value]) => (
+                  <ReportAmount
+                    key={label}
+                    label={label ?? ""}
+                    amount={value ?? "0"}
+                    currency={data.currencyCode}
+                    total={label === "Closing"}
+                  />
+                ))}
+              </ReportRows>
               <ReportExportActions
                 filename={`report-account-${data.account.id}-snapshot-${data.snapshotSequence}.csv`}
                 build={async (cancelled) => {

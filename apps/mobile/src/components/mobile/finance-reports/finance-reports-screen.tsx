@@ -22,6 +22,7 @@ import {
   FinanceWorkspaceGate,
 } from "../finance/finance-workspace-gate"
 import { HeroCard } from "../green-till/hero-card"
+import { StatusPill } from "../green-till/kit"
 import { type FinanceReport, buildFinanceReportCsv } from "./report-csv"
 import {
   financeReportPresets,
@@ -29,7 +30,13 @@ import {
   matchFinanceReportPreset,
 } from "./report-date-presets"
 import { ReportExportActions } from "./report-export-actions"
-import { ReportAmount, ReportSection } from "./report-section"
+import {
+  ReportAmount,
+  ReportCaption,
+  ReportLead,
+  ReportNote,
+  ReportRows,
+} from "./report-section"
 
 type ReportWindow = { from: Date; through: Date; revision: number }
 const CASH_SOURCE_LABELS: Record<string, string> = {
@@ -334,14 +341,32 @@ function ReportWindowView({
     </ScrollView>
   )
 }
+type ReportTab = "profit" | "cash" | "balance" | "trial"
+const REPORT_TABS: ReportTab[] = ["profit", "cash", "balance", "trial"]
+const REPORT_TAB_LABELS: Record<ReportTab, string> = {
+  profit: "Profit and loss",
+  cash: "Cash flow",
+  balance: "Balance sheet",
+  trial: "Trial balance",
+}
+function BalancedPill({ balanced }: { balanced: boolean }) {
+  return balanced ? (
+    <StatusPill icon="Check" label="Balanced" tone="ok" />
+  ) : (
+    <StatusPill icon="AlertCircle" label="Doesn't balance" tone="danger" />
+  )
+}
 function ReportContents({ report }: { report: FinanceReport }) {
   const router = useRouter()
-  const amount = (label: string, value: string) => (
+  const [tab, setTab] = useState<ReportTab>("profit")
+  const currency = report.currencyCode
+  const amount = (label: string, value: string, total = false) => (
     <ReportAmount
       key={label}
       label={label}
       amount={value}
-      currency={report.currencyCode}
+      currency={currency}
+      total={total}
     />
   )
   const account = (
@@ -354,7 +379,7 @@ function ReportContents({ report }: { report: FinanceReport }) {
       key={id}
       label={label}
       amount={value}
-      currency={report.currencyCode}
+      currency={currency}
       onPress={() =>
         router.push({
           pathname: "/finance-report-account/[accountId]",
@@ -377,129 +402,194 @@ function ReportContents({ report }: { report: FinanceReport }) {
   const b = report.balanceSheet
   const t = report.trialBalance
   return (
-    <View className="gap-6">
-      <ReportSection title="Profit and loss — recorded entries">
-        {[
-          ["Revenue", p.revenueMinor],
-          ["Cost of sales", p.costOfSalesMinor],
-          ["Gross profit", p.grossProfitMinor],
-          ["Other expenses", p.expensesMinor],
-          ["Net profit / loss", p.netProfitMinor],
-        ].map(([label, value]) => amount(label ?? "", value ?? "0"))}
-        {p.accounts.map((a) =>
-          account(a.accountId, `${a.code} · ${a.name}`, a.periodBalanceMinor),
-        )}
-        {orders && orders.receivedMinor !== "0"
-          ? account(
-              orders.accountId,
-              "Order money not counted as sales",
-              orders.receivedMinor,
-            )
-          : null}
-      </ReportSection>
-      <ReportSection title="Cash flow — cash and bank">
-        <Text className="text-sm text-muted-foreground">
-          Clearing excluded. Internal transfers cancel. Owner-paid bills do not
-          move business cash.
-        </Text>
-        {[
-          ["Opening cash and bank", c.openingMinor],
-          ["Operating movement", c.operatingMinor],
-          ["Owner financing", c.financingMinor],
-          ["Transfers and clearing", c.transfersAndClearingMinor],
-          ["Opening imports", c.openingAdjustmentsMinor],
-          ["Unclassified movement", c.unclassifiedMinor],
-          ["Net change", c.netChangeMinor],
-          ["Closing cash and bank", c.closingMinor],
-          ["Reconciliation difference", c.differenceMinor],
-        ].map(([label, value]) => amount(label ?? "", value ?? "0"))}
-        {!c.classificationComplete ? (
-          <StatusBanner
-            message="Some cash entries need classification before relying on category totals."
-            tone="warning"
+    <View className="gap-3">
+      <ClassicOrdersFilterRow
+        active={tab}
+        labels={REPORT_TAB_LABELS}
+        onChange={setTab}
+        values={REPORT_TABS}
+      />
+      {tab === "profit" ? (
+        <>
+          <ReportLead
+            amount={p.netProfitMinor}
+            currency={currency}
+            label="Net profit / loss"
           />
-        ) : null}
-        {!c.reconciled ? (
-          <StatusBanner
-            message="Cash flow does not reconcile. Review the difference."
-            tone="destructive"
-          />
-        ) : null}
-        {c.groups.map((g) =>
-          amount(
-            `${cashSourceLabel(g.sourceKind)} · ${CASH_CATEGORY_LABELS[g.category] ?? "Unclassified"}`,
-            g.netMinor,
-          ),
-        )}
-      </ReportSection>
-      <ReportSection title="Balance sheet — recorded entries">
-        <Text className="text-sm text-muted-foreground">
-          Cumulative through-date balances. Unclosed earnings are independent of
-          the P&L start date.
-        </Text>
-        {[
-          { title: "Assets", values: b.assets, total: b.assetsMinor },
-          {
-            title: "Liabilities",
-            values: b.liabilities,
-            total: b.liabilitiesMinor,
-          },
-          {
-            title: "Posted equity",
-            values: b.equity,
-            total: b.postedEquityMinor,
-          },
-        ].map((g) => (
-          <View key={g.title} className="gap-2">
-            {amount(g.title, g.total)}
-            {g.values.map((a) =>
+          <ReportRows>
+            {amount("Revenue", p.revenueMinor)}
+            {amount("Cost of sales", p.costOfSalesMinor)}
+            {amount("Gross profit", p.grossProfitMinor, true)}
+            {amount("Other expenses", p.expensesMinor)}
+            {amount("Net profit / loss", p.netProfitMinor, true)}
+          </ReportRows>
+          {p.accounts.length ? <ReportCaption>Accounts</ReportCaption> : null}
+          <ReportRows>
+            {p.accounts.map((a) =>
               account(
                 a.accountId,
                 `${a.code} · ${a.name}`,
-                a.closingBalanceMinor,
-                true,
+                a.periodBalanceMinor,
               ),
             )}
-          </View>
-        ))}
-        {amount("Unclosed earnings", b.unclosedEarningsMinor)}
-        {amount("Total equity", b.totalEquityMinor)}
-        {amount("Liabilities and equity", b.liabilitiesAndEquityMinor)}
-        {amount("Equation difference", b.differenceMinor)}
-        {!b.balanced ? (
-          <StatusBanner
-            message="Balance sheet does not balance. Review the journal difference."
-            tone="destructive"
+          </ReportRows>
+          {orders && orders.receivedMinor !== "0" ? (
+            <ReportRows>
+              {account(
+                orders.accountId,
+                "Order money not counted as sales",
+                orders.receivedMinor,
+              )}
+            </ReportRows>
+          ) : null}
+          <ReportNote>
+            Recorded entries only. Order sales and stock costs may not be fully
+            counted.
+          </ReportNote>
+        </>
+      ) : null}
+      {tab === "cash" ? (
+        <>
+          {!c.reconciled ? (
+            <StatusBanner
+              message="Cash flow does not reconcile. Review the difference."
+              tone="destructive"
+            />
+          ) : null}
+          {!c.classificationComplete ? (
+            <StatusBanner
+              message="Some cash entries need classification before relying on category totals."
+              tone="warning"
+            />
+          ) : null}
+          <ReportLead
+            amount={c.closingMinor}
+            currency={currency}
+            label="Closing cash and bank"
           />
-        ) : null}
-      </ReportSection>
-      <ReportSection title="Trial balance">
-        <Text className="text-sm text-muted-foreground">
-          Equal debits and credits confirm journal balance; they do not prove
-          complete records.
-        </Text>
-        {t.accounts.map((a) => (
-          <View key={a.accountId}>
-            {account(
-              a.accountId,
-              `${a.code} · ${a.name}`,
-              a.closingBalanceMinor,
+          <ReportRows>
+            {amount("Opening cash and bank", c.openingMinor)}
+            {amount("Operating movement", c.operatingMinor)}
+            {amount("Owner financing", c.financingMinor)}
+            {amount("Transfers and clearing", c.transfersAndClearingMinor)}
+            {amount("Opening imports", c.openingAdjustmentsMinor)}
+            {amount("Unclassified movement", c.unclassifiedMinor)}
+            {amount("Net change", c.netChangeMinor, true)}
+            {amount("Closing cash and bank", c.closingMinor, true)}
+            {amount("Reconciliation difference", c.differenceMinor)}
+          </ReportRows>
+          {c.groups.length ? <ReportCaption>By source</ReportCaption> : null}
+          <ReportRows>
+            {c.groups.map((g) =>
+              amount(
+                `${cashSourceLabel(g.sourceKind)} · ${CASH_CATEGORY_LABELS[g.category] ?? "Unclassified"}`,
+                g.netMinor,
+              ),
+            )}
+          </ReportRows>
+          <ReportNote>
+            Cash and bank only. Clearing excluded, internal transfers cancel,
+            and owner-paid bills don't move business cash.
+          </ReportNote>
+        </>
+      ) : null}
+      {tab === "balance" ? (
+        <>
+          {!b.balanced ? (
+            <StatusBanner
+              message="Balance sheet does not balance. Review the journal difference."
+              tone="destructive"
+            />
+          ) : null}
+          <ReportLead
+            amount={b.assetsMinor}
+            badge={<BalancedPill balanced={b.balanced} />}
+            currency={currency}
+            label="Assets"
+          />
+          {[
+            { title: "Assets", values: b.assets, total: b.assetsMinor },
+            {
+              title: "Liabilities",
+              values: b.liabilities,
+              total: b.liabilitiesMinor,
+            },
+            {
+              title: "Posted equity",
+              values: b.equity,
+              total: b.postedEquityMinor,
+            },
+          ].map((g) => (
+            <View key={g.title} className="gap-2">
+              <ReportCaption>{g.title}</ReportCaption>
+              <ReportRows>
+                {g.values.map((a) =>
+                  account(
+                    a.accountId,
+                    `${a.code} · ${a.name}`,
+                    a.closingBalanceMinor,
+                    true,
+                  ),
+                )}
+                {amount(`Total ${g.title.toLowerCase()}`, g.total, true)}
+              </ReportRows>
+            </View>
+          ))}
+          <ReportRows>
+            {amount("Unclosed earnings", b.unclosedEarningsMinor)}
+            {amount("Total equity", b.totalEquityMinor, true)}
+            {amount(
+              "Liabilities and equity",
+              b.liabilitiesAndEquityMinor,
               true,
             )}
-            {amount("Debit", a.closingDebitMinor)}
-            {amount("Credit", a.closingCreditMinor)}
-          </View>
-        ))}
-        {amount("Total debits", t.debitMinor)}
-        {amount("Total credits", t.creditMinor)}
-        {amount("Journal difference", t.differenceMinor)}
-        {!t.balanced ? (
-          <StatusBanner
-            message="Trial balance does not balance. Resolve the journal difference."
-            tone="destructive"
+            {amount("Equation difference", b.differenceMinor)}
+          </ReportRows>
+          <ReportNote>
+            Balances through the end date, from when your books start. Unclosed
+            earnings don't depend on the profit and loss start date.
+          </ReportNote>
+        </>
+      ) : null}
+      {tab === "trial" ? (
+        <>
+          {!t.balanced ? (
+            <StatusBanner
+              message="Trial balance does not balance. Resolve the journal difference."
+              tone="destructive"
+            />
+          ) : null}
+          <ReportLead
+            amount={t.debitMinor}
+            badge={<BalancedPill balanced={t.balanced} />}
+            currency={currency}
+            label="Total debits"
           />
-        ) : null}
-      </ReportSection>
+          <ReportRows>
+            {amount("Total debits", t.debitMinor, true)}
+            {amount("Total credits", t.creditMinor, true)}
+            {amount("Journal difference", t.differenceMinor)}
+          </ReportRows>
+          {t.accounts.map((a) => (
+            <View key={a.accountId} className="gap-2">
+              <ReportRows>
+                {account(
+                  a.accountId,
+                  `${a.code} · ${a.name}`,
+                  a.closingBalanceMinor,
+                  true,
+                )}
+                {amount("Debit", a.closingDebitMinor)}
+                {amount("Credit", a.closingCreditMinor)}
+              </ReportRows>
+            </View>
+          ))}
+          <ReportNote>
+            Equal debits and credits confirm the journal balances; they don't
+            prove records are complete.
+          </ReportNote>
+        </>
+      ) : null}
       <ReportExportActions
         filename={`finance-report-${report.through.toISOString().slice(0, 10)}-snapshot-${report.snapshotSequence}.csv`}
         build={async () => buildFinanceReportCsv(report)}
