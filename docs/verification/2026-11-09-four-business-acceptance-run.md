@@ -10,16 +10,19 @@ has the status, evidence and limitation for each case.
 
 ## Scorecard
 
-Current, 16 November 2026, after runtime runs 1–14, all of T1–T8 landing, and the
-owner's instruction to keep data-dependent retail cases blocked:
+Current, 30 November 2026, after runtime run 15 (full rerun on current main,
+`9f4a9b98f`) and the owner's instruction to keep data-dependent retail cases
+blocked:
 
 | Business | Passed | Fail | Blocked | Not assessed |
 | --- | ---: | ---: | ---: | ---: |
-| Jawdah poultry | 10/12 | 0 | 0 | 2 |
-| Laundry | 6/12 | 0 | 1 | 5 |
-| Hypnos Man Collection | 0/24 | 0 | 23 | 1 |
-| Alhaq Tech | 0/24 | 0 | 23 | 1 |
-| **Total** | **16/72 (22.2%)** | **0** | **47** | **9** |
+| Jawdah poultry | 10/12 | 0 | 2 | 0 |
+| Laundry | 6/12 | 1 | 4 | 1 |
+| Hypnos Man Collection | 1/24 | 0 | 23 | 0 |
+| Alhaq Tech | 1/24 | 0 | 23 | 0 |
+| **Total** | **18/72 (25.0%)** | **1** | **52** | **1** |
+
+16 November: 16/72 passed, 0 failed, 47 blocked, 9 not assessed.
 
 Earlier on 10 November the count was 5/72 passed; J06 moved from PASS to FAIL in
 run 2. All case passes are local-window passes (see runtime runs 1–2). A separate
@@ -684,3 +687,87 @@ findings. The score is unchanged at 16/72.
   pass; DB, storefront, dashboard and API typechecks are clean. API
   attachment and six storefront route tests still need a database address
   in the shell.
+
+## Runtime run 15: 30 November full rerun
+
+30 November 2026, after every other side session finished (shipments T1/T4,
+WhatsApp T5/T6, storefront/T8, Finance, customer ledger, QA tools, dashboard
+and mobile rebuilds). Source `5abf21f15` → `9f4a9b98f`. Shared API on 3095 ran
+with `APP_ENV=local NODE_ENV=development` (restarted 18:51, current to
+`4259100eb`); a restart to load the parser fix was refused by auto mode, so a
+fresh API from HEAD on 3295 served the fix checks (phone via `adb reverse`).
+Dashboard checks used a private headless browser with local email-code sign-in
+on QA tenants (`ishaq.qa.test`). No provider send, real payment or Production
+action.
+
+**Score: 18/72 passed, 1 failed, 52 blocked, 1 not assessed** (from 16/0/47/9).
+
+| Case | Result | Evidence |
+| --- | --- | --- |
+| H01, A01 | **PASS** (new) | New owners "Hypnos Man Collection T9" and "Alhaq Tech T9" signed up by email code, NG Store, NGN, Africa/Lagos, Starter plan; each invited a Sales rep who accepted with their own password. The rep reaches Sales; Staff, Finance, Catalog and Settings redirect to Overview. Mobile login not run. |
+| J02, J03 | PASS (read-back) | Catalog and Inventory show Layers/Broilers/Eggs, two egg offerings on one shared balance. |
+| J04 | PASS (rerun) | 12-egg receipt reused "Row 1" and "Morning collection" from suggestions; Eggs 60 → 72. |
+| J05 | PASS (rerun) | No-reason save refused ("Pick what happened."); new confirm "Remove 1 bird from Layers? 498 → 497"; movement 498 → 497. |
+| J06 | PASS (rerun) | Cashier ORD-007 (₦250 paid, Shop cash); admin pages redirect. |
+| J07 | BLOCKED (was not assessed) | Android, assigned cashier: the first try turned "for 6000, paid 2000 cash" into a fully paid ₦2,000 sale. Fixed in `9f4a9b98f`; rerun saved **ORD-008** ₦6,000, ₦2,000 cash, ₦4,000 remaining with a "Sale saved" receipt. Only the WhatsApp path is left, which needs a real linked number. |
+| J12 | BLOCKED | Dashboard + Android records reconcile with the DB; WhatsApp path needs a real linked number. |
+| L02, L06, L08, L10 | PASS (rerun) | ORD-011 on Heritage QA: 3 × test service, due 2 Dec 15:00, ₦500 deposit; assigned, started, due moved with reason; completed with ₦2,500 owed; handed over once. |
+| L09 | BLOCKED | Deposit, ₦1,000 and ₦1,500 recorded after completion, order Paid. The customer notification is a provider send. |
+| L11 | **FAIL** | See below. |
+| L03 | not assessed | Native Android run not finished: the emulator crashed twice. |
+| L04, L12 | BLOCKED | WhatsApp needs a real linked number; L12 will also hit the L11 defect. |
+| J01, J08–J11, L05, L07 | PASS (retained) | Historical local passes kept; not rerun on this HEAD. |
+| H02–H24, A02–A24 | BLOCKED | Merchant-approved product and shipment data (owner, 10 Nov). |
+
+**L11 defect (not fixed: needs a product decision).** Cancelling the work on
+ORD-012 needs a reason and a confirm, and keeps the ₦500 deposit. A stale tab
+is refused. But the order stays CONFIRMED with ₦1,500 owed, and Sales locks
+Items, Cancel order and "lower the total" as "Linked to service work". Refunding
+the deposit would leave ₦2,000 owed. ORD-003 (work cancelled 23 Oct, nothing
+paid) still shows ₦1,000 due. The amendment policy
+(`commercial-order-amendment-policy.ts`, `SERVICE_SOURCE`) sends service orders
+back to the service workflow, which has no step that drops the charge. Needs a
+decision: should cancelling all work cancel the order line (and offer the
+refund), or keep a cancellation charge the merchant sets?
+
+**Fixes committed in this run**
+
+- `5b86fcf5f` A stale service-job view now says "This job changed since you
+  opened it. Refresh and try again." instead of "Stock changed…" (verified
+  live: 409 with the new text).
+- `b46726c02` The mobile counter Home labels a cashier "Cashier", not
+  "Sales rep" (seen on Android).
+- `9f4a9b98f` Quick sale: an amount after "for" that ends the phrase is the
+  total, so "for 6000, paid 2000" keeps the ₦4,000 balance (12 parser tests;
+  ORD-008 on Android).
+
+**Android checks for other sessions** (emulator-5554, restarted with host GPU
+after system ANRs on software rendering; it later crashed twice):
+
+- Shipments: list shows "won't arrive" wording; a part-arrived shipment's last
+  3 arrived (RECEIVED 5/5 in the DB, detail Arrived 5). The Selling prices
+  step has no field for an item sold without a fixed price but still offers
+  Save prices.
+- Paging `direction` fix: Orders (All time) pages down to ORD-001 and
+  Customers (22+) scroll with no error.
+- Share: store link and product share open the Android share sheet. QA stores
+  share name and price only, because `readSiteProductShare` refuses QA preview
+  stores (by design), so the link path needs a non-QA business.
+- Domains: Website & domain, Find a domain and Connect a domain you own render.
+- QA tools: QA businesses list with the domain chooser; one tap signs in as
+  the chosen owner or cashier.
+- Customer ledger: statement matches the DB (owed ₦3,000, credit ₦600); a
+  ₦100 payment recorded and **Done works on Android** (credit ₦700, net
+  ₦2,300). The iOS dead-Done bug did not reproduce here.
+
+**Other findings (not fixed)**
+
+- Signup with an unregistered `.test` email returns 500 "Something went
+  wrong" from `auth.storeLinkAvailability` ("This QA identity is not
+  configured"); it should be a plain refusal.
+- A web signup stores `onboarding.source = "mobile_owner_signup"` and leaves
+  `Tenant.countryCode` null (the Store has NG).
+- Setup resume after a reload lost the business-type pick.
+- The QA button shows "0 QA businesses" right after an app restart until the
+  list opens.
+
