@@ -1,13 +1,13 @@
 import { ActionButton } from "@/components/mobile/action-button"
-import {
-  ListCard,
-  RecordRow,
-  SectionHeader,
-} from "@/components/mobile/green-till/kit"
+import { RowDivider, SectionHeader } from "@/components/mobile/green-till/kit"
 import { ScreenBar } from "@/components/mobile/green-till/screen-bar"
+import { ListSkeleton } from "@/components/mobile/loading-skeletons"
 import { MobileScreen } from "@/components/mobile/screen"
 import { SettingsScreen } from "@/components/mobile/settings-screen"
 import { StatusBanner } from "@/components/mobile/status-banner"
+import { Icon } from "@/components/ui/icon"
+import { Modal, useModal } from "@/components/ui/modal"
+import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useAuthContext } from "@/hooks/use-auth"
@@ -15,6 +15,8 @@ import { onboardingDashboardUrl } from "@/lib/onboarding-web-client"
 import { getSession, isLocalSessionToken } from "@/lib/session-store"
 import { useOperationalModeStore } from "@/store/operationalModeStore"
 import { getDataCacheGeneration, useTRPC } from "@/trpc/client"
+import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
+import { BottomSheetView } from "@gorhom/bottom-sheet"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import * as Clipboard from "expo-clipboard"
 import { useFocusEffect, useRouter } from "expo-router"
@@ -278,6 +280,26 @@ export function AssistantWhatsAppScreen() {
     }
   }
   const data = online ? connections.data : undefined
+  const menu = useModal()
+  const [menuId, setMenuId] = useState<string | null>(null)
+  const menuConnection = data?.find((row) => row.id === menuId) ?? null
+  // Relink only works for the business and Store the app is in right now.
+  const relinkable = Boolean(
+    menuConnection &&
+      !menuConnection.active &&
+      menuConnection.tenantId === auth.profile?.businessId &&
+      menuConnection.storeId === auth.profile?.storeId &&
+      availability.data?.enabled &&
+      !link,
+  )
+  const closeLink = () => {
+    lifetime.current += 1
+    setLink(null)
+    create.reset()
+    confirm.reset()
+    setNotice(null)
+    void connections.refetch()
+  }
   const continueSelectedChat = async () => {
     if (!online || !selectedChat) return
     const current = guard()
@@ -392,29 +414,39 @@ export function AssistantWhatsAppScreen() {
         </ActionButton>
       ) : null}
       {online && link ? (
-        <View className="gap-3 rounded-2xl bg-card p-4">
-          <Text className="font-bold">
-            {terminal
-              ? "Link expired or cancelled"
-              : claimed
-                ? "Confirm your WhatsApp number"
-                : status.data?.state === "confirmed"
-                  ? "Connection confirmed"
-                  : "Send your connection message"}
-          </Text>
-          <Text className="text-sm text-muted-foreground">
+        <View className="gap-3 rounded-[22px] bg-card p-4 shadow-sm">
+          <View className="flex-row items-start gap-3">
+            <Text
+              accessibilityRole="header"
+              className="min-w-0 flex-1 text-lg font-extrabold [-rn-line-height:24] text-foreground"
+            >
+              {terminal
+                ? "Link expired or cancelled"
+                : claimed
+                  ? `Is ${claimed} your number?`
+                  : status.data?.state === "confirmed"
+                    ? "Connection confirmed"
+                    : "Send your connection message"}
+            </Text>
+            <Pressable
+              accessibilityLabel={terminal ? "Start again" : "Close link"}
+              accessibilityRole="button"
+              className="size-11 items-center justify-center rounded-full bg-muted"
+              haptic
+              onPress={closeLink}
+            >
+              <Icon className="size-[18px] text-foreground" name="X" />
+            </Pressable>
+          </View>
+          <Text className="text-sm [-rn-line-height:20] text-muted-foreground">
             {terminal
               ? "Start a new private link to continue."
               : claimed
-                ? `Is ${claimed} your number? Allow the assistant to access ${auth.profile?.businessName ?? "this business"} · ${auth.profile?.storeName ?? "this Store"} with your current permissions. Access expires after 30 days or 7 days without use. Only confirm your own number.`
-                : "Open WhatsApp and send the prepared message to EwaTrade, then return here. A sign-in code never connects an assistant."}
+                ? `Allow the assistant to access ${auth.profile?.businessName ?? "this business"} · ${auth.profile?.storeName ?? "this Store"} with your current permissions. Access expires after 30 days or 7 days without use. Only confirm your own number.`
+                : `Open WhatsApp and send the prepared message to EwaTrade, then return here. A sign-in code never connects an assistant. Link expires at ${new Date(link.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`}
           </Text>
           {!terminal && status.data?.state !== "confirmed" ? (
             <>
-              <Text className="text-xs text-muted-foreground">
-                Private link expires at{" "}
-                {new Date(link.expiresAt).toLocaleTimeString()}.
-              </Text>
               {claimed ? (
                 <ActionButton
                   disabled={!confirmable}
@@ -425,28 +457,23 @@ export function AssistantWhatsAppScreen() {
                   Confirm my number
                 </ActionButton>
               ) : (
-                <>
-                  <ActionButton
-                    icon="WhatsApp"
-                    onPress={() => void open(false)}
-                  >
-                    Open WhatsApp
-                  </ActionButton>
-                  <ActionButton
-                    variant="outline"
-                    onPress={() => void open(true)}
-                  >
-                    Copy private link
-                  </ActionButton>
-                </>
+                <ActionButton icon="WhatsApp" onPress={() => void open(false)}>
+                  Open WhatsApp
+                </ActionButton>
               )}
-              <ActionButton
-                variant="outline"
-                disabled={status.isFetching}
-                onPress={() => void status.refetch()}
-              >
-                Check connection
-              </ActionButton>
+              <View className="flex-row flex-wrap justify-center gap-x-6">
+                {claimed ? null : (
+                  <TextAction
+                    label="Copy link"
+                    onPress={() => void open(true)}
+                  />
+                )}
+                <TextAction
+                  disabled={status.isFetching}
+                  label="Check connection"
+                  onPress={() => void status.refetch()}
+                />
+              </View>
             </>
           ) : null}
           {status.isError ? (
@@ -455,25 +482,12 @@ export function AssistantWhatsAppScreen() {
               message="Could not read this connection. Retry, or sign in again and start a fresh link."
             />
           ) : null}
-          <ActionButton
-            variant="outline"
-            onPress={() => {
-              lifetime.current += 1
-              setLink(null)
-              create.reset()
-              confirm.reset()
-              setNotice(null)
-              void connections.refetch()
-            }}
-          >
-            {terminal ? "Start again" : "Close link"}
-          </ActionButton>
         </View>
       ) : null}
       <View>
         <SectionHeader title="Your business connections" />
         {online && connections.isPending ? (
-          <Text>Loading your connections…</Text>
+          <ListSkeleton count={2} label="Loading your connections" />
         ) : null}
         {online && connections.isError ? (
           <StatusBanner
@@ -487,61 +501,64 @@ export function AssistantWhatsAppScreen() {
         {data?.length === 0 ? (
           <StatusBanner message="No WhatsApp business connections on this page. Connect a business above to get started." />
         ) : null}
-        {data?.map((connection) => (
-          <View key={connection.id} className="mb-3 gap-2">
-            <ListCard>
-              <RecordRow
-                avatar={{ icon: "WhatsApp", tint: "mint" }}
-                title={connection.maskedSender}
-                meta={[
-                  `${connection.businessName} · ${connection.storeName}`,
-                  connection.active
-                    ? `Connected · expires ${new Date(connection.expiresAt).toLocaleDateString()} · idle limit ${new Date(connection.idleExpiresAt).toLocaleDateString()}`
-                    : "Expired or disconnected · connect this business again to relink",
-                ]}
-              />
-            </ListCard>
-            {connection.active ? (
-              <>
-                <ActionButton
-                  variant="outline"
-                  disabled={!online || revoke.isPending}
-                  onPress={() => setIdentityId(connection.identityId)}
-                >
-                  Choose business, Store or chat
-                </ActionButton>
-                <ActionButton
-                  variant="destructive"
-                  disabled={!online || revoke.isPending}
-                  onPress={() =>
-                    withdraw(
-                      connection.id,
-                      `${connection.maskedSender} · ${connection.businessName} · ${connection.storeName}`,
-                    )
-                  }
-                >
-                  Disconnect business
-                </ActionButton>
-              </>
-            ) : connection.tenantId === auth.profile?.businessId &&
-              connection.storeId === auth.profile?.storeId &&
-              availability.data?.enabled ? (
-              <ActionButton
-                variant="outline"
-                disabled={!online || Boolean(link)}
-                isLoading={create.isPending}
-                onPress={() => void start()}
-              >
-                Relink this business
-              </ActionButton>
-            ) : (
-              <Text className="text-sm text-muted-foreground">
-                To relink, choose this business and Store in EwaTrade, then
-                connect this business above when available.
-              </Text>
-            )}
+        {data?.length ? (
+          <View className="mb-3 rounded-[20px] bg-card shadow-sm">
+            <View className="overflow-hidden rounded-[20px]">
+              {data.map((connection, index) => (
+                <View key={connection.id}>
+                  {index > 0 ? <RowDivider position="top" /> : null}
+                  <View className="min-h-[60px] flex-row items-center gap-3 px-3.5 py-3">
+                    <View
+                      className={
+                        connection.active
+                          ? "size-[40px] items-center justify-center rounded-[13px] bg-accent"
+                          : "size-[40px] items-center justify-center rounded-[13px] bg-muted"
+                      }
+                    >
+                      <Icon
+                        className={
+                          connection.active
+                            ? "size-[19px] text-accent-foreground"
+                            : "size-[19px] text-muted-foreground"
+                        }
+                        name="WhatsApp"
+                      />
+                    </View>
+                    <View className="min-w-0 flex-1 gap-0.5">
+                      <Text className="text-[15px] font-bold [-rn-line-height:21] text-foreground">
+                        {connection.maskedSender}
+                      </Text>
+                      <Text className="text-xs [-rn-line-height:18] text-muted-foreground">
+                        {`${connection.businessName} · ${connection.storeName}`}
+                      </Text>
+                      <Text className="text-xs [-rn-line-height:18] text-muted-foreground">
+                        {connection.active
+                          ? `Connected · expires ${new Date(connection.expiresAt).toLocaleDateString()} · idle limit ${new Date(connection.idleExpiresAt).toLocaleDateString()}`
+                          : "Expired or disconnected · connect this business again to relink"}
+                      </Text>
+                    </View>
+                    <Pressable
+                      accessibilityLabel={`Manage ${connection.maskedSender}`}
+                      accessibilityRole="button"
+                      className="size-11 items-center justify-center rounded-full bg-muted"
+                      disabled={!online || revoke.isPending}
+                      haptic
+                      onPress={() => {
+                        setMenuId(connection.id)
+                        menu.present()
+                      }}
+                    >
+                      <Icon
+                        className="size-[18px] text-foreground"
+                        name="more"
+                      />
+                    </Pressable>
+                  </View>
+                </View>
+              ))}
+            </View>
           </View>
-        ))}
+        ) : null}
         {online && (pages.length > 0 || data?.length === 20) ? (
           <View className="gap-2">
             {pages.length > 0 ? (
@@ -606,11 +623,132 @@ export function AssistantWhatsAppScreen() {
           )}
         </View>
       ) : null}
+      <ConnectionMenu
+        connection={menuConnection}
+        menu={menu}
+        onChoose={(connection) => setIdentityId(connection.identityId)}
+        onDisconnect={(connection) =>
+          withdraw(
+            connection.id,
+            `${connection.maskedSender} · ${connection.businessName} · ${connection.storeName}`,
+          )
+        }
+        onRelink={relinkable ? () => void start() : undefined}
+      />
       <Text className="text-xs text-muted-foreground">
         To end all assistant access for this number, send Disconnect to EwaTrade
         in WhatsApp. Saved business records and chats remain subject to your
         account’s privacy settings.
       </Text>
     </MobileScreen>
+  )
+}
+
+type WhatsAppConnection =
+  RouterOutputs["assistantChannels"]["whatsAppConnections"][number]
+
+function TextAction({
+  disabled,
+  label,
+  onPress,
+}: {
+  disabled?: boolean
+  label: string
+  onPress: () => void
+}) {
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      className="min-h-11 justify-center px-1"
+      disabled={disabled}
+      haptic
+      onPress={onPress}
+    >
+      <Text
+        className={
+          disabled
+            ? "text-sm font-extrabold text-muted-foreground"
+            : "text-sm font-extrabold text-primary"
+        }
+      >
+        {label}
+      </Text>
+    </Pressable>
+  )
+}
+
+/** Two choices for one connection: change its chat, or disconnect it. */
+function ConnectionMenu({
+  connection,
+  menu,
+  onChoose,
+  onDisconnect,
+  onRelink,
+}: {
+  connection: WhatsAppConnection | null
+  menu: ReturnType<typeof useModal>
+  onChoose: (connection: WhatsAppConnection) => void
+  onDisconnect: (connection: WhatsAppConnection) => void
+  onRelink?: () => void
+}) {
+  // Each choice runs after the sheet closes so nothing races its animation.
+  const next = useRef<(() => void) | null>(null)
+  const pick = (action: () => void) => {
+    next.current = action
+    menu.dismiss()
+  }
+  return (
+    <Modal
+      enableDynamicSizing
+      ref={menu.ref}
+      snapPoints={[]}
+      title={connection?.maskedSender ?? "Connection"}
+      onDismiss={() => {
+        const action = next.current
+        next.current = null
+        action?.()
+      }}
+    >
+      <BottomSheetView
+        style={{ gap: 10, paddingBottom: 24, paddingHorizontal: 20 }}
+      >
+        {connection ? (
+          <>
+            <Text className="text-sm [-rn-line-height:20] text-muted-foreground">
+              {`${connection.businessName} · ${connection.storeName}`}
+            </Text>
+            {connection.active ? (
+              <>
+                <ActionButton
+                  icon="ArrowLeftRight"
+                  variant="outline"
+                  onPress={() => pick(() => onChoose(connection))}
+                >
+                  Choose business, Store or chat
+                </ActionButton>
+                <ActionButton
+                  icon="LogOut"
+                  variant="destructive"
+                  onPress={() => pick(() => onDisconnect(connection))}
+                >
+                  Disconnect business
+                </ActionButton>
+              </>
+            ) : onRelink ? (
+              <ActionButton onPress={() => pick(onRelink)}>
+                Relink this business
+              </ActionButton>
+            ) : (
+              <Text className="text-sm [-rn-line-height:20] text-foreground">
+                To relink, choose this business and Store in EwaTrade, then
+                connect this business above when available.
+              </Text>
+            )}
+          </>
+        ) : null}
+      </BottomSheetView>
+    </Modal>
   )
 }

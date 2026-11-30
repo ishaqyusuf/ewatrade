@@ -108,7 +108,49 @@ mobile("components/mobile/settings-screen.tsx", {
   SettingsScreen: ({ title }: { title: string }) => <h1>{title}</h1>,
 })
 mobile("components/mobile/green-till/screen-bar.tsx", { ScreenBar: () => null })
+mobile("components/ui/pressable.tsx", {
+  Pressable: ({
+    accessibilityLabel,
+    children,
+    disabled,
+    onPress,
+  }: {
+    accessibilityLabel?: string
+    children?: ReactNode
+    disabled?: boolean
+    onPress?: () => unknown
+  }) => (
+    <Button disabled={disabled} onPress={onPress}>
+      {accessibilityLabel ?? children}
+    </Button>
+  ),
+})
+mobile("components/ui/icon.tsx", { Icon: () => null })
+// The row menu sheet renders inline; dismiss runs the picked choice.
+const sheet: { onDismiss?: () => void } = {}
+mobile("components/ui/modal.tsx", {
+  Modal: ({
+    children,
+    onDismiss,
+  }: {
+    children?: ReactNode
+    onDismiss?: () => void
+  }) => {
+    sheet.onDismiss = onDismiss
+    return <Container>{children}</Container>
+  },
+  useModal: () => ({
+    ref: { current: null },
+    present() {},
+    dismiss: () => sheet.onDismiss?.(),
+  }),
+})
+mock.module("@gorhom/bottom-sheet", () => ({ BottomSheetView: Container }))
+mobile("components/mobile/loading-skeletons.tsx", {
+  ListSkeleton: ({ label }: { label: string }) => <p>{label}</p>,
+})
 mobile("components/mobile/green-till/kit.tsx", {
+  RowDivider: () => null,
   ListCard: Container,
   SectionHeader: ({ title }: { title: string }) => <h2>{title}</h2>,
   RecordRow: ({ title, meta }: { title: string; meta: string[] }) => (
@@ -397,6 +439,7 @@ test("actual mobile WhatsApp screen confirms fresh claims and fences offline/sco
     await view.refresh("connections")
     await answer("connections", [grant])
     expect(view.html()).toContain("Synthetic business")
+    await view.click("Manage +234••••5343")
     await view.click("Disconnect business")
     expect(calls.filter((call) => call.name === "revoke").length).toBe(0)
     const keep = alerts
@@ -415,6 +458,7 @@ test("actual mobile WhatsApp screen confirms fresh claims and fences offline/sco
     const revoke = await answer("revoke", null, true)
     expect(revoke.input).toEqual({ grantId: "grant" })
     expect(view.html()).toContain("Could not disconnect")
+    await view.click("Manage +234••••5343")
     await view.click("Disconnect business")
     await act(async () => {
       alerts
