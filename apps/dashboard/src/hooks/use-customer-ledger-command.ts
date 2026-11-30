@@ -123,7 +123,7 @@ export function useCustomerLedgerCommand(
       })
       if (mounted.current) {
         setSaved(true)
-        setNotice("Recorded. Refresh the statement to see the new snapshot.")
+        setNotice("Recorded.")
       }
       await invalidate().catch(() =>
         setNotice("Recorded. Refresh financial records to see the update."),

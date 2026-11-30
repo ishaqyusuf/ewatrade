@@ -43,5 +43,20 @@ export function useCustomerLedgerParams() {
         ledgerAllocation: null,
         ledgerAllocationAfter: null,
       }),
+    /**
+     * Leave a command that saved. The statement is pinned to the sequence it
+     * was opened at, so drop the pin too: it reads the latest and pins again,
+     * and the balance shows what was just recorded.
+     */
+    closeAfterSave: (backTo: "statement" | "entry") =>
+      setParams({
+        ledgerSnapshot: null,
+        ledgerAfter: null,
+        ledgerAllocation: null,
+        ledgerAllocationAfter: null,
+        ...(backTo === "entry"
+          ? { ledgerAction: "entry" as const }
+          : { ledgerAction: null, ledgerEntry: null }),
+      }),
   }
 }

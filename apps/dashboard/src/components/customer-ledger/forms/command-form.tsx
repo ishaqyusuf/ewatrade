@@ -87,8 +87,7 @@ export function CustomerLedgerCommandForm({
   allocationId?: string
 }) {
   const trpc = useTRPC()
-  const { close, backToEntry, ledgerAllocationAfter } =
-    useCustomerLedgerParams()
+  const { closeAfterSave, ledgerAllocationAfter } = useCustomerLedgerParams()
   const { setLocked } = useCustomerLedgerForm()
   const command = useCustomerLedgerCommand({
     actorUserId,
@@ -396,9 +395,9 @@ export function CustomerLedgerCommandForm({
       {command.saved ? (
         <Button
           onClick={() =>
-            void (mode === "release" || mode === "reverse"
-              ? backToEntry()
-              : close())
+            void closeAfterSave(
+              mode === "release" || mode === "reverse" ? "entry" : "statement",
+            )
           }
         >
           {mode === "release" || mode === "reverse" ? "Back to entry" : "Done"}

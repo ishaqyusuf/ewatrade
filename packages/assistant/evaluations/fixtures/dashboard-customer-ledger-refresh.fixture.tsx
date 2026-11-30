@@ -405,9 +405,7 @@ test("real command success finishes without rereading loaded snapshots or unrela
     expect(storage.size).toBe(0)
     expect(command?.saved).toBe(true)
     expect(command?.pending).toBe(false)
-    expect(command?.notice).toBe(
-      "Recorded. Refresh the statement to see the new snapshot.",
-    )
+    expect(command?.notice).toBe("Recorded.")
   } finally {
     await act(async () => {
       held.resolve()
