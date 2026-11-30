@@ -12,9 +12,11 @@ server. Recorded as passed in the gate file (`ios.platformClassification`).
 
 ## Item 5 — TestFlight run on build 1.0.0 (10)
 
-Use the TestFlight app on an iPhone signed in with a Sandbox Apple ID
-(Settings → Developer → Sandbox Apple Account). This build talks to the
-Production API.
+Install TestFlight from the App Store on an iPhone signed in with the Apple ID
+of the App Store Connect Account Holder (the only tester in the internal
+group). Open TestFlight → EwaTrade → Install. Purchases inside a TestFlight build
+are free test purchases on your own Apple ID; no Sandbox account is needed, and
+subscriptions renew quickly. This build talks to the Production API.
 
 1. Install 1.0.0 (10) from TestFlight. Confirm the version in More → About.
 2. Sign in with your owner account. Home loads with your business.
