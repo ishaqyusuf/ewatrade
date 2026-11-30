@@ -135,6 +135,6 @@ test("push claims each device once, carries the business and records outcomes", 
   expect(fake.updates).toEqual([
     { ids: ["d0"], data: { status: "UNREGISTERED" } },
   ])
-  expect(fake.disabled).toEqual([tokens[1]])
+  expect(fake.disabled).toEqual([tokens[1] as string])
   expect(result).toEqual({ sent: 0, failed: 1, skipped: 0 })
 })

@@ -49,6 +49,7 @@ export type StorefrontMerchantAlertAdapter = {
 }
 
 const MAX_ATTEMPTS = 5
+const PHONE_ALERT_MAX_AGE_MS = 48 * 3600_000
 const CLAIM_MS = 2 * 60_000
 const backoffMs = (attempt: number) =>
   Math.min(60 * 60_000, 30_000 * 2 ** Math.max(0, attempt - 1))
@@ -103,6 +104,7 @@ export async function dispatchStorefrontMerchantAlerts(
         kind: true,
         attemptCount: true,
         dedupeKey: true,
+        createdAt: true,
         orderRequestId: true,
         tenant: { select: { name: true } },
         orderRequest: {
@@ -134,7 +136,11 @@ export async function dispatchStorefrontMerchantAlerts(
       },
     })
     if (!alert) continue
-    const phoneAlert = await recordPhoneAlert(db, alert)
+    // A backlog of old rows must not buzz phones about stale requests.
+    const phoneAlert =
+      now.getTime() - alert.createdAt.getTime() <= PHONE_ALERT_MAX_AGE_MS
+        ? await recordPhoneAlert(db, alert)
+        : null
     const phoneEventId = newBusinessAlertEventId(phoneAlert)
     if (phoneEventId) phoneEventIds.push(phoneEventId)
     const finish = (data: {
