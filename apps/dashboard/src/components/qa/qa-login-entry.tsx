@@ -29,6 +29,9 @@ export function QaLoginEntry(props: {
   marketingUrl: string
 }) {
   const [open, setOpen] = useState(false)
+  // Background reads must not overwrite a domain the tester is typing.
+  const dialogOpen = useRef(false)
+  dialogOpen.current = open
   const [domain, setDomain] = useState("")
   const [access, setAccess] = useState<AccessState | null>(null)
   const [choice, setChoice] = useState("")
@@ -82,7 +85,7 @@ export function QaLoginEntry(props: {
       }
       setCapabilityError(null)
       setAccess(body.access)
-      if (body.access) setDomain(body.access.qaDomain)
+      if (body.access && !dialogOpen.current) setDomain(body.access.qaDomain)
       setChoice((value) =>
         body.access?.profiles.some(
           (profile: Profile) => profileKey(profile) === value,

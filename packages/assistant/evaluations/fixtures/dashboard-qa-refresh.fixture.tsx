@@ -92,10 +92,20 @@ mock.module(app("components/qa/qa-profile-select"), () => ({
   },
 }))
 const leaf = ({ children }: { children?: ReactNode }) => <div>{children}</div>
+let openDialog: ((open: boolean) => void) | undefined
+let domainInput:
+  | { value: string; onChange(event: { target: { value: string } }): void }
+  | undefined
 mock.module("@ewatrade/ui", () => ({
   Badge: leaf,
   Button: leaf,
-  Dialog: leaf,
+  Dialog: ({
+    children,
+    onOpenChange,
+  }: { children?: ReactNode; onOpenChange(open: boolean): void }) => {
+    openDialog = onOpenChange
+    return <div>{children}</div>
+  },
   DialogContent: leaf,
   DialogDescription: leaf,
   DialogHeader: leaf,
@@ -103,7 +113,10 @@ mock.module("@ewatrade/ui", () => ({
   DialogTrigger: leaf,
   Field: leaf,
   FieldLabel: leaf,
-  Input: leaf,
+  Input: (props: NonNullable<typeof domainInput>) => {
+    domainInput = props
+    return <div />
+  },
 }))
 const profile: QaProfile = {
   business: { id: "business", name: "Inert business" },
@@ -350,6 +363,20 @@ test("explicit selection cancels only the obsolete GET and blocks automatic read
   expect(requests.length).toBe(3)
   await flush(() => requests[2]?.deliver())
   expect(entry?.canSignIn).toBe(false)
+})
+test("a background read does not overwrite the domain being typed", async () => {
+  await mounted()
+  await flush(() => requests[0]?.deliver())
+  expect(domainInput?.value).toBe("inert.example.test")
+  await flush(() => openDialog?.(true))
+  await flush(() =>
+    domainInput?.onChange({ target: { value: "typed.example.test" } }),
+  )
+  await emit("focus")
+  expect(requests.length).toBe(2)
+  await flush(() => requests[1]?.deliver())
+  expect(domainInput?.value).toBe("typed.example.test")
+  expect(entry).toBeDefined()
 })
 process.on("exit", () => {
   network.mockRestore()
