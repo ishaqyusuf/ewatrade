@@ -11,8 +11,8 @@ import {
 import { FormFeedback } from "@/components/forms/form-feedback"
 import { createExpenseFixture } from "@/components/qa/fixture-recipes"
 import { QaDashboardQuickFill } from "@/components/qa/qa-quick-fill"
-import { useFinanceCommand } from "@/hooks/use-finance-command"
 import type { AssistantFinancePayoutDraft } from "@/hooks/use-assistant-payout-draft"
+import { useFinanceCommand } from "@/hooks/use-finance-command"
 import { useFinanceParams } from "@/hooks/use-finance-params"
 import { useZodForm } from "@/hooks/use-zod-form"
 import { useTRPC } from "@/trpc/client"
@@ -22,7 +22,7 @@ import {
   parseFinanceMoney,
 } from "@ewatrade/utils/finance-money"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { useRef, useState } from "react"
+import { type ReactNode, useRef, useState } from "react"
 import { z } from "zod"
 import { ConnectedMoneyReview } from "./connected-money-review"
 import {
@@ -252,6 +252,7 @@ export function FinanceExpenseForm({
         onBack={payout.onBack}
       />
     )
+  let reviewDialog: ReactNode = null
   if (
     !assistantDraft &&
     review &&
@@ -260,8 +261,14 @@ export function FinanceExpenseForm({
     const left = totalMinor - paidMinor
     const total = formatFinanceMoney(totalMinor.toString(), currency)
     const category = categories.find((item) => item.id === review.category)
-    return (
+    reviewDialog = (
       <FinanceReview
+        alert={{
+          title:
+            review.paid === "unpaid"
+              ? `Add ${total} owed to ${review.payee}?`
+              : `Add ${total} spent with ${review.payee}?`,
+        }}
         command={command}
         onBack={() => setReview(null)}
         onConfirm={() => submit(review)}
@@ -319,222 +326,225 @@ export function FinanceExpenseForm({
   }
   const errors = form.formState.errors
   return (
-    <form
-      onSubmit={form.handleSubmit((values) => {
-        if (payout.pending) return
-        if (values.paid === "unpaid") {
-          if (!assistantDraft) setReview(values)
-          return
-        }
-        if (!payout.ready) return
-        if (!payout.linked) {
-          if (!assistantDraft) setReview(values)
-          return
-        }
-        const totalMinor = parseFinanceMoney(values.amount)
-        const reference = values.reference.trim() || undefined
-        void payout.prepare({
-          finance: {
-            kind: "EXPENSE_PAYMENT",
-            bookId: book.id,
-            accountId: values.paymentAccount,
-            description: values.description,
-            expense: {
-              payeeName: values.payee,
-              categoryAccountId: values.category,
-              incurredAt: new Date(
-                `${values.date}T00:00:00.000Z`,
-              ).toISOString(),
-              dueAt:
-                values.paid === "partial" && values.dueDate
-                  ? new Date(`${values.dueDate}T00:00:00.000Z`).toISOString()
-                  : undefined,
-              totalMinor,
-              reference,
-              storeId,
+    <>
+      {reviewDialog}
+      <form
+        onSubmit={form.handleSubmit((values) => {
+          if (payout.pending) return
+          if (values.paid === "unpaid") {
+            if (!assistantDraft) setReview(values)
+            return
+          }
+          if (!payout.ready) return
+          if (!payout.linked) {
+            if (!assistantDraft) setReview(values)
+            return
+          }
+          const totalMinor = parseFinanceMoney(values.amount)
+          const reference = values.reference.trim() || undefined
+          void payout.prepare({
+            finance: {
+              kind: "EXPENSE_PAYMENT",
+              bookId: book.id,
+              accountId: values.paymentAccount,
+              description: values.description,
+              expense: {
+                payeeName: values.payee,
+                categoryAccountId: values.category,
+                incurredAt: new Date(
+                  `${values.date}T00:00:00.000Z`,
+                ).toISOString(),
+                dueAt:
+                  values.paid === "partial" && values.dueDate
+                    ? new Date(`${values.dueDate}T00:00:00.000Z`).toISOString()
+                    : undefined,
+                totalMinor,
+                reference,
+                storeId,
+              },
             },
-          },
-          amountMinor:
-            values.paid === "paid"
-              ? totalMinor
-              : parseFinanceMoney(values.paymentAmount),
-        })
-      })}
-    >
-      <fieldset className="min-w-0" disabled={payout.pending}>
-        <FieldGroup className="min-w-0 grid gap-5">
-          {!assistantDraft ? (
-            <QaDashboardQuickFill
-              canUndo={canUndoQuickFill}
-              formId="dashboard.finance.expense"
-              isDirty={form.formState.isDirty}
-              onFill={(context, sequence) => {
-                quickFillSnapshot.current = form.getValues()
-                const fixture = createExpenseFixture(context, sequence)
-                form.reset(
-                  {
-                    ...form.getValues(),
-                    amount: fixture.amount,
-                    date: fixture.date,
-                    description: fixture.description,
-                    payee: fixture.payee,
-                  },
-                  { keepDefaultValues: true },
-                )
-                setCanUndoQuickFill(true)
-              }}
-              onUndo={() => {
-                if (!quickFillSnapshot.current) return
-                form.reset(quickFillSnapshot.current, {
-                  keepDefaultValues: true,
-                })
-                quickFillSnapshot.current = null
-                setCanUndoQuickFill(false)
-              }}
-            />
-          ) : null}
-          <FinanceField
-            label="Paid to"
-            description="Pick a Supplier or type a new name."
-            error={errors.payee?.message}
-          >
-            <FormAutocomplete
-              control={form.control}
-              name="payee"
-              placeholder="Search Suppliers or type a name…"
-              options={(suppliers.data?.data ?? []).map((supplier) => ({
-                value: supplier.name,
-                label: supplier.name,
-                hint: `Supplier · ${supplier.code}`,
-              }))}
-            />
-          </FinanceField>
-          <FinanceField
-            label="What was it for?"
-            error={errors.description?.message}
-          >
-            <Input
-              {...form.register("description")}
-              placeholder="Diesel for generator"
-            />
-          </FinanceField>
-          <FinanceField
-            label="Spending category"
-            error={errors.category?.message}
-          >
-            <FormCombobox
-              control={form.control}
-              name="category"
-              placeholder="Choose a category"
-              empty="No category matches."
-              options={categories.map((category) => ({
-                value: category.id,
-                label: category.name,
-              }))}
-            />
-          </FinanceField>
-          <FinanceField label="Amount" error={errors.amount?.message}>
-            <MoneyInput
-              currencyCode={currency}
-              inputMode="decimal"
-              placeholder="0.00"
-              {...form.register("amount")}
-            />
-          </FinanceField>
-          <FinanceField label="Date" error={errors.date?.message}>
-            <FormDatePicker
-              control={form.control}
-              name="date"
-              min={dayIn(book.startsAt, book.timezone)}
-              max={todayIn(book.timezone)}
-            />
-          </FinanceField>
-          <FinanceField label="Payment">
-            <FormRadioChoices
-              control={form.control}
-              name="paid"
-              label="Payment"
-              inline
-              options={[
-                { value: "paid", label: "In full" },
-                { value: "partial", label: "Part payment" },
-                { value: "unpaid", label: "Unpaid" },
-              ].filter(
-                (option) => !assistantDraft || option.value !== "unpaid",
-              )}
-            />
-          </FinanceField>
-          {paid !== "unpaid" ? (
+            amountMinor:
+              values.paid === "paid"
+                ? totalMinor
+                : parseFinanceMoney(values.paymentAmount),
+          })
+        })}
+      >
+        <fieldset className="min-w-0" disabled={payout.pending}>
+          <FieldGroup className="min-w-0 grid gap-5">
+            {!assistantDraft ? (
+              <QaDashboardQuickFill
+                canUndo={canUndoQuickFill}
+                formId="dashboard.finance.expense"
+                isDirty={form.formState.isDirty}
+                onFill={(context, sequence) => {
+                  quickFillSnapshot.current = form.getValues()
+                  const fixture = createExpenseFixture(context, sequence)
+                  form.reset(
+                    {
+                      ...form.getValues(),
+                      amount: fixture.amount,
+                      date: fixture.date,
+                      description: fixture.description,
+                      payee: fixture.payee,
+                    },
+                    { keepDefaultValues: true },
+                  )
+                  setCanUndoQuickFill(true)
+                }}
+                onUndo={() => {
+                  if (!quickFillSnapshot.current) return
+                  form.reset(quickFillSnapshot.current, {
+                    keepDefaultValues: true,
+                  })
+                  quickFillSnapshot.current = null
+                  setCanUndoQuickFill(false)
+                }}
+              />
+            ) : null}
             <FinanceField
-              label="Payment account"
-              error={errors.paymentAccount?.message}
+              label="Paid to"
+              description="Pick a Supplier or type a new name."
+              error={errors.payee?.message}
             >
-              <FormSelectControl
+              <FormAutocomplete
                 control={form.control}
-                name="paymentAccount"
-                placeholder="Choose an account"
-                options={[
-                  ...accounts.map((account) => {
-                    const balance = balances.get(account.id)
-                    return {
-                      value: account.id,
-                      label: balance
-                        ? `${account.name} · ${formatFinanceMoney(balance.balanceMinor.toString(), currency)}`
-                        : account.name,
-                    }
-                  }),
-                  ...(!assistantDraft
-                    ? [
-                        {
-                          value: "OWNER_CAPITAL",
-                          label: "Owner's own money (they put it in)",
-                        },
-                      ]
-                    : []),
-                ]}
+                name="payee"
+                placeholder="Search Suppliers or type a name…"
+                options={(suppliers.data?.data ?? []).map((supplier) => ({
+                  value: supplier.name,
+                  label: supplier.name,
+                  hint: `Supplier · ${supplier.code}`,
+                }))}
               />
             </FinanceField>
-          ) : null}
-          {paid === "partial" ? (
             <FinanceField
-              label="Payment amount"
-              error={errors.paymentAmount?.message}
+              label="What was it for?"
+              error={errors.description?.message}
             >
+              <Input
+                {...form.register("description")}
+                placeholder="Diesel for generator"
+              />
+            </FinanceField>
+            <FinanceField
+              label="Spending category"
+              error={errors.category?.message}
+            >
+              <FormCombobox
+                control={form.control}
+                name="category"
+                placeholder="Choose a category"
+                empty="No category matches."
+                options={categories.map((category) => ({
+                  value: category.id,
+                  label: category.name,
+                }))}
+              />
+            </FinanceField>
+            <FinanceField label="Amount" error={errors.amount?.message}>
               <MoneyInput
                 currencyCode={currency}
                 inputMode="decimal"
                 placeholder="0.00"
-                {...form.register("paymentAmount")}
+                {...form.register("amount")}
               />
             </FinanceField>
-          ) : null}
-          {paid !== "paid" ? (
-            <FinanceField
-              label="Due date (optional)"
-              description="When you need to pay the rest."
-              error={errors.dueDate?.message}
-            >
-              <FormDatePicker control={form.control} name="dueDate" />
+            <FinanceField label="Date" error={errors.date?.message}>
+              <FormDatePicker
+                control={form.control}
+                name="date"
+                min={dayIn(book.startsAt, book.timezone)}
+                max={todayIn(book.timezone)}
+              />
             </FinanceField>
-          ) : null}
-          <FinanceField
-            label="Reference (optional)"
-            description="Receipt number or transfer reference."
-          >
-            <Input {...form.register("reference")} />
-          </FinanceField>
-          {paid !== "unpaid" ? payout.fields : null}
-          {paid !== "unpaid" && payout.error ? (
-            <FormFeedback appearance="dashboard">{payout.error}</FormFeedback>
-          ) : null}
-          <FinanceFormFooter
-            onCancel={() => void close()}
-            disabled={paid !== "unpaid" && !payout.ready}
-            isSubmitting={payout.pending}
-            submitLabel="Review"
-          />
-        </FieldGroup>
-      </fieldset>
-    </form>
+            <FinanceField label="Payment">
+              <FormRadioChoices
+                control={form.control}
+                name="paid"
+                label="Payment"
+                inline
+                options={[
+                  { value: "paid", label: "In full" },
+                  { value: "partial", label: "Part payment" },
+                  { value: "unpaid", label: "Unpaid" },
+                ].filter(
+                  (option) => !assistantDraft || option.value !== "unpaid",
+                )}
+              />
+            </FinanceField>
+            {paid !== "unpaid" ? (
+              <FinanceField
+                label="Payment account"
+                error={errors.paymentAccount?.message}
+              >
+                <FormSelectControl
+                  control={form.control}
+                  name="paymentAccount"
+                  placeholder="Choose an account"
+                  options={[
+                    ...accounts.map((account) => {
+                      const balance = balances.get(account.id)
+                      return {
+                        value: account.id,
+                        label: balance
+                          ? `${account.name} · ${formatFinanceMoney(balance.balanceMinor.toString(), currency)}`
+                          : account.name,
+                      }
+                    }),
+                    ...(!assistantDraft
+                      ? [
+                          {
+                            value: "OWNER_CAPITAL",
+                            label: "Owner's own money (they put it in)",
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              </FinanceField>
+            ) : null}
+            {paid === "partial" ? (
+              <FinanceField
+                label="Payment amount"
+                error={errors.paymentAmount?.message}
+              >
+                <MoneyInput
+                  currencyCode={currency}
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  {...form.register("paymentAmount")}
+                />
+              </FinanceField>
+            ) : null}
+            {paid !== "paid" ? (
+              <FinanceField
+                label="Due date (optional)"
+                description="When you need to pay the rest."
+                error={errors.dueDate?.message}
+              >
+                <FormDatePicker control={form.control} name="dueDate" />
+              </FinanceField>
+            ) : null}
+            <FinanceField
+              label="Reference (optional)"
+              description="Receipt number or transfer reference."
+            >
+              <Input {...form.register("reference")} />
+            </FinanceField>
+            {paid !== "unpaid" ? payout.fields : null}
+            {paid !== "unpaid" && payout.error ? (
+              <FormFeedback appearance="dashboard">{payout.error}</FormFeedback>
+            ) : null}
+            <FinanceFormFooter
+              onCancel={() => void close()}
+              disabled={paid !== "unpaid" && !payout.ready}
+              isSubmitting={payout.pending}
+              submitLabel="Review"
+            />
+          </FieldGroup>
+        </fieldset>
+      </form>
+    </>
   )
 }

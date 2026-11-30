@@ -76,76 +76,78 @@ export function FinanceCashAdjustmentForm({
       description="Only for a difference you can't explain."
     />
   )
-  if (review)
-    return (
-      <div className="grid gap-5">
-        {back}
-        <FinanceReview
-          command={command}
-          onBack={() => setReview(false)}
-          onConfirm={submit}
-          confirmLabel="Adjust to count"
-          sentence={
-            <>
-              This records{" "}
-              <b>
-                {size} cash {surplus ? "over" : "short"}
-              </b>{" "}
-              as {surplus ? "income" : "an expense"} at the count time, so{" "}
-              {count.accountName} matches what you counted. No money moves. The
-              count stays in history.
-            </>
-          }
-          changes={changes([
-            account
-              ? {
-                  label: count.accountName,
-                  before: moneyText(account.balanceMinor, currency),
-                  after: moneyText(account.balanceMinor + diff, currency),
-                  tone: surplus ? "in" : "out",
-                }
-              : null,
-          ])}
-        >
-          <FinanceDetails rows={[["What you found", reason]]} />
-        </FinanceReview>
-      </div>
-    )
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (!reason.trim()) {
-          setError("Say what you checked, so others understand later.")
-          return
-        }
-        setReview(true)
+  const reviewDialog = review ? (
+    <FinanceReview
+      alert={{
+        title: `Record ${size} cash ${surplus ? "over" : "short"} in ${count.accountName}?`,
       }}
+      command={command}
+      onBack={() => setReview(false)}
+      onConfirm={submit}
+      confirmLabel="Adjust to count"
+      sentence={
+        <>
+          This records{" "}
+          <b>
+            {size} cash {surplus ? "over" : "short"}
+          </b>{" "}
+          as {surplus ? "income" : "an expense"} at the count time, so{" "}
+          {count.accountName} matches what you counted. No money moves. The
+          count stays in history.
+        </>
+      }
+      changes={changes([
+        account
+          ? {
+              label: count.accountName,
+              before: moneyText(account.balanceMinor, currency),
+              after: moneyText(account.balanceMinor + diff, currency),
+              tone: surplus ? "in" : "out",
+            }
+          : null,
+      ])}
     >
-      <FieldGroup className="min-w-0 grid gap-5">
-        {back}
-        <div className="grid gap-0.5 border border-border bg-muted/40 px-3 py-2 text-sm">
-          <span className="font-medium">
-            {count.accountName}: {size} {surplus ? "over" : "short"}
-          </span>
-          <span className="text-muted-foreground">
-            Look for missing sales or expenses first. Adjust only a difference
-            you can't explain.
-          </span>
-        </div>
-        <FinanceField label="What did you find?" error={error ?? undefined}>
-          <Input
-            maxLength={400}
-            value={reason}
-            placeholder="Checked sales and expenses; nothing missing"
-            onChange={(event) => {
-              setReason(event.target.value)
-              setError(null)
-            }}
-          />
-        </FinanceField>
-        <FinanceFormFooter onCancel={onBack} submitLabel="Review" />
-      </FieldGroup>
-    </form>
+      <FinanceDetails rows={[["What you found", reason]]} />
+    </FinanceReview>
+  ) : null
+  return (
+    <>
+      {reviewDialog}
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (!reason.trim()) {
+            setError("Say what you checked, so others understand later.")
+            return
+          }
+          setReview(true)
+        }}
+      >
+        <FieldGroup className="min-w-0 grid gap-5">
+          {back}
+          <div className="grid gap-0.5 border border-border bg-muted/40 px-3 py-2 text-sm">
+            <span className="font-medium">
+              {count.accountName}: {size} {surplus ? "over" : "short"}
+            </span>
+            <span className="text-muted-foreground">
+              Look for missing sales or expenses first. Adjust only a difference
+              you can't explain.
+            </span>
+          </div>
+          <FinanceField label="What did you find?" error={error ?? undefined}>
+            <Input
+              maxLength={400}
+              value={reason}
+              placeholder="Checked sales and expenses; nothing missing"
+              onChange={(event) => {
+                setReason(event.target.value)
+                setError(null)
+              }}
+            />
+          </FinanceField>
+          <FinanceFormFooter onCancel={onBack} submitLabel="Review" />
+        </FieldGroup>
+      </form>
+    </>
   )
 }

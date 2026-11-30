@@ -319,104 +319,113 @@ export function FinanceBankOwnedCorrectionForm({
       },
     })
   }
-  if (review)
-    return (
-      <FinanceReview
-        command={command}
-        onBack={() => setReview(null)}
-        onConfirm={() => confirm(review)}
-        backDisabled={command.uncertain && mutationEntered.current}
-        confirmLabel="Undo record"
-        sentence={
-          <>
-            This undoes{" "}
-            <b>
-              {formatFinanceMoney(review.target.amountMinor, book.currencyCode)}
-            </b>{" "}
-            {review.target.description} in your records. No money moves. The
-            original stays in history, marked Undone. Then record what really
-            happened.
-          </>
-        }
-        note={
-          target.kind === "SUPPLIER"
-            ? "If any of this paid-ahead money was used on a bill, undo that use first."
-            : "The bill it paid will show the amount as still to pay again."
-        }
-      >
-        <FinanceDetails
-          rows={[
-            ["Record", review.target.description],
-            ["Date", plainDay(review.effectiveAt.toISOString().slice(0, 10))],
-            ["What's wrong", review.reason],
-          ]}
-        />
-      </FinanceReview>
-    )
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        void prepare()
+  const reviewDialog = review ? (
+    <FinanceReview
+      alert={{
+        title: `Undo ${formatFinanceMoney(review.target.amountMinor, book.currencyCode)} ${review.target.description}?`,
       }}
+      command={command}
+      onBack={() => setReview(null)}
+      onConfirm={() => confirm(review)}
+      backDisabled={command.uncertain && mutationEntered.current}
+      confirmLabel="Undo record"
+      sentence={
+        <>
+          This undoes{" "}
+          <b>
+            {formatFinanceMoney(review.target.amountMinor, book.currencyCode)}
+          </b>{" "}
+          {review.target.description} in your records. No money moves. The
+          original stays in history, marked Undone. Then record what really
+          happened.
+        </>
+      }
+      note={
+        target.kind === "SUPPLIER"
+          ? "If any of this paid-ahead money was used on a bill, undo that use first."
+          : "The bill it paid will show the amount as still to pay again."
+      }
     >
-      <FieldGroup className="gap-5">
-        <FinanceBackTo
-          label="Back to bank line"
-          onBack={onBack}
-          title="Fix the original record"
-          description="The record is wrong. Undo it here, then record what really happened."
-        />
-        <div className="flex justify-between gap-3 border border-border bg-muted/40 px-3 py-2 text-sm">
-          <span className="break-words font-medium">{target.description}</span>
-          <span className="tabular-nums">
-            {formatFinanceMoney(target.amountMinor, book.currencyCode)}
-          </span>
-        </div>
-        {command.uncertain ? (
-          <Alert appearance="dashboard">
-            <AlertDescription>
-              Enter the same reason and date again to finish what you started.
-              If you change them, it can't be retried.
-            </AlertDescription>
-          </Alert>
-        ) : null}
-        <FinanceField label="Date">
-          <DatePicker
-            value={day}
-            min={
-              command.uncertain
-                ? undefined
-                : new Date(target.latestEffectiveAt).toISOString().slice(0, 10)
+      <FinanceDetails
+        rows={[
+          ["Record", review.target.description],
+          ["Date", plainDay(review.effectiveAt.toISOString().slice(0, 10))],
+          ["What's wrong", review.reason],
+        ]}
+      />
+    </FinanceReview>
+  ) : null
+  return (
+    <>
+      {reviewDialog}
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          void prepare()
+        }}
+      >
+        <FieldGroup className="gap-5">
+          <FinanceBackTo
+            label="Back to bank line"
+            onBack={onBack}
+            title="Fix the original record"
+            description="The record is wrong. Undo it here, then record what really happened."
+          />
+          <div className="flex justify-between gap-3 border border-border bg-muted/40 px-3 py-2 text-sm">
+            <span className="break-words font-medium">
+              {target.description}
+            </span>
+            <span className="tabular-nums">
+              {formatFinanceMoney(target.amountMinor, book.currencyCode)}
+            </span>
+          </div>
+          {command.uncertain ? (
+            <Alert appearance="dashboard">
+              <AlertDescription>
+                Enter the same reason and date again to finish what you started.
+                If you change them, it can't be retried.
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          <FinanceField label="Date">
+            <DatePicker
+              value={day}
+              min={
+                command.uncertain
+                  ? undefined
+                  : new Date(target.latestEffectiveAt)
+                      .toISOString()
+                      .slice(0, 10)
+              }
+              max={new Date().toISOString().slice(0, 10)}
+              onValueChange={setDay}
+              disabled={busy || command.pending}
+            />
+          </FinanceField>
+          <FinanceField label="What's wrong with it?">
+            <Input
+              value={reason}
+              maxLength={400}
+              placeholder="Paid to the wrong Supplier"
+              onChange={(event) => setReason(event.target.value)}
+              disabled={busy || command.pending}
+            />
+          </FinanceField>
+          {error || command.error ? (
+            <Alert appearance="dashboard" variant="destructive">
+              <AlertDescription>{error ?? command.error}</AlertDescription>
+            </Alert>
+          ) : null}
+          <FinanceFormFooter
+            onCancel={
+              busy || command.pending || command.uncertain ? undefined : onBack
             }
-            max={new Date().toISOString().slice(0, 10)}
-            onValueChange={setDay}
-            disabled={busy || command.pending}
+            submitLabel="Review"
+            isSubmitting={busy}
+            disabled={busy || command.pending || !command.ready}
           />
-        </FinanceField>
-        <FinanceField label="What's wrong with it?">
-          <Input
-            value={reason}
-            maxLength={400}
-            placeholder="Paid to the wrong Supplier"
-            onChange={(event) => setReason(event.target.value)}
-            disabled={busy || command.pending}
-          />
-        </FinanceField>
-        {error || command.error ? (
-          <Alert appearance="dashboard" variant="destructive">
-            <AlertDescription>{error ?? command.error}</AlertDescription>
-          </Alert>
-        ) : null}
-        <FinanceFormFooter
-          onCancel={
-            busy || command.pending || command.uncertain ? undefined : onBack
-          }
-          submitLabel="Review"
-          isSubmitting={busy}
-          disabled={busy || command.pending || !command.ready}
-        />
-      </FieldGroup>
-    </form>
+        </FieldGroup>
+      </form>
+    </>
   )
 }
