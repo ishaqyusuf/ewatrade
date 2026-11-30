@@ -471,7 +471,11 @@ export function SupplierFinanceDetail({
   if (recognitionId)
     return (
       <Suspense
-        fallback={<DetailSkeleton label="Loading purchase history" rows={3} />}
+        fallback={
+          <View className="px-[18px]">
+            <DetailSkeleton label="Loading purchase history" rows={3} />
+          </View>
+        }
       >
         <SupplierPurchaseRecognitionPanel
           book={book}
@@ -486,7 +490,11 @@ export function SupplierFinanceDetail({
   if (registeringPurchase)
     return (
       <Suspense
-        fallback={<DetailSkeleton label="Loading purchase form" rows={3} />}
+        fallback={
+          <View className="px-[18px]">
+            <DetailSkeleton label="Loading purchase form" rows={3} />
+          </View>
+        }
       >
         <SupplierPurchaseRegistrationForm
           book={book}
@@ -503,7 +511,13 @@ export function SupplierFinanceDetail({
     )
   if (purchaseId)
     return (
-      <Suspense fallback={<DetailSkeleton label="Loading purchase" rows={3} />}>
+      <Suspense
+        fallback={
+          <View className="px-[18px]">
+            <DetailSkeleton label="Loading purchase" rows={3} />
+          </View>
+        }
+      >
         <SupplierPurchaseScreen
           book={book}
           actorUserId={actorUserId}
