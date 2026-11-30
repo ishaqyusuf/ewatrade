@@ -117,6 +117,7 @@ export * from "../templates/lifecycle-adoption"
 export * from "../templates/lifecycle-revenue"
 export * from "../templates/storefront-customer"
 export * from "./storefront-customer"
+export * from "./qa-customer-email"
 
 export function createEmailMessage(message: EmailMessage) {
   return message

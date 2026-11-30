@@ -27,7 +27,10 @@ import {
   updateServiceRequestDisposition,
   updateStorefrontOrderRequestDisposition,
 } from "@ewatrade/db/queries"
-import { sendStorefrontCustomerEmail } from "@ewatrade/email"
+import {
+  evaluateQaCustomerEmail,
+  sendStorefrontCustomerEmail,
+} from "@ewatrade/email"
 import { ruleRejectedError } from "@ewatrade/errors"
 import { storefrontCustomerEmailKinds } from "@ewatrade/storefront-contracts/lifecycle"
 import { TRPCError } from "@trpc/server"
@@ -587,6 +590,17 @@ export const storefrontRequestsRouter = createTRPCRouter({
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
           message: "The customer didn't give an email address.",
+        })
+      const qaEmail = await evaluateQaCustomerEmail({
+        recipient: record.customerEmail,
+        tenantDataClassification:
+          ctx.tenantContext.tenant.dataClassification === "QA" ? "QA" : "LIVE",
+      })
+      if (!qaEmail.allowed)
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message:
+            "QA businesses only email QA test addresses. This customer's address isn't one.",
         })
       const attempt =
         (await countStorefrontCustomerEmailSends(
