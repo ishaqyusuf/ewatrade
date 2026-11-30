@@ -59,14 +59,17 @@ export function CustomerLedgerEntryDetail({
   const detail = query.data
   const entry = detail.entry
   const money = (v: string) => formatFinanceMoney(v, account.currencyCode)
+  // Only a return of paid-ahead money can be undone; an Order refund can't.
+  const heldRefund =
+    entry.kind === "REFUND" &&
+    entry.sourceKind === "CUSTOMER_HELD_CREDIT_REFUND"
   const correctable =
-    ["OPENING_DEBT", "OPENING_CREDIT", "RECEIPT", "REFUND"].includes(
-      entry.kind,
-    ) &&
+    (["OPENING_DEBT", "OPENING_CREDIT", "RECEIPT"].includes(entry.kind) ||
+      heldRefund) &&
     !entry.reversalOfId &&
     !detail.reversal &&
     !detail.reconciliationRequired &&
-    (entry.kind === "REFUND" || detail.usedAmountMinor === "0")
+    (heldRefund || detail.usedAmountMinor === "0")
   const label = ledgerLabels[entry.kind] ?? "Entry"
   const remaining = detail.allocations.filter(
     (a) => BigInt(a.remainingAmountMinor) > BigInt(0),
@@ -253,7 +256,7 @@ export function CustomerLedgerEntryDetail({
           it’s used on an Order.
         </p>
       ) : null}
-      {remaining.length === 0 && correctable && account.book ? (
+      {(remaining.length === 0 || heldRefund) && correctable && account.book ? (
         <Button
           variant="outline"
           className="w-fit"
