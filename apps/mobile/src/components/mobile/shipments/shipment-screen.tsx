@@ -1,10 +1,12 @@
 import { ActionButton } from "@/components/mobile/action-button"
+import { EmptyState } from "@/components/mobile/empty-state"
 import { FormField } from "@/components/mobile/form-field"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { shipmentLineProgress } from "@/lib/shipment-line-progress"
 import { useTRPC } from "@/trpc/client"
+import { getCurrencySymbol } from "@ewatrade/utils"
 import {
   addExactDecimals,
   compareExactDecimals,
@@ -332,10 +334,11 @@ function RecordView({
               ))}
             </ListCard>
           ) : (
-            <Text className="rounded-[20px] bg-card p-4 text-sm leading-6 text-muted-foreground">
-              Nothing has arrived yet. Stock goes up only when you record an
-              arrival.
-            </Text>
+            <EmptyState
+              icon="Truck"
+              message="Stock goes up only when you record an arrival."
+              title="Nothing has arrived yet"
+            />
           )}
           {draft || open ? (
             <ActionButton variant="destructive" onPress={() => onStep("close")}>
@@ -418,7 +421,7 @@ function CostsView({
             <Pressable
               accessibilityRole="button"
               haptic
-              className="pt-2"
+              className="min-h-11 justify-center"
               onPress={() => onChange(line.id)}
             >
               <Text className="font-bold text-primary">Change landed cost</Text>
@@ -520,7 +523,7 @@ function LandedView({
       <FormField
         label="Landed cost to use, each"
         keyboardType="decimal-pad"
-        leadingText="₦"
+        leadingText={getCurrencySymbol(currencyCode)}
         value={target}
         onChangeText={(value) => setTarget(plain(value))}
       />
@@ -636,7 +639,7 @@ function PricesView({
                 label="New price"
                 accessibilityLabel={`New price: ${lineName(line)}`}
                 keyboardType="decimal-pad"
-                leadingText="₦"
+                leadingText={getCurrencySymbol(currencyCode)}
                 value={prices[line.id] ?? ""}
                 onChangeText={(value) =>
                   setPrices((p) => ({ ...p, [line.id]: plain(value) }))
@@ -775,6 +778,7 @@ function ArrivalView({
       <Pressable
         accessibilityRole="button"
         haptic
+        className="min-h-11 justify-center"
         onPress={() =>
           setQuantities(
             Object.fromEntries(
@@ -862,7 +866,7 @@ function ArrivalView({
                       accessibilityRole="button"
                       haptic
                       disabled={mapLine.isPending}
-                      className="rounded-xl border border-border px-4 py-3"
+                      className="min-h-11 justify-center rounded-xl border border-border px-4 py-3"
                       onPress={() => void chooseStock(line, c.key)}
                     >
                       <Text>{c.label}</Text>
