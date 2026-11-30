@@ -3,6 +3,7 @@ import { FormField } from "@/components/mobile/form-field"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
+import { shipmentLineProgress } from "@/lib/shipment-line-progress"
 import { useTRPC } from "@/trpc/client"
 import {
   addExactDecimals,
@@ -202,6 +203,7 @@ function RecordView({
   const confirm = useMutation(trpc.finance.shipments.confirm.mutationOptions())
   const reopen = useMutation(trpc.finance.shipments.reopen.mutationOptions())
   const expected = sum(d.lines, "expectedQuantity")
+  const ended = d.status === "CANCELLED" || d.status === "CLOSED_SHORT"
   const received = sum(d.lines, "receivedQuantity")
   const draft = d.status === "DRAFT"
   const open = isOpenShipment(d.status)
@@ -277,9 +279,7 @@ function RecordView({
                 title={lineName(line)}
                 meta={[
                   line.stockItem ? "In Catalog" : "New product",
-                  line.receivedQuantity === "0"
-                    ? `${line.expectedQuantity} expected`
-                    : `${line.receivedQuantity} of ${line.expectedQuantity} in${hasLeft(line) ? ` · ${line.outstandingQuantity} to come` : ""}`,
+                  shipmentLineProgress(line, ended),
                 ]}
                 amount={`${money(line.landedUnitMinor, currencyCode)} each`}
               />
