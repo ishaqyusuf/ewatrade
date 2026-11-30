@@ -75,6 +75,13 @@ export function DomainProgress() {
   const complete = data?.registrationStatus === "REGISTERED"
   const failed = data?.registrationStatus === "FAILED"
   const uncertain = data?.registrationStatus === "UNCERTAIN"
+  // Left checkout before paying: the same checkout opens again.
+  const unpaidCheckout =
+    data &&
+    (data.paymentStatus === "CREATED" || data.paymentStatus === "PENDING") &&
+    data.checkoutUrl
+      ? data.checkoutUrl
+      : null
   // A failed registration keeps checking while its refund is on the way.
   const stopped =
     !complete &&
@@ -135,6 +142,14 @@ export function DomainProgress() {
             }}
           >
             Check again
+          </Button>
+        ) : null}
+        {unpaidCheckout ? (
+          <Button
+            variant="outline"
+            onClick={() => window.location.assign(unpaidCheckout)}
+          >
+            Go to payment
           </Button>
         ) : null}
         <Button

@@ -1,5 +1,6 @@
 "use client"
 
+import { ConfirmAlert } from "@/components/forms/confirm-alert"
 import { FormFeedback } from "@/components/forms/form-feedback"
 import { SettingsNotice } from "@/components/settings/settings-page"
 import { useDomainParams } from "@/hooks/use-domain-params"
@@ -26,6 +27,20 @@ export function DomainDetails({ domain }: { domain: DomainRow | null }) {
   // What the last "Check again" found: the record, or not yet.
   const [checked, setChecked] = useState<"found" | "missing" | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false)
+  const disconnect = useMutation(
+    trpc.domains.disconnect.mutationOptions({
+      onSuccess: async () => {
+        setConfirmDisconnect(false)
+        setChecked(null)
+        await queryClient.invalidateQueries(trpc.domains.list.queryFilter())
+      },
+      onError: (failure) => {
+        setConfirmDisconnect(false)
+        setProblem(failure.message)
+      },
+    }),
+  )
   const check = useMutation(
     trpc.domains.verifyConnection.mutationOptions({
       onSuccess: async (result) => {
@@ -47,6 +62,8 @@ export function DomainDetails({ domain }: { domain: DomainRow | null }) {
   const steps = domainNeedsRecord(domain) && checked !== "found"
   const canCheck =
     domain.status === "OWNERSHIP_PENDING" || domain.status === "FAILED"
+  const disconnected = domain.status === "DISCONNECTED"
+  const bought = domain.type === "MANAGED"
 
   return (
     <div className="grid gap-5">
@@ -117,10 +134,33 @@ export function DomainDetails({ domain }: { domain: DomainRow | null }) {
             Copy web address
           </Button>
         ) : null}
+        {disconnected ? null : (
+          <Button
+            variant="ghost"
+            className="text-danger"
+            onClick={() => {
+              setProblem(null)
+              setConfirmDisconnect(true)
+            }}
+          >
+            Disconnect
+          </Button>
+        )}
         <span className="ml-auto flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => void setParams(null)}>
             Close
           </Button>
+          {disconnected && checked !== "found" ? (
+            <Button
+              disabled={check.isPending}
+              onClick={() => {
+                setProblem(null)
+                check.mutate({ connectionId: domain.id })
+              }}
+            >
+              {check.isPending ? "Connecting…" : "Connect again"}
+            </Button>
+          ) : null}
           {canCheck && checked !== "found" ? (
             <Button
               disabled={check.isPending}
@@ -134,6 +174,20 @@ export function DomainDetails({ domain }: { domain: DomainRow | null }) {
           ) : null}
         </span>
       </div>
+      <ConfirmAlert
+        open={confirmDisconnect}
+        danger
+        pending={disconnect.isPending}
+        title={`Stop using ${domain.hostname} for your store?`}
+        description={
+          bought
+            ? `Your online store goes back to its free EwaTrade web address. You still own ${domain.hostname} and can connect it again later.`
+            : `Your online store goes back to its free EwaTrade web address. ${domain.hostname} stays with the company you bought it from, and you can connect it again later.`
+        }
+        action="Disconnect"
+        onCancel={() => setConfirmDisconnect(false)}
+        onConfirm={() => disconnect.mutate({ connectionId: domain.id })}
+      />
     </div>
   )
 }

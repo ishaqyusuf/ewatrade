@@ -1,10 +1,15 @@
 import { describe, expect, test } from "bun:test"
 import {
+  DOMAIN_CONNECTION_LABEL,
   DOMAIN_MANAGEMENT_COPY,
+  DOMAIN_PAYMENT_LABEL,
+  DOMAIN_REGISTRATION_LABEL,
+  domainDisconnectMessage,
   resolveDomainBusinessId,
   shouldLoadDomainList,
   shouldLoadDomainOrder,
   shouldLoadRegistrantProfile,
+  unpaidDomainCheckoutUrl,
 } from "./domain-management-presentation"
 
 describe("domain management presentation", () => {
@@ -70,5 +75,59 @@ describe("domain management presentation", () => {
     expect(
       shouldLoadDomainOrder("production-business", "progress", "order-1"),
     ).toBe(true)
+  })
+
+  test("labels every status in plain words", () => {
+    for (const status of [
+      "OWNERSHIP_PENDING",
+      "DNS_CONFIGURING",
+      "VERIFYING",
+      "ACTIVE",
+      "FAILED",
+      "DISCONNECTED",
+    ]) {
+      expect(DOMAIN_CONNECTION_LABEL[status]).toBeString()
+    }
+    for (const status of [
+      "CREATED",
+      "PENDING",
+      "PAID",
+      "FAILED",
+      "REFUND_PENDING",
+      "REFUNDED",
+    ]) {
+      expect(DOMAIN_PAYMENT_LABEL[status]).toBeString()
+    }
+    for (const status of [
+      "PENDING",
+      "REGISTERING",
+      "REGISTERED",
+      "UNCERTAIN",
+      "FAILED",
+    ]) {
+      expect(DOMAIN_REGISTRATION_LABEL[status]).toBeString()
+    }
+  })
+
+  test("offers the checkout again only while the order is unpaid", () => {
+    const checkoutUrl = "https://checkout.paystack.com/abc"
+    expect(
+      unpaidDomainCheckoutUrl({ checkoutUrl, paymentStatus: "PENDING" }),
+    ).toBe(checkoutUrl)
+    expect(
+      unpaidDomainCheckoutUrl({ checkoutUrl, paymentStatus: "PAID" }),
+    ).toBeNull()
+    expect(
+      unpaidDomainCheckoutUrl({ checkoutUrl: null, paymentStatus: "CREATED" }),
+    ).toBeNull()
+  })
+
+  test("names what disconnecting keeps for bought and outside domains", () => {
+    expect(
+      domainDisconnectMessage({ hostname: "acme.com.ng", type: "MANAGED" }),
+    ).toContain("You still own acme.com.ng")
+    expect(
+      domainDisconnectMessage({ hostname: "acme.com", type: "EXTERNAL" }),
+    ).toContain("stays with the company you bought it from")
   })
 })

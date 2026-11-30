@@ -5,6 +5,7 @@ import { ListSkeleton } from "@/components/mobile/loading-skeletons"
 import { StatusBadge } from "@/components/mobile/status-badge"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Input } from "@/components/ui/input-2"
+import { Modal, useModal } from "@/components/ui/modal"
 import { Pressable } from "@/components/ui/pressable"
 import { StepTransition } from "@/components/ui/step-transition"
 import { Text } from "@/components/ui/text"
@@ -13,6 +14,7 @@ import { useAuthContext } from "@/hooks/use-auth"
 import { useBusinessStore } from "@/store/businessStore"
 import { useOperationalModeStore } from "@/store/operationalModeStore"
 import { useTRPC } from "@/trpc/client"
+import { BottomSheetView } from "@gorhom/bottom-sheet"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import * as Clipboard from "expo-clipboard"
 import * as Linking from "expo-linking"
@@ -21,12 +23,17 @@ import { RefreshControl } from "react-native"
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller"
 import { SettingsScreen } from "../settings-screen"
 import {
+  DOMAIN_CONNECTION_LABEL,
   DOMAIN_MANAGEMENT_COPY,
+  DOMAIN_PAYMENT_LABEL,
+  DOMAIN_REGISTRATION_LABEL,
   type DomainManagementStep,
+  domainDisconnectMessage,
   resolveDomainBusinessId,
   shouldLoadDomainList,
   shouldLoadDomainOrder,
   shouldLoadRegistrantProfile,
+  unpaidDomainCheckoutUrl,
 } from "./domain-management-presentation"
 import {
   DomainOwnerForm,
@@ -188,8 +195,22 @@ export function DomainManagementContent({
       },
     }),
   )
+  const disconnectSheet = useModal()
+  const disconnect = useMutation(
+    trpc.domains.disconnect.mutationOptions({
+      onError: (mutationError) => {
+        disconnectSheet.dismiss()
+        setError(mutationError.message)
+      },
+      onSuccess: async () => {
+        disconnectSheet.dismiss()
+        await queryClient.invalidateQueries(trpc.domains.list.queryFilter())
+      },
+    }),
+  )
   const selectedConnection =
     domains.data?.find((item) => item.id === selectedConnectionId) ?? null
+  const unpaidCheckoutUrl = unpaidDomainCheckoutUrl(order.data)
   const registrationComplete = order.data?.registrationStatus === "REGISTERED"
   const registrationFailed = order.data?.registrationStatus === "FAILED"
   const registrationUncertain = order.data?.registrationStatus === "UNCERTAIN"
@@ -350,12 +371,7 @@ export function DomainManagementContent({
                     </View>
                     <StatusBadge
                       label={
-                        item.status === "ACTIVE"
-                          ? "Live"
-                          : item.status
-                              .toLowerCase()
-                              .replaceAll("_", " ")
-                              .replace(/^./, (letter) => letter.toUpperCase())
+                        DOMAIN_CONNECTION_LABEL[item.status] ?? "Connecting"
                       }
                       tone={item.status === "ACTIVE" ? "primary" : "muted"}
                     />
@@ -414,7 +430,8 @@ export function DomainManagementContent({
               </Text>
               <Text className="text-sm text-muted-foreground">
                 {selectedConnection.provider.toLowerCase()} ·{" "}
-                {selectedConnection.status.toLowerCase().replaceAll("_", " ")}
+                {DOMAIN_CONNECTION_LABEL[selectedConnection.status] ??
+                  "Connecting"}
               </Text>
             </View>
             {selectedConnection.status !== "ACTIVE" &&
@@ -462,12 +479,29 @@ export function DomainManagementContent({
             {selectedConnection.status !== "ACTIVE" ? (
               <ActionButton
                 isLoading={verify.isPending}
-                loadingLabel="Checking"
+                loadingLabel={
+                  selectedConnection.status === "DISCONNECTED"
+                    ? "Connecting"
+                    : "Checking"
+                }
                 onPress={() =>
                   verify.mutate({ connectionId: selectedConnection.id })
                 }
               >
-                Check connection
+                {selectedConnection.status === "DISCONNECTED"
+                  ? "Connect again"
+                  : "Check connection"}
+              </ActionButton>
+            ) : null}
+            {selectedConnection.status !== "DISCONNECTED" ? (
+              <ActionButton
+                onPress={() => {
+                  setError(null)
+                  disconnectSheet.present()
+                }}
+                variant="ghost"
+              >
+                Disconnect
               </ActionButton>
             ) : null}
           </View>
@@ -599,7 +633,9 @@ export function DomainManagementContent({
               onPress={() => {
                 if (!profileId) return
                 checkout.mutate({
-                  idempotencyKey: checkoutKey.current,
+                  // One key per quote: a retry reuses its checkout, a new search
+                  // gets its own.
+                  idempotencyKey: `${checkoutKey.current}:${quote.id}`,
                   quoteId: quote.id,
                   registrantProfileId: profileId,
                   surface: "mobile",
@@ -740,7 +776,10 @@ export function DomainManagementContent({
               <View className="flex-row justify-between gap-4">
                 <Text className="text-sm text-muted-foreground">Payment</Text>
                 <Text className="text-sm font-extrabold text-foreground">
-                  {order.data?.paymentStatus ?? "Checking"}
+                  {order.data
+                    ? (DOMAIN_PAYMENT_LABEL[order.data.paymentStatus] ??
+                      "Checking")
+                    : "Checking"}
                 </Text>
               </View>
               <View className="flex-row justify-between gap-4">
@@ -748,16 +787,66 @@ export function DomainManagementContent({
                   Registration
                 </Text>
                 <Text className="text-sm font-extrabold text-foreground">
-                  {order.data?.registrationStatus ?? "Waiting"}
+                  {order.data
+                    ? (DOMAIN_REGISTRATION_LABEL[
+                        order.data.registrationStatus
+                      ] ?? "Waiting")
+                    : "Waiting"}
                 </Text>
               </View>
             </View>
+            {unpaidCheckoutUrl ? (
+              <ActionButton
+                onPress={() => void Linking.openURL(unpaidCheckoutUrl)}
+              >
+                Go to payment
+              </ActionButton>
+            ) : null}
             <ActionButton onPress={reset} variant="outline">
               Back to domains
             </ActionButton>
           </View>
         ) : null}
       </StepTransition>
+      <Modal
+        ref={disconnectSheet.ref}
+        title={
+          selectedConnection
+            ? `Stop using ${selectedConnection.hostname}?`
+            : "Disconnect domain"
+        }
+        snapPoints={[]}
+        enableDynamicSizing
+        enablePanDownToClose={!disconnect.isPending}
+      >
+        <BottomSheetView>
+          <View className="gap-4 px-5 pb-8">
+            {selectedConnection ? (
+              <Text className="text-sm [-rn-line-height:22] text-foreground">
+                {domainDisconnectMessage(selectedConnection)}
+              </Text>
+            ) : null}
+            <ActionButton
+              isLoading={disconnect.isPending}
+              loadingLabel="Disconnecting"
+              onPress={() => {
+                if (!selectedConnection) return
+                disconnect.mutate({ connectionId: selectedConnection.id })
+              }}
+              variant="destructive"
+            >
+              Disconnect
+            </ActionButton>
+            <ActionButton
+              disabled={disconnect.isPending}
+              onPress={() => disconnectSheet.dismiss()}
+              variant="outline"
+            >
+              Go back
+            </ActionButton>
+          </View>
+        </BottomSheetView>
+      </Modal>
     </KeyboardAwareScrollView>
   )
 }

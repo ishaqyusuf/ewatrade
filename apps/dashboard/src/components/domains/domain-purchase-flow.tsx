@@ -241,7 +241,9 @@ export function DomainPurchaseFlow({ store }: { store: Store }) {
           onClick={() => {
             if (!form.quote || !profileId) return
             checkout.mutate({
-              idempotencyKey: checkoutKey.current,
+              // One key per quote: a retry reuses its checkout, a new search
+              // gets its own.
+              idempotencyKey: `${checkoutKey.current}:${form.quote.id}`,
               quoteId: form.quote.id,
               registrantProfileId: profileId,
               surface: "dashboard",
