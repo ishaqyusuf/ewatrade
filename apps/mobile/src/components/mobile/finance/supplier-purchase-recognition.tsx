@@ -1,7 +1,9 @@
 import { ActionButton } from "@/components/mobile/action-button"
 import { FormField } from "@/components/mobile/form-field"
+import { DetailSkeleton } from "@/components/mobile/loading-skeletons"
 import { MoneyField } from "@/components/mobile/money-field"
 import { StatusBanner } from "@/components/mobile/status-banner"
+import { useWorkflowHeader } from "@/components/mobile/workflow-modal-screen"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { financeUtcDate } from "@/lib/finance-expense-input"
@@ -19,6 +21,7 @@ import { useEffect, useRef, useState } from "react"
 import { View } from "react-native"
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller"
 import { StockCategoriesInput } from "../stock-intake/stock-categories-input"
+import { financeDisplayDate } from "./finance-display"
 import type { FinanceWorkspace } from "./finance-workspace-gate"
 import {
   beginSupplierCommandPreparation,
@@ -620,6 +623,12 @@ export function SupplierPurchaseRegistrationForm({
     setRestartRetryAuthorization(null)
     onBack()
   }
+  // One header: the modal bar shows this step's title and steps back.
+  useWorkflowHeader({
+    backLabel: review ? "Edit purchase" : "Back to purchases",
+    onBack: handleBack,
+    title: review ? "Review purchase" : "Register goods",
+  })
 
   async function readSource(
     recognitionId: string,
@@ -858,15 +867,6 @@ export function SupplierPurchaseRegistrationForm({
       keyboardShouldPersistTaps="handled"
       disableScrollOnKeyboardHide
     >
-      <ActionButton
-        variant="ghost"
-        disabled={
-          preparing || recovering || submissionAttempted || attemptSent.current
-        }
-        onPress={handleBack}
-      >
-        ‹ {review ? "Edit purchase" : "Purchases"}
-      </ActionButton>
       <Text className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
         {supplier.name} · new purchase agreement
       </Text>
@@ -1877,6 +1877,12 @@ export function SupplierPurchaseRecognitionPanel({
     if (review) setReview(null)
     else onBack()
   }
+  // One header: the modal bar shows this step's title and steps back.
+  useWorkflowHeader({
+    backLabel: review ? "Back to purchase history" : "Back to purchases",
+    onBack: handleBack,
+    title: review ? "Review change" : "Purchase source",
+  })
 
   const selectedReverseEvent = data?.events.find(
     (event) => event.id === reverseEventId,
@@ -1916,15 +1922,6 @@ export function SupplierPurchaseRecognitionPanel({
       keyboardShouldPersistTaps="handled"
       disableScrollOnKeyboardHide
     >
-      <ActionButton
-        variant="ghost"
-        disabled={
-          preparing || recovering || submissionAttempted || attemptSent.current
-        }
-        onPress={handleBack}
-      >
-        ‹ {review ? "Purchase history" : "Purchases"}
-      </ActionButton>
       {offline ? (
         <StatusBanner
           title="Offline"
@@ -1947,7 +1944,7 @@ export function SupplierPurchaseRecognitionPanel({
         />
       ) : null}
       {query.isPending && !offline ? (
-        <Text>Loading purchase source history…</Text>
+        <DetailSkeleton label="Loading purchase source history" rows={4} />
       ) : null}
       {query.isError ? (
         <StatusBanner
@@ -1973,9 +1970,8 @@ export function SupplierPurchaseRecognitionPanel({
           </Text>
           <Text className="text-2xl font-bold">{data.description}</Text>
           <Text className="text-sm text-muted-foreground">
-            Store {data.storeId} · agreed{" "}
-            {new Date(data.agreedAt).toISOString().slice(0, 10)} UTC ·
-            registered {money(data.amountMinor)}
+            Agreed {financeDisplayDate(data.agreedAt)} · registered{" "}
+            {money(data.amountMinor)}
           </Text>
           {data.corrected ? (
             <StatusBanner

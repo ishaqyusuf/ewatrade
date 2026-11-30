@@ -1,4 +1,5 @@
 import { ActionButton } from "@/components/mobile/action-button"
+import { DetailSkeleton } from "@/components/mobile/loading-skeletons"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Icon, type IconKeys } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
@@ -225,7 +226,9 @@ export function SupplierFinanceScreen(props: SupplierFinanceScreenProps) {
   )
   if (creating)
     return (
-      <Suspense fallback={<Text>Loading supplier form…</Text>}>
+      <Suspense
+        fallback={<DetailSkeleton label="Loading supplier form" rows={3} />}
+      >
         <SupplierCommandForm
           {...props}
           onBack={() => setCreating(false)}
@@ -468,7 +471,7 @@ export function SupplierFinanceDetail({
   if (recognitionId)
     return (
       <Suspense
-        fallback={<Text className="px-4">Loading purchase history…</Text>}
+        fallback={<DetailSkeleton label="Loading purchase history" rows={3} />}
       >
         <SupplierPurchaseRecognitionPanel
           book={book}
@@ -482,7 +485,9 @@ export function SupplierFinanceDetail({
     )
   if (registeringPurchase)
     return (
-      <Suspense fallback={<Text className="px-4">Loading purchase form…</Text>}>
+      <Suspense
+        fallback={<DetailSkeleton label="Loading purchase form" rows={3} />}
+      >
         <SupplierPurchaseRegistrationForm
           book={book}
           actorUserId={actorUserId}
@@ -498,7 +503,7 @@ export function SupplierFinanceDetail({
     )
   if (purchaseId)
     return (
-      <Suspense fallback={<Text className="px-4">Loading purchase…</Text>}>
+      <Suspense fallback={<DetailSkeleton label="Loading purchase" rows={3} />}>
         <SupplierPurchaseScreen
           book={book}
           actorUserId={actorUserId}
@@ -513,7 +518,9 @@ export function SupplierFinanceDetail({
     )
   if (recording || reversalEntry)
     return (
-      <Suspense fallback={<Text className="px-4">Loading supplier form…</Text>}>
+      <Suspense
+        fallback={<DetailSkeleton label="Loading supplier form" rows={3} />}
+      >
         <SupplierCommandForm
           book={book}
           actorUserId={actorUserId}
@@ -597,7 +604,9 @@ export function SupplierFinanceDetail({
           currencyCode={book.currencyCode}
         />
       ) : (
-        <Suspense fallback={<Text>Loading purchases…</Text>}>
+        <Suspense
+          fallback={<DetailSkeleton label="Loading purchases" rows={3} />}
+        >
           <SupplierPurchaseScreen
             book={book}
             actorUserId={actorUserId}

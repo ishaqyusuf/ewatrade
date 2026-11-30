@@ -119,6 +119,15 @@ mock.module("../workflow-modal-screen", () => ({
     if (header?.title) headerTitles.push(header.title)
   },
 }))
+mock.module("@/components/mobile/workflow-modal-screen", () => ({
+  useWorkflowHeader: (header: { title?: string } | null) => {
+    if (header?.title) headerTitles.push(header.title)
+  },
+}))
+mock.module("@/components/mobile/loading-skeletons", () => ({
+  DetailSkeleton: view,
+  ListSkeleton: view,
+}))
 mock.module("../appearances/classic/customer-book-screen", () => ({
   ClassicCustomerBookFilter: ({ label }: { label: string }) =>
     React.createElement("button", { type: "button" }, label),
@@ -134,12 +143,16 @@ mock.module("../green-till/kit", () => ({
 mock.module("./finance-bank-date-field", () => ({
   FinanceBankDateField: view,
 }))
-mock.module("@/components/ui/skeleton", () => ({ Skeleton: view }))
+mock.module("@/components/ui/skeleton", () => ({
+  Skeleton: view,
+  SkeletonGroup: view,
+}))
 mock.module("@/components/ui/icon", () => ({ Icon: view }))
 mock.module("@/hooks/use-color", () => ({ useColors: () => ({}) }))
 mock.module("nativewind", () => ({ VariableContextProvider: view }))
 mock.module("react-native", () => ({
   View: view,
+  useWindowDimensions: () => ({ fontScale: 1, height: 844, width: 390 }),
   FlatList: ({
     data = [],
     renderItem,

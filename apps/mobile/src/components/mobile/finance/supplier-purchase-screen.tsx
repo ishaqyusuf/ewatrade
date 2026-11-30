@@ -1,6 +1,10 @@
 import { ActionButton } from "@/components/mobile/action-button"
-import { DetailSkeleton } from "@/components/mobile/loading-skeletons"
+import {
+  DetailSkeleton,
+  ListSkeleton,
+} from "@/components/mobile/loading-skeletons"
 import { StatusBanner } from "@/components/mobile/status-banner"
+import { useWorkflowHeader } from "@/components/mobile/workflow-modal-screen"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
@@ -238,7 +242,7 @@ function SupplierPurchaseList({
             }
           />
           {recognitionQuery.isPending && !offline && sessionMatches ? (
-            <Text>Loading agreed goods sources…</Text>
+            <ListSkeleton count={3} label="Loading agreed goods sources" />
           ) : null}
           {recognitionQuery.isError && sessionMatches ? (
             <StatusBanner
@@ -311,7 +315,7 @@ function SupplierPurchaseList({
             />
           ) : null}
           {query.isPending && !offline ? (
-            <Text>Loading supplier purchases…</Text>
+            <ListSkeleton count={4} label="Loading supplier purchases" />
           ) : null}
           {query.isError ? (
             <StatusBanner
@@ -434,6 +438,13 @@ function SupplierPurchaseList({
   )
 }
 
+const SETTLEMENT_TITLES: Record<PurchaseSettlementMode, string> = {
+  allocate: "Apply advance",
+  pay: "Pay purchase",
+  release: "Release part",
+  "reverse-payment": "Reverse payment",
+}
+
 function SupplierPurchaseDetail({
   book,
   actorUserId,
@@ -503,6 +514,17 @@ function SupplierPurchaseDetail({
     setAllocation(null)
   }
 
+  // While a payment or allocation form is open, the modal bar shows its title
+  // and steps back to the purchase instead of closing.
+  useWorkflowHeader(
+    mode && !recognitionViewId
+      ? {
+          backLabel: "Back to purchase detail",
+          onBack: cancelForm,
+          title: SETTLEMENT_TITLES[mode],
+        }
+      : null,
+  )
   if (recognitionViewId)
     return (
       <SupplierPurchaseRecognitionPanel
@@ -520,12 +542,6 @@ function SupplierPurchaseDetail({
       className="flex-1"
       contentContainerClassName="gap-4 px-[18px] pb-12"
     >
-      {/* The modal bar already steps back to Purchases. */}
-      {mode ? (
-        <ActionButton variant="ghost" onPress={cancelForm}>
-          ‹ Purchase detail
-        </ActionButton>
-      ) : null}
       {offline ? (
         <StatusBanner
           title="Offline"
