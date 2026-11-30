@@ -24,11 +24,6 @@ const MOBILE_FORM_SOURCE_COVERAGE: readonly SourceCoverage[] = [
       "apps/mobile/src/components/mobile/appearances/classic/catalog-setup.tsx",
   },
   {
-    formIds: ["mobile.closeout"],
-    source:
-      "apps/mobile/src/components/mobile/appearances/classic/closeout-screen.tsx",
-  },
-  {
     formIds: ["mobile.order.create"],
     source:
       "apps/mobile/src/components/mobile/appearances/classic/create-sale.tsx",
@@ -46,30 +41,6 @@ const MOBILE_FORM_SOURCE_COVERAGE: readonly SourceCoverage[] = [
   {
     reason: "Reusable barcode input; the parent component owns coverage.",
     source: "apps/mobile/src/components/mobile/barcode-field.tsx",
-  },
-  {
-    reason: "Reusable search control; it does not own a submitted draft.",
-    source: "apps/mobile/src/components/mobile/bottom-search-footer.tsx",
-  },
-  {
-    reason: "Business switcher search is not a submitted product form.",
-    source:
-      "apps/mobile/src/components/mobile/business-switch/business-switch-sheet-footer.tsx",
-  },
-  {
-    formIds: ["mobile.catalog.item"],
-    source:
-      "apps/mobile/src/components/mobile/catalog-setup/catalog-category-editor.tsx",
-  },
-  {
-    formIds: ["mobile.catalog.setup-helper"],
-    source:
-      "apps/mobile/src/components/mobile/catalog-setup/catalog-helper-picker.tsx",
-  },
-  {
-    reason: "Illustration library search; it does not own a submitted draft.",
-    source:
-      "apps/mobile/src/components/mobile/catalog-setup/catalog-illustration-library.tsx",
   },
   {
     formIds: ["mobile.catalog.item"],
@@ -102,17 +73,8 @@ const MOBILE_FORM_SOURCE_COVERAGE: readonly SourceCoverage[] = [
       "apps/mobile/src/components/mobile/catalog-setup/catalog-variant-details.tsx",
   },
   {
-    formIds: ["mobile.catalog.filter"],
-    source: "apps/mobile/src/components/mobile/catalog/catalog-screen.tsx",
-  },
-  {
     formIds: ["mobile.closeout"],
     source: "apps/mobile/src/components/mobile/closeout/closeout-screen.tsx",
-  },
-  {
-    reason:
-      "Reusable country picker search; the parent component owns coverage.",
-    source: "apps/mobile/src/components/mobile/country-select.tsx",
   },
   {
     formIds: ["mobile.customer.create"],
@@ -134,11 +96,6 @@ const MOBILE_FORM_SOURCE_COVERAGE: readonly SourceCoverage[] = [
       "apps/mobile/src/components/mobile/customer-ledger/customer-ledger-command-form.tsx",
   },
   {
-    reason: "Customer directory search is not a submitted product form.",
-    source:
-      "apps/mobile/src/components/mobile/customer-ledger/customer-ledger-directory.tsx",
-  },
-  {
     formIds: ["mobile.domain.management"],
     source:
       "apps/mobile/src/components/mobile/domains/domain-management-content.tsx",
@@ -146,18 +103,6 @@ const MOBILE_FORM_SOURCE_COVERAGE: readonly SourceCoverage[] = [
   {
     formIds: ["mobile.domain.management"],
     source: "apps/mobile/src/components/mobile/domains/domain-owner-form.tsx",
-  },
-  {
-    reason:
-      "Finance report date scope is a read filter, not a submitted draft.",
-    source:
-      "apps/mobile/src/components/mobile/finance-reports/finance-reports-screen.tsx",
-  },
-  {
-    reason:
-      "Finance account date scope is a read filter, not a submitted draft.",
-    source:
-      "apps/mobile/src/components/mobile/finance/finance-account-screen.tsx",
   },
   {
     reason: "Reusable date field; the parent component owns coverage.",
@@ -212,12 +157,6 @@ const MOBILE_FORM_SOURCE_COVERAGE: readonly SourceCoverage[] = [
       "apps/mobile/src/components/mobile/finance/supplier-command-form.tsx",
   },
   {
-    reason:
-      "Supplier balance as-of date is a read filter, not a submitted draft.",
-    source:
-      "apps/mobile/src/components/mobile/finance/supplier-finance-screen.tsx",
-  },
-  {
     formIds: ["mobile.finance.supplier-purchase"],
     source:
       "apps/mobile/src/components/mobile/finance/supplier-purchase-recognition.tsx",
@@ -254,21 +193,8 @@ const MOBILE_FORM_SOURCE_COVERAGE: readonly SourceCoverage[] = [
       "apps/mobile/src/components/mobile/order-detail/order-action-sheets.tsx",
   },
   {
-    formIds: ["mobile.order.filter"],
-    source: "apps/mobile/src/components/mobile/orders/orders-screen.tsx",
-  },
-  {
-    formIds: ["mobile.order.filter"],
-    source:
-      "apps/mobile/src/components/mobile/orders/sales-rep-orders-screen.tsx",
-  },
-  {
     reason: "Reusable OTP input; verification secrets stay manual.",
     source: "apps/mobile/src/components/mobile/otp-input.tsx",
-  },
-  {
-    reason: "Business chooser search is not a submitted product form.",
-    source: "apps/mobile/src/components/mobile/qa-account-chooser.tsx",
   },
   {
     formIds: ["mobile.qa-authorization"],
@@ -309,15 +235,6 @@ const MOBILE_FORM_SOURCE_COVERAGE: readonly SourceCoverage[] = [
       "apps/mobile/src/components/mobile/service-jobs/service-text-sheet.tsx",
   },
   {
-    formIds: ["mobile.service.job"],
-    source:
-      "apps/mobile/src/components/mobile/service-jobs/service-work-lines.tsx",
-  },
-  {
-    formIds: ["mobile.signup"],
-    source: "apps/mobile/src/components/mobile/sign-up/sign-up-screen.tsx",
-  },
-  {
     formIds: ["mobile.staff.invite"],
     source:
       "apps/mobile/src/components/mobile/staff/staff-invitation-sheet.tsx",
@@ -331,11 +248,6 @@ const MOBILE_FORM_SOURCE_COVERAGE: readonly SourceCoverage[] = [
     formIds: ["mobile.inventory.stock-intake"],
     source:
       "apps/mobile/src/components/mobile/stock-intake/stock-intake-fields.tsx",
-  },
-  {
-    formIds: ["mobile.inventory.unit-conversion"],
-    source:
-      "apps/mobile/src/components/mobile/unit-conversion/conversion-balance-choices.tsx",
   },
   {
     formIds: ["mobile.inventory.unit-conversion"],
@@ -358,6 +270,379 @@ const MOBILE_FORM_SOURCE_COVERAGE: readonly SourceCoverage[] = [
   {
     reason: "Reusable textarea primitive; the parent component owns coverage.",
     source: "apps/mobile/src/components/ui/textarea.tsx",
+  },
+  {
+    reason: "WhatsApp verification code entry; codes stay manual.",
+    source: "apps/mobile/src/components/mobile/account-phone-screen.tsx",
+  },
+  {
+    formIds: ["mobile.order.create"],
+    source:
+      "apps/mobile/src/components/mobile/appearances/classic/create-sale-checkout.tsx",
+  },
+  {
+    reason: "Assistant chat composer; free text is the tester's own prompt.",
+    source:
+      "apps/mobile/src/components/mobile/assistant/ask-assistant-live.tsx",
+  },
+  {
+    reason:
+      "Assistant QA preview harness; it drives scripted scenes, not a submitted form.",
+    source: "apps/mobile/src/components/mobile/assistant/ask-assistant-qa.tsx",
+  },
+  {
+    reason:
+      "Shared assistant chat primitives; the composer owner covers coverage.",
+    source: "apps/mobile/src/components/mobile/assistant/assistant-ui.tsx",
+  },
+  {
+    reason: "Product photo capture; private media is never generated.",
+    source:
+      "apps/mobile/src/components/mobile/catalog-item/catalog-image-add-flow.tsx",
+  },
+  {
+    reason: "Product photo editor; private media is never generated.",
+    source:
+      "apps/mobile/src/components/mobile/catalog-item/catalog-images-editor.tsx",
+  },
+  {
+    reason: "Photo library search; media choices stay manual.",
+    source:
+      "apps/mobile/src/components/mobile/catalog-item/catalog-photo-gallery-picker.tsx",
+  },
+  {
+    reason:
+      "Single reorder-level number on an existing product; requires a saved product.",
+    source:
+      "apps/mobile/src/components/mobile/catalog-item/low-stock-level-screen.tsx",
+  },
+  {
+    formIds: ["mobile.catalog.options"],
+    source:
+      "apps/mobile/src/components/mobile/catalog-setup/catalog-setup-options.tsx",
+  },
+  {
+    formIds: ["mobile.catalog.item"],
+    source:
+      "apps/mobile/src/components/mobile/catalog-setup/classic-detail-editors.tsx",
+  },
+  {
+    formIds: ["mobile.order.create"],
+    source:
+      "apps/mobile/src/components/mobile/create-sale/catalog-free-sale-lines.tsx",
+  },
+  {
+    formIds: ["mobile.order.create"],
+    source:
+      "apps/mobile/src/components/mobile/create-sale/checkout-returnables.tsx",
+  },
+  {
+    reason:
+      "Customer opening balance posts to the ledger; amounts stay manual.",
+    source:
+      "apps/mobile/src/components/mobile/customer-book/starting-balance-field.tsx",
+  },
+  {
+    formIds: ["mobile.customer-ledger.entry"],
+    source:
+      "apps/mobile/src/components/mobile/customer-ledger/account-message.tsx",
+  },
+  {
+    reason: "Refund review moves money; decisions stay manual.",
+    source:
+      "apps/mobile/src/components/mobile/customer-ledger/customer-refund-detail.tsx",
+  },
+  {
+    reason: "Refund requests move money; amounts stay manual.",
+    source:
+      "apps/mobile/src/components/mobile/customer-ledger/customer-refund-request-form.tsx",
+  },
+  {
+    formIds: ["mobile.customer-ledger.entry"],
+    source:
+      "apps/mobile/src/components/mobile/customer-ledger/ledger-effective-time-field.tsx",
+  },
+  {
+    reason: "Order returns reverse stock and money; quantities stay manual.",
+    source:
+      "apps/mobile/src/components/mobile/customer-ledger/order-returns/order-return-form.tsx",
+  },
+  {
+    formIds: ["mobile.customer.message"],
+    source:
+      "apps/mobile/src/components/mobile/customer-messages/message-composer.tsx",
+  },
+  {
+    formIds: ["mobile.customer.message"],
+    source:
+      "apps/mobile/src/components/mobile/customer-messages/message-screen.tsx",
+  },
+  {
+    formIds: ["mobile.order.reminder-settings"],
+    source:
+      "apps/mobile/src/components/mobile/customer-messages/settings-screen.tsx",
+  },
+  {
+    reason:
+      "Connected-bank payment match uses real bank references; it stays manual.",
+    source:
+      "apps/mobile/src/components/mobile/finance/connected-order-payment.tsx",
+  },
+  {
+    reason:
+      "Bank payout details are financial identifiers and are never generated.",
+    source:
+      "apps/mobile/src/components/mobile/finance/finance-bank-details-screen.tsx",
+  },
+  {
+    formIds: ["mobile.finance.bank-import"],
+    source:
+      "apps/mobile/src/components/mobile/finance/finance-bank-match-parts.tsx",
+  },
+  {
+    reason:
+      "Connected-bank transfer recipient; provider money movement stays manual.",
+    source:
+      "apps/mobile/src/components/mobile/finance/finance-connected-money-recipient.tsx",
+  },
+  {
+    reason: "Connected-bank payouts move real money; they stay manual.",
+    source:
+      "apps/mobile/src/components/mobile/finance/finance-connected-payouts.tsx",
+  },
+  {
+    reason: "Connected-bank statement filters; not a submitted draft.",
+    source:
+      "apps/mobile/src/components/mobile/finance/finance-connected-statements.tsx",
+  },
+  {
+    reason: "Reusable search control; it does not own a submitted draft.",
+    source: "apps/mobile/src/components/mobile/floating-search-field.tsx",
+  },
+  {
+    reason: "Reusable amount input; the parent component owns coverage.",
+    source: "apps/mobile/src/components/mobile/green-till/big-amount-field.tsx",
+  },
+  {
+    reason:
+      "Offline recovery review replays queued records; values come from the device queue.",
+    source: "apps/mobile/src/components/mobile/offline-recovery-review.tsx",
+  },
+  {
+    reason:
+      "Unrouted legacy signup start screen; owner signup now starts at the account step.",
+    source:
+      "apps/mobile/src/components/mobile/onboarding/signup-start-screen.tsx",
+  },
+  {
+    reason:
+      "Order changes need an existing order and approval; they stay manual.",
+    source:
+      "apps/mobile/src/components/mobile/order-detail/order-change-sheet.tsx",
+  },
+  {
+    reason:
+      "Order notes and photos on an existing order; private media is never generated.",
+    source:
+      "apps/mobile/src/components/mobile/order-detail/order-notes-photos.tsx",
+  },
+  {
+    reason: "Approval decisions are manual by design.",
+    source:
+      "apps/mobile/src/components/mobile/orders/change-approvals-screen.tsx",
+  },
+  {
+    reason:
+      "Payment-link message wording on an existing link; it stays manual.",
+    source:
+      "apps/mobile/src/components/mobile/payment-links/customer-message-editor.tsx",
+  },
+  {
+    reason: "Payment links reach a live payment provider; they stay manual.",
+    source:
+      "apps/mobile/src/components/mobile/payment-links/payment-link-screen.tsx",
+  },
+  {
+    reason:
+      "Customer payment-report review is a money decision; it stays manual.",
+    source:
+      "apps/mobile/src/components/mobile/payment-links/payment-report-screen.tsx",
+  },
+  {
+    reason:
+      "Account-deletion contact and verification code are irreversible; they stay manual.",
+    source: "apps/mobile/src/components/mobile/phone-deletion-contact.tsx",
+  },
+  {
+    reason: "Reusable phone input; the parent component owns coverage.",
+    source: "apps/mobile/src/components/mobile/phone-field.tsx",
+  },
+  {
+    reason:
+      "QA phone-entry picker chooses a tester identity; it is not fixture data.",
+    source: "apps/mobile/src/components/mobile/qa-phone-entry-picker.tsx",
+  },
+  {
+    reason:
+      "Offline sale correction edits a queued record; values come from the device queue.",
+    source: "apps/mobile/src/components/mobile/quick-sale-correction-sheet.tsx",
+  },
+  {
+    reason:
+      "Returnable returns need an outstanding customer balance; they stay manual.",
+    source:
+      "apps/mobile/src/components/mobile/returnables/record-return-screen.tsx",
+  },
+  {
+    reason:
+      "Setup assistant record editor; values come from the assistant's draft.",
+    source:
+      "apps/mobile/src/components/mobile/setup-assistant/setup-record-editor.tsx",
+  },
+  {
+    reason:
+      "Shipments need existing suppliers and stock items; landed costs stay manual.",
+    source:
+      "apps/mobile/src/components/mobile/shipments/shipment-draft-screen.tsx",
+  },
+  {
+    reason:
+      "Shipment landed-cost review on an existing shipment; it stays manual.",
+    source: "apps/mobile/src/components/mobile/shipments/shipment-screen.tsx",
+  },
+  {
+    formIds: ["mobile.signup.account"],
+    source:
+      "apps/mobile/src/components/mobile/sign-up/owner-account-screen.tsx",
+  },
+  {
+    formIds: ["mobile.signup.group"],
+    source: "apps/mobile/src/components/mobile/sign-up/owner-group-step.tsx",
+  },
+  {
+    formIds: ["mobile.signup.store"],
+    source: "apps/mobile/src/components/mobile/sign-up/owner-store-step.tsx",
+  },
+  {
+    formIds: ["mobile.signup.types"],
+    source: "apps/mobile/src/components/mobile/sign-up/owner-type-picker.tsx",
+  },
+  {
+    formIds: ["mobile.signup.account"],
+    source: "apps/mobile/src/components/mobile/sign-up/store-link-field.tsx",
+  },
+  {
+    formIds: ["mobile.inventory.stock-intake"],
+    source:
+      "apps/mobile/src/components/mobile/stock-intake/exact-quantity-stepper.tsx",
+  },
+  {
+    reason:
+      "Website order requests come from real customers; responses stay manual.",
+    source:
+      "apps/mobile/src/components/mobile/website-requests/website-request-action-screen.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/mobile/src/components/mobile/assistant/general-cash-count-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/mobile/src/components/mobile/assistant/general-change-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/mobile/src/components/mobile/assistant/general-money-account-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/mobile/src/components/mobile/assistant/general-money-operation-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/mobile/src/components/mobile/assistant/general-order-operation-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/mobile/src/components/mobile/assistant/general-payment-out-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/mobile/src/components/mobile/assistant/general-product-variants.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/mobile/src/components/mobile/assistant/general-proposal-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/mobile/src/components/mobile/assistant/general-quote-decision-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/mobile/src/components/mobile/assistant/general-service-intake-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/mobile/src/components/mobile/assistant/general-service-message-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/mobile/src/components/mobile/assistant/general-service-work-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/mobile/src/components/mobile/assistant/general-simple-sale-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/mobile/src/components/mobile/assistant/general-staff-invitation-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/mobile/src/components/mobile/assistant/general-staff-status-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/mobile/src/components/mobile/assistant/general-stock-balance-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/mobile/src/components/mobile/assistant/general-stock-editor-parts.tsx",
   },
 ]
 
@@ -414,8 +699,8 @@ const RECIPE_SOURCE_OWNERS: Record<
     "apps/mobile/src/app/order-reminder-settings-modal.tsx",
   "mobile.service.job":
     "apps/mobile/src/components/mobile/service-jobs/service-intake-form.tsx",
-  "mobile.signup":
-    "apps/mobile/src/components/mobile/sign-up/sign-up-screen.tsx",
+  "mobile.signup.account":
+    "apps/mobile/src/components/mobile/sign-up/owner-account-screen.tsx",
   "mobile.staff.invite":
     "apps/mobile/src/components/mobile/staff/staff-invitation-sheet.tsx",
   "signup.business":
@@ -435,23 +720,11 @@ const WEB_FORM_SOURCE_COVERAGE: readonly SourceCoverage[] = [
     source: "apps/dashboard/src/components/auth/staff-onboarding-form.tsx",
   },
   {
-    formIds: ["dashboard.store.setup"],
-    source: "apps/dashboard/src/components/auth/store-setup-form.tsx",
-  },
-  {
     formIds: ["dashboard.catalog.item"],
     source: "apps/dashboard/src/components/catalog-item/form.tsx",
   },
   {
-    reason:
-      "Single usage choice on an existing item; not inventoried for QA Quick Fill.",
-    source: "apps/dashboard/src/components/catalog-item/product-usage-form.tsx",
-  },
-  {
-    formIds: [
-      "dashboard.compliance.pharmacy.settings",
-      "dashboard.compliance.pharmacy.role",
-    ],
+    formIds: ["dashboard.compliance.pharmacy.settings"],
     source:
       "apps/dashboard/src/components/compliance/pharmacy-compliance-setup.tsx",
   },
@@ -613,16 +886,12 @@ const WEB_FORM_SOURCE_COVERAGE: readonly SourceCoverage[] = [
     source: "apps/dashboard/src/components/qa/qa-login-entry.tsx",
   },
   {
-    formIds: ["dashboard.receipt.settings"],
-    source: "apps/dashboard/src/components/receipts/settings-form.tsx",
-  },
-  {
     reason:
       "Reusable search form; parent filters such as dashboard.prescription.search and dashboard.store-conversation.filter own coverage.",
     source: "apps/dashboard/src/components/search-field.tsx",
   },
   {
-    formIds: ["dashboard.booking.availability", "dashboard.booking.resources"],
+    formIds: ["dashboard.booking.workspace"],
     source:
       "apps/dashboard/src/components/service-commerce/booking/booking-workspace.tsx",
   },
@@ -647,25 +916,10 @@ const WEB_FORM_SOURCE_COVERAGE: readonly SourceCoverage[] = [
       "apps/dashboard/src/components/service-commerce/media/observation-form.tsx",
   },
   {
-    formIds: ["dashboard.service.setup"],
-    source:
-      "apps/dashboard/src/components/service-commerce/service-commerce-setup.tsx",
-  },
-  {
-    reason:
-      "Setup assistant chat is free-form AI input, not a fixture-backed form.",
-    source: "apps/dashboard/src/components/setup-assistant/setup-chat.tsx",
-  },
-  {
     reason:
       "Reviews an assistant-generated draft; values come from the assistant.",
     source:
       "apps/dashboard/src/components/setup-assistant/setup-draft-card.tsx",
-  },
-  {
-    reason:
-      "Staff access changes are authorization decisions; they stay manual.",
-    source: "apps/dashboard/src/components/staff/manage-staff-access-modal.tsx",
   },
   {
     formIds: ["dashboard.staff.invite"],
@@ -724,6 +978,410 @@ const WEB_FORM_SOURCE_COVERAGE: readonly SourceCoverage[] = [
   {
     formIds: ["signup.workspace"],
     source: "packages/onboarding/src/components/signup/step-workspace.tsx",
+  },
+  {
+    reason: "Password recovery handles credentials and codes; it stays manual.",
+    source: "apps/dashboard/src/components/auth/password-recovery-form.tsx",
+  },
+  {
+    reason: "Photo library search; media choices stay manual.",
+    source:
+      "apps/dashboard/src/components/catalog-item/catalog-photo-gallery-dialog.tsx",
+  },
+  {
+    formIds: ["dashboard.compliance.pharmacy.role"],
+    source: "apps/dashboard/src/components/compliance/pharmacy-staff-roles.tsx",
+  },
+  {
+    reason: "Connected-bank provider credentials are never generated.",
+    source: "apps/dashboard/src/components/connected-banking/connect-form.tsx",
+  },
+  {
+    reason: "Connected-bank payouts move real money; they stay manual.",
+    source:
+      "apps/dashboard/src/components/connected-banking/connected-payouts.tsx",
+  },
+  {
+    reason: "Connected-bank statement filters; not a submitted draft.",
+    source:
+      "apps/dashboard/src/components/connected-banking/connected-statement-entries.tsx",
+  },
+  {
+    reason: "Refund requests move money; amounts stay manual.",
+    source:
+      "apps/dashboard/src/components/customer-ledger/refunds/refund-request-form.tsx",
+  },
+  {
+    reason:
+      "AI draft review; wording comes from the assistant and is approved by hand.",
+    source:
+      "apps/dashboard/src/components/customer-messages/ai-draft-review.tsx",
+  },
+  {
+    reason:
+      "Customer details sheet; needs a Customer recipe before Quick Fill (tracked gap).",
+    source: "apps/dashboard/src/components/customers/customer-form-sheet.tsx",
+  },
+  {
+    reason: "Payment settings expose real account details; they stay manual.",
+    source:
+      "apps/dashboard/src/components/finance/account-payment-settings-form.tsx",
+  },
+  {
+    reason:
+      "Bank payout details are financial identifiers and are never generated.",
+    source: "apps/dashboard/src/components/finance/bank-details-form.tsx",
+  },
+  {
+    reason: "Undo reverses a posted supplier entry; it stays manual.",
+    source:
+      "apps/dashboard/src/components/finance/supplier-entry-undo-form.tsx",
+  },
+  {
+    reason:
+      "Supplier payments move money against existing bills; they stay manual.",
+    source: "apps/dashboard/src/components/finance/supplier-payment-form.tsx",
+  },
+  {
+    reason: "Year-end settings change closed periods; they stay manual.",
+    source: "apps/dashboard/src/components/finance/year-end-settings-form.tsx",
+  },
+  {
+    reason: "Assistant chat composer; free text is the tester's own prompt.",
+    source:
+      "apps/dashboard/src/components/general-assistant/assistant-composer.tsx",
+  },
+  {
+    reason: "Design fixture; not a shipped form.",
+    source:
+      "apps/dashboard/src/components/general-assistant/order-preparation-editor.fixture.tsx",
+  },
+  {
+    reason: "Design fixture; not a shipped form.",
+    source:
+      "apps/dashboard/src/components/general-assistant/product-preparation-editor.fixture.tsx",
+  },
+  {
+    reason: "Design fixture; not a shipped form.",
+    source:
+      "apps/dashboard/src/components/general-assistant/sale-description-editors.fixture.tsx",
+  },
+  {
+    reason: "Notification policy toggles; no generated values.",
+    source:
+      "apps/dashboard/src/components/notifications/notification-policy-content.tsx",
+  },
+  {
+    reason:
+      "Notification subscriptions bind real contact channels; they stay manual.",
+    source:
+      "apps/dashboard/src/components/notifications/notification-subscription-content.tsx",
+  },
+  {
+    reason:
+      "Owner setup runs after account creation; business details follow the signup recipes.",
+    source: "apps/dashboard/src/components/owner-signup/owner-setup.tsx",
+  },
+  {
+    reason:
+      "Public customer payment claim; customer-facing surfaces are excluded.",
+    source: "apps/dashboard/src/components/public-payment/claim-reveal.tsx",
+  },
+  {
+    reason: "Appointment actions need existing bookings; they stay manual.",
+    source:
+      "apps/dashboard/src/components/service-commerce/booking/booking-appointments.tsx",
+  },
+  {
+    reason: "Setup assistant composer; free text is the tester's own prompt.",
+    source: "apps/dashboard/src/components/setup-assistant/setup-composer.tsx",
+  },
+  {
+    reason: "Staff directory search; not a submitted draft.",
+    source: "apps/dashboard/src/components/staff-directory-sheet-header.tsx",
+  },
+  {
+    reason: "Staff access changes are security-sensitive; they stay manual.",
+    source: "apps/dashboard/src/components/staff/staff-access-form.tsx",
+  },
+  {
+    reason: "Storefront content editor context; the page editors own coverage.",
+    source:
+      "apps/dashboard/src/components/storefront/storefront-content-context.tsx",
+  },
+  {
+    reason: "Design fixture; not a shipped form.",
+    source:
+      "apps/dashboard/src/components/stores/store-contact-row.fixture.tsx",
+  },
+  {
+    reason:
+      "Store contact edits are public business details; they stay manual.",
+    source: "apps/dashboard/src/components/stores/store-contact-row.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-bill-correction-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-bill-payment-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-cash-count-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-catalog-archive-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-closeout-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-customer-credit-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-customer-receipt-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-expense-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-held-credit-refund-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-money-movement-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-order-amendment-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-order-preparation-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-payment-links-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-product-create-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-product-return-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-proposal-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-purchase-recognition-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-purchase-recording-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-purchase-registration-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-quote-decision-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-service-intake-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-service-message-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-service-work-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-staff-access-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-staff-invitation-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-staff-removal-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-staff-status-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-stock-adjustment-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-stock-count-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-stock-custody-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-stock-receipt-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-stock-transfer-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-stock-transform-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-store-settings-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-supplier-allocation-release-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-supplier-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-supplier-opening-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-supplier-settlement-editor.tsx",
+  },
+  {
+    reason:
+      "Assistant proposal editor; values come from the assistant's draft and are confirmed by hand.",
+    source:
+      "apps/dashboard/src/components/general-assistant/general-unit-editor.tsx",
+  },
+  {
+    reason: "Public business page; customer-facing surfaces are excluded.",
+    source: "apps/marketing/src/app/b/[slug]/page.tsx",
+  },
+  {
+    reason: "Test file; not a shipped form.",
+    source: "apps/marketing/src/app/delete-account/page.test.tsx",
+  },
+  {
+    reason: "Marketing demo chat; not a submitted form.",
+    source:
+      "apps/marketing/src/components/marketing/experiences/launch-v4/assistant-fab.tsx",
+  },
+  {
+    reason: "Marketing demo chat; not a submitted form.",
+    source:
+      "apps/marketing/src/components/marketing/experiences/launch-v4/chat-demo.tsx",
+  },
+  {
+    reason: "Signup assistant chat; free text is the tester's own prompt.",
+    source: "packages/onboarding/src/components/signup/signup-chat.tsx",
+  },
+  {
+    reason: "Signup flow shell; the step components own coverage.",
+    source: "packages/onboarding/src/components/signup/signup-flow.tsx",
+  },
+  {
+    reason: "Signup entry choice; credentials stay manual.",
+    source: "packages/onboarding/src/components/signup/signup-start.tsx",
   },
 ]
 

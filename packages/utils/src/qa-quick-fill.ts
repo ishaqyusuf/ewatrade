@@ -233,7 +233,6 @@ export const QA_MOBILE_FORM_INVENTORY = [
   "mobile.order.reminder-settings",
   "mobile.qa-authorization",
   "mobile.service.job",
-  "mobile.signup",
   "mobile.staff.invite",
   "mobile.staff.onboarding",
   "mobile.subscription",
@@ -338,11 +337,22 @@ const mobileRecipes = new Set([
   "mobile.order.payment",
   "mobile.order.reminder-settings",
   "mobile.service.job",
-  "mobile.signup",
+  "mobile.signup.account",
   "mobile.staff.invite",
   "mobile.finance.expense",
   "mobile.finance.supplier",
 ])
+// Owner signup steps after the account step: the picker steps are tapped
+// choices, and the store step runs signed in before a business is selected,
+// so the fixture facts the Quick Fill control needs do not exist yet.
+const mobileStepReasons: Record<string, string> = {
+  "mobile.signup.group":
+    "Business names come from the account step's Quick Fill; grouping is a manual choice.",
+  "mobile.signup.store":
+    "Runs signed in before a business exists, so fixture facts are unavailable; optional address fields stay manual.",
+  "mobile.signup.types":
+    "Business-type picker; types are tapped choices, not generated values.",
+}
 const prerequisiteMobile = new Set([
   "mobile.catalog.setup-helper",
   "mobile.customer.guest-notification",
@@ -482,14 +492,16 @@ export const QA_FORM_COVERAGE: readonly QaFormCoverageDeclaration[] = [
       formId,
       kind: mobileRecipes.has(formId)
         ? "recipe"
-        : prerequisiteMobile.has(formId)
+        : prerequisiteMobile.has(formId) || formId === "mobile.signup.store"
           ? "prerequisite"
           : "excluded",
-      reason: excludedMobile.has(formId)
-        ? "Security, provider, or authorization inputs remain manual."
-        : prerequisiteMobile.has(formId)
-          ? "Requires an eligible parent record or workflow before fixture values can change."
-          : undefined,
+      reason: mobileStepReasons[formId]
+        ? mobileStepReasons[formId]
+        : excludedMobile.has(formId)
+          ? "Security, provider, or authorization inputs remain manual."
+          : prerequisiteMobile.has(formId)
+            ? "Requires an eligible parent record or workflow before fixture values can change."
+            : undefined,
       surface: "mobile",
     }),
   ),
