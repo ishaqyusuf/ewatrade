@@ -36,14 +36,18 @@ export function CatalogHeader({
       <PageToolbar
         actions={
           <>
-            <TableToolbarSlot />
-            <ViewDropdown
-              label="Catalog view"
-              value={view}
-              options={catalogViewOptions}
-              onValueChange={onViewChange}
-            />
-            <OpenMyImages storeId={storeId} />
+            {/* Phones always get the list, so table and view controls and
+                My images live on wider screens only. */}
+            <div className="flex items-center gap-2 max-md:hidden">
+              <TableToolbarSlot />
+              <ViewDropdown
+                label="Catalog view"
+                value={view}
+                options={catalogViewOptions}
+                onValueChange={onViewChange}
+              />
+              <OpenMyImages storeId={storeId} />
+            </div>
             <OpenCatalogItemSheet />
           </>
         }

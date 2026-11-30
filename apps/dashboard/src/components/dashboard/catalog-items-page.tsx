@@ -16,6 +16,7 @@ import {
   TableToolbarSlotProvider,
 } from "@/components/tables/core"
 import { useDirectoryView } from "@/hooks/use-directory-view"
+import { useMobileOverlay } from "@/hooks/use-mobile-overlay"
 import type { DirectoryViewSettings } from "@/utils/directory-view-settings"
 import type { TableSettings } from "@/utils/table-settings"
 import { Alert, AlertDescription, Button } from "@ewatrade/ui"
@@ -45,6 +46,10 @@ export function CatalogItemsPage({
       queryKey: "catalogView",
       initialSettings: initialViewSettings,
     })
+  // A saved Table or Grid choice applies from 768px; phones always get the
+  // two-line list (the view menu is hidden there), as on Sales and Transfers.
+  const phone = useMobileOverlay()
+  const shownView = phone ? "list" : view
 
   return (
     <CatalogAppearance>
@@ -73,7 +78,7 @@ export function CatalogItemsPage({
             <ErrorBoundary errorComponent={WorkspaceError}>
               <Suspense
                 fallback={
-                  view === "table" ? (
+                  shownView === "table" ? (
                     <CatalogTableSkeleton settings={initialSettings} />
                   ) : (
                     <DirectoryCollectionSkeleton label="catalog items" />
@@ -83,7 +88,7 @@ export function CatalogItemsPage({
                 <CatalogDataTable
                   initialSettings={initialSettings}
                   storeId={store.id}
-                  view={view}
+                  view={shownView}
                 />
               </Suspense>
             </ErrorBoundary>
