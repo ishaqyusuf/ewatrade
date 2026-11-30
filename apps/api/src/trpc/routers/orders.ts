@@ -290,6 +290,15 @@ export const ordersRouter = createTRPCRouter({
           pages,
           pdfBase64: pdf.toString("base64"),
           orderNumbers: receipts.map((receipt) => receipt.orderNumber),
+          // Header facts for the mobile receipt screen (order, customer, total, still to pay).
+          summaries: receipts.map((receipt) => ({
+            orderNumber: receipt.orderNumber,
+            customerName: receipt.customerName,
+            currencyCode: receipt.currencyCode,
+            totalMinor: receipt.totalMinor,
+            balanceMinor: receipt.balanceMinor,
+            receivedMinor: receipt.receivedMinor,
+          })),
           generatedAt: receipts[0]?.generatedAt,
           settingsSource: receipts[0]?.settingsSource,
         }

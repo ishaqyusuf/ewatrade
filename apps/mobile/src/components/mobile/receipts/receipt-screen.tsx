@@ -1,11 +1,15 @@
+import { ActionButton } from "@/components/mobile/action-button"
+import { EmptyState } from "@/components/mobile/empty-state"
+import { StatusPill } from "@/components/mobile/green-till/kit"
 import { MobileScreen } from "@/components/mobile/screen"
 import { StatusBanner } from "@/components/mobile/status-banner"
-import { Icon, type IconKeys } from "@/components/ui/icon"
+import { Icon } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useAuthContext } from "@/hooks/use-auth"
+import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
 import { cn } from "@/lib/utils"
 import { useOperationalModeStore } from "@/store/operationalModeStore"
 import { useTRPC } from "@/trpc/client"
@@ -13,6 +17,7 @@ import {
   decodeReceiptBase64,
   receiptImageFile,
 } from "@ewatrade/order-receipts/files"
+import { formatMinorMoney } from "@ewatrade/utils"
 import { useQuery } from "@tanstack/react-query"
 import { Image } from "expo-image"
 import { useRouter } from "expo-router"
@@ -20,6 +25,7 @@ import { useRef, useState } from "react"
 import { FlatList } from "react-native"
 import { deliverReceiptFile } from "./receipt-file"
 import { receiptDownloadName } from "./receipt-name"
+import { receiptPaymentStatus } from "./receipt-status"
 
 type ReceiptFormat = "pdf" | "images"
 
@@ -32,47 +38,60 @@ function friendlyExportError(cause: unknown) {
   return message || "Could not export this receipt. Try again."
 }
 
-function ToolbarAction({
-  disabled,
-  icon,
-  label,
-  onPress,
-  primary = false,
+type ReceiptSummary = {
+  orderNumber: string
+  customerName: string | null
+  currencyCode: string
+  totalMinor: number
+  balanceMinor: number
+  receivedMinor: number
+}
+
+function ReceiptHeaderFacts({
+  orderCount,
+  orderNumbers,
+  summaries,
 }: {
-  disabled: boolean
-  icon: IconKeys
-  label: string
-  onPress: () => void
-  primary?: boolean
+  orderCount: number
+  orderNumbers: string[]
+  summaries: ReceiptSummary[]
 }) {
-  return (
-    <Pressable
-      accessibilityLabel={label}
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      className={cn("items-center gap-1", disabled && "opacity-45")}
-      disabled={disabled}
-      haptic
-      onPress={onPress}
-    >
-      <View
-        className={cn(
-          "size-12 items-center justify-center rounded-full",
-          primary ? "bg-primary" : "border border-border bg-secondary",
-        )}
-      >
-        <Icon
-          className={cn(
-            "size-base",
-            primary ? "text-primary-foreground" : "text-foreground",
-          )}
-          name={icon}
-        />
+  const single = summaries.length === 1 ? summaries[0] : undefined
+  if (single) {
+    const status = receiptPaymentStatus(single)
+    return (
+      <View className="gap-1">
+        <Text className="text-sm text-muted-foreground">
+          {[single.orderNumber, single.customerName]
+            .filter(Boolean)
+            .join(" · ")}
+        </Text>
+        <View className="flex-row flex-wrap items-center gap-x-2">
+          <Text className="text-base font-bold text-foreground">
+            {formatMinorMoney(single.totalMinor, single.currencyCode)}
+          </Text>
+          <StatusPill label={status.label} tone={status.tone} />
+        </View>
       </View>
-      <Text className="text-xs font-semibold text-muted-foreground">
-        {label}
-      </Text>
-    </Pressable>
+    )
+  }
+  const currencies = new Set(summaries.map((item) => item.currencyCode))
+  const total =
+    summaries.length > 1 && currencies.size === 1
+      ? formatMinorMoney(
+          summaries.reduce((sum, item) => sum + item.totalMinor, 0),
+          summaries[0]?.currencyCode,
+        )
+      : null
+  return (
+    <Text className="text-sm text-muted-foreground">
+      {orderNumbers.length
+        ? `${orderNumbers.length} orders`
+        : `${orderCount} ${orderCount === 1 ? "order" : "orders"}`}
+      {total ? (
+        <Text className="text-sm font-bold text-foreground">{` · ${total}`}</Text>
+      ) : null}
+    </Text>
   )
 }
 
@@ -88,14 +107,17 @@ function FormatSwitch({
   return (
     <View
       accessibilityRole="radiogroup"
-      className="flex-row rounded-full bg-secondary p-1"
+      className={cn(
+        "flex-row gap-1 rounded-2xl bg-muted p-1",
+        disabled && "opacity-45",
+      )}
     >
       {(
         [
-          ["pdf", "PDF"],
-          ["images", "Image"],
+          ["pdf", "PDF", "FileText"],
+          ["images", "Picture", "Image"],
         ] as const
-      ).map(([value, label]) => {
+      ).map(([value, label, icon]) => {
         const selected = format === value
         return (
           <Pressable
@@ -103,13 +125,20 @@ function FormatSwitch({
             accessibilityRole="radio"
             accessibilityState={{ checked: selected, disabled }}
             className={cn(
-              "min-h-10 justify-center rounded-full px-4",
+              "min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-3",
               selected && "bg-card",
             )}
             disabled={disabled}
             key={value}
             onPress={() => onChange(value)}
           >
+            <Icon
+              className={cn(
+                "size-[16px]",
+                selected ? "text-foreground" : "text-muted-foreground",
+              )}
+              name={icon}
+            />
             <Text
               className={cn(
                 "text-sm font-bold",
@@ -179,6 +208,8 @@ export function ReceiptScreen({ orderIds }: { orderIds: string[] }) {
   const pages = query.data?.pages ?? []
   const orderNumbers = query.data?.orderNumbers ?? []
   const ready = Boolean(query.data) && !offline
+  const summaries = query.data?.summaries ?? []
+  const largeText = useLargeTextLayout()
 
   async function deliver(action: "save" | "share") {
     if (!query.data || busy.current || offline) return
@@ -215,13 +246,14 @@ export function ReceiptScreen({ orderIds }: { orderIds: string[] }) {
     }
   }
 
+  const blocked = pending || !ready
   return (
     <MobileScreen scroll={false} contentClassName="flex-1 gap-4">
-      <View className="flex-row items-center gap-3">
+      <View className="flex-row items-start gap-3">
         <Pressable
           accessibilityLabel="Close receipt"
           accessibilityRole="button"
-          className="size-11 items-center justify-center rounded-full border border-border bg-card"
+          className="size-11 items-center justify-center rounded-full bg-card"
           disabled={pending}
           haptic
           onPress={() =>
@@ -230,15 +262,15 @@ export function ReceiptScreen({ orderIds }: { orderIds: string[] }) {
         >
           <Icon className="size-base text-foreground" name="X" />
         </Pressable>
-        <View className="min-w-0 flex-1">
-          <Text className="text-lg font-extrabold text-foreground">
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text className="text-xl font-extrabold text-foreground">
             {orderIds.length > 1 ? "Receipts" : "Receipt"}
           </Text>
-          <Text className="text-sm text-muted-foreground" numberOfLines={1}>
-            {orderNumbers.length
-              ? orderNumbers.join(", ")
-              : `${orderIds.length} ${orderIds.length === 1 ? "order" : "orders"}`}
-          </Text>
+          <ReceiptHeaderFacts
+            orderCount={orderIds.length}
+            orderNumbers={orderNumbers}
+            summaries={summaries}
+          />
         </View>
       </View>
 
@@ -247,25 +279,37 @@ export function ReceiptScreen({ orderIds }: { orderIds: string[] }) {
           tone="destructive"
           message="Select between 1 and 20 orders to make receipts."
         />
-      ) : offline ? (
-        <StatusBanner
-          tone="warning"
-          message="Reconnect to prepare and export receipts."
-        />
-      ) : query.isError ? (
-        <StatusBanner
-          tone="destructive"
-          message={query.error.message}
-          actionLabel="Try again"
-          onActionPress={() => void query.refetch()}
-        />
       ) : null}
 
       <View
         className="flex-1 overflow-hidden rounded-3xl bg-secondary"
         onLayout={(event) => setCanvasWidth(event.nativeEvent.layout.width)}
       >
-        {query.isPending && !offline && orderIds.length ? (
+        {offline && orderIds.length ? (
+          <View className="flex-1 justify-center p-4">
+            <EmptyState
+              icon="WifiOff"
+              message="Receipts are made online. Reconnect, then try again."
+              title="You're offline"
+              variant="flat"
+            />
+          </View>
+        ) : query.isError ? (
+          <View className="flex-1 justify-center p-4">
+            <EmptyState
+              actionLabel="Try again"
+              actionProps={{
+                icon: "RefreshCw",
+                onPress: () => void query.refetch(),
+                variant: "outline",
+              }}
+              icon="AlertCircle"
+              message={query.error.message}
+              title="Receipt could not be prepared"
+              variant="flat"
+            />
+          </View>
+        ) : query.isPending && orderIds.length ? (
           <View className="p-4">
             <PaperSkeleton />
           </View>
@@ -320,26 +364,26 @@ export function ReceiptScreen({ orderIds }: { orderIds: string[] }) {
         </View>
       ) : null}
 
-      {error ? (
-        <StatusBanner tone="destructive" message={error} />
-      ) : message ? (
-        <View className="flex-row items-center gap-2 rounded-2xl bg-accent px-4 py-3">
-          <Icon
-            className="size-sm text-accent-foreground"
-            name="CheckCircle2"
-          />
-          <Text
-            accessibilityLiveRegion="polite"
-            className="min-w-0 flex-1 text-sm font-semibold text-accent-foreground"
-          >
-            {message}
-          </Text>
-        </View>
-      ) : null}
-
-      <View className="flex-row items-center justify-between gap-3 rounded-3xl border border-border bg-card px-3 py-2">
+      {/* Footer floats on the page background: no card around the actions. */}
+      <View className="gap-2.5">
+        {error ? (
+          <StatusBanner tone="destructive" message={error} />
+        ) : message ? (
+          <View className="flex-row items-center gap-2 rounded-2xl bg-accent px-4 py-3">
+            <Icon
+              className="size-sm text-accent-foreground"
+              name="CheckCircle2"
+            />
+            <Text
+              accessibilityLiveRegion="polite"
+              className="min-w-0 flex-1 text-sm font-semibold text-accent-foreground"
+            >
+              {message}
+            </Text>
+          </View>
+        ) : null}
         <FormatSwitch
-          disabled={pending || !ready}
+          disabled={blocked}
           format={format}
           onChange={(next) => {
             setFormat(next)
@@ -347,20 +391,33 @@ export function ReceiptScreen({ orderIds }: { orderIds: string[] }) {
             setError("")
           }}
         />
-        <View className="flex-row gap-4">
-          <ToolbarAction
-            disabled={pending || !ready}
-            icon="Download"
-            label="Save"
-            onPress={() => void deliver("save")}
-            primary
-          />
-          <ToolbarAction
-            disabled={pending || !ready}
-            icon="Share"
-            label="Share"
-            onPress={() => void deliver("share")}
-          />
+        <View className={largeText ? "gap-2.5" : "flex-row gap-2.5"}>
+          <View className={largeText ? undefined : "flex-1"}>
+            <ActionButton
+              accessibilityLabel={
+                format === "pdf"
+                  ? "Save PDF to this phone"
+                  : "Save picture to this phone"
+              }
+              disabled={blocked}
+              icon="Download"
+              onPress={() => void deliver("save")}
+              variant="outline"
+            >
+              Save
+            </ActionButton>
+          </View>
+          <View className={largeText ? undefined : "flex-[2]"}>
+            <ActionButton
+              disabled={blocked}
+              icon="Share"
+              isLoading={pending}
+              loadingLabel="Preparing…"
+              onPress={() => void deliver("share")}
+            >
+              {orderIds.length > 1 ? "Share receipts" : "Share receipt"}
+            </ActionButton>
+          </View>
         </View>
       </View>
     </MobileScreen>
