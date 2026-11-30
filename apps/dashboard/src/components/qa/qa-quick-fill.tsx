@@ -57,13 +57,27 @@ export function QaDashboardProvider({
     }
   }, [enabled])
   const trpc = useTRPC()
-  const fixture = useQuery(
+  // A switched QA profile session proves its fixture scope through its QA
+  // authorization; an ordinary verified QA login proves it through the account
+  // (qaTools). The account read starts only after the profile read refuses.
+  const profileFixture = useQuery(
     trpc.qaAccess.fixtureContext.queryOptions(undefined, {
       enabled: policyEnabled,
       retry: false,
       staleTime: 5 * 60_000,
     }),
   )
+  const accountFixture = useQuery(
+    trpc.qaTools.fixtureContext.queryOptions(
+      {},
+      {
+        enabled: policyEnabled && profileFixture.isError,
+        retry: false,
+        staleTime: 60_000,
+      },
+    ),
+  )
+  const fixture = profileFixture.data ? profileFixture : accountFixture
   const value = useMemo<QaDashboardContextValue | null>(() => {
     if (!policyEnabled || !fixture.data?.storeId) return null
     return {

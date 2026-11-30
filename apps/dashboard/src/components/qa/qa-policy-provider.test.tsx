@@ -53,12 +53,20 @@ const client = new QueryClient({
   defaultOptions: { queries: { retry: false } },
 })
 let reads = 0
+let accountReads = 0
 let denied = false
+let accountContext: Record<string, string> | null = null
 const rpc = createTRPCClient<AppRouter>({
   links: [
     () =>
       ({ op }) =>
         observable((observer) => {
+          if (op.path === "qaTools.fixtureContext") {
+            accountReads++
+            observer.next({ result: { data: accountContext } })
+            observer.complete()
+            return
+          }
           expect(op.path).toBe("qaAccess.fixtureContext")
           reads++
           if (denied) observer.error(new Error("inert fixture refusal"))
@@ -147,8 +155,10 @@ afterEach(async () => {
   root = undefined
   client.clear()
   reads = 0
+  accountReads = 0
   mounts = 0
   denied = false
+  accountContext = null
 })
 
 test("pending policy leaves actual children mounted and editable; activation preserves their draft", async () => {
@@ -201,8 +211,32 @@ test("allowed display policy cannot substitute for the authenticated fixture adm
   denied = true
   await render(Promise.resolve(true))
   expect(reads).toBe(1)
+  expect(accountReads).toBe(1)
   expect(container.textContent).toBe("draft")
   expect(mounts).toBe(1)
+})
+
+test("an ordinary verified QA login gets Quick Fill through its account", async () => {
+  denied = true
+  accountContext = {
+    currencyCode: "NGN",
+    qaDomain: "inert.qa.test",
+    seed: "seed",
+    storeId: "store",
+    tenantId: "tenant",
+    testerIdentity: "account",
+    timezone: "UTC",
+  }
+  await render(true)
+  expect(reads).toBe(1)
+  expect(accountReads).toBe(1)
+  expect(container.textContent).toBe("draftQuick FillQA")
+})
+
+test("a switched QA profile session never reads the account fixture", async () => {
+  await render(true)
+  expect(reads).toBe(1)
+  expect(accountReads).toBe(0)
 })
 
 test("unmounted providers ignore late policy deliveries", async () => {
