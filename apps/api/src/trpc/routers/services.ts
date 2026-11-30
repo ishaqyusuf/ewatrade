@@ -71,7 +71,21 @@ import {
   resolveServiceStoreId,
 } from "./service-permissions"
 
-function serviceError(error: CatalogError, showReason = false) {
+// A stale job view is a job conflict, not a stock one; the generic public
+// mapping of REVISION_CONFLICT would tell staff "Stock changed".
+export const STALE_SERVICE_JOB_MESSAGE =
+  "This job changed since you opened it. Refresh and try again."
+
+export function serviceError(error: CatalogError, showReason = false) {
+  if (error.code === "REVISION_CONFLICT") {
+    return new TRPCError({
+      cause: ruleRejectedError(
+        new Error(STALE_SERVICE_JOB_MESSAGE, { cause: error }),
+      ),
+      code: "CONFLICT",
+      message: STALE_SERVICE_JOB_MESSAGE,
+    })
+  }
   // Refusals staff act on (repeat hand-over, changed balance) keep their text.
   const cause = showReason ? ruleRejectedError(error) : error
   if (
@@ -85,7 +99,6 @@ function serviceError(error: CatalogError, showReason = false) {
     })
   }
   if (
-    error.code === "REVISION_CONFLICT" ||
     error.code === "IDEMPOTENCY_MISMATCH" ||
     error.code === "OFFERING_UNAVAILABLE" ||
     error.code === "SERVICE_ALLOCATION_CONFLICT" ||
