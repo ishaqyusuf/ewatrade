@@ -17,10 +17,10 @@ blocked:
 | Business | Passed | Fail | Blocked | Not assessed |
 | --- | ---: | ---: | ---: | ---: |
 | Jawdah poultry | 10/12 | 0 | 2 | 0 |
-| Laundry | 6/12 | 1 | 4 | 1 |
+| Laundry | 7/12 | 0 | 4 | 1 |
 | Hypnos Man Collection | 1/24 | 0 | 23 | 0 |
 | Alhaq Tech | 1/24 | 0 | 23 | 0 |
-| **Total** | **18/72 (25.0%)** | **1** | **52** | **1** |
+| **Total** | **19/72 (26.4%)** | **0** | **52** | **1** |
 
 16 November: 16/72 passed, 0 failed, 47 blocked, 9 not assessed.
 
@@ -770,4 +770,21 @@ after system ANRs on software rendering; it later crashed twice):
 - Setup resume after a reload lost the business-type pick.
 - The QA button shows "0 QA businesses" right after an app restart until the
   list opens.
+
+### L11 rerun after the owner's rule (30 Nov, evening)
+
+Owner decision: "Cancel charge, refund". Commits `70ef99a42` (cancelling work
+records a CANCELLED_WORK credit for that work's share of the charge; an order
+left with ₦0 and no payment closes as cancelled), `4d75ff608` (dashboard and
+mobile show "To give back" with a Refund action; order page opens the refund
+from `?orderAction=refund`) and the QA-only repair script, which fixed
+ORD-012 (now ₦0 charged, ₦500 refundable) and ORD-003 (cancelled, nothing owed).
+Integration test `service-cancel-charge` passes (split cancel, replay,
+refundable deposit, unpaid order closes).
+
+**L11 → PASS** on ORD-013 (₦2,000, ₦500 deposit), API from HEAD on 3295: the
+stale tab was refused, the job showed Total ₦0 / To give back ₦500 / Refund
+₦500, and Refund opened the order's refund with "still to collect ₦0". The
+refund itself was not submitted in this run. Score now **19/72, 0 failed,
+52 blocked, 1 not assessed**. The shared 3095 API must restart to serve this.
 
