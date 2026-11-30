@@ -253,7 +253,10 @@ function RecordView({
               { label: "Expected", value: expected },
               { label: "Arrived", value: received },
               {
-                label: "To come",
+                label:
+                  d.status === "CANCELLED" || d.status === "CLOSED_SHORT"
+                    ? "Won’t arrive"
+                    : "To come",
                 value: subtractExactDecimals(expected, received),
               },
             ]}

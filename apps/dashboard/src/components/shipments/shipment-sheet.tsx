@@ -317,7 +317,12 @@ function ShipmentRecord({
           {[
             ["Landed cost", money(d.totals.landedMinor, currencyCode)],
             ["Arrived", `${received} of ${expected}`],
-            ["Still to come", outstanding],
+            [
+              d.status === "CANCELLED" || d.status === "CLOSED_SHORT"
+                ? "Won’t arrive"
+                : "Still to come",
+              outstanding,
+            ],
           ].map(([label, value]) => (
             <div key={label} className="border border-border p-3">
               <p className="text-xs text-muted-foreground">{label}</p>

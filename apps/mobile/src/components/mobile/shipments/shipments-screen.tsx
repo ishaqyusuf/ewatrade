@@ -73,9 +73,12 @@ function ShipmentList({ book }: FinanceWorkspace) {
                   title={row.name}
                   meta={[
                     row.supplierName,
-                    row.outstandingLineCount
-                      ? `${row.outstandingLineCount} of ${row.lineCount} items to come`
-                      : `${row.lineCount} items all in`,
+                    !row.outstandingLineCount
+                      ? `${row.lineCount} items all in`
+                      : row.status === "CANCELLED" ||
+                          row.status === "CLOSED_SHORT"
+                        ? `${row.outstandingLineCount} of ${row.lineCount} items won’t arrive`
+                        : `${row.outstandingLineCount} of ${row.lineCount} items to come`,
                   ]}
                   status={
                     <StatusPill

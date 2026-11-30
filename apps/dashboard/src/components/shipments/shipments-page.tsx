@@ -131,9 +131,12 @@ export function ShipmentsPage({ store }: { store: StoreSummary }) {
                     <ShipmentStatusBadge status={row.status} />
                   </TableCell>
                   <TableCell>
-                    {row.outstandingLineCount
-                      ? `${row.outstandingLineCount} of ${row.lineCount} still to come`
-                      : `${row.lineCount} all in`}
+                    {!row.outstandingLineCount
+                      ? `${row.lineCount} all in`
+                      : row.status === "CANCELLED" ||
+                          row.status === "CLOSED_SHORT"
+                        ? `${row.outstandingLineCount} of ${row.lineCount} won’t arrive`
+                        : `${row.outstandingLineCount} of ${row.lineCount} still to come`}
                   </TableCell>
                   <TableCell>
                     {row.expectedAt ? formatDate(row.expectedAt) : "—"}
