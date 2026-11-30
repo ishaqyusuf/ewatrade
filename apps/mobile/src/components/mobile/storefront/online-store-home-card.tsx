@@ -19,8 +19,8 @@ import {
 /**
  * Home: is the online store live, the one next step, and the link once
  * customers can visit. Two placements share one query: "top" renders while
- * the store asks for something (set up, publish, orders waiting), "bottom"
- * otherwise, so the card never shows twice.
+ * a started store asks for something (publish, unpause, orders waiting),
+ * "bottom" otherwise (including "set up"), so the card never shows twice.
  */
 export function OnlineStoreHomeCard({
   placement,

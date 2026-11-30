@@ -87,7 +87,11 @@ export function storefrontStatusCopy(status: StorefrontStatusData): {
 /** Shown without the scheme, like a typed address. */
 export const displayUrl = (url: string) => url.replace(/^https?:\/\//, "")
 
-/** The card belongs near the top while it asks for something. */
+/**
+ * The card belongs near the top while a started store asks for something:
+ * orders or requests waiting, or a publish/unpause step. "Set up" is only an
+ * invitation, so it stays below today's sales for owners without a store.
+ */
 export const storefrontNeedsOwner = (status: StorefrontStatusData) =>
-  status.nextAction !== "share" ||
-  status.waiting.orders + status.waiting.requests > 0
+  status.waiting.orders + status.waiting.requests > 0 ||
+  (status.nextAction !== "share" && status.nextAction !== "set_up")
