@@ -396,6 +396,7 @@ model LeadCapture {
 
 model User {
   pushDevices BusinessPushDevice[]
+  businessPushDeliveries BusinessPushDelivery[]
   lifecycleMessages LifecycleMessage[] @relation("LifecycleMessageRecipient")
   marketingPreference MarketingPreference?
   assistantWhatsAppUsage AssistantWhatsAppUsageBucket[]

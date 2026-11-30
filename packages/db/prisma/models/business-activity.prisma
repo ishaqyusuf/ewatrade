@@ -44,6 +44,7 @@ model BusinessActivityEvent {
   storeScopes           BusinessActivityStoreScope[]
   outbox                BusinessActivityOutbox[]
   receipts              BusinessNotificationReceipt[]
+  pushDeliveries        BusinessPushDelivery[]
 
   // Actor/subject identifiers are retained/redacted by the commercial privacy
   // policy, independently of deleting a user's authentication Membership.
