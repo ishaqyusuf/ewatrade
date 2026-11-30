@@ -54,10 +54,47 @@ for (const [path, value] of [
       ),
     },
   ],
-  ["components/mobile/green-till/kit", { ListCard: children }],
+  [
+    "components/mobile/green-till/kit",
+    {
+      ListCard: children,
+      RowDivider: () => null,
+      StatusPill: ({ label }: { label: string }) => <span>{label}</span>,
+    },
+  ],
+  ["components/ui/icon", { Icon: () => null }],
+  ["hooks/use-large-text-layout", { useLargeTextLayout: () => false }],
+  [
+    "components/mobile/empty-state",
+    {
+      EmptyState: ({
+        actionLabel,
+        children: extra,
+        message,
+        title,
+      }: {
+        actionLabel?: string
+        children?: ReactNode
+        message: string
+        title: string
+      }) => (
+        <div>
+          {title} {message} {actionLabel}
+          {extra}
+        </div>
+      ),
+    },
+  ],
+  [
+    "components/mobile/loading-skeletons",
+    { DetailSkeleton: ({ label }: { label: string }) => <div>{label}</div> },
+  ],
 ] as const)
   standIn(path, value)
 mock.module("react-native", () => ({ ScrollView: children }))
+mock.module("expo-router", () => ({
+  useRouter: () => ({ back() {}, canGoBack: () => true, replace() {} }),
+}))
 
 let role = "MANAGER"
 let storeId = "store-a"
@@ -258,7 +295,7 @@ test("another Store's row, non-Store custody or a superseded unit fails closed",
   base()
   reads.units = () => ready([{ ...units[0], status: "superseded" }])
   html = render(receive)
-  expect(html).toContain("no longer part of this product")
+  expect(html).toContain("no longer part of this item")
   expect(html).toMatch(saveDisabled)
   base()
   reads.balance = () => ({ state: "refused" })
@@ -422,7 +459,7 @@ test("originals open only the exact record in the active Store", () => {
     original: Parameters<typeof NativeStockOriginalScreen>[0]["original"],
   ) =>
     renderToStaticMarkup(createElement(NativeStockOriginalScreen, { original }))
-  expect(screen(null)).toContain("This original stock link is invalid")
+  expect(screen(null)).toContain("This link is broken")
   const transfer = {
     id: "transfer-1",
     status: "IN_TRANSIT",
@@ -453,6 +490,6 @@ test("originals open only the exact record in the active Store", () => {
   )
   reads.operation = () => ready(null)
   expect(screen({ kind: "stock_operation", operationId: "op-1" })).toContain(
-    "Retry original",
+    "Try again",
   )
 })

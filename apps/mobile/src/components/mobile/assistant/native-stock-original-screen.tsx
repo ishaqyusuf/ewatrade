@@ -8,9 +8,12 @@ import {
   nextReadMount,
 } from "@ewatrade/assistant/general/staff-activity-target"
 import { useQuery } from "@tanstack/react-query"
+import { useRouter } from "expo-router"
 import { type ReactNode, useState } from "react"
 import { ScrollView } from "react-native"
 import { ActionButton } from "../action-button"
+import { EmptyState } from "../empty-state"
+import { DetailSkeleton } from "../loading-skeletons"
 import { type StockScope, stockReadOptions } from "./general-stock-editor-parts"
 import {
   StockCloseoutContent,
@@ -42,10 +45,7 @@ export function NativeStockOriginalScreen({
   const [refresh, setRefresh] = useState(0)
   if (!original)
     return (
-      <Notice>
-        This original stock link is invalid. Go back and open the exact saved
-        record again.
-      </Notice>
+      <Notice message="This link is broken. Go back and open the record again." />
     )
   if (
     !profile?.id ||
@@ -56,10 +56,9 @@ export function NativeStockOriginalScreen({
     (profile.status !== undefined && profile.status !== "ACTIVE")
   )
     return (
-      <Notice>
-        An owner, administrator or manager can open this {labels[original.kind]}
-        .
-      </Notice>
+      <Notice
+        message={`An owner, administrator or manager can open this ${labels[original.kind]}.`}
+      />
     )
   const expected = {
     tenantId: profile.businessId,
@@ -104,7 +103,7 @@ function ScopedOriginal({
   const scope =
     read.state === "ready" ? nativeStockScope(read.data, expected) : null
   if (read.state === "checking")
-    return <Notice>Checking your current business and Store…</Notice>
+    return <Notice checking message="Checking your business and store…" />
   if (!scope)
     return (
       <Unavailable refresh={refresh}>
@@ -192,7 +191,7 @@ function OriginalRead({
         read.data?.id === original.operationId &&
         read.data.storeId === storeId
       )
-        content = <StockOperationContent op={read.data} />
+        content = <StockOperationContent op={read.data} onRefresh={refresh} />
       break
     }
     case "stock_count": {
@@ -203,7 +202,7 @@ function OriginalRead({
         read.data.id === original.stockCountId &&
         read.data.storeId === storeId
       )
-        content = <StockCountContent count={read.data} />
+        content = <StockCountContent count={read.data} onRefresh={refresh} />
       break
     }
     case "inventory_closeout": {
@@ -214,7 +213,9 @@ function OriginalRead({
         read.data.id === original.closeoutId &&
         read.data.storeId === storeId
       )
-        content = <StockCloseoutContent closeout={read.data} />
+        content = (
+          <StockCloseoutContent closeout={read.data} onRefresh={refresh} />
+        )
       break
     }
     case "stock_transfer": {
@@ -227,13 +228,17 @@ function OriginalRead({
           read.data.targetStore.id === storeId)
       )
         content = (
-          <StockTransferContent transfer={read.data} storeId={storeId} />
+          <StockTransferContent
+            onRefresh={refresh}
+            storeId={storeId}
+            transfer={read.data}
+          />
         )
       break
     }
   }
   if (state === "checking")
-    return <Notice>Checking the original {labels[original.kind]}…</Notice>
+    return <Notice checking message={`Loading the ${labels[original.kind]}…`} />
   if (!content)
     return (
       <Unavailable refresh={refresh}>
@@ -242,12 +247,9 @@ function OriginalRead({
     )
   return (
     <ScrollView
-      contentContainerStyle={{ gap: 14, padding: 18, paddingBottom: 36 }}
+      contentContainerStyle={{ gap: 10, padding: 18, paddingBottom: 36 }}
     >
       {content}
-      <ActionButton variant="outline" onPress={refresh}>
-        Refresh original
-      </ActionButton>
     </ScrollView>
   )
 }
@@ -256,19 +258,55 @@ function Unavailable({
   children,
   refresh,
 }: { children: string; refresh: () => void }) {
+  const router = useRouter()
   return (
-    <View className="gap-3 p-5">
-      <Text accessibilityRole="alert">{children}</Text>
-      <ActionButton variant="outline" onPress={refresh}>
-        Retry original
-      </ActionButton>
+    <View className="flex-1 justify-center p-5">
+      <EmptyState
+        actionLabel="Try again"
+        actionProps={{ icon: "RefreshCw", onPress: refresh }}
+        icon="AlertCircle"
+        message={children}
+        title="This record isn't available here"
+        variant="flat"
+      >
+        <ActionButton
+          variant="outline"
+          onPress={() =>
+            router.canGoBack() ? router.back() : router.replace("/admin-home")
+          }
+        >
+          Go back
+        </ActionButton>
+      </EmptyState>
     </View>
   )
 }
-function Notice({ children }: { children: ReactNode }) {
+/** Checking shows the record's shape; a refusal explains and offers a way back. */
+function Notice({
+  checking = false,
+  message,
+}: { checking?: boolean; message: string }) {
+  const router = useRouter()
+  if (checking)
+    return (
+      <View className="p-5">
+        <DetailSkeleton label={message} rows={3} />
+      </View>
+    )
   return (
-    <View className="p-5">
-      <Text accessibilityRole="alert">{children}</Text>
+    <View className="flex-1 justify-center p-5">
+      <EmptyState
+        actionLabel="Go back"
+        actionProps={{
+          onPress: () =>
+            router.canGoBack() ? router.back() : router.replace("/admin-home"),
+          variant: "outline",
+        }}
+        icon="Lock"
+        message={message}
+        title="Can't open this record"
+        variant="flat"
+      />
     </View>
   )
 }
