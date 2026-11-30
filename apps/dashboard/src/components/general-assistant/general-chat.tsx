@@ -55,6 +55,7 @@ import Link from "next/link"
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react"
 import { Streamdown } from "streamdown"
 import { StickToBottom } from "use-stick-to-bottom"
+import { assistantAllowanceNotice } from "./assistant-allowance"
 import { AssistantComposer } from "./assistant-composer"
 import { AssistantReadActivityProvider } from "./assistant-read-activity"
 import { GeneralAnswerCard } from "./general-answer-card"
@@ -758,8 +759,11 @@ export function generalBudgetResets(budget: { resetsAt: string }) {
   })
 }
 
+/** Shown only when the allowance is almost or fully used. */
 export function allowanceLine(vm: GeneralAssistantVM) {
-  return vm.data ? generalBudgetLine(vm.data.allowance) : null
+  return vm.data
+    ? (assistantAllowanceNotice(vm.data.allowance)?.text ?? null)
+    : null
 }
 
 type SavedChat = NonNullable<
@@ -1030,16 +1034,18 @@ export function GeneralChat({
             vm={vm}
             active={active}
             footer={
-              <p
-                className={cn(
-                  "text-center",
-                  vm.data &&
-                    generalBudgetUsed(vm.data.allowance) &&
-                    "text-amber-700 dark:text-amber-400",
-                )}
-              >
-                {allowanceLine(vm)}
-              </p>
+              allowanceLine(vm) ? (
+                <p
+                  className={cn(
+                    "text-center text-sm",
+                    vm.data &&
+                      generalBudgetUsed(vm.data.allowance) &&
+                      "text-amber-700 dark:text-amber-400",
+                  )}
+                >
+                  {allowanceLine(vm)}
+                </p>
+              ) : null
             }
           />
         </div>

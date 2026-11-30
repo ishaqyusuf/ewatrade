@@ -7,11 +7,8 @@ import { cn } from "@ewatrade/ui"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import {
-  type GeneralPendingReview,
-  generalBudgetLine,
-  generalBudgetUsed,
-} from "./general-chat"
+import { assistantAllowanceNotice } from "./assistant-allowance"
+import type { GeneralPendingReview } from "./general-chat"
 
 type SetupArea = {
   area: string
@@ -33,7 +30,7 @@ function QuietLink({
       type="button"
       onClick={onClick}
       className={cn(
-        "rounded-md px-2 py-1 text-xs hover:bg-muted",
+        "inline-flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-muted",
         warn
           ? "font-medium text-amber-700 dark:text-amber-400"
           : "text-muted-foreground hover:text-foreground",
@@ -89,6 +86,7 @@ export function AssistantLinks({
     (area) => area.status === "DONE" || area.status === "SKIPPED",
   ).length
   const general = allowance.data
+  const notice = general ? assistantAllowanceNotice(general) : null
   const first = pending[0]
 
   return (
@@ -96,7 +94,7 @@ export function AssistantLinks({
       <div className="flex flex-wrap items-center justify-center gap-x-1">
         <Link
           href="/account/whatsapp"
-          className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="inline-flex min-h-11 items-center rounded-md px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           WhatsApp assistant
         </Link>
@@ -120,20 +118,20 @@ export function AssistantLinks({
           <QuietLink onClick={() => void setSetupOpen(true)}>
             {done === areas.length
               ? "Add more with AI"
-              : `Setup ${done} of ${areas.length}`}
+              : `Finish setup · ${done} of ${areas.length} done`}
           </QuietLink>
         ) : null}
       </div>
-      {general ? (
+      {notice ? (
         <p
           className={cn(
-            "text-[11px]",
-            generalBudgetUsed(general)
+            "text-sm",
+            notice.tone === "warn"
               ? "text-amber-700 dark:text-amber-400"
               : "text-muted-foreground",
           )}
         >
-          {generalBudgetLine(general)}
+          {notice.text}
         </p>
       ) : null}
     </div>
