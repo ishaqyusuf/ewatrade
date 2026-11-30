@@ -60,6 +60,8 @@ model BusinessActivityEvent {
   @@index([tenantId, subjectUserId])
   @@index([tenantId, storeId, occurredAt, id])
   @@index([tenantId, sourceKind, sourceId])
+  // Platform-wide phone alert sweeps and Oversight analytics.
+  @@index([type, recordedAt])
 }
 
 model BusinessActivityStoreScope {
