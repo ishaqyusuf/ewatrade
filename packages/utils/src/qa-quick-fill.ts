@@ -260,6 +260,7 @@ export const QA_DASHBOARD_FORM_INVENTORY = [
   "dashboard.compliance.pharmacy",
   "dashboard.compliance.pharmacy.role",
   "dashboard.compliance.pharmacy.settings",
+  "dashboard.customer.create",
   "dashboard.customer.channel-availability",
   "dashboard.customer.channel-connection",
   "dashboard.customer.channel-mode",
@@ -380,6 +381,7 @@ const excludedMobile = new Set([
 ])
 const dashboardRecipes = new Set([
   "dashboard.catalog.item",
+  "dashboard.customer.create",
   "dashboard.inventory.operation",
   "dashboard.order.create",
   "dashboard.service.intake",

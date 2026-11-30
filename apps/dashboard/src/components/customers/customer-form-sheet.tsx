@@ -1,5 +1,7 @@
 "use client"
 
+import { createCustomerFixture } from "@/components/qa/fixture-recipes"
+import { QaDashboardQuickFill } from "@/components/qa/qa-quick-fill"
 import { SheetFrame } from "@/components/sheets/sheet-frame"
 import { useCustomerSheetParams } from "@/hooks/use-customer-sheet-params"
 import { useTRPC } from "@/trpc/client"
@@ -16,7 +18,7 @@ import {
 } from "@ewatrade/ui"
 import { parseFinanceMoney } from "@ewatrade/utils/finance-money"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { type FormEvent, useEffect, useId, useState } from "react"
+import { type FormEvent, useEffect, useId, useRef, useState } from "react"
 
 type Fields = { name: string; phone: string; email: string }
 type FieldErrors = Partial<Record<keyof Fields | "startAmount", string>>
@@ -160,6 +162,10 @@ function CustomerFormFrame({
   const [fields, setFields] = useState<Fields>(EMPTY)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
+  // Quick Fill only fills a new customer's draft; Undo restores the draft
+  // the tester had before the fill.
+  const quickFillSnapshot = useRef<Fields | null>(null)
+  const [canUndoQuickFill, setCanUndoQuickFill] = useState(false)
   const loaded = current.data
   useEffect(() => {
     if (loaded)
@@ -311,6 +317,30 @@ function CustomerFormFrame({
               <AlertDescription>{formError}</AlertDescription>
             </Alert>
           ) : null}
+          {editing ? null : (
+            <QaDashboardQuickFill
+              canUndo={canUndoQuickFill}
+              formId="dashboard.customer.create"
+              isDirty={Boolean(fields.name || fields.phone || fields.email)}
+              onFill={(context, sequence) => {
+                quickFillSnapshot.current = fields
+                const fixture = createCustomerFixture(context, sequence)
+                setFields({
+                  name: fixture.name,
+                  phone: fixture.phone,
+                  email: fixture.email,
+                })
+                setErrors({})
+                setCanUndoQuickFill(true)
+              }}
+              onUndo={() => {
+                if (!quickFillSnapshot.current) return
+                setFields(quickFillSnapshot.current)
+                quickFillSnapshot.current = null
+                setCanUndoQuickFill(false)
+              }}
+            />
+          )}
           <ControlField label="Name" error={errors.name}>
             <Input
               autoComplete="name"

@@ -652,6 +652,8 @@ const RECIPE_SOURCE_OWNERS: Record<
 > = {
   "dashboard.catalog.item":
     "apps/dashboard/src/components/catalog-item/form.tsx",
+  "dashboard.customer.create":
+    "apps/dashboard/src/components/customers/customer-form-sheet.tsx",
   "dashboard.finance.expense":
     "apps/dashboard/src/components/finance/expense-form.tsx",
   "dashboard.finance.supplier":
@@ -1018,8 +1020,7 @@ const WEB_FORM_SOURCE_COVERAGE: readonly SourceCoverage[] = [
       "apps/dashboard/src/components/customer-messages/ai-draft-review.tsx",
   },
   {
-    reason:
-      "Customer details sheet; needs a Customer recipe before Quick Fill (tracked gap).",
+    formIds: ["dashboard.customer.create"],
     source: "apps/dashboard/src/components/customers/customer-form-sheet.tsx",
   },
   {
