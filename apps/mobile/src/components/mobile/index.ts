@@ -106,10 +106,7 @@ export {
 export { StatusBadge } from "./status-badge"
 export { StatusBanner } from "./status-banner"
 export { StockIntakeContent } from "./stock-intake-sheet"
-export {
-  SubscriptionPlanContent,
-  SubscriptionPlanSheet,
-} from "./subscription-plan-sheet"
+export { SubscriptionPlanContent } from "./subscription-plan-content"
 export { SyncStatusContent } from "./sync-status-sheet"
 export {
   SyncReliabilityAction,

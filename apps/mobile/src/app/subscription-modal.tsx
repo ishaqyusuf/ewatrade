@@ -12,7 +12,7 @@ export default function SubscriptionModalRoute() {
       title={SUBSCRIPTION_SCREEN_COPY.title}
     >
       <PlanPageOpened />
-      <SubscriptionPlanContent presentation="screen" />
+      <SubscriptionPlanContent />
     </WorkflowModalScreen>
   )
 }

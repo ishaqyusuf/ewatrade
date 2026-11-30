@@ -19,9 +19,9 @@ const FILES = {
     MOBILE_DIR,
     "src/components/mobile/secondary-operations.tsx",
   ),
-  subscriptionSheet: join(
+  subscriptionContent: join(
     MOBILE_DIR,
-    "src/components/mobile/subscription-plan-sheet.tsx",
+    "src/components/mobile/subscription-plan-content.tsx",
   ),
   subscriptionStore: join(MOBILE_DIR, "src/store/subscriptionStore.ts"),
   floatingQa: join(MOBILE_DIR, "src/components/mobile/floating-qa-button.tsx"),
@@ -82,9 +82,9 @@ const CONTRACTS = [
       "subscription presentation must keep the compact title, exact usage pressure, and current-versus-upgrade interaction rules",
   },
   {
-    file: FILES.subscriptionSheet,
+    file: FILES.subscriptionContent,
     markers: [
-      "BottomSheetKeyboardAwareScrollView",
+      "KeyboardAwareScrollView",
       "subscriptionStatusLabel(verified.subscription.status)",
       "StatusBanner",
       "trpc.retailOps.subscription",

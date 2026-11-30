@@ -1,8 +1,6 @@
 import { QueryRefreshControl } from "@/components/mobile/query-refresh-control"
 import { StatusBanner } from "@/components/mobile/status-banner"
-import { BottomSheetKeyboardAwareScrollView } from "@/components/ui/bottom-sheet-keyboard-aware-scroll-view"
 import type { IconKeys } from "@/components/ui/icon"
-import { Modal } from "@/components/ui/modal"
 import { Text } from "@/components/ui/text"
 import { useColorScheme, useColors } from "@/hooks/use-color"
 import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
@@ -14,10 +12,9 @@ import type {
   RetailOpsSubscription,
 } from "@/store/subscriptionStore"
 import { getDataCacheGeneration, useTRPC } from "@/trpc/client"
-import type { BottomSheetModal } from "@gorhom/bottom-sheet"
 import releaseScope from "@root/mobile-release-scope.json"
 import { useQuery } from "@tanstack/react-query"
-import { forwardRef, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { Platform, type ScrollView } from "react-native"
 import { View } from "react-native"
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller"
@@ -31,18 +28,6 @@ import {
 import { SettingsScreen } from "./settings-screen"
 import { useSubscriptionPlanPanel } from "./store-subscription-panel"
 import { SUBSCRIPTION_SCREEN_COPY } from "./subscription-plan-presentation"
-
-type SubscriptionPlanSheetProps = {
-  usage?: {
-    businesses: number
-    products: number
-    staff: number
-  }
-}
-
-type SubscriptionPlanContentProps = SubscriptionPlanSheetProps & {
-  presentation?: "screen" | "sheet"
-}
 
 type ProductionSubscriptionSnapshot = {
   entitlements: Array<{
@@ -164,9 +149,8 @@ function UsageRow({
   )
 }
 
-export function SubscriptionPlanContent({
-  presentation = "sheet",
-}: SubscriptionPlanContentProps) {
+/** Plan & billing, shown full screen from the subscription modal. */
+export function SubscriptionPlanContent() {
   const trpc = useTRPC()
   const isOfflineMode = useOperationalModeStore((state) => state.isOfflineMode)
   const subscriptionQuery = useQuery(
@@ -326,70 +310,38 @@ export function SubscriptionPlanContent({
       </SettingsScreen>
     </View>
   )
-  if (presentation === "screen") {
-    return (
-      <View className="flex-1">
-        <KeyboardAwareScrollView
-          ref={scrollRef}
-          onScroll={(event) => setScrollY(event.nativeEvent.contentOffset.y)}
-          scrollEventThrottle={16}
-          className="flex-1"
-          bottomOffset={140}
-          contentContainerStyle={{ paddingBottom: 40 }}
-          disableScrollOnKeyboardHide
-          keyboardDismissMode="interactive"
-          keyboardShouldPersistTaps="handled"
-          refreshControl={<QueryRefreshControl />}
-          testID="subscription-scroll"
-        >
-          {content}
-        </KeyboardAwareScrollView>
-        {footer ? (
-          <BottomSearchFooter
-            accessibilityLabel="Plan action"
-            variant="action-bar"
-            position="relative"
-            searchVisible={false}
-            onChangeText={() => undefined}
-            placeholder=""
-            totalCount={0}
-            value=""
-          >
-            {footer}
-          </BottomSearchFooter>
-        ) : null}
-      </View>
-    )
-  }
 
   return (
-    <BottomSheetKeyboardAwareScrollView
-      bottomOffset={112}
-      contentContainerStyle={{ paddingBottom: 32 }}
-      keyboardShouldPersistTaps="handled"
-    >
-      {content}
-      {usesNativeBilling && panel.footer ? (
-        <View className="px-[18px] pb-4">{panel.footer}</View>
+    <View className="flex-1">
+      <KeyboardAwareScrollView
+        ref={scrollRef}
+        onScroll={(event) => setScrollY(event.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={16}
+        className="flex-1"
+        bottomOffset={140}
+        contentContainerStyle={{ paddingBottom: 40 }}
+        disableScrollOnKeyboardHide
+        keyboardDismissMode="interactive"
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<QueryRefreshControl />}
+        testID="subscription-scroll"
+      >
+        {content}
+      </KeyboardAwareScrollView>
+      {footer ? (
+        <BottomSearchFooter
+          accessibilityLabel="Plan action"
+          variant="action-bar"
+          position="relative"
+          searchVisible={false}
+          onChangeText={() => undefined}
+          placeholder=""
+          totalCount={0}
+          value=""
+        >
+          {footer}
+        </BottomSearchFooter>
       ) : null}
-    </BottomSheetKeyboardAwareScrollView>
+    </View>
   )
 }
-
-export const SubscriptionPlanSheet = forwardRef<
-  BottomSheetModal,
-  SubscriptionPlanSheetProps
->((props, ref) => {
-  return (
-    <Modal
-      enableDynamicSizing
-      ref={ref}
-      snapPoints={["90%"]}
-      title={SUBSCRIPTION_SCREEN_COPY.title}
-    >
-      <SubscriptionPlanContent {...props} presentation="sheet" />
-    </Modal>
-  )
-})
-
-SubscriptionPlanSheet.displayName = "SubscriptionPlanSheet"
