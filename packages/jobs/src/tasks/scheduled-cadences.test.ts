@@ -101,6 +101,7 @@ describe("scheduled cadences", () => {
       "auth.phone-otp-expiry": "*/5 * * * * sweep",
       "banking.connected-payout.recovery": "*/5 * * * * sweep",
       "business-activity.in-app-fanout": "*/5 * * * * sweep",
+      "business-alerts.delivery": "*/5 * * * * sweep",
       "catalog.ai-image.recovery": "*/5 * * * * sweep",
       "manual-payment.notification-sweep": "*/5 * * * * sweep",
       "manual-payment.outcome-sweep": "*/5 * * * * sweep",

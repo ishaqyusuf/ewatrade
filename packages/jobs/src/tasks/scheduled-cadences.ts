@@ -5,9 +5,11 @@ import { listCatalogPhotoReviewCandidates } from "@ewatrade/db/catalog-photo-rev
 import { prisma } from "@ewatrade/db/client"
 import { pendingProductAnalyticsEvents } from "@ewatrade/db/product-analytics"
 import {
+  dispatchStorefrontMerchantAlerts,
   isWebsiteDomainsLaunchApproved,
   purgeExpiredAccountPrivacyVerification,
   purgeExpiredPhoneOtpChallenges,
+  pushUnsentBusinessAlerts,
   sweepStorefrontRequestReminders,
 } from "@ewatrade/db/queries"
 import { listActiveTenantPhotoErasureRuns } from "@ewatrade/db/tenant-photo-erasure"
@@ -128,6 +130,17 @@ export const SCHEDULED_CADENCES = {
       sweep("auth.phone-otp-expiry", () =>
         purgeExpiredPhoneOtpChallenges(prisma),
       ),
+      // Phone alerts: send pending storefront request alerts (new, replies and
+      // the day-old reminders) and push any alert a request did not push.
+      // The adapter is null exactly as in the storefront app: no business has
+      // opted in to automatic WhatsApp alerts, so those rows record SKIPPED
+      // while the phone alert (in-app list and push) still goes out.
+      sweep("business-alerts.delivery", async () => ({
+        storefront: (
+          await dispatchStorefrontMerchantAlerts(prisma, { adapter: null })
+        ).length,
+        push: await pushUnsentBusinessAlerts(prisma),
+      })),
       start(
         assistantAttachmentProcessRecovery,
         async () =>
