@@ -5,6 +5,7 @@ import {
   canManageMobileOperations,
   canManageMobileStaff,
   canManageMobileStock,
+  counterRoleLabel,
   isSalesRepRole,
 } from "./mobile-roles"
 
@@ -53,4 +54,10 @@ test("scoped Manager catalog and staff controls require business authority", () 
   expect(
     canManageMobileStaff({ role: "OWNER", staffAccessMode: "SCOPED" }),
   ).toBe(true)
+})
+
+test("labels the counter header by the person's actual role", () => {
+  expect(counterRoleLabel("CASHIER")).toBe("Cashier")
+  expect(counterRoleLabel("cashier")).toBe("Cashier")
+  expect(counterRoleLabel("OPERATOR")).toBe("Sales rep")
 })

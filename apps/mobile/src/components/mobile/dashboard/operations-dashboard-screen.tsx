@@ -33,6 +33,7 @@ import {
   canEditMobileCatalog,
   canManageMobileStaff,
   canManageMobileStock,
+  counterRoleLabel,
   isSalesRepRole,
   normalizeMobileRole,
 } from "@/lib/mobile-roles"
@@ -543,7 +544,7 @@ export function OperationsDashboardSurface({
               router.push("/sync-status-modal" as never)
             }
             onProfilePress={() => router.push("/account")}
-            roleLabel="Sales rep"
+            roleLabel={counterRoleLabel(profile?.role)}
           />
         ) : (
           <ClassicCounterHeader

@@ -13,6 +13,11 @@ export function isSalesRepRole(role: string | undefined) {
   return normalizedRole === "CASHIER" || normalizedRole === "OPERATOR"
 }
 
+/** Counter header label: cashiers and sales reps share the counter layout. */
+export function counterRoleLabel(role: string | undefined) {
+  return normalizeMobileRole(role) === "CASHIER" ? "Cashier" : "Sales rep"
+}
+
 export function canManageMobileOperations(role: string | undefined) {
   const normalizedRole = normalizeMobileRole(role)
   return (
