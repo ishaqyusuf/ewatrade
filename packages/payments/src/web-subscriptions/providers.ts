@@ -4,6 +4,7 @@ import { HostedCheckoutProviderError } from "../hosted-checkout-errors"
 import {
   type WebBillingEnvironment,
   type WebBillingProduct,
+  isPaystackServerKey,
   webBillingProducts,
 } from "./config"
 
@@ -44,10 +45,7 @@ export class WebSubscriptionClient {
       throw new Error("A valid billing environment is required.")
     if (!secret.trim())
       throw new Error("A payment provider credential is required.")
-    if (
-      provider === "paystack" &&
-      !secret.startsWith(environment === "production" ? "sk_live_" : "sk_test_")
-    )
+    if (provider === "paystack" && !isPaystackServerKey(secret, environment))
       throw new Error(
         "Paystack credential does not match the billing environment.",
       )

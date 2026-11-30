@@ -572,3 +572,19 @@ test("Paystack-Signature checks every v1 entry inside the five-minute window", (
   ).toBe(false)
   expect(verifyPaystackSignatureHeader(body, null, "whsec_new", t)).toBe(false)
 })
+
+test("the Paystack client accepts the same server keys as configuration, restricted Live keys included", () => {
+  const client = (environment: "sandbox" | "production", key: string) => () =>
+    new WebSubscriptionClient("paystack", environment, key)
+  expect(client("production", "rk_live_fixture")).not.toThrow()
+  expect(client("production", "sk_live_fixture")).not.toThrow()
+  expect(client("sandbox", "sk_test_fixture")).not.toThrow()
+  expect(client("sandbox", "rk_test_fixture")).not.toThrow()
+  for (const [environment, key] of [
+    ["production", "rk_test_fixture"],
+    ["production", "pk_live_fixture"],
+    ["sandbox", "rk_live_fixture"],
+    ["sandbox", "pk_test_fixture"],
+  ] as const)
+    expect(client(environment, key)).toThrow("does not match")
+})

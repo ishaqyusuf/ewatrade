@@ -96,16 +96,27 @@ export function isWebProviderConfigured(
 ) {
   const environment = webBillingEnvironment(env)
   if (!environment) return false
-  // Any server key for the mode (secret sk_ or restricted); never a public pk_.
-  // Live accounts on restricted keys have no sk_ at all.
-  const mode = environment === "production" ? "live" : "test"
   return (
     provider === "paystack" &&
-    new RegExp(`^(?!pk_)[a-z]{2}_${mode}_[A-Za-z0-9]`).test(
+    isPaystackServerKey(
       env.PAYSTACK_SUBSCRIPTION_SECRET_KEY ?? "",
+      environment,
     ) &&
     paystackWebhookSecrets(env).length > 0
   )
+}
+
+/**
+ * Any server key for the mode (secret sk_ or restricted); never a public pk_.
+ * Live accounts on restricted keys have no sk_ at all. The API client uses the
+ * same rule, so a key that passes configuration can also call Paystack.
+ */
+export function isPaystackServerKey(
+  key: string,
+  environment: WebBillingEnvironment,
+) {
+  const mode = environment === "production" ? "live" : "test"
+  return new RegExp(`^(?!pk_)[a-z]{2}_${mode}_[A-Za-z0-9]`).test(key)
 }
 
 /**
