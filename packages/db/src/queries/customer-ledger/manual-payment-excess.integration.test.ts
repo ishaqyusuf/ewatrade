@@ -440,6 +440,8 @@ describeWithServiceCommerceDatabase(
                 await tx.financeBook.delete({ where: { id: bookId } })
               }
               await tx.commercialOrder.deleteMany({ where: { tenantId } })
+              // Order and payment writes now also record business activity.
+              await tx.businessActivityEvent.deleteMany({ where: { tenantId } })
               await tx.store.deleteMany({ where: { tenantId } })
               await tx.customer.deleteMany({ where: { tenantId } })
               await tx.tenant.delete({ where: { id: tenantId } })
