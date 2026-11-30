@@ -1,5 +1,7 @@
 "use client"
-import { Button, SelectControl, Switch, toast } from "@ewatrade/ui"
+import { Button, SelectControl, Switch, cn, toast } from "@ewatrade/ui"
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 import { ConfirmAlert } from "@/components/forms/confirm-alert"
 import { FormFeedback } from "@/components/forms/form-feedback"
@@ -230,66 +232,77 @@ export function ServiceCommerceSetup({
       <SettingsHeader
         title="Bookings and quotes"
         actions={
-          <>
-            <SettingsStorePicker
-              stores={stores}
-              value={storeId}
-              onChange={(value) => void params.setStoreId(value)}
-            />
-            <SettingsStatusPill
-              tone={active ? "ok" : suspended ? "bad" : "muted"}
-            >
-              {active ? "On" : suspended ? "On hold" : "Off"}
-            </SettingsStatusPill>
-            {canManage && !suspended ? (
-              <span
-                title={blocked ? "Finish the steps below first." : undefined}
-              >
-                <Button
-                  aria-describedby={blocked ? blockersId : undefined}
-                  disabled={isPending || blocked}
-                  onClick={() => setConfirmation(!active)}
-                  variant={active ? "outline" : "default"}
-                >
-                  {active ? "Turn off" : "Turn on"}
-                </Button>
-              </span>
-            ) : null}
-            {canManage ? (
-              <Button
-                render={
-                  <Link href={`/service-commerce/reports?store=${storeId}`} />
-                }
-                variant="outline"
-              >
-                Reports
-              </Button>
-            ) : null}
-          </>
+          <SettingsStorePicker
+            stores={stores}
+            value={storeId}
+            onChange={(value) => void params.setStoreId(value)}
+          />
         }
       />
 
-      {!canManage ? (
-        <SettingsNotice>
-          Only an owner or admin can change these.
-        </SettingsNotice>
-      ) : null}
-      {data.activationBlockers.length > 0 ? (
-        <SettingsNotice tone="warning">
-          <div id={blockersId}>
+      {/* One card says whether customers can book here and how to change it. */}
+      <section
+        aria-label="Bookings and quotes status"
+        className="grid gap-3 rounded-[10px] border border-border bg-card p-4"
+      >
+        <div className="flex items-start gap-2.5">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "mt-2 size-2 shrink-0 rounded-full",
+              active
+                ? "bg-[var(--success-foreground)]"
+                : suspended
+                  ? "bg-destructive"
+                  : "bg-muted-foreground",
+            )}
+          />
+          <div className="min-w-0">
             <p className="font-semibold">
-              {active ? "Finish these steps" : "Before you can turn this on"}
+              {active ? "On" : suspended ? "On hold" : "Off"} at{" "}
+              {selectedStore.name}
             </p>
-            <ul className="mt-1 list-disc pl-5">
-              {data.activationBlockers.map((blocker) => (
-                <li key={blocker}>
-                  {activationBlockerLabel(blocker, savedSettings)}
-                </li>
-              ))}
-            </ul>
+            <p className="text-sm text-muted-foreground">
+              {active
+                ? "Customers can send requests, get quotes and book times."
+                : suspended
+                  ? "EwaTrade paused this. Customers can't send new requests."
+                  : "Customers can't send requests or book times yet."}
+            </p>
+            {data.activationBlockers.length > 0 ? (
+              <div id={blockersId} className="mt-2 text-sm">
+                <p className="font-medium">
+                  {active ? "Finish these steps" : "Before you turn it on"}
+                </p>
+                <ul className="mt-1 list-disc pl-5">
+                  {data.activationBlockers.map((blocker) => (
+                    <li key={blocker}>
+                      {activationBlockerLabel(blocker, savedSettings)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {!canManage ? (
+              <p className="mt-2 text-sm text-muted-foreground">
+                Only an owner or admin can change these.
+              </p>
+            ) : null}
           </div>
-        </SettingsNotice>
-      ) : null}
+        </div>
+        {canManage && !suspended ? (
+          <div>
+            <Button
+              aria-describedby={blocked ? blockersId : undefined}
+              disabled={isPending || blocked}
+              onClick={() => setConfirmation(!active)}
+              variant={active ? "outline" : "default"}
+            >
+              {active ? "Turn off" : "Turn on"}
+            </Button>
+          </div>
+        ) : null}
+      </section>
 
       <ConfirmAlert
         open={confirmation !== null}
@@ -437,6 +450,27 @@ export function ServiceCommerceSetup({
           </SettingsRow>
         )}
       </SettingsSection>
+
+      {canManage ? (
+        <SettingsSection>
+          <Link
+            href={`/service-commerce/reports?store=${storeId}`}
+            className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--hover)]"
+          >
+            <span className="grid min-w-0 flex-1">
+              <span className="text-sm font-medium">Reports</span>
+              <span className="text-sm text-muted-foreground">
+                Requests, quotes and bookings by day
+              </span>
+            </span>
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              className="size-5 text-muted-foreground"
+              aria-hidden="true"
+            />
+          </Link>
+        </SettingsSection>
+      ) : null}
     </SettingsPage>
   )
 }
