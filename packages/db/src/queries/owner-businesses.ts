@@ -3,10 +3,11 @@ import type {
   OperatingCurrencyCode,
 } from "@ewatrade/utils"
 import { getStorefrontDomain, withQaWorkspaceSuffix } from "@ewatrade/utils"
+import { isQaForbiddenRuntime } from "@ewatrade/utils/qa-policy-server"
 import {
-  isQaForbiddenRuntime,
-  managedQaIdentity,
-} from "@ewatrade/utils/qa-policy-server"
+  qaTenantClassificationData,
+  resolveNewTenantQaSourceDomain,
+} from "@ewatrade/utils/qa-tenant-classification"
 import { isClaimableStoreLink } from "@ewatrade/utils/store-link"
 import { Prisma } from "../../generated/prisma/client"
 import { AccountAgeBand } from "../../generated/prisma/enums"
@@ -192,9 +193,7 @@ async function createUniqueTenant(
             : {}),
           enabledModes: ["STORE", "MERCHANT"],
           type: "MERCHANT",
-          dataClassification: input.qaSourceDomain ? "QA" : "LIVE",
-          qaSourceDomain: input.qaSourceDomain ?? null,
-          qaMarkedAt: input.qaSourceDomain ? new Date() : null,
+          ...qaTenantClassificationData(input.qaSourceDomain ?? null),
         },
         select: { currencyCode: true, id: true, name: true, slug: true },
       })
@@ -244,11 +243,9 @@ async function createUniqueTenant(
                 },
               }
             : {}),
-          dataClassification: input.qaSourceDomain ? "QA" : "LIVE",
+          ...qaTenantClassificationData(input.qaSourceDomain ?? null),
           enabledModes: ["STORE", "MERCHANT"],
           name: input.businessName,
-          qaMarkedAt: input.qaSourceDomain ? new Date() : null,
-          qaSourceDomain: input.qaSourceDomain ?? null,
           slug,
           type: "MERCHANT",
         },
@@ -287,14 +284,12 @@ async function createOwnerBusinessWithSource(
       `Your plan allows ${allowance.limit} separate businesses. Existing businesses remain available; upgrade to add another.`,
       null,
     )
-  const qaSourceDomain =
-    (
-      await managedQaIdentity({
-        email: owner.email,
-        phone: owner.phoneVerifiedAt ? owner.phone : null,
-        userId: input.userId,
-      })
-    )?.qa ?? null
+  const qaSourceDomain = await resolveNewTenantQaSourceDomain({
+    email: owner.email,
+    phone: owner.phone,
+    phoneVerified: Boolean(owner.phoneVerifiedAt),
+    userId: input.userId,
+  })
   if (
     !qaSourceDomain &&
     (await db.membership.findFirst({

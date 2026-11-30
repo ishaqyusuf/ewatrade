@@ -18,7 +18,11 @@ import {
   isSignupAvailableForLegalPublication,
 } from "@ewatrade/utils/legal-approval"
 import { LEGAL_DOCUMENT_VERSION } from "@ewatrade/utils/legal-documents"
-import { getQaPolicyEnvironment } from "@ewatrade/utils/qa-policy-server"
+import {
+  QaTenantClassificationError,
+  qaTenantClassificationData,
+  resolveNewTenantQaSourceDomain,
+} from "@ewatrade/utils/qa-tenant-classification"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { resolveDashboardUrl } from "../../../lib/dashboard-url"
@@ -119,10 +123,32 @@ export async function POST(request: NextRequest) {
     )
   }
 
+  // Same QA rule as mobile signup and "new business"; the web phone is not
+  // verified yet, so only the email domain can make this business QA.
+  let qaSourceDomain: string | null
+  try {
+    qaSourceDomain = await resolveNewTenantQaSourceDomain({
+      email,
+      phone: phone.replace(/\s+/g, ""),
+      phoneVerified: false,
+    })
+  } catch (error) {
+    const phoneReserved =
+      error instanceof QaTenantClassificationError &&
+      error.code === "qa_phone_reserved"
+    return NextResponse.json(
+      {
+        message: phoneReserved
+          ? error.message
+          : "QA email routing is unavailable or this QA domain is not configured.",
+      },
+      { status: phoneReserved ? 409 : 503 },
+    )
+  }
   let workspace: ReturnType<typeof resolveSignupWorkspace>
   try {
     workspace = resolveSignupWorkspace({
-      env: await getQaPolicyEnvironment(),
+      qaSourceDomain,
       slug: requestedSubdomain ?? createSignupWorkspaceSlug(businessName),
       email,
     })
@@ -231,7 +257,7 @@ export async function POST(request: NextRequest) {
     attempt++
   ) {
     subdomain = resolveSignupWorkspace({
-      env: await getQaPolicyEnvironment(),
+      qaSourceDomain,
       slug: createSignupWorkspaceSlug(businessName),
       email,
     }).slug
@@ -424,13 +450,7 @@ export async function POST(request: NextRequest) {
           countryCode,
           currencyCode,
           metadata: { businessSize },
-          ...(workspace.qaSourceDomain
-            ? {
-                dataClassification: "QA",
-                qaSourceDomain: workspace.qaSourceDomain,
-                qaMarkedAt: new Date(),
-              }
-            : {}),
+          ...qaTenantClassificationData(workspace.qaSourceDomain),
         },
       })
 

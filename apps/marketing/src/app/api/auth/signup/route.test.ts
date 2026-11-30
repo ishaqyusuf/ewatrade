@@ -36,6 +36,34 @@ mock.module("@ewatrade/auth", () => ({
     },
   },
 }))
+const realQaPolicy = await import("@ewatrade/utils/qa-policy-server")
+const QA_PHONE = "+2348011111111"
+const managedQaIdentity = mock(
+  async (input: { email?: string | null; phone?: string | null }) => {
+    const domain = input.email?.split("@")[1]
+    if (domain === "ishaq.qa.test" || input.phone === QA_PHONE)
+      return {
+        id: "57da5d46-6b28-44ef-8be7-d29eb6171f3f",
+        qa: "ishaq.qa.test",
+        email: "tester@example.com",
+        phone: QA_PHONE,
+        accountId: null,
+        active: true,
+      }
+    if (domain?.endsWith(".test"))
+      throw new Error("This QA identity is not configured.")
+    return null
+  },
+)
+mock.module("@ewatrade/utils/qa-policy-server", () => ({
+  ...realQaPolicy,
+  getQaPolicyEnvironment: async (env = process.env) => ({
+    ...env,
+    QA_TOOLS_ENABLED: "true",
+    QA_ACCELERATOR_ENABLED: "true",
+  }),
+  managedQaIdentity,
+}))
 mock.module("@ewatrade/utils/legal-approval", () => ({
   isLegalTestingEnvironment: () => false,
   isApprovedLegalPublication: () => false,
@@ -122,6 +150,7 @@ function request(
   subdomain: string | null = "hello",
   withAccess = true,
   currencyCode = "NGN",
+  phone = "08000000000",
 ) {
   sessionEmail = email
   return new NextRequest("https://www.ewatrade.com/api/auth/signup", {
@@ -139,7 +168,7 @@ function request(
       businessSize: "solo",
       countryCode: "NG",
       currencyCode,
-      phone: "08000000000",
+      phone,
       firstName: "Test",
       lastName: "Owner",
       email,
@@ -150,7 +179,8 @@ function request(
   })
 }
 
-test("production QA signup checks, persists and returns only the suffixed identity", async () => {
+test("Preview QA signup checks, persists and returns only the suffixed identity", async () => {
+  process.env.APP_ENV = "preview"
   const response = await POST(request("owner@ishaq.qa.test"))
   expect(response.status).toBe(200)
   expect(findTenant.mock.lastCall?.[0]).toMatchObject({
@@ -179,9 +209,10 @@ test("ordinary signup preserves its original business identity", async () => {
   const response = await POST(request("owner@example.com"))
   expect(response.status).toBe(200)
   expect(createTenant.mock.lastCall?.[0].data.slug).toBe("hello")
-  expect(
-    createTenant.mock.lastCall?.[0].data.dataClassification,
-  ).toBeUndefined()
+  expect(createTenant.mock.lastCall?.[0].data).toMatchObject({
+    dataClassification: "LIVE",
+    qaSourceDomain: null,
+  })
   expect(await response.json()).toMatchObject({
     tenantSlug: "hello",
     storefrontUrl: "https://hello.ewatrade.com",
@@ -206,6 +237,7 @@ test("signup without an address choice generates an ordinary business identity",
 })
 
 test("automatic QA identity keeps its namespace on collision retries", async () => {
+  process.env.APP_ENV = "preview"
   findTenant.mockResolvedValueOnce({ id: "occupied-identity" })
   const response = await POST(request("owner@ishaq.qa.test", null))
   expect(response.status).toBe(200)
@@ -398,4 +430,14 @@ test("failed automatic sign-in sends the welcome email and success screen to das
   expect(JSON.stringify(dispatch.mock.lastCall)).toContain(
     "https://ewatrade.com/dashboard/login",
   )
+})
+
+test("a QA entry's phone cannot open a live web business under another email", async () => {
+  const response = await POST(
+    request("owner@example.com", "hello", true, "NGN", QA_PHONE),
+  )
+  expect(response.status).toBe(409)
+  expect((await response.json()).message).toContain("QA email")
+  expect(signUp).not.toHaveBeenCalled()
+  expect(createTenant).not.toHaveBeenCalled()
 })

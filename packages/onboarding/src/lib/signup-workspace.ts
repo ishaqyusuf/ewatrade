@@ -20,12 +20,18 @@ export function resolveSignupWorkspace(input: {
   slug: string
   email?: string
   env?: { EMAIL_QA_DOMAIN_ROUTES?: string }
+  /** Already resolved by the shared QA tenant classification. */
+  qaSourceDomain?: string | null
 }) {
-  const routes = parseQaDomainRoutes(
-    (input.env ?? process.env).EMAIL_QA_DOMAIN_ROUTES,
-  )
   const domain = getEmailDomain(input.email ?? "")
-  const qaSourceDomain = routes.has(domain) ? domain : null
+  const qaSourceDomain =
+    input.qaSourceDomain !== undefined
+      ? input.qaSourceDomain
+      : parseQaDomainRoutes(
+            (input.env ?? process.env).EMAIL_QA_DOMAIN_ROUTES,
+          ).has(domain)
+        ? domain
+        : null
   if (domain.endsWith(".test") && !qaSourceDomain) {
     throw new Error("This QA email domain is not configured.")
   }

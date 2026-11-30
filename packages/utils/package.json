@@ -63,6 +63,7 @@
     "./app-update": "./src/app-update.ts",
     "./qa-policy": "./src/qa-policy.ts",
     "./qa-policy-server": "./src/qa-policy-server.ts",
+    "./qa-tenant-classification": "./src/qa-tenant-classification.ts",
     "./product-taxonomy": "./src/product-taxonomy.ts"
   },
   "sideEffects": false,
