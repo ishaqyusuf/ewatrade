@@ -35,13 +35,20 @@ export async function generateMetadata({
   if (result.status !== "available")
     return { title: "Business page · ẸwáTrade", robots: { index: false } }
   const { business } = result
+  const url = `${platformOrigin(process.env)}/b/${encodeURIComponent(business.slug)}`
+  const description =
+    business.description?.slice(0, 200) ?? `Products from ${business.name}.`
   return {
     title: `${business.name} · ẸwáTrade`,
-    description: business.description ?? `Products from ${business.name}.`,
-    alternates: { canonical: `/b/${encodeURIComponent(business.slug)}` },
+    description,
+    // Absolute so the canonical matches the shared link, whatever metadataBase is.
+    alternates: { canonical: url },
     openGraph: {
+      type: "website",
+      siteName: "ẸwáTrade",
+      url,
       title: business.name,
-      description: business.description ?? undefined,
+      description,
     },
     robots: q || category || after ? { index: false } : undefined,
   }

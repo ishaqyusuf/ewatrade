@@ -79,6 +79,19 @@ export function platformOrigin(env: Record<string, string | undefined>) {
   ).origin
 }
 
+/**
+ * Absolute link-preview image for a listed product: only the approved public
+ * photo path the catalog read already returned, served from the platform origin.
+ */
+export function platformPreviewImage(
+  item: Pick<PlatformCatalogItem, "photoUrl" | "photos" | "name">,
+  origin: string,
+) {
+  const path = item.photos?.[0]?.url ?? item.photoUrl
+  if (!path || !path.startsWith("/api/catalog/public/stores/")) return undefined
+  return { url: `${origin}${path}`, alt: item.name }
+}
+
 /** Catalog link preserving only the public listing state. */
 export function platformCatalogHref(
   slug: string,

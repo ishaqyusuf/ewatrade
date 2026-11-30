@@ -5,6 +5,7 @@ import {
   platformCatalogHref,
   platformItemPrice,
   platformOrigin,
+  platformPreviewImage,
   platformWhatsAppUrl,
 } from "./platform-catalog"
 
@@ -89,4 +90,66 @@ test("QA preview is local-only: every env marker local and a local host", () => 
       NODE_ENV: "production",
     }),
   ).toBe(false)
+})
+
+test("link previews use only the approved public photo path on the platform origin", () => {
+  const origin = "https://ewatrade.com"
+  expect(platformPreviewImage({ name: "Loafers" }, origin)).toBeUndefined()
+  expect(
+    platformPreviewImage(
+      { name: "Loafers", photoUrl: "/api/catalog/public/stores/s1/photos/a1" },
+      origin,
+    ),
+  ).toEqual({
+    url: "https://ewatrade.com/api/catalog/public/stores/s1/photos/a1",
+    alt: "Loafers",
+  })
+  // Gallery photo wins; anything outside the public route is refused.
+  expect(
+    platformPreviewImage(
+      {
+        name: "Loafers",
+        photoUrl: "/api/catalog/public/stores/s1/photos/a1",
+        photos: [
+          { id: "a2", url: "/api/catalog/public/stores/s1/photos/a2", alt: "" },
+        ],
+      },
+      origin,
+    )?.url,
+  ).toBe("https://ewatrade.com/api/catalog/public/stores/s1/photos/a2")
+  expect(
+    platformPreviewImage(
+      { name: "x", photoUrl: "https://private.blob/x.jpg" },
+      origin,
+    ),
+  ).toBeUndefined()
+})
+
+test("WhatsApp questions keep Unicode, punctuation and query strings intact", () => {
+  const pageUrl = "https://ewatrade.com/b/jawdah/p/loafers?ref=a&b=c"
+  const url = new URL(
+    platformWhatsAppUrl({
+      phone: "+2348030000000",
+      intent: "ask",
+      businessName: "Ẹwà & Sons #1",
+      pageUrl,
+      item: { name: "Àdìrẹ   “wrap”?", option: "Black / 42" },
+    }) ?? "",
+  )
+  expect(url.searchParams.get("text")).toBe(
+    `Hello Ẹwà & Sons #1, I have a question about Àdìrẹ “wrap”? (Black / 42).\n${pageUrl}`,
+  )
+  // A business-level draft carries the business page only.
+  expect(
+    new URL(
+      platformWhatsAppUrl({
+        phone: "+2348030000000",
+        intent: "business",
+        businessName: "Jawdah",
+        pageUrl: "https://ewatrade.com/b/jawdah",
+      }) ?? "",
+    ).searchParams.get("text"),
+  ).toBe(
+    "Hello Jawdah, I found you on ẸwáTrade.\nhttps://ewatrade.com/b/jawdah",
+  )
 })

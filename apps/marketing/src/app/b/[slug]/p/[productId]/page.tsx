@@ -7,7 +7,11 @@ import { PlatformIcon } from "@/components/platform-catalog/icons"
 import { PlatformProductBuy } from "@/components/platform-catalog/product-buy"
 import { PlatformProductGrid } from "@/components/platform-catalog/product-card"
 import { PlatformTile } from "@/components/platform-catalog/tile"
-import { platformCatalogHref, platformOrigin } from "@/lib/platform-catalog"
+import {
+  platformCatalogHref,
+  platformOrigin,
+  platformPreviewImage,
+} from "@/lib/platform-catalog"
 import { loadPlatformCatalog } from "@/lib/platform-catalog-server"
 import type { Metadata } from "next"
 import Link from "next/link"
@@ -29,16 +33,31 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const item = result.status === "available" ? result.highlightedItem : null
   if (result.status !== "available" || !item)
     return { title: "Product · ẸwáTrade", robots: { index: false } }
+  const origin = platformOrigin(process.env)
+  // Absolute so the canonical matches the shared link, whatever metadataBase is.
+  const url = `${origin}/b/${encodeURIComponent(result.business.slug)}/p/${encodeURIComponent(item.id)}`
+  const title = `${item.name} · ${result.business.name}`
+  const description =
+    item.description?.slice(0, 200) ??
+    `${item.name} from ${result.business.name}.`
+  const image = platformPreviewImage(item, origin)
   return {
-    title: `${item.name} · ${result.business.name}`,
-    description:
-      item.description ?? `${item.name} from ${result.business.name}.`,
-    alternates: {
-      canonical: `/b/${encodeURIComponent(result.business.slug)}/p/${encodeURIComponent(item.id)}`,
-    },
+    title,
+    description,
+    alternates: { canonical: url },
     openGraph: {
-      title: `${item.name} · ${result.business.name}`,
-      description: item.description ?? undefined,
+      type: "website",
+      siteName: "ẸwáTrade",
+      url,
+      title,
+      description,
+      ...(image ? { images: [image] } : {}),
+    },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title,
+      description,
+      ...(image ? { images: [image.url] } : {}),
     },
   }
 }
