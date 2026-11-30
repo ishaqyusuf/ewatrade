@@ -3,14 +3,69 @@ import {
   completeDomainRegistration,
   listDomainConnectionsForReconciliation,
   listDueManagedDomains,
+  listStalledDomainRefunds,
   listUncertainDomainOrders,
   reconcileManagedDomain,
+  touchDomainRefundRetry,
 } from "@ewatrade/db/queries"
-import { createDomainProvider } from "@ewatrade/domains"
+import { PaystackClient, createDomainProvider } from "@ewatrade/domains"
 
 import { domainConnectionVerificationHandler } from "./domain-connection-verification"
 
 export type DomainReconciliationPayload = { limit?: number }
+
+/** A refund request waits this long for Paystack's webhook before a retry. */
+export const STALLED_REFUND_AFTER_MS = 30 * 60_000
+/** The first request plus four retries; after that an operator takes over. */
+export const MAX_REFUND_REQUESTS = 5
+
+type RefundClient = Pick<PaystackClient, "refundTransaction">
+type DbClient = Parameters<typeof touchDomainRefundRetry>[0]
+
+/**
+ * Re-sends refunds that never reached Paystack (the registration job's
+ * request failed). A refund Paystack already holds sends a webhook, which
+ * takes the order out of this list; a duplicate request is refused by
+ * Paystack, so retrying never pays out twice.
+ */
+export async function retryStalledDomainRefunds(
+  db: DbClient,
+  paystack: RefundClient,
+  input: { limit: number; now?: Date },
+) {
+  const olderThan = new Date(
+    (input.now ?? new Date()).getTime() - STALLED_REFUND_AFTER_MS,
+  )
+  const orders = await listStalledDomainRefunds(db, {
+    limit: input.limit,
+    olderThan,
+  })
+  let retried = 0
+
+  for (const order of orders) {
+    if (order._count.events >= MAX_REFUND_REQUESTS) continue
+    retried += 1
+    await paystack
+      .refundTransaction({
+        amountMinor: order.amountMinor,
+        currencyCode: order.currencyCode,
+        reference: order.paymentReference,
+      })
+      .then(() =>
+        touchDomainRefundRetry(db, { orderId: order.id, outcome: "requested" }),
+      )
+      .catch((error: unknown) =>
+        touchDomainRefundRetry(db, {
+          error: error instanceof Error ? error.message : "Refund failed",
+          orderId: order.id,
+          outcome: "failed",
+        }),
+      )
+      .catch(() => null)
+  }
+
+  return retried
+}
 
 export async function domainReconciliationHandler(
   input: DomainReconciliationPayload,
@@ -64,6 +119,15 @@ export async function domainReconciliationHandler(
       .catch(() => null)
   }
 
+  const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY?.trim()
+  const retriedRefunds = paystackSecretKey
+    ? await retryStalledDomainRefunds(
+        prisma,
+        new PaystackClient({ secretKey: paystackSecretKey }),
+        { limit },
+      )
+    : 0
+
   const renewalWindow = new Date()
   renewalWindow.setDate(renewalWindow.getDate() + 45)
   const managedDomains = await listDueManagedDomains(prisma, {
@@ -91,5 +155,6 @@ export async function domainReconciliationHandler(
     checkedConnections: connections.length,
     checkedManagedDomains: managedDomains.length,
     checkedUncertainOrders: uncertainOrders.length,
+    retriedRefunds,
   }
 }

@@ -87,3 +87,7 @@ export const connectExternalDomainSchema = z.object({
 export const verifyDomainConnectionSchema = z.object({
   connectionId: z.string().trim().min(1),
 })
+
+export const disconnectDomainConnectionSchema = z.object({
+  connectionId: z.string().trim().min(1),
+})

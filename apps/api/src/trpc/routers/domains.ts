@@ -11,6 +11,7 @@ import {
   createDomainOrder,
   createDomainQuote,
   createExternalDomainConnection,
+  disconnectDomainConnection,
   getDomainOrder,
   getDomainRegistrantProfile,
   isWebsiteDomainsLaunchApproved,
@@ -34,9 +35,11 @@ import { enqueueDomainConnectionVerification } from "@ewatrade/jobs"
 import { TRPCError } from "@trpc/server"
 
 import { buildDomainCheckoutCallbackUrl } from "../../domains/callback-url"
+import { isDomainCheckoutStarted } from "../../domains/checkout-reuse"
 import {
   connectExternalDomainSchema,
   createDomainCheckoutSchema,
+  disconnectDomainConnectionSchema,
   domainAvailabilitySchema,
   domainListSchema,
   domainOrderSchema,
@@ -240,6 +243,13 @@ export const domainsRouter = createTRPCRouter({
         termsAcceptedAt: new Date(),
         termsVersion: input.termsVersion,
       })
+
+      // A retry with the same key reuses the checkout already started:
+      // Paystack refuses a second initialize with the same reference.
+      if (isDomainCheckoutStarted(order)) {
+        return order
+      }
+
       const profile = await getDomainRegistrantProfile(ctx.db, { tenantId })
 
       if (!profile) {
@@ -325,6 +335,27 @@ export const domainsRouter = createTRPCRouter({
           type: connection.verificationRecordType,
           value: connection.verificationRecordValue,
         },
+      }
+    }),
+
+  disconnect: domainsProcedure
+    .input(disconnectDomainConnectionSchema)
+    .mutation(async ({ ctx, input }) => {
+      assertCanManageDomains(ctx.tenantContext.membership.role)
+      try {
+        const connection = await disconnectDomainConnection(ctx.db, {
+          connectionId: input.connectionId,
+          tenantId: ctx.tenantContext.tenant.id,
+        })
+        return { id: connection.id, status: connection.status }
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          error.message === "Domain connection not found."
+        ) {
+          throw new TRPCError({ code: "NOT_FOUND", message: error.message })
+        }
+        throw error
       }
     }),
 

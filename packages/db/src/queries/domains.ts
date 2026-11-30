@@ -871,6 +871,168 @@ export async function updateDomainConnectionStatus(
   })
 }
 
+/**
+ * Stops using a domain for the store. The free EwaTrade address becomes the
+ * main address again. A bought domain stays registered to the owner, and the
+ * hostname stays reserved to this workspace so it can be connected again.
+ */
+export async function disconnectDomainConnection(
+  db: PrismaClient,
+  input: { connectionId: string; tenantId: string },
+) {
+  return db.$transaction(async (tx) => {
+    const connection = await tx.domainConnection.findFirst({
+      where: { id: input.connectionId, tenantId: input.tenantId },
+    })
+
+    if (!connection) {
+      throw new Error("Domain connection not found.")
+    }
+
+    if (connection.status === "DISCONNECTED") {
+      return connection
+    }
+
+    const updated = await tx.domainConnection.update({
+      data: {
+        disconnectedAt: new Date(),
+        failureCode: null,
+        failureMessage: null,
+        isPrimary: false,
+        status: "DISCONNECTED",
+      },
+      where: { id: connection.id },
+    })
+    const customHostname = await tx.tenantHostname.findFirst({
+      select: { id: true, isPrimary: true },
+      where: {
+        hostname: connection.hostname,
+        isCustom: true,
+        surface: TenantHostnameSurface.STOREFRONT,
+        tenantId: connection.tenantId,
+      },
+    })
+
+    if (customHostname) {
+      await tx.tenantHostname.delete({ where: { id: customHostname.id } })
+    }
+
+    const primary = await tx.tenantHostname.findFirst({
+      select: { id: true },
+      where: {
+        isPrimary: true,
+        surface: TenantHostnameSurface.STOREFRONT,
+        tenantId: connection.tenantId,
+      },
+    })
+
+    if (!primary) {
+      const fallback = await tx.tenantHostname.findFirst({
+        orderBy: { createdAt: "asc" },
+        select: { id: true },
+        where: {
+          isCustom: false,
+          surface: TenantHostnameSurface.STOREFRONT,
+          tenantId: connection.tenantId,
+        },
+      })
+
+      if (fallback) {
+        await tx.tenantHostname.update({
+          data: { isPrimary: true },
+          where: { id: fallback.id },
+        })
+      }
+    }
+
+    await tx.site.updateMany({
+      data: { domain: null },
+      where: { domain: connection.hostname, tenantId: connection.tenantId },
+    })
+    await tx.domainEvent.create({
+      data: {
+        connectionId: connection.id,
+        kind: DomainOperationKind.CONNECT,
+        managedDomainId: connection.managedDomainId,
+        payload: { action: "disconnect", previousStatus: connection.status },
+        status: "SUCCEEDED",
+        tenantId: connection.tenantId,
+      },
+    })
+
+    return updated
+  })
+}
+
+/** Paid-for refunds whose refund request never reached the payment provider. */
+export async function listStalledDomainRefunds(
+  db: DbClient,
+  input: { olderThan: Date; limit?: number },
+) {
+  return db.domainOrder.findMany({
+    orderBy: { updatedAt: "asc" },
+    select: {
+      _count: {
+        select: {
+          // The refund request plus each retry; webhooks carry an event id.
+          events: {
+            where: {
+              kind: DomainOperationKind.REFUND,
+              providerEventId: null,
+            },
+          },
+        },
+      },
+      amountMinor: true,
+      currencyCode: true,
+      id: true,
+      paymentReference: true,
+      tenantId: true,
+    },
+    take: Math.min(input.limit ?? 100, 500),
+    where: {
+      // Any provider refund webhook means the request reached Paystack.
+      events: {
+        none: {
+          kind: DomainOperationKind.REFUND,
+          providerEventId: { not: null },
+        },
+      },
+      paymentStatus: DomainPaymentStatus.REFUND_PENDING,
+      updatedAt: { lt: input.olderThan },
+    },
+  })
+}
+
+/** Moves a stalled refund to the back of the queue after a retry. */
+export async function touchDomainRefundRetry(
+  db: DbClient,
+  input: { orderId: string; outcome: "requested" | "failed"; error?: string },
+) {
+  const order = await db.domainOrder.update({
+    data: { updatedAt: new Date() },
+    where: {
+      id: input.orderId,
+      paymentStatus: DomainPaymentStatus.REFUND_PENDING,
+    },
+  })
+  await db.domainEvent.create({
+    data: {
+      kind: DomainOperationKind.REFUND,
+      orderId: order.id,
+      payload: {
+        action: "retry",
+        error: input.error?.slice(0, 500) ?? null,
+        outcome: input.outcome,
+      },
+      provider: order.provider,
+      status: input.outcome === "requested" ? "PENDING" : "FAILED",
+      tenantId: order.tenantId,
+    },
+  })
+  return order
+}
+
 export async function listDomainConnections(
   db: DbClient,
   input: {
