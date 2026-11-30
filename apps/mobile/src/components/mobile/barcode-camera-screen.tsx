@@ -1,7 +1,10 @@
 import { ActionButton } from "@/components/mobile/action-button"
+import { EmptyState } from "@/components/mobile/empty-state"
+import { RowDivider } from "@/components/mobile/green-till/kit"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Icon } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Text } from "@/components/ui/text"
 import { useColorScheme } from "@/hooks/use-color"
 import { barcodeScanValue, distinctScannedBarcodes } from "@/lib/barcode-scan"
@@ -35,8 +38,8 @@ const BARCODE_TYPES: BarcodeType[] = [
 export function BarcodeCameraScreen({
   onRead,
   onCancel,
-  cancelLabel = "Enter barcode manually",
-  instructions = "Point the camera at one barcode. The code fills automatically when it is read.",
+  cancelLabel = "Type the barcode instead",
+  instructions = "Point at one barcode",
 }: {
   onRead: (code: string) => void
   onCancel: () => void
@@ -135,55 +138,81 @@ export function BarcodeCameraScreen({
         )
     }
   }
+  const { colorScheme } = useColorScheme()
+  // Icons on the camera read the light-on-camera colour, not theme tokens.
+  const onCamera = GREEN_TILL_THEME[colorScheme].cream
+  const round = "size-12 items-center justify-center rounded-full bg-overlay"
   return (
     <View className="flex-1 bg-background">
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="gap-5 px-4 pt-4 pb-6"
-      >
-        <Text className="text-sm text-muted-foreground">{instructions}</Text>
+      <View className="flex-1 gap-3 px-4 pt-3">
         {error ? <StatusBanner tone="warning" message={error} /> : null}
         {!permission ? (
-          <Text className="text-muted-foreground">Checking camera access…</Text>
+          <Skeleton className="flex-1 rounded-3xl" />
         ) : !permission.granted ? (
-          <View className="gap-4">
-            <StatusBanner
-              tone="default"
-              message="Allow camera access to scan a barcode. Manual entry is always available."
-            />
-            <ActionButton
-              onPress={
-                permission.canAskAgain
-                  ? allowCamera
-                  : () => void Linking.openSettings()
+          <View className="flex-1 justify-center">
+            <EmptyState
+              actionLabel={
+                permission.canAskAgain ? "Allow camera" : "Open camera settings"
               }
-            >
-              {permission.canAskAgain ? "Allow camera" : "Open camera settings"}
-            </ActionButton>
+              actionProps={{
+                icon: "Camera",
+                onPress: permission.canAskAgain
+                  ? allowCamera
+                  : () => void Linking.openSettings(),
+              }}
+              icon="Camera"
+              message="Or type the barcode yourself."
+              title="Allow the camera to scan"
+              variant="flat"
+            />
           </View>
         ) : choices.length ? (
-          <View className="gap-3">
+          <ScrollView contentContainerClassName="gap-3 pb-4">
             <Text
               accessibilityRole="header"
-              className="font-bold text-foreground"
+              className="px-1 text-base font-bold [-rn-line-height:22] text-foreground"
             >
-              Choose the barcode to use
+              {`${choices.length} barcodes in view. Which one?`}
             </Text>
-            {choices.map((code) => (
-              <ActionButton
-                key={code}
-                variant="outline"
-                onPress={() => accept(code)}
-              >
-                {code}
-              </ActionButton>
-            ))}
-            <ActionButton variant="outline" onPress={() => setChoices([])}>
+            <View className="rounded-[20px] bg-card shadow-sm">
+              <View className="overflow-hidden rounded-[20px]">
+                {choices.map((code, index) => (
+                  <View key={code}>
+                    {index > 0 ? <RowDivider position="top" /> : null}
+                    <Pressable
+                      accessibilityLabel={`Use barcode ${code}`}
+                      accessibilityRole="button"
+                      className="min-h-[56px] flex-row items-center gap-3 px-3.5 py-3"
+                      haptic
+                      onPress={() => accept(code)}
+                    >
+                      <Icon
+                        className="size-[18px] text-muted-foreground"
+                        name="BarcodeScan"
+                      />
+                      <Text className="min-w-0 flex-1 text-base font-bold tabular-nums [-rn-line-height:22] text-foreground">
+                        {code}
+                      </Text>
+                      <Icon
+                        className="size-[16px] text-muted-foreground"
+                        name="ChevronRight"
+                      />
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
+            </View>
+            <ActionButton
+              icon="RefreshCw"
+              variant="outline"
+              onPress={() => setChoices([])}
+            >
               Scan again
             </ActionButton>
-          </View>
+          </ScrollView>
         ) : foreground ? (
-          <View className="h-80 overflow-hidden rounded-2xl border border-border">
+          // The camera takes the free height; controls float on it.
+          <View className="min-h-[240px] flex-1 overflow-hidden rounded-3xl bg-overlay">
             <CameraView
               ref={camera}
               style={{ flex: 1 }}
@@ -202,41 +231,64 @@ export function BarcodeCameraScreen({
               onMountError={() => {
                 setReady(false)
                 setError(
-                  "The camera is unavailable. Close the scanner and type the barcode, or try again.",
+                  "The camera is unavailable. Type the barcode instead, or try again.",
                 )
               }}
             />
+            <View
+              className="absolute inset-x-0 top-0 flex-row items-start justify-between p-3"
+              pointerEvents="box-none"
+            >
+              <Pressable
+                accessibilityLabel={
+                  torch ? "Turn off flashlight" : "Turn on flashlight"
+                }
+                accessibilityRole="switch"
+                accessibilityState={{ checked: torch, disabled: !ready }}
+                className={round}
+                disabled={!ready}
+                haptic
+                onPress={() => setTorch((on) => !on)}
+              >
+                <Icon
+                  className="size-[22px]"
+                  color={onCamera}
+                  name={torch ? "FlashOff" : "Flashlight"}
+                />
+              </Pressable>
+              {Platform.OS === "android" ? (
+                <Pressable
+                  accessibilityLabel="Take photo to read barcode"
+                  accessibilityRole="button"
+                  accessibilityState={{ busy, disabled: !ready || busy }}
+                  className={round}
+                  disabled={!ready || busy}
+                  haptic
+                  onPress={takePhoto}
+                >
+                  <Icon
+                    className="size-[22px]"
+                    color={onCamera}
+                    name="Camera"
+                  />
+                </Pressable>
+              ) : null}
+            </View>
+            <View
+              className="absolute inset-x-0 bottom-0 items-center px-4 pb-4"
+              pointerEvents="none"
+            >
+              <Text className="rounded-full bg-overlay px-3.5 py-1.5 text-center text-xs font-bold text-cream">
+                {busy ? "Reading the photo…" : instructions}
+              </Text>
+            </View>
           </View>
         ) : null}
-        {permission?.granted && !choices.length && foreground ? (
-          <ActionButton
-            icon={torch ? "FlashOff" : "Flashlight"}
-            variant="outline"
-            disabled={!ready}
-            accessibilityState={{ checked: torch }}
-            onPress={() => setTorch((on) => !on)}
-          >
-            {torch ? "Turn off flashlight" : "Turn on flashlight"}
-          </ActionButton>
-        ) : null}
-        {permission?.granted && !choices.length && Platform.OS === "android" ? (
-          <ActionButton
-            icon="Camera"
-            variant="outline"
-            disabled={!ready || !foreground}
-            isLoading={busy}
-            onPress={takePhoto}
-          >
-            Take photo to read barcode
-          </ActionButton>
-        ) : null}
-      </ScrollView>
-      <View style={{ paddingBottom: insets.bottom + 12 }}>
-        <View className="border-t border-border px-4 pt-3">
-          <ActionButton variant="outline" onPress={onCancel}>
-            {cancelLabel}
-          </ActionButton>
-        </View>
+      </View>
+      <View className="px-4 pt-3" style={{ paddingBottom: insets.bottom + 12 }}>
+        <ActionButton icon="Pencil" variant="outline" onPress={onCancel}>
+          {cancelLabel}
+        </ActionButton>
       </View>
     </View>
   )
@@ -301,8 +353,7 @@ export function DockedBarcodeScanner({
     void Haptics.selectionAsync().catch(() => {})
     onRead(code)
   }
-  const round =
-    "size-12 items-center justify-center rounded-full bg-overlay active:opacity-80"
+  const round = "size-12 items-center justify-center rounded-full bg-overlay"
   return (
     <View className="flex-1 overflow-hidden rounded-t-[24px] bg-overlay">
       {permission?.granted && foreground ? (
