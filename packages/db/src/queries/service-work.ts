@@ -42,6 +42,7 @@ import {
   isCommercialOrderFulfillmentAllowed,
   readCommercialOrderLinesComplete,
 } from "./commercial-order-completion"
+import { creditCancelledServiceWorkInTransaction } from "./commercial-order-credits"
 import { createCommercialOrderInTransaction } from "./commercial-orders"
 import {
   type CommercialPaymentMethodValue,
@@ -294,6 +295,11 @@ function serializeJob(job: JobGraph) {
     balanceDueMinor: Math.max(
       0,
       job.commercialOrder.totalMinor - amountPaidMinor,
+    ),
+    /** Paid above what the order now charges (cancelled work), to give back. */
+    refundableMinor: Math.max(
+      0,
+      amountPaidMinor - job.commercialOrder.totalMinor,
     ),
     createdAt: job.createdAt,
     currentAssigneeUserId: job.currentAssigneeUserId,
@@ -1306,6 +1312,20 @@ export async function transitionServiceJobLineInTransaction(
     },
   })
   onEvent?.(event)
+  if (next === ServiceJobLineStatus.CANCELLED)
+    await creditCancelledServiceWorkInTransaction(tx, {
+      actorUserId: input.actorUserId,
+      cancelledQuantity: line.allocatedQuantity.toString(),
+      clientOperationId: `service-cancel:${event.id}`,
+      orderId: line.serviceJob.commercialOrderId,
+      orderLineId: line.commercialOrderLineId,
+      reason:
+        `Work cancelled: ${input.reason?.trim() || "no reason given"}`.slice(
+          0,
+          500,
+        ),
+      tenantId: input.tenantId,
+    })
   await tx.serviceJob.update({
     data: { revision: { increment: 1 } },
     where: { id: line.serviceJobId },
@@ -2117,11 +2137,7 @@ export async function readServiceEvidenceFile(
       tenantId: input.tenantId,
     },
   })
-  if (
-    !evidence?.contentDigest ||
-    !evidence.contentType ||
-    !evidence.sizeBytes
-  )
+  if (!evidence?.contentDigest || !evidence.contentType || !evidence.sizeBytes)
     throw new CatalogError(
       "SERVICE_EVIDENCE_UNAVAILABLE",
       "This photo is not available.",

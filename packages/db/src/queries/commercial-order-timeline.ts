@@ -44,7 +44,7 @@ export type CommercialOrderTimelineItem = {
   reason: string | null
   disposition: string | null
   /** credited: why the total dropped. */
-  creditKind: "overcharge" | "returned_items" | null
+  creditKind: "overcharge" | "returned_items" | "cancelled_work" | null
   lines: { label: string; quantity: string }[]
   changes: CommercialOrderTimelineChange[]
   linkedOrder: { id: string; orderNumber: string } | null
@@ -504,7 +504,11 @@ export async function getCommercialOrderTimeline(
       amountMinor: credit.amountMinor,
       reason: credit.reason,
       creditKind:
-        credit.kind === "OVERCHARGE" ? "overcharge" : "returned_items",
+        credit.kind === "OVERCHARGE"
+          ? "overcharge"
+          : credit.kind === "CANCELLED_WORK"
+            ? "cancelled_work"
+            : "returned_items",
       changes: [{ field: "total", before: totalBefore, after: totalAfter }],
     })
     totalAfter = totalBefore

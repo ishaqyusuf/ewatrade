@@ -57,7 +57,7 @@ async function applyCredit(
     actorUserId: string
     amountMinor: number
     clientOperationId: string
-    kind: "OVERCHARGE" | "RETURNED_ITEMS"
+    kind: "OVERCHARGE" | "RETURNED_ITEMS" | "CANCELLED_WORK"
     payloadHash: string
     productReturnIds?: string[]
     reason: string
@@ -421,4 +421,87 @@ export function returnCommercialOrderItems(
   return runInOwnTransaction(db, (tx) =>
     returnCommercialOrderItemsInTransaction(tx, input),
   )
+}
+
+/** What the cancelled part of a charged line was sold for, pro rata. */
+export function cancelledWorkValueMinor(input: {
+  lineQuantity: string
+  lineTotalMinor: number
+  cancelledQuantity: string
+}) {
+  const sold = Number(input.lineQuantity)
+  const cut = Number(input.cancelledQuantity)
+  if (!(sold > 0) || !(cut > 0) || input.lineTotalMinor <= 0) return 0
+  return Math.round((input.lineTotalMinor * Math.min(cut, sold)) / sold)
+}
+
+export type CreditCancelledServiceWorkInput = {
+  tenantId: string
+  orderId: string
+  orderLineId: string
+  /** The allocation that was cancelled, in the order line's quantity. */
+  cancelledQuantity: string
+  actorUserId: string
+  clientOperationId: string
+  reason: string
+}
+
+/**
+ * Owner rule (30 Nov 2026, "Cancel charge, refund"): cancelled service work is
+ * no longer charged. The order's total drops by the cancelled work's value, so
+ * nothing stays owed for it; money already taken shows as paid above the
+ * total, for staff to refund. An order left with nothing to charge and no
+ * money taken closes as cancelled. The caller holds the order lock (the
+ * service-work line lock takes it). Replays return the original credit.
+ */
+export async function creditCancelledServiceWorkInTransaction(
+  tx: Prisma.TransactionClient,
+  input: CreditCancelledServiceWorkInput,
+) {
+  assertCommand(input)
+  const payloadHash = digest({
+    tenantId: input.tenantId,
+    orderId: input.orderId,
+    orderLineId: input.orderLineId,
+    cancelledQuantity: input.cancelledQuantity,
+    actorUserId: input.actorUserId,
+    clientOperationId: input.clientOperationId,
+    reason: input.reason.trim(),
+  })
+  const previous = await replayCredit(tx, { ...input, payloadHash })
+  if (previous) return previous
+  const order = await tx.commercialOrder.findFirst({
+    where: { id: input.orderId, tenantId: input.tenantId },
+    include: { payments: { select: { id: true } } },
+  })
+  if (!order) throw new CatalogError("ORDER_NOT_FOUND", "Order not found.")
+  const line = await tx.commercialOrderLine.findFirst({
+    where: { id: input.orderLineId, orderId: order.id },
+    select: { quantity: true, totalMinor: true },
+  })
+  if (!line) throw new CatalogError("ORDER_NOT_FOUND", "Order item not found.")
+  const value = Math.min(
+    order.totalMinor,
+    cancelledWorkValueMinor({
+      lineQuantity: line.quantity.toString(),
+      lineTotalMinor: line.totalMinor,
+      cancelledQuantity: input.cancelledQuantity,
+    }),
+  )
+  if (value <= 0 || ["CANCELLED", "REFUNDED"].includes(order.status))
+    return null
+  const credit = await applyCredit(tx, {
+    ...input,
+    storeId: order.storeId,
+    amountMinor: value,
+    kind: "CANCELLED_WORK",
+    payloadHash,
+  })
+  if (order.totalMinor - value === 0 && order.payments.length === 0)
+    await tx.commercialOrder.update({
+      where: { id: order.id },
+      data: { status: "CANCELLED" },
+    })
+  else await settlePaymentStatus(tx, order.id)
+  return credit
 }

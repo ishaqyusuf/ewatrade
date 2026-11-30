@@ -423,6 +423,8 @@ model CommercialOrderAttachment {
 enum CommercialOrderCreditKind {
   OVERCHARGE
   RETURNED_ITEMS
+  /// The service work behind the charged line was cancelled (owner rule 30 Nov 2026: cancel the charge, refund what was paid).
+  CANCELLED_WORK
 }
 
 /// Immutable post-sale credit: the order's totalMinor drops by amountMinor and
