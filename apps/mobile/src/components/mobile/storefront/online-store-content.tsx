@@ -16,7 +16,7 @@ import { useRouter } from "expo-router"
 import { useState } from "react"
 import { ScrollView } from "react-native"
 import { PublishStoreSheet, usePublishStoreSheet } from "./publish-store-sheet"
-import { StoreLinkActions } from "./store-link-actions"
+import { StoreAddressRow } from "./store-link-actions"
 import { storefrontStatusCopy, useStorefrontStatus } from "./storefront-status"
 
 /**
@@ -137,9 +137,7 @@ export function OnlineStoreContent() {
             <StatusPill label={copy.pill.label} tone={copy.pill.tone} />
           </View>
 
-          {live ? (
-            <StoreLinkActions primary={!copy.action} url={status.url} />
-          ) : null}
+          {live ? <StoreAddressRow url={status.url} /> : null}
 
           {status.nextAction === "set_up" ? (
             <View className="gap-3">

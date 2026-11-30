@@ -1,15 +1,15 @@
 import { AuthMethodButton } from "@/components/mobile/auth-header"
-import {
-  ListCard,
-  RecordRow,
-  StatusPill,
-} from "@/components/mobile/green-till/kit"
+import { RowDivider, StatusPill } from "@/components/mobile/green-till/kit"
 import { Icon } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
+import { useColorScheme } from "@/hooks/use-color"
+import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
+import { cn } from "@/lib/utils"
 import { useRouter } from "expo-router"
-import { StoreLinkActions } from "./store-link-actions"
+import { View as NativeView } from "react-native"
+import { StoreShareButton } from "./store-link-actions"
 import {
   storefrontNeedsOwner,
   storefrontStatusCopy,
@@ -28,6 +28,8 @@ export function OnlineStoreHomeCard({
   placement: "top" | "bottom"
 }) {
   const router = useRouter()
+  const { colorScheme } = useColorScheme()
+  const palette = GREEN_TILL_THEME[colorScheme]
   const { owner, offline, query } = useStorefrontStatus()
   if (!owner) return null
   const status = query.data
@@ -54,43 +56,58 @@ export function OnlineStoreHomeCard({
   const live = status.state === "live"
   const waiting = status.waiting.orders + status.waiting.requests
   const open = () => router.push("/online-store-modal")
+  // One status row, one step only when there is one, and Share as a round
+  // button once live (the Online store screen has Open and the address).
   return (
-    <View className="mt-4 gap-3" testID="online-store-home-card">
-      <ListCard>
-        <Pressable
-          accessibilityLabel={`Online store. ${copy.pill.label}. ${copy.title}. ${copy.detail ?? ""}`}
-          accessibilityRole="button"
-          className="-mx-3.5 flex-row items-start gap-3 px-3.5 py-3.5"
-          haptic
-          onPress={open}
-        >
-          <View className="size-[38px] items-center justify-center rounded-full bg-muted">
-            <Icon className="size-[18px] text-muted-foreground" name="Store" />
-          </View>
-          <View className="min-w-0 flex-1 gap-0.5">
-            <View className="flex-row flex-wrap items-center justify-between gap-2">
+    <View
+      className="mt-4 rounded-[20px] bg-card shadow-sm"
+      testID="online-store-home-card"
+    >
+      <View className="overflow-hidden rounded-[20px]">
+        <View className="flex-row items-center gap-3 px-3.5 py-3">
+          <Pressable
+            accessibilityLabel={`Online store. ${copy.pill.label}. ${copy.title}. ${copy.detail ?? ""}`}
+            accessibilityRole="button"
+            className="min-w-0 flex-1 flex-row items-center gap-3"
+            haptic
+            onPress={open}
+          >
+            <View
+              className={cn(
+                "size-[40px] items-center justify-center rounded-[13px]",
+                live ? "bg-accent" : "bg-muted",
+              )}
+            >
+              <Icon
+                className={cn(
+                  "size-[19px]",
+                  live ? "text-accent-foreground" : "text-muted-foreground",
+                )}
+                name="Store"
+              />
+            </View>
+            <View className="min-w-0 flex-1 gap-0.5">
               <Text className="text-xs font-bold [-rn-line-height:18] text-muted-foreground">
                 Online store
               </Text>
-              <StatusPill label={copy.pill.label} tone={copy.pill.tone} />
-            </View>
-            <Text className="text-base font-bold [-rn-line-height:22] text-foreground">
-              {copy.title}
-            </Text>
-            {copy.detail ? (
-              <Text className="text-sm [-rn-line-height:20] text-muted-foreground">
-                {copy.detail}
+              <Text className="text-base font-bold [-rn-line-height:22] text-foreground">
+                {copy.title}
               </Text>
-            ) : null}
-          </View>
-        </Pressable>
-        {live ? (
-          <View className="py-3">
-            <StoreLinkActions primary={!copy.action} url={status.url} />
-          </View>
-        ) : null}
+              {copy.detail ? (
+                <Text className="text-sm [-rn-line-height:20] text-muted-foreground">
+                  {copy.detail}
+                </Text>
+              ) : null}
+            </View>
+          </Pressable>
+          {live ? (
+            <StoreShareButton url={status.url} />
+          ) : (
+            <StatusPill label={copy.pill.label} tone={copy.pill.tone} />
+          )}
+        </View>
         {copy.action ? (
-          <View className="py-3">
+          <View className="px-3.5 pb-3.5">
             <AuthMethodButton
               icon={status.nextAction === "set_up" ? "Store" : "Globe"}
               label={copy.action}
@@ -100,23 +117,47 @@ export function OnlineStoreHomeCard({
           </View>
         ) : null}
         {waiting > 0 ? (
-          <RecordRow
-            avatar={{ icon: "ClipboardList", tint: "amber" }}
-            meta="Approve, take payment and reply"
-            onPress={() => router.push("/website-requests")}
-            testID="online-store-home-requests"
-            title={`${waiting} ${waiting === 1 ? "request" : "requests"} from your store waiting`}
-          />
-        ) : live ? (
-          <RecordRow
-            avatar={{ icon: "ClipboardList", tint: "muted" }}
-            meta="Nothing waiting"
-            onPress={() => router.push("/website-requests")}
-            testID="online-store-home-requests"
-            title="Website requests"
-          />
+          <View>
+            <RowDivider position="top" />
+            <Pressable
+              accessibilityRole="button"
+              className="min-h-[56px] flex-row items-center gap-3 px-3.5 py-3"
+              haptic
+              onPress={() => router.push("/website-requests")}
+              testID="online-store-home-requests"
+            >
+              <NativeView
+                style={{
+                  alignItems: "center",
+                  backgroundColor: palette.amber,
+                  borderRadius: 13,
+                  height: 40,
+                  justifyContent: "center",
+                  width: 40,
+                }}
+              >
+                <Icon
+                  className="size-[19px]"
+                  color={palette.amberForeground}
+                  name="ClipboardList"
+                />
+              </NativeView>
+              <View className="min-w-0 flex-1 gap-0.5">
+                <Text className="text-[15px] font-bold [-rn-line-height:21] text-foreground">
+                  {`${waiting} ${waiting === 1 ? "request" : "requests"} from your store waiting`}
+                </Text>
+                <Text className="text-xs [-rn-line-height:18] text-muted-foreground">
+                  Approve, take payment and reply
+                </Text>
+              </View>
+              <Icon
+                className="size-[16px] text-muted-foreground"
+                name="ChevronRight"
+              />
+            </Pressable>
+          </View>
         ) : null}
-      </ListCard>
+      </View>
     </View>
   )
 }
