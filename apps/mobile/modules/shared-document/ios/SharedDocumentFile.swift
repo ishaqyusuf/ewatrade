@@ -91,8 +91,11 @@ enum SharedDocumentFile {
           "contentType": format.contentType, "size": preview.count, "pageCount": pageCount
         ]
       } catch {
+        // Drop an unreadable share so it can't block newer ones behind it,
+        // matching the Android inbox.
         try? manager.removeItem(at: active)
-        throw error
+        try? manager.removeItem(at: entry)
+        continue
       }
     }
     return nil

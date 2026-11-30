@@ -21,7 +21,9 @@ final class SharedDocumentViewController: UIViewController {
     let matches = attachments.compactMap { provider in
       identifiers.first(where: provider.hasItemConformingToTypeIdentifier).map { (provider, $0) }
     }
-    guard attachments.count == 1, matches.count == 1, let (provider, identifier) = matches.first else {
+    // Safari and Mail add the page or message link as a separate item beside
+    // the file, so only count supported files. More than one is still refused.
+    guard matches.count == 1, let (provider, identifier) = matches.first else {
       showResult(saved: false)
       return
     }
