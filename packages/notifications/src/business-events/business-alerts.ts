@@ -12,6 +12,7 @@ export const businessAlertTypes = [
   "order.storefront_requested",
   "service.storefront_requested",
   "customer.storefront_replied",
+  "request.storefront_reminder",
   "payment.storefront_reported",
   "inventory.low_stock",
   "inventory.out_of_stock",
@@ -39,6 +40,8 @@ export const storefrontRepliedAlertPayload = z
     customerLabel: label.nullable(),
   })
   .strict()
+/** A request still waiting for the business a day after it arrived. */
+export const storefrontReminderAlertPayload = storefrontRepliedAlertPayload
 export const storefrontPaymentReportedAlertPayload = z
   .object({
     /** The storefront order request the claim belongs to, when there is one. */
@@ -65,6 +68,9 @@ export type StorefrontRequestedAlertPayload = z.infer<
 export type StorefrontRepliedAlertPayload = z.infer<
   typeof storefrontRepliedAlertPayload
 >
+export type StorefrontReminderAlertPayload = z.infer<
+  typeof storefrontReminderAlertPayload
+>
 export type StorefrontPaymentReportedAlertPayload = z.infer<
   typeof storefrontPaymentReportedAlertPayload
 >
@@ -76,6 +82,7 @@ export type BusinessAlertPayloadByType = {
   "order.storefront_requested": StorefrontRequestedAlertPayload
   "service.storefront_requested": StorefrontRequestedAlertPayload
   "customer.storefront_replied": StorefrontRepliedAlertPayload
+  "request.storefront_reminder": StorefrontReminderAlertPayload
   "payment.storefront_reported": StorefrontPaymentReportedAlertPayload
   "inventory.low_stock": StockThresholdAlertPayload
   "inventory.out_of_stock": StockThresholdAlertPayload
@@ -85,6 +92,7 @@ export const businessAlertPayloadSchemas = {
   "order.storefront_requested": storefrontRequestedAlertPayload,
   "service.storefront_requested": storefrontRequestedAlertPayload,
   "customer.storefront_replied": storefrontRepliedAlertPayload,
+  "request.storefront_reminder": storefrontReminderAlertPayload,
   "payment.storefront_reported": storefrontPaymentReportedAlertPayload,
   "inventory.low_stock": stockThresholdAlertPayload,
   "inventory.out_of_stock": stockThresholdAlertPayload,
@@ -107,7 +115,8 @@ export function businessAlertPath(
       return `/website-requests/${encodeURIComponent(storefrontRequestedAlertPayload.parse(raw).requestId)}`
     case "service.storefront_requested":
       return `/website-requests/${encodeURIComponent(storefrontRequestedAlertPayload.parse(raw).requestId)}?kind=service`
-    case "customer.storefront_replied": {
+    case "customer.storefront_replied":
+    case "request.storefront_reminder": {
       const payload = storefrontRepliedAlertPayload.parse(raw)
       return `/website-requests/${encodeURIComponent(payload.requestId)}${payload.requestKind === "service" ? "?kind=service" : ""}`
     }
@@ -149,6 +158,13 @@ export function presentBusinessAlert(
       return {
         title: `${payload.customerLabel ?? "A customer"} replied`,
         body: `On ${payload.requestKind} request ${payload.reference}`,
+      }
+    }
+    case "request.storefront_reminder": {
+      const payload = storefrontReminderAlertPayload.parse(raw)
+      return {
+        title: `Still waiting: ${payload.requestKind} request ${payload.reference}`,
+        body: `${payload.customerLabel ?? "A customer"} is waiting for your reply.`,
       }
     }
     case "payment.storefront_reported": {

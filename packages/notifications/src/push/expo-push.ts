@@ -17,7 +17,10 @@ export type ExpoPushResult = {
   sent: number
   failed: number
   unregisteredTokens: string[]
+  /** One outcome per input message, in input order. */
+  outcomes: ExpoPushOutcome[]
 }
+export type ExpoPushOutcome = "sent" | "failed" | "unregistered"
 
 type Ticket =
   | { status: "ok"; id: string }
@@ -43,14 +46,19 @@ export async function sendExpoPushMessages(
   } = {},
 ): Promise<ExpoPushResult> {
   const send = options.fetch ?? fetch
-  const valid = messages.filter((message) => isExpoPushToken(message.to))
+  const outcomes: ExpoPushOutcome[] = messages.map(() => "failed")
+  const valid = messages
+    .map((message, index) => ({ message, index }))
+    .filter(({ message }) => isExpoPushToken(message.to))
   const result: ExpoPushResult = {
     sent: 0,
     failed: messages.length - valid.length,
     unregisteredTokens: [],
+    outcomes,
   }
   for (let start = 0; start < valid.length; start += BATCH) {
-    const batch = valid.slice(start, start + BATCH)
+    const entries = valid.slice(start, start + BATCH)
+    const batch = entries.map((entry) => entry.message)
     let tickets: Ticket[] = []
     try {
       const response = await send(EXPO_PUSH_URL, {
@@ -75,18 +83,21 @@ export async function sendExpoPushMessages(
       result.failed += batch.length
       continue
     }
-    batch.forEach((message, index) => {
+    entries.forEach(({ message, index: inputIndex }, index) => {
       const ticket = tickets[index]
       if (ticket?.status === "ok") {
         result.sent++
+        outcomes[inputIndex] = "sent"
         return
       }
       result.failed++
       if (
         ticket?.status === "error" &&
         ticket.details?.error === "DeviceNotRegistered"
-      )
+      ) {
         result.unregisteredTokens.push(message.to)
+        outcomes[inputIndex] = "unregistered"
+      }
     })
   }
   return result

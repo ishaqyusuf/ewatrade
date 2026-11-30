@@ -4,6 +4,7 @@ import {
   presentBusinessAlert,
   stockThresholdAlertPayload,
   storefrontPaymentReportedAlertPayload,
+  storefrontReminderAlertPayload,
   storefrontRepliedAlertPayload,
   storefrontRequestedAlertPayload,
 } from "./business-alerts"
@@ -199,6 +200,21 @@ const businessAlertHandlers = {
     description: "A customer replied on an online store request.",
     category: "customers",
     schema: storefrontRepliedAlertPayload,
+    subject: (payload) => ({
+      kind:
+        payload.requestKind === "service"
+          ? "storefront_service_request"
+          : "storefront_order_request",
+      id: payload.requestId,
+      label: payload.reference,
+    }),
+  }),
+  "request.storefront_reminder": alertHandler({
+    type: "request.storefront_reminder",
+    label: "Request still waiting",
+    description: "An online store request has waited a day for your reply.",
+    category: "orders",
+    schema: storefrontReminderAlertPayload,
     subject: (payload) => ({
       kind:
         payload.requestKind === "service"

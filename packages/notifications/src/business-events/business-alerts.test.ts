@@ -144,6 +144,40 @@ test("expo push reports unregistered tokens and skips malformed ones", async () 
     sent: 1,
     failed: 2,
     unregisteredTokens: ["ExponentPushToken[bbbbbbbbbb]"],
+    outcomes: ["sent", "unregistered", "failed"],
   })
   expect((bodies[0] as unknown[]).length).toBe(2)
+})
+
+test("reminders read as still waiting and open the same request", () => {
+  const payload = {
+    requestKind: "order" as const,
+    requestId: "req_1",
+    reference: "R-123",
+    customerLabel: "Ada",
+  }
+  expect(presentBusinessAlert("request.storefront_reminder", payload)).toEqual({
+    title: "Still waiting: order request R-123",
+    body: "Ada is waiting for your reply.",
+  })
+  expect(businessAlertPath("request.storefront_reminder", payload)).toBe(
+    "/website-requests/req_1",
+  )
+  expect(
+    businessAlertPath("request.storefront_reminder", {
+      ...payload,
+      requestKind: "service",
+    }),
+  ).toBe("/website-requests/req_1?kind=service")
+  expect(
+    presentBusinessEventPayload(
+      "request.storefront_reminder",
+      payload,
+      "System",
+    ).subject,
+  ).toEqual({
+    kind: "storefront_order_request",
+    id: "req_1",
+    label: "R-123",
+  })
 })

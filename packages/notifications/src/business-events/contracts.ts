@@ -79,6 +79,7 @@ export const businessEventTypes = [
   "finance.opening_recorded",
   "finance.correction_recorded",
   "finance.period_closed",
+  "request.storefront_reminder",
   "communication.manual_message_recorded",
   "communication.delivery_changed",
   "settings.store_changed",
