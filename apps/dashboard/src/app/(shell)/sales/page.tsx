@@ -66,7 +66,7 @@ export default async function SalesRoutePage({
       ? [prefetch(trpc.catalog.listItems.queryOptions({}))]
       : []),
     queryClient.prefetchInfiniteQuery(
-      trpc.orders.listPage.infiniteQueryOptions(
+      trpc.orders.listRows.infiniteQueryOptions(
         { ...getOrderListPageInput(filter), sort, storeId: store.id },
         {
           getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,

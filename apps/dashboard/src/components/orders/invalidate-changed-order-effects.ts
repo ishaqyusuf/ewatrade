@@ -40,6 +40,7 @@ export async function invalidateChangedOrderEffects(
   await Promise.allSettled([
     ...[
       trpc.orders.listPage.pathKey(),
+      trpc.orders.listRows.pathKey(),
       trpc.catalog.detail.pathKey(),
       trpc.customers.getById.pathKey(),
       trpc.services.getJob.pathKey(),

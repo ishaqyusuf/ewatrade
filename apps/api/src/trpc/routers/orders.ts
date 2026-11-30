@@ -26,6 +26,7 @@ import {
   getCommercialOrderSalesReport,
   getCommercialPaymentTotals,
   listCommercialOrderPaymentsPage,
+  listCommercialOrderRowsPage,
   listCommercialOrders,
   listCommercialOrdersPage,
   lookupCommercialOrders,
@@ -549,6 +550,28 @@ export const ordersRouter = createTRPCRouter({
           )
         : undefined
       return listCommercialOrdersPage(ctx.db, {
+        ...input,
+        ...(await orderScope(ctx, { storeId, mine: input.mine })),
+      })
+    }),
+
+  /**
+   * Same filters, order and cursor as `listPage`, one slim row per Order
+   * (number, customer, date, money, item names) for lists that never open
+   * fulfilments, returns, reservations or payments.
+   */
+  listRows: protectedProcedure
+    .input(commercialOrderListPageSchema)
+    .query(async ({ ctx, input }) => {
+      assertCanOperateOrders(ctx.tenantContext.membership.role)
+      const storeId = input.storeId
+        ? resolveStoreId(
+            ctx.tenantContext.stores,
+            ctx.tenantContext.activeStore,
+            input.storeId,
+          )
+        : undefined
+      return listCommercialOrderRowsPage(ctx.db, {
         ...input,
         ...(await orderScope(ctx, { storeId, mine: input.mine })),
       })

@@ -271,7 +271,7 @@ test("Sales hydrates its Store-scoped filtered/sorted first page and fetches onl
   const snapshot = await serverSnapshot(SalesRoutePage, params)
   expect(reads).toHaveLength(1)
   expect(reads[0]).toMatchObject({
-    path: "orders.listPage",
+    path: "orders.listRows",
     input: {
       limit: 25,
       query: "ada",

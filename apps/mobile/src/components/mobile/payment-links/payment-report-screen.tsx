@@ -316,6 +316,7 @@ function ReviewFlow({
           queryClient.invalidateQueries(trpc.orders.timeline.queryFilter()),
           queryClient.invalidateQueries(trpc.orders.list.queryFilter()),
           queryClient.invalidateQueries(trpc.orders.listPage.pathFilter()),
+          queryClient.invalidateQueries(trpc.orders.listRows.pathFilter()),
           queryClient.invalidateQueries(trpc.orders.payments.pathFilter()),
           queryClient.invalidateQueries(
             trpc.businessBanking.linkCandidates.pathFilter(),

@@ -1646,18 +1646,21 @@ export async function countCommercialOrderCustomers(
   return Number(count)
 }
 
-export async function listCommercialOrdersPage(
+export type CommercialOrderPageInput = CommercialOrderListFilter & {
+  cursor?: string
+  limit?: number
+  /** Only orders with money still due (Home's unpaid rule). */
+  owing?: boolean
+  sort?: {
+    direction: "asc" | "desc"
+    field: "orderNumber" | "status" | "createdAt" | "total"
+  }
+}
+
+/** Filter, keyset continuation and count shared by the full and row pages. */
+async function commercialOrderPageQuery(
   db: PrismaClient,
-  input: CommercialOrderListFilter & {
-    cursor?: string
-    limit?: number
-    /** Only orders with money still due (Home's unpaid rule). */
-    owing?: boolean
-    sort?: {
-      direction: "asc" | "desc"
-      field: "orderNumber" | "status" | "createdAt" | "total"
-    }
-  },
+  input: CommercialOrderPageInput,
 ) {
   const limit = Math.min(Math.max(input.limit ?? 20, 1), 50)
   const listed = commercialOrderListWhere(input)
@@ -1682,6 +1685,13 @@ export async function listCommercialOrdersPage(
     : [{ field: "createdAt", direction: "desc", queryField: "createdAt" }]
   const cursor = input.cursor
     ? await db.commercialOrder.findFirst({
+        select: {
+          createdAt: true,
+          id: true,
+          orderNumber: true,
+          status: true,
+          totalMinor: true,
+        },
         where: buildScopedListCursorWhere(
           where,
           input.cursor,
@@ -1713,9 +1723,10 @@ export async function listCommercialOrdersPage(
         { field: "id", direction: tieDirection, value: cursor.id },
       ]
     : []
-  const [records, totalCount] = await Promise.all([
-    db.commercialOrder.findMany({
-      include: orderGraph,
+  return {
+    count: () => db.commercialOrder.count({ where: baseWhere }),
+    limit,
+    findArgs: {
       orderBy,
       take: limit + 1,
       where: cursor
@@ -1724,8 +1735,19 @@ export async function listCommercialOrdersPage(
             continuationKeys,
           ) as Prisma.CommercialOrderWhereInput)
         : where,
-    }),
-    db.commercialOrder.count({ where: baseWhere }),
+    },
+  }
+}
+
+export async function listCommercialOrdersPage(
+  db: PrismaClient,
+  input: CommercialOrderPageInput,
+) {
+  const page = await commercialOrderPageQuery(db, input)
+  const limit = page.limit
+  const [records, totalCount] = await Promise.all([
+    db.commercialOrder.findMany({ include: orderGraph, ...page.findArgs }),
+    page.count(),
   ])
   const hasNextPage = records.length > limit
   const pageRecords = hasNextPage ? records.slice(0, limit) : records
@@ -1736,6 +1758,101 @@ export async function listCommercialOrdersPage(
       input.tenantId,
       pageRecords.map(serializeOrder),
     ),
+    nextCursor: hasNextPage ? pageRecords.at(-1)?.id : undefined,
+    totalCount,
+  }
+}
+
+const orderRowSelect = {
+  _count: { select: { payments: true } },
+  amountPaidMinor: true,
+  createdAt: true,
+  currencyCode: true,
+  customerId: true,
+  customerName: true,
+  customerPhone: true,
+  id: true,
+  lines: {
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      kind: true,
+      quantity: true,
+      snapshot: {
+        select: {
+          catalogItemName: true,
+          customLineRole: true,
+          inventoryUnitName: true,
+          note: true,
+          variantName: true,
+        },
+      },
+    },
+  },
+  orderNumber: true,
+  paymentStatus: true,
+  status: true,
+  storeId: true,
+  totalMinor: true,
+} satisfies Prisma.CommercialOrderSelect
+
+/**
+ * One list row per Order: number, customer, date, money and the item names
+ * the Sales list groups. Same filters, order and cursor as the full page,
+ * without fulfilments, returns, reservations, payments or actors.
+ */
+export async function listCommercialOrderRowsPage(
+  db: PrismaClient,
+  input: CommercialOrderPageInput,
+) {
+  const page = await commercialOrderPageQuery(db, input)
+  const [records, totalCount] = await Promise.all([
+    db.commercialOrder.findMany({ select: orderRowSelect, ...page.findArgs }),
+    page.count(),
+  ])
+  const hasNextPage = records.length > page.limit
+  const pageRecords = hasNextPage ? records.slice(0, page.limit) : records
+
+  return {
+    items: pageRecords.map((order) => {
+      const amountPaidMinor = effectiveCommercialAmountPaid({
+        amountPaidMinor: order.amountPaidMinor,
+        paymentCount: order._count.payments,
+        paymentStatus: order.paymentStatus,
+        totalMinor: order.totalMinor,
+      })
+      return {
+        amountPaidMinor,
+        balanceDueMinor: Math.max(0, order.totalMinor - amountPaidMinor),
+        createdAt: order.createdAt,
+        currencyCode: order.currencyCode,
+        customerId: order.customerId,
+        customerName: order.customerName,
+        customerPhone: order.customerPhone,
+        id: order.id,
+        lines: order.lines.map((line) => ({
+          customLine: serializeCustomLine(line.snapshot),
+          id: line.id,
+          kind:
+            line.kind === SellableOfferingKind.PRODUCT_UNIT
+              ? ("product" as const)
+              : ("service" as const),
+          quantity: line.quantity.toString(),
+          snapshot: line.snapshot
+            ? {
+                catalogItemName: line.snapshot.catalogItemName,
+                inventoryUnitName: line.snapshot.inventoryUnitName,
+                variantName: line.snapshot.variantName,
+              }
+            : null,
+        })),
+        orderNumber: order.orderNumber,
+        paymentStatus: order.paymentStatus,
+        status: order.status,
+        storeId: order.storeId,
+        totalMinor: order.totalMinor,
+      }
+    }),
     nextCursor: hasNextPage ? pageRecords.at(-1)?.id : undefined,
     totalCount,
   }

@@ -164,6 +164,10 @@ export function OrderForm({
           }),
           queryClient.invalidateQueries({
             refetchType: "none",
+            queryKey: trpc.orders.listRows.pathKey(),
+          }),
+          queryClient.invalidateQueries({
+            refetchType: "none",
             queryKey: trpc.catalog.pathKey(),
           }),
           queryClient.invalidateQueries({

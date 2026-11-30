@@ -444,6 +444,7 @@ export function useServiceJobs(focusedJob?: FocusedServiceJob) {
       queryClient.invalidateQueries(trpc.services.getJob.queryFilter()),
       queryClient.invalidateQueries(trpc.orders.list.queryFilter()),
       queryClient.invalidateQueries(trpc.orders.listPage.pathFilter()),
+      queryClient.invalidateQueries(trpc.orders.listRows.pathFilter()),
       queryClient.invalidateQueries(trpc.orders.customerCount.queryFilter()),
       queryClient.invalidateQueries(
         trpc.tenant.featureAvailability.queryFilter(),

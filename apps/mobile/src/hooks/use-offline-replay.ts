@@ -204,6 +204,10 @@ export function useOfflineReplay() {
         refetchFailures,
       ),
       queryClient.invalidateQueries(
+        trpc.orders.listRows.pathFilter(),
+        refetchFailures,
+      ),
+      queryClient.invalidateQueries(
         trpc.orders.customerCount.queryFilter(),
         refetchFailures,
       ),

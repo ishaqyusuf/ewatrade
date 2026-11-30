@@ -251,6 +251,9 @@ export function ServiceIntakeForm({
             queryKey: trpc.orders.listPage.pathKey(),
           }),
           queryClient.invalidateQueries({
+            queryKey: trpc.orders.listRows.pathKey(),
+          }),
+          queryClient.invalidateQueries({
             queryKey: trpc.orders.reportSummary.queryKey(),
           }),
           queryClient.invalidateQueries({

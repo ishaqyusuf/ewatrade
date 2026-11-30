@@ -10,7 +10,7 @@ import { formatOrderItemGroups } from "@/lib/order-item-descriptions"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
 import type { ColumnDef } from "@tanstack/react-table"
 
-export type OrderRow = RouterOutputs["orders"]["listPage"]["items"][number]
+export type OrderRow = RouterOutputs["orders"]["listRows"]["items"][number]
 
 export function formatOrderMoney(value: number, currency: string) {
   return new Intl.NumberFormat("en-NG", {

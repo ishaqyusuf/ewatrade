@@ -71,6 +71,7 @@ export function useBulkFulfil({ onFinished }: { onFinished: () => void }) {
       queryClient.invalidateQueries(trpc.orders.timeline.queryFilter()),
       queryClient.invalidateQueries(trpc.orders.list.queryFilter()),
       queryClient.invalidateQueries(trpc.orders.listPage.pathFilter()),
+      queryClient.invalidateQueries(trpc.orders.listRows.pathFilter()),
       queryClient.invalidateQueries(trpc.orders.listTotals.pathFilter()),
       queryClient.invalidateQueries(trpc.catalog.listItems.queryFilter()),
       queryClient.invalidateQueries(trpc.catalog.listItemsPage.pathFilter()),

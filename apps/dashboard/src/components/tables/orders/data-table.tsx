@@ -36,7 +36,7 @@ export function OrdersDataTable({
   const { filter, hasFilters } = useOrderParams()
   const { sort, toggleSort } = useSortParams({ fields: orderSortFields })
   const query = useSuspenseInfiniteQuery(
-    trpc.orders.listPage.infiniteQueryOptions(
+    trpc.orders.listRows.infiniteQueryOptions(
       { ...getOrderListPageInput(filter), sort, storeId },
       {
         getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,

@@ -172,7 +172,7 @@ export function OperationsDashboardSurface({
       ? recentUnpaid.data
       : undefined
   const toDeliver = useQuery(
-    trpc.orders.listPage.queryOptions(
+    trpc.orders.listRows.queryOptions(
       { limit: 50, statuses: ["READY_FOR_PICKUP", "OUT_FOR_DELIVERY"] },
       { enabled: salesQueryEnabled, retry: false },
     ),

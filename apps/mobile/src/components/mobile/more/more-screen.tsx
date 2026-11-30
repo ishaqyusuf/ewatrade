@@ -176,6 +176,7 @@ function MoreContent({
           offlineRecords.refetch(),
           queryClient.invalidateQueries(trpc.orders.list.queryFilter()),
           queryClient.invalidateQueries(trpc.orders.listPage.pathFilter()),
+          queryClient.invalidateQueries(trpc.orders.listRows.pathFilter()),
         ])
       },
     }),
