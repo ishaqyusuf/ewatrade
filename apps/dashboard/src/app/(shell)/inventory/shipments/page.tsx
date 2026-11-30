@@ -1,4 +1,5 @@
 import { ShipmentsPage } from "@/components/shipments/shipments-page"
+import { inventoryPageAccess } from "@/lib/inventory-page-access"
 import { getServerSession } from "@/lib/session"
 import { getActiveTenant } from "@/lib/tenant"
 import { HydrateClient, prefetch, trpc } from "@/trpc/server"
@@ -20,7 +21,10 @@ export default async function Page() {
   prefetch(trpc.finance.book.queryOptions())
   return (
     <HydrateClient>
-      <ShipmentsPage store={store} />
+      <ShipmentsPage
+        store={store}
+        storePicker={inventoryPageAccess(ctx).storePicker}
+      />
     </HydrateClient>
   )
 }
