@@ -1,4 +1,5 @@
 import { createFinanceCommandRunner } from "@/lib/customer-ledger/command-runner"
+import { refreshAfterCustomerLedgerWrite } from "@/lib/customer-ledger/refresh-after-write"
 import { getSession } from "@/lib/session-store"
 import { useOperationalModeStore } from "@/store/operationalModeStore"
 import { useTRPC } from "@/trpc/client"
@@ -129,21 +130,24 @@ export function useMobileCustomerLedgerCommand(
       mounted.current = false
     }
   }, [inspect])
-  async function refresh() {
-    try {
-      await Promise.all([
-        client.invalidateQueries({ queryKey: trpc.customerLedger.pathKey() }),
-        client.invalidateQueries({ queryKey: trpc.finance.pathKey() }),
-        client.invalidateQueries({ queryKey: trpc.orders.pathKey() }),
-        client.invalidateQueries({ queryKey: trpc.customers.pathKey() }),
-        client.invalidateQueries({ queryKey: trpc.services.pathKey() }),
-      ])
-    } catch {
-      if (mounted.current)
-        setNotice(
-          "Recorded successfully. Refresh financial records to see the update.",
-        )
-    }
+  /** Starts the refetch and returns at once; see refreshAfterCustomerLedgerWrite. */
+  function refresh() {
+    refreshAfterCustomerLedgerWrite(
+      (queryKey) => client.invalidateQueries({ queryKey }),
+      [
+        trpc.customerLedger.pathKey(),
+        trpc.finance.pathKey(),
+        trpc.orders.pathKey(),
+        trpc.customers.pathKey(),
+        trpc.services.pathKey(),
+      ],
+      () => {
+        if (mounted.current)
+          setNotice(
+            "Recorded successfully. Refresh financial records to see the update.",
+          )
+      },
+    )
   }
   async function run(
     operation: string,
@@ -172,7 +176,7 @@ export function useMobileCustomerLedgerCommand(
           : {}),
       })
       if (mounted.current) setNotice(successMessage)
-      await refresh()
+      refresh()
       return true
     } catch (failure) {
       if (mounted.current)
@@ -203,7 +207,7 @@ export function useMobileCustomerLedgerCommand(
               ? "Earlier submission is recorded. No second entry was created."
               : "No saved submission needs acknowledgement.",
         )
-      await refresh()
+      refresh()
       return result
     } catch (failure) {
       if (mounted.current)
