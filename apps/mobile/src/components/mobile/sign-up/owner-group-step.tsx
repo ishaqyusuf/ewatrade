@@ -467,7 +467,8 @@ export function OwnerGroupStep({
           >
             Each business has its own store link, stock and reports, and you
             switch between them from Home. Starter includes 1 business. Growth
-            runs up to 3 and Pro up to 10. Both are free during launch.
+            runs up to 3 and Pro up to 10. Your first business starts on Free;
+            subscribe after signup to set up the rest.
           </Text>
           <View
             accessibilityRole="radiogroup"
@@ -478,9 +479,9 @@ export function OwnerGroupStep({
               [
                 {
                   key: upgradePlan,
-                  label: `Use ${upgradePlan === "pro" ? "Pro" : "Growth"} · free during launch`,
+                  label: `Use ${upgradePlan === "pro" ? "Pro" : "Growth"}`,
                 },
-                { key: "starter", label: "Starter for now" },
+                { key: "starter", label: "Decide later" },
               ] as const
             ).map((item) => (
               <Pressable

@@ -1,8 +1,4 @@
-import {
-  getLaunchDefaultPlanName,
-  getPaidLaunchPlanNames,
-  getPricingPlans,
-} from "@/lib/pricing-plans"
+import { getPaidLaunchPlanNames, getPricingPlans } from "@/lib/pricing-plans"
 import type { ReactNode } from "react"
 import "./pricing.css"
 
@@ -89,12 +85,10 @@ export function Pricing({ signupEnabled }: PricingProps) {
       </ul>
       <div className="shop-pricing-note">
         <p>
-          {paidNames} are free during launch. We’ll announce pricing before
-          billing starts — nothing is charged automatically.
+          {paidNames} are monthly subscriptions. Cancel any time from Plan and
+          billing.
         </p>
-        <p>
-          New businesses start on {getLaunchDefaultPlanName()} during launch.
-        </p>
+        <p>New businesses start on Free. Upgrade when you need more.</p>
       </div>
     </section>
   )

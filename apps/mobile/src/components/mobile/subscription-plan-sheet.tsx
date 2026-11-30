@@ -242,7 +242,7 @@ export function SubscriptionPlanContent({
             ? [
                 {
                   label: "Price",
-                  // "Free during launch" is too long for a stat column.
+                  // Keep any "Free …" price label short in the stat column.
                   value: /^free/i.test(verified.plan.priceLabel)
                     ? "Free"
                     : verified.plan.priceLabel,
@@ -318,8 +318,8 @@ export function SubscriptionPlanContent({
               })}
             </ListCard>
             <Text className="mt-2.5 px-0.5 text-xs text-muted-foreground">
-              EwaTrade is free during launch. No subscription or payment is
-              required.
+              Starter, Growth and Pro are monthly subscriptions. The Free plan
+              stays free.
             </Text>
           </View>
         ) : null}

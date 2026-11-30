@@ -87,10 +87,7 @@ export function OwnerSetupRail({ draft }: { draft: OwnerSetupDraft }) {
             <div className="owner-ref-meter">
               <div className="owner-ref-mrow">
                 <b>{count} businesses</b>
-                <small>
-                  {plan}
-                  {draft.planId !== "starter" ? " · free during launch" : ""}
-                </small>
+                <small>{plan}</small>
               </div>
               <span className="owner-ref-bar">
                 <i
