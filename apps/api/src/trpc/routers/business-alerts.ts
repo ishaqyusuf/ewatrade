@@ -46,6 +46,8 @@ export const businessAlertsRouter = createTRPCRouter({
         .object({
           receiptIds: z.array(id).max(100).optional(),
           all: z.boolean().optional(),
+          /** "push" when the member opened a phone notification. */
+          source: z.enum(["push", "list"]).optional(),
         })
         .strict(),
     )

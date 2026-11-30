@@ -221,6 +221,7 @@ export async function pushBusinessAlerts(
     where: { id: { in: ids }, type: { in: [...businessAlertTypes] } },
     select: {
       id: true,
+      tenantId: true,
       type: true,
       payload: true,
       receipts: {
@@ -262,6 +263,7 @@ export async function pushBusinessAlerts(
           type,
           eventId: event.id,
           receiptId: receiptByUser.get(device.userId) ?? null,
+          tenantId: event.tenantId,
         },
       })
   }
@@ -507,7 +509,7 @@ export async function listMyBusinessAlerts(
 export async function markMyBusinessAlertsRead(
   db: DbClient,
   viewer: { tenantId: string; userId: string },
-  input: { receiptIds?: string[]; all?: boolean },
+  input: { receiptIds?: string[]; all?: boolean; source?: "push" | "list" },
 ) {
   const member = await membershipFor(db, viewer)
   if (!member) return { changed: 0 }
