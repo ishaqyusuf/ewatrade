@@ -35,3 +35,35 @@ export function isPaystackSubscriptionReturn(search: string) {
   const reference = new URLSearchParams(search).get("reference")
   return Boolean(reference && /^ewasub-[0-9a-f-]{36}$/.test(reference))
 }
+
+export type PaystackReturnStep = "unknown" | "check" | "apply" | "done"
+
+/**
+ * Back from Paystack, Plan and billing verifies the payment and then applies
+ * the plan to this business by itself. Each call moves one step; `action` is
+ * what the page must do on the way.
+ */
+export function nextPaystackReturnStep(
+  step: PaystackReturnStep,
+  billing: { pending: boolean; hasSubscription: boolean; covered: boolean },
+  search: string,
+): {
+  next: PaystackReturnStep
+  action: "none" | "clear_url" | "check_payment" | "apply_plan"
+} {
+  if (step === "unknown")
+    return isPaystackSubscriptionReturn(search)
+      ? { next: "check", action: "clear_url" }
+      : { next: "done", action: "none" }
+  if (step === "check")
+    return billing.pending
+      ? { next: "done", action: "check_payment" }
+      : { next: "apply", action: "none" }
+  if (step === "apply")
+    return {
+      next: "done",
+      action:
+        billing.hasSubscription && !billing.covered ? "apply_plan" : "none",
+    }
+  return { next: "done", action: "none" }
+}

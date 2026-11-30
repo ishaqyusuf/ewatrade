@@ -10,7 +10,7 @@ import {
 } from "@/components/settings/settings-page"
 import { SettingsStatusPill } from "@/components/settings/settings-status-pill"
 import {
-  isPaystackSubscriptionReturn,
+  nextPaystackReturnStep,
   openSubscriptionCheckout,
 } from "@/lib/subscription-checkout-navigation"
 import { useTRPC } from "@/trpc/client"
@@ -334,35 +334,23 @@ export function RetailOpsSubscriptionSettings({
   const webBilling = snapshot?.webBilling
   const settled = !subscriptionQuery.isFetching
   useEffect(() => {
-    if (!webBilling || !settled) return
-    if (paystackReturn === "unknown") {
-      if (!isPaystackSubscriptionReturn(window.location.search)) {
-        setPaystackReturn("done")
-        return
-      }
+    if (!webBilling || !settled || paystackReturn === "done") return
+    const { next, action } = nextPaystackReturnStep(
+      paystackReturn,
+      webBilling,
+      window.location.search,
+    )
+    setPaystackReturn(next)
+    if (action === "clear_url")
       window.history.replaceState(null, "", window.location.pathname)
-      setPaystackReturn("check")
-      return
-    }
-    if (paystackReturn === "check") {
-      if (!webBilling.pending) {
-        setPaystackReturn("apply")
-        return
-      }
-      setPaystackReturn("done")
+    if (action === "check_payment")
       checkPayment.mutate(undefined, {
         onSuccess: () =>
           void queryClient
             .invalidateQueries()
             .then(() => setPaystackReturn("apply")),
       })
-      return
-    }
-    if (paystackReturn === "apply") {
-      setPaystackReturn("done")
-      if (webBilling.hasSubscription && !webBilling.covered)
-        enrollBusiness.mutate()
-    }
+    if (action === "apply_plan") enrollBusiness.mutate()
   }, [
     webBilling,
     settled,
