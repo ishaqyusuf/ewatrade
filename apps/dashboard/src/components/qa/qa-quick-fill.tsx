@@ -79,20 +79,21 @@ export function QaDashboardProvider({
   )
   const fixture = profileFixture.data ? profileFixture : accountFixture
   const value = useMemo<QaDashboardContextValue | null>(() => {
-    if (!policyEnabled || !fixture.data?.storeId) return null
+    const data = fixture.data
+    if (!policyEnabled || !data?.storeId) return null
     return {
       createContext(formId, sequence) {
         return createQaFixtureContext({
-          currencyCode: fixture.data.currencyCode,
-          domain: fixture.data.qaDomain,
+          currencyCode: data.currencyCode,
+          domain: data.qaDomain,
           invocationId: crypto.randomUUID(),
-          seed: `${fixture.data.seed}:${formId}:${sequence}`,
-          storeId: fixture.data.storeId ?? "unselected",
-          tenantId: fixture.data.tenantId,
-          timezone: fixture.data.timezone,
+          seed: `${data.seed}:${formId}:${sequence}`,
+          storeId: data.storeId ?? "unselected",
+          tenantId: data.tenantId,
+          timezone: data.timezone,
         })
       },
-      qaDomain: fixture.data.qaDomain,
+      qaDomain: data.qaDomain,
     }
   }, [fixture.data, policyEnabled])
 
