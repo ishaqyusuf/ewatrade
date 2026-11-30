@@ -20,6 +20,7 @@ type Policy = {
   unavailable: boolean
   allowBookAhead: boolean
   hiddenOnStorefront: boolean
+  platformListed: boolean
 }
 
 /**
@@ -117,6 +118,7 @@ export function CatalogItemStorefrontCard({
       unavailable: next.unavailable ?? values.unavailable,
       allowBookAhead: next.allowBookAhead ?? values.allowBookAhead,
       hiddenOnStorefront: next.hiddenOnStorefront ?? values.hiddenOnStorefront,
+      platformListed: next.platformListed ?? values.platformListed,
     })
     setError(null)
     try {
@@ -127,6 +129,10 @@ export function CatalogItemStorefrontCard({
         allowBookAhead: next.allowBookAhead ?? values.allowBookAhead,
         hiddenOnStorefront:
           next.hiddenOnStorefront ?? values.hiddenOnStorefront,
+        // Products only; omitted keeps the current listing.
+        ...(product && next.platformListed !== undefined
+          ? { platformListed: next.platformListed }
+          : {}),
         expectedRevision: values.revision,
         clientOperationId: Crypto.randomUUID(),
       })
@@ -209,6 +215,26 @@ export function CatalogItemStorefrontCard({
             value={values?.allowBookAhead ?? false}
           />
         </View>
+        {product ? (
+          <>
+            <View className="h-px bg-border mx-3.5" />
+            <View className="px-3.5" testID="catalog-item-business-page">
+              <ToggleRow
+                disabled={disabled}
+                onValueChange={(next) =>
+                  void savePolicy({ platformListed: next })
+                }
+                sub={
+                  values?.platformListed
+                    ? "On your ẸwáTrade business page once your Store is listed"
+                    : "Not on your ẸwáTrade business page"
+                }
+                title="Show on your business page"
+                value={values?.platformListed ?? false}
+              />
+            </View>
+          </>
+        ) : null}
         {product && productId ? (
           <Pressable
             accessibilityLabel={`Low stock alert at ${level ?? "not set"}`}

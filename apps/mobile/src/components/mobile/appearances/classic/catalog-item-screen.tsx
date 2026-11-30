@@ -7,6 +7,7 @@ import type {
   CatalogItemOverviewProps,
   CatalogItemScreenProps,
 } from "@/components/mobile/catalog-item/catalog-item-presentation"
+import { catalogItemShareMessage } from "@/components/mobile/catalog-item/catalog-item-share"
 import { CatalogItemStorefrontCard } from "@/components/mobile/catalog-item/catalog-item-storefront-card"
 import {
   CatalogItemThumb,
@@ -38,10 +39,12 @@ import { GREEN_TILL_THEME, type GreenTillTint } from "@/lib/green-till-theme"
 import { canEditMobileCatalog, normalizeMobileRole } from "@/lib/mobile-roles"
 import { cn } from "@/lib/utils"
 import { useOperationalModeStore } from "@/store/operationalModeStore"
+import { useTRPC } from "@/trpc/client"
 import {
   productUsageDescriptions,
   productUsageLabels,
 } from "@ewatrade/utils/product-usage"
+import { useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "expo-router"
 import { StatusBar } from "expo-status-bar"
 import { useState } from "react"
@@ -189,17 +192,40 @@ export function ClassicCatalogItemOverview({
       onCreateSelectedOrder(only.offering.id)
     else onCreateOrder()
   }
-  const share = () => {
-    void Share.share({
-      message: offerings.length
-        ? [
-            item.name,
-            ...offerings.map(
-              (entry) => `${entry.offering.name}: ${wholeMoney(entry.price)}`,
-            ),
-          ].join("\n")
-        : item.name,
-    })
+  const trpc = useTRPC()
+  const queryClient = useQueryClient()
+  const [sharing, setSharing] = useState(false)
+  // Sharing never publishes: the link is added only when the product is
+  // already public for this Store; otherwise the name and prices go alone.
+  const share = async () => {
+    if (sharing) return
+    setSharing(true)
+    try {
+      const read =
+        item.kind === "product" && !offline && !cachedAt
+          ? await queryClient
+              .fetchQuery(
+                trpc.catalog.productShare.queryOptions(
+                  { itemId: item.id },
+                  { staleTime: 0, retry: false },
+                ),
+              )
+              .catch(() => null)
+          : null
+      const { message } = catalogItemShareMessage({
+        name: item.name,
+        prices: offerings.map(
+          (entry) => `${entry.offering.name}: ${wholeMoney(entry.price)}`,
+        ),
+        storeId,
+        read,
+      })
+      await Share.share({ message })
+    } catch {
+      // Cancelling or a closed sheet is neutral.
+    } finally {
+      setSharing(false)
+    }
   }
   return (
     <MobileScreen
@@ -323,7 +349,12 @@ export function ClassicCatalogItemOverview({
                   label: "Images",
                   onPress: () => setEditingImages(true),
                 },
-                { icon: "Share", label: "Share", onPress: share },
+                {
+                  disabled: sharing,
+                  icon: "Share",
+                  label: "Share",
+                  onPress: () => void share(),
+                },
               ]
         }
       />
