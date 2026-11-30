@@ -732,7 +732,7 @@ function ComposeAll({
                 key={event.key}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: selected }}
-                className="-mx-3.5 min-h-[56px] flex-row items-center gap-3 px-3.5 py-3 active:opacity-80"
+                className="-mx-3.5 min-h-[56px] flex-row items-center gap-3 px-3.5 py-3"
                 haptic="selection"
                 onPress={() =>
                   setChosen((current) =>
@@ -862,7 +862,7 @@ function ComposeAll({
               checked: draft.selected,
               disabled: saving || draft.result?.ok === true,
             }}
-            className="min-h-11 flex-row items-center gap-3 active:opacity-80"
+            className="min-h-11 flex-row flex-wrap items-center gap-x-3 gap-y-1"
             disabled={saving || draft.result?.ok === true}
             haptic="selection"
             onPress={() =>
@@ -873,7 +873,7 @@ function ComposeAll({
               className="size-[20px] text-foreground"
               name={draft.selected ? "CheckSquare" : "Square"}
             />
-            <Text className="flex-1 text-base font-bold text-foreground">
+            <Text className="min-w-[60%] flex-1 text-base font-bold [-rn-line-height:22] text-foreground">
               {getCustomerMessageEvent(draft.eventKey).label}
             </Text>
             <Text

@@ -170,10 +170,7 @@ function MessageHeader({
   return (
     <View className="gap-4">
       <View className="gap-0.5 rounded-[20px] bg-card px-3.5 py-3 shadow-sm">
-        <Text
-          className="text-base font-bold text-foreground"
-          numberOfLines={1}
-        >
+        <Text className="text-base font-bold text-foreground" numberOfLines={1}>
           {preview.recipient?.name || "Customer"}
         </Text>
         <Text className="text-xs text-muted-foreground" numberOfLines={1}>
@@ -208,7 +205,7 @@ function MessageHeader({
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
                 className={cn(
-                  "min-h-11 justify-center rounded-2xl px-3.5 py-2 active:opacity-80",
+                  "min-h-11 justify-center rounded-2xl px-3.5 py-2",
                   selected ? "bg-primary" : "bg-card shadow-sm",
                 )}
                 haptic="selection"
@@ -252,7 +249,7 @@ function MessageHeader({
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
                 className={cn(
-                  "min-h-12 flex-row items-center gap-3 rounded-2xl px-3.5 py-3 active:opacity-80",
+                  "min-h-12 flex-row items-center gap-3 rounded-2xl px-3.5 py-3",
                   selected ? "bg-tint-mint" : "bg-card shadow-sm",
                 )}
                 haptic="selection"
@@ -664,7 +661,7 @@ export function ChoiceRow<Value extends string>({
               accessibilityRole="radio"
               accessibilityState={{ checked: selected }}
               className={cn(
-                "min-h-10 justify-center rounded-full px-3.5 active:opacity-80",
+                "min-h-11 justify-center rounded-full px-3.5",
                 selected ? "bg-primary" : "bg-muted",
               )}
               haptic="selection"

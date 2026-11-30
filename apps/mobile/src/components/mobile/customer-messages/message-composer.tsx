@@ -99,7 +99,7 @@ export function MessageComposer({
             key={name}
             accessibilityLabel={`Insert ${messageVariableLabel(name)}`}
             accessibilityRole="button"
-            className="min-h-9 justify-center rounded-full bg-card px-3 shadow-sm active:opacity-80"
+            className="min-h-11 justify-center rounded-full bg-card px-3.5 shadow-sm"
             disabled={!editable}
             haptic="selection"
             onPress={() => {
