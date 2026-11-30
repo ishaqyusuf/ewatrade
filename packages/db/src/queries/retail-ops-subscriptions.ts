@@ -973,6 +973,30 @@ export function projectDurableReviewerAccess(
   )
 }
 
+/**
+ * A QA test plan (Development/Preview) that expired or was removed is not a
+ * billing fact: the business falls back to its own plan, as if it never had one.
+ */
+export function isLapsedQaTestPlan(
+  input: {
+    provider?: string
+    billingSubscriptionId?: string | null
+    status: string
+    currentPeriodEndsAt: Date | null
+  },
+  now = new Date(),
+) {
+  return (
+    input.provider === "MANUAL" &&
+    Boolean(input.billingSubscriptionId?.startsWith("qa-test:")) &&
+    !(
+      input.status === "ACTIVE" &&
+      input.currentPeriodEndsAt &&
+      input.currentPeriodEndsAt > now
+    )
+  )
+}
+
 function mapDurableRetailOpsTenantSubscription(
   subscription: DurableTenantSubscription,
 ): {
@@ -981,7 +1005,7 @@ function mapDurableRetailOpsTenantSubscription(
 } | null {
   const mappedPlan = mapDurableRetailOpsSubscriptionPlan(subscription.plan)
 
-  if (!mappedPlan) return null
+  if (!mappedPlan || isLapsedQaTestPlan(subscription)) return null
 
   const storeAccess = projectDurableStoreAccess(subscription)
   const reviewerAccess = projectDurableReviewerAccess(subscription)
