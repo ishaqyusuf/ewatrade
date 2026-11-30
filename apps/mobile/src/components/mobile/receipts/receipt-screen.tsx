@@ -61,13 +61,13 @@ function ReceiptHeaderFacts({
     const status = receiptPaymentStatus(single)
     return (
       <View className="gap-1">
-        <Text className="text-sm text-muted-foreground">
+        <Text className="text-sm [-rn-line-height:20] text-muted-foreground">
           {[single.orderNumber, single.customerName]
             .filter(Boolean)
             .join(" · ")}
         </Text>
         <View className="flex-row flex-wrap items-center gap-x-2">
-          <Text className="text-base font-bold text-foreground">
+          <Text className="text-base font-bold [-rn-line-height:24] text-foreground">
             {formatMinorMoney(single.totalMinor, single.currencyCode)}
           </Text>
           <StatusPill label={status.label} tone={status.tone} />
@@ -84,7 +84,7 @@ function ReceiptHeaderFacts({
         )
       : null
   return (
-    <Text className="text-sm text-muted-foreground">
+    <Text className="text-sm [-rn-line-height:20] text-muted-foreground">
       {orderNumbers.length
         ? `${orderNumbers.length} orders`
         : `${orderCount} ${orderCount === 1 ? "order" : "orders"}`}
@@ -141,7 +141,7 @@ function FormatSwitch({
             />
             <Text
               className={cn(
-                "text-sm font-bold",
+                "text-sm font-bold [-rn-line-height:20]",
                 selected ? "text-foreground" : "text-muted-foreground",
               )}
             >
