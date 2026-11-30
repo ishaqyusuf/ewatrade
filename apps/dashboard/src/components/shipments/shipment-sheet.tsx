@@ -28,6 +28,7 @@ import {
   shipmentAdjustmentMinor,
   shipmentArrivalQuantity,
   shipmentArrivalTime,
+  shipmentCloseCopy,
   shipmentLocalDate,
   shipmentMajorToMinor,
   shipmentPriceChanges,
@@ -172,6 +173,10 @@ export function ShipmentSheet({
           onBack={() => goTo(null)}
         />
       )
+    else if (step === "close" && (d.status === "DRAFT" || isOpen(d)))
+      content = (
+        <CloseStep key={d.revision} detail={d} onBack={() => goTo(null)} />
+      )
     else if (step === "arrival")
       content = (
         <ArrivalStep
@@ -213,7 +218,7 @@ function ShipmentRecord({
   store: StoreSummary
   currencyCode: string
   onStep: (
-    step: "edit" | "rates" | "costs" | "prices" | "arrival" | null,
+    step: "edit" | "rates" | "costs" | "prices" | "arrival" | "close" | null,
   ) => void
 }) {
   const trpc = useTRPC()
@@ -247,9 +252,19 @@ function ShipmentRecord({
     }
   }
 
+  const closeCopy = shipmentCloseCopy({
+    received: d.receipts.length > 0,
+    outstandingQuantity: outstanding,
+  })
+  const closeButton = (
+    <Button variant="ghost" className="mr-auto" onClick={() => onStep("close")}>
+      {closeCopy.action}
+    </Button>
+  )
   const footer =
     d.status === "DRAFT" ? (
       <>
+        {closeButton}
         <Button variant="outline" onClick={() => onStep("edit")}>
           Edit
         </Button>
@@ -262,6 +277,7 @@ function ShipmentRecord({
       </>
     ) : isOpen(d) ? (
       <>
+        {closeButton}
         {canReopen ? (
           <Button
             variant="outline"
@@ -291,6 +307,12 @@ function ShipmentRecord({
       footer={footer}
     >
       <div className="flex flex-col gap-6">
+        {d.closeReason ? (
+          <p className="border border-border bg-muted/40 p-3 text-sm">
+            {d.status === "CANCELLED" ? "Cancelled" : "Closed short"}
+            {d.closedAt ? ` ${formatDate(d.closedAt)}` : ""} · {d.closeReason}
+          </p>
+        ) : null}
         <div className="grid grid-cols-3 gap-3">
           {[
             ["Landed cost", money(d.totals.landedMinor, currencyCode)],
@@ -1038,6 +1060,78 @@ function ArrivalStep({
           supplier bill is recorded for each arrival. You can record the rest
           later.
         </p>
+        {error ? (
+          <FormFeedback appearance="dashboard">{error}</FormFeedback>
+        ) : null}
+      </div>
+    </SheetFrame>
+  )
+}
+
+function CloseStep({
+  detail: d,
+  onBack,
+}: {
+  detail: ShipmentDetail
+  onBack: () => void
+}) {
+  const trpc = useTRPC()
+  const refresh = useRefreshShipments()
+  const [reason, setReason] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  const close = useMutation(trpc.finance.shipments.close.mutationOptions())
+  const copy = shipmentCloseCopy({
+    received: d.receipts.length > 0,
+    outstandingQuantity: sumQuantity(d.lines, "outstandingQuantity"),
+  })
+
+  async function save() {
+    setError(null)
+    if (!reason.trim()) return setError("Say why the shipment is ending.")
+    try {
+      await close.mutateAsync({
+        bookId: d.bookId,
+        clientCommandId: crypto.randomUUID(),
+        shipmentId: d.id,
+        expectedRevision: d.revision,
+        reason: reason.trim(),
+      })
+      await refresh()
+      onBack()
+    } catch (failure) {
+      setError(errorText(failure))
+    }
+  }
+
+  return (
+    <SheetFrame
+      title={copy.title}
+      description={d.name}
+      back={{ label: "Back", onClick: onBack }}
+      footer={
+        <>
+          <Button variant="outline" onClick={onBack}>
+            Back
+          </Button>
+          <Button
+            variant="destructive"
+            disabled={close.isPending}
+            onClick={() => void save()}
+          >
+            {close.isPending ? "Saving…" : copy.action}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <p className="text-sm">{copy.body}</p>
+        <ControlField label="Reason">
+          <Input
+            placeholder="e.g. Supplier couldn’t send the rest"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </ControlField>
         {error ? (
           <FormFeedback appearance="dashboard">{error}</FormFeedback>
         ) : null}

@@ -9,6 +9,7 @@ export const SHIPMENT_STEPS = [
   "landed",
   "prices",
   "arrival",
+  "close",
 ] as const
 export type ShipmentStep = (typeof SHIPMENT_STEPS)[number]
 

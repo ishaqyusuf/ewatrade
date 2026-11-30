@@ -15,6 +15,7 @@ import {
   shipmentAdjustmentMinor,
   shipmentArrivalQuantity,
   shipmentArrivalStep,
+  shipmentCloseCopy,
   shipmentMajorToMinor,
   shipmentPriceChanges,
   shipmentRoundedMinor,
@@ -46,7 +47,7 @@ import {
 } from "./shipment-data"
 import { type DraftView, ShipmentDraftScreen } from "./shipment-draft-screen"
 
-type Step = DraftView | "landed" | "prices" | "arrival"
+type Step = DraftView | "landed" | "prices" | "arrival" | "close"
 const commandId = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`
 const plain = (value: string) => value.replace(/,/g, "")
 const sum = (
@@ -170,6 +171,8 @@ function ShipmentWorkspace({
         onBack={back}
       />
     )
+  if (step === "close" && (d.status === "DRAFT" || isOpenShipment(d.status)))
+    return <CloseView key={d.revision} detail={d} onBack={back} />
   if (step === "arrival")
     return (
       <ArrivalView
@@ -255,6 +258,12 @@ function RecordView({
               },
             ]}
           />
+          {d.closeReason ? (
+            <StatusBanner
+              title={d.status === "CANCELLED" ? "Cancelled" : "Closed short"}
+              message={d.closeReason}
+            />
+          ) : null}
           {error ? <StatusBanner message={error} tone="destructive" /> : null}
           <Text className="text-lg font-bold">Items</Text>
           <ListCard>
@@ -325,6 +334,19 @@ function RecordView({
               arrival.
             </Text>
           )}
+          {draft || open ? (
+            <ActionButton variant="destructive" onPress={() => onStep("close")}>
+              {
+                shipmentCloseCopy({
+                  received: d.receipts.length > 0,
+                  outstandingQuantity: subtractExactDecimals(
+                    expected,
+                    received,
+                  ),
+                }).action
+              }
+            </ActionButton>
+          ) : null}
         </View>
       </ScrollView>
       <View className="absolute inset-x-0 bottom-0 gap-2 px-[18px] pb-8">
@@ -874,6 +896,67 @@ function ArrivalView({
         Landed cost for the whole shipment:{" "}
         {money(d.totals.landedMinor, currencyCode)}
       </Text>
+    </FinanceFormBody>
+  )
+}
+
+function CloseView({
+  detail: d,
+  onBack,
+}: {
+  detail: ShipmentDetail
+  onBack: () => void
+}) {
+  const trpc = useTRPC()
+  const refresh = useRefreshShipments()
+  const [reason, setReason] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  const close = useMutation(trpc.finance.shipments.close.mutationOptions())
+  const copy = shipmentCloseCopy({
+    received: d.receipts.length > 0,
+    outstandingQuantity: sum(d.lines, "outstandingQuantity"),
+  })
+
+  async function save() {
+    setError(null)
+    if (!reason.trim()) return setError("Say why the shipment is ending.")
+    try {
+      await close.mutateAsync({
+        bookId: d.bookId,
+        clientCommandId: commandId(),
+        shipmentId: d.id,
+        expectedRevision: d.revision,
+        reason: reason.trim(),
+      })
+      await refresh()
+      onBack()
+    } catch (failure) {
+      setError(errorText(failure))
+    }
+  }
+
+  return (
+    <FinanceFormBody>
+      <Text className="text-xl font-bold">{copy.title}</Text>
+      <Text className="text-sm text-muted-foreground">{d.name}</Text>
+      <Text className="text-sm leading-6">{copy.body}</Text>
+      <FormField
+        label="Reason"
+        placeholder="e.g. Supplier couldn’t send the rest"
+        value={reason}
+        onChangeText={setReason}
+      />
+      {error ? <StatusBanner message={error} tone="destructive" /> : null}
+      <ActionButton
+        variant="destructive"
+        isLoading={close.isPending}
+        onPress={() => void save()}
+      >
+        {copy.action}
+      </ActionButton>
+      <ActionButton variant="outline" onPress={onBack}>
+        Back
+      </ActionButton>
     </FinanceFormBody>
   )
 }

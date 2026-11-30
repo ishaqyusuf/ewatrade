@@ -4,6 +4,7 @@ import {
   shipmentArrivalQuantity,
   shipmentArrivalStep,
   shipmentArrivalTime,
+  shipmentCloseCopy,
   shipmentLocalDate,
   shipmentMajorToMinor,
   shipmentPriceChanges,
@@ -200,5 +201,17 @@ describe("shipment UI helpers", () => {
     const earlier = shipmentArrivalTime("2026-11-08", now)
     expect(shipmentLocalDate(earlier)).toBe("2026-11-08")
     expect(earlier.getHours()).toBe(12)
+  })
+
+  test("cancels with nothing received and closes short after an arrival", () => {
+    expect(
+      shipmentCloseCopy({ received: false, outstandingQuantity: "68" }),
+    ).toMatchObject({ action: "Cancel shipment", done: "Cancelled" })
+    const short = shipmentCloseCopy({
+      received: true,
+      outstandingQuantity: "12.5",
+    })
+    expect(short.action).toBe("Close short")
+    expect(short.body).toContain("The 12.5 still to come won’t arrive.")
   })
 })

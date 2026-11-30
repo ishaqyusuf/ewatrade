@@ -23,6 +23,29 @@ export const SHIPMENT_STATUS_LABELS: Record<ShipmentStatus, string> = {
   CANCELLED: "Cancelled",
 }
 
+/**
+ * Words for ending a shipment early: with nothing received it is cancelled,
+ * otherwise the rest is closed short. Earlier arrivals and bills stay.
+ */
+export function shipmentCloseCopy(input: {
+  received: boolean
+  outstandingQuantity: string
+}) {
+  return input.received
+    ? {
+        action: "Close short",
+        title: "Close short",
+        body: `The ${input.outstandingQuantity} still to come won’t arrive. Stock and supplier bills from earlier arrivals stay as they are.`,
+        done: "Closed short",
+      }
+    : {
+        action: "Cancel shipment",
+        title: "Cancel shipment",
+        body: "Nothing has arrived, so stock and supplier bills don’t change. The shipment stays in the list as cancelled.",
+        done: "Cancelled",
+      }
+}
+
 /** Stock History category for every arrival recorded from a shipment. */
 export const SHIPMENT_RECEIPT_CATEGORY = "Shipment"
 
