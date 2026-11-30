@@ -1,6 +1,5 @@
 import { PageLoading } from "@/components/dashboard/page-loading"
 import { FINANCE_MENU_ITEMS } from "@/components/finance/finance-header"
-import { PageHeader } from "@/components/page-header"
 import { ScrollableContent } from "@/components/scrollable-content"
 import { SecondaryMenu } from "@/components/secondary-menu"
 import { getServerSession } from "@/lib/session"
@@ -29,14 +28,11 @@ export async function CustomerRefundsRoute() {
   )
   return (
     <ScrollableContent>
-      <div className="grid min-w-0 gap-6 pt-6 pb-24">
-        <PageHeader
-          eyebrow="Business money"
-          title="Refunds"
-          description="Customers asking for paid-ahead money back. Approving holds the money; you send it from your bank, then record it here."
-        >
+      <div className="flex min-w-0 flex-1 flex-col gap-4 pt-4 pb-24">
+        {/* The top bar names the page; like every Finance page, tabs only. */}
+        <header className="grid min-w-0 gap-4">
           <SecondaryMenu items={FINANCE_MENU_ITEMS} label="Finance" />
-        </PageHeader>
+        </header>
         <HydrateClient>
           <Suspense fallback={<PageLoading />}>
             <CustomerRefunds

@@ -1,16 +1,13 @@
 "use client"
 import { errorCode } from "@/components/business-banking/business-banking-model"
+import { FilterPills } from "@/components/inventory/filter-pills"
 import { useTRPC } from "@/trpc/client"
-import {
-  Alert,
-  AlertDescription,
-  Badge,
-  Button,
-  SelectControl,
-  cn,
-} from "@ewatrade/ui"
+import { Alert, AlertDescription, Badge, Button, cn } from "@ewatrade/ui"
 import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
+import { MoneyReceive01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { useQuery } from "@tanstack/react-query"
+import Link from "next/link"
 import { useState } from "react"
 import { formatLedgerDate } from "../types"
 import {
@@ -23,12 +20,23 @@ import {
 } from "./refund-model"
 
 const FILTERS = [
-  { value: "", label: "All requests" },
+  { id: "all", label: "All" },
   ...REFUND_STATUSES.map((status) => ({
-    value: status,
-    label: refundStatusWords[status].label,
+    id: status,
+    label: refundStatusWords[status].pill,
   })),
 ]
+
+const surface =
+  "overflow-hidden rounded-[var(--ui-radius-surface)] border border-border bg-card"
+
+/** Chip colours by money state; "More details needed" reads as to review. */
+const TONE: Record<string, string> = {
+  review: "bg-[var(--warning)] text-[var(--warning-foreground)]",
+  held: "bg-[var(--info)] text-[var(--info-foreground)]",
+  done: "bg-[var(--success)] text-[var(--success-foreground)]",
+  closed: "bg-[var(--neutral)] text-[var(--neutral-foreground)]",
+}
 
 /**
  * Refund requests, oldest first, without destinations (the list never
@@ -80,30 +88,23 @@ export function RefundRequestList({
   return (
     <section className="grid gap-3">
       {quiet ? <h2 className="text-lg font-medium">Refund requests</h2> : null}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <SelectControl
-          aria-label="Show"
-          className="w-48"
-          value={status ?? ""}
-          disabled={busy}
+      {!status &&
+      cursors.length === 1 &&
+      query.isSuccess &&
+      query.data.requests.length === 0 ? null : (
+        <FilterPills
+          label="Refund status"
           options={FILTERS}
-          onValueChange={(value) => {
+          value={status ?? "all"}
+          onChange={(value) => {
+            if (busy) return
             setCursors([undefined])
             onStatusChange(refundStatus(value))
           }}
         />
-        <Button
-          variant="outline"
-          disabled={query.isFetching || busy}
-          onClick={() => void query.refetch()}
-        >
-          {query.isFetching && !query.isPending ? "Refreshing…" : "Refresh"}
-        </Button>
-      </div>
+      )}
       {query.isPending ? (
-        <output aria-busy="true" className="text-sm text-muted-foreground">
-          Loading refund requests…
-        </output>
+        <RequestsLoading />
       ) : query.isError ? (
         <Alert appearance="dashboard" variant="destructive">
           <AlertDescription>
@@ -118,28 +119,67 @@ export function RefundRequestList({
           )}
         </Alert>
       ) : query.data.requests.length === 0 ? (
-        <p className="border border-dashed border-border p-4 text-sm text-muted-foreground">
-          {status
-            ? `No refund requests are ${refundStatusWords[status].label.toLowerCase()}.`
-            : "No refund requests yet. Requests appear here when a customer asks for paid-ahead money back."}
-        </p>
-      ) : (
-        <ul className="grid border border-border">
-          {query.data.requests.map((request) => (
-            <li
-              key={request.id}
-              className="border-t border-border first:border-t-0"
-            >
-              <RequestRow
-                request={request}
-                selected={request.id === selectedId}
-                disabled={busy}
-                showCustomer={showCustomer}
-                onOpen={() => onOpen(request.id)}
+        status ? (
+          <div
+            className={`${surface} grid justify-items-center gap-3 px-6 py-12 text-center`}
+          >
+            <h3 className="text-lg font-medium">No requests here</h3>
+            <p className="max-w-sm text-muted-foreground">
+              None are {refundStatusWords[status].label.toLowerCase()}.
+            </p>
+            <Button variant="outline" onClick={() => onStatusChange(null)}>
+              Show all
+            </Button>
+          </div>
+        ) : (
+          <div
+            className={`${surface} grid justify-items-center gap-3 px-6 py-16 text-center`}
+          >
+            <span className="grid size-12 place-items-center rounded-xl bg-muted text-muted-foreground">
+              <HugeiconsIcon
+                icon={MoneyReceive01Icon}
+                className="size-6"
+                aria-hidden="true"
               />
-            </li>
-          ))}
-        </ul>
+            </span>
+            <h3 className="text-lg font-medium">No refund requests yet</h3>
+            <p className="max-w-sm text-muted-foreground">
+              When a customer asks for paid-ahead money back, record it from
+              their statement in Customers.
+            </p>
+            <Button variant="outline" render={<Link href="/customers" />}>
+              Open Customers
+            </Button>
+          </div>
+        )
+      ) : (
+        <>
+          <ul className={`${surface} divide-y divide-border`}>
+            {query.data.requests.map((request) => (
+              <li key={request.id}>
+                <RequestRow
+                  request={request}
+                  selected={request.id === selectedId}
+                  disabled={busy}
+                  showCustomer={showCustomer}
+                  onOpen={() => onOpen(request.id)}
+                />
+              </li>
+            ))}
+          </ul>
+          {quiet ? null : (
+            <p className="text-sm text-muted-foreground">
+              New requests start from a customer’s statement in{" "}
+              <Link
+                href="/customers"
+                className="text-[var(--link)] underline-offset-4 hover:underline"
+              >
+                Customers
+              </Link>
+              .
+            </p>
+          )}
+        </>
       )}
       {query.isSuccess && (cursors.length > 1 || query.data.nextCursor) ? (
         <div className="flex gap-2">
@@ -181,33 +221,66 @@ function RequestRow({
   showCustomer: boolean
   onOpen: () => void
 }) {
+  const state = refundStatus(request.status)
+  const tone = state ? TONE[refundStatusWords[state].tone] : TONE.closed
   return (
     <button
       type="button"
       aria-current={selected ? "true" : undefined}
       disabled={disabled}
       className={cn(
-        "flex w-full items-start justify-between gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-60",
-        selected && "bg-muted/60",
+        "flex min-h-[72px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[var(--hover)] active:bg-[var(--hover)] disabled:cursor-not-allowed disabled:opacity-60",
+        selected && "bg-[var(--hover)]",
       )}
       onClick={onOpen}
     >
       <span className="grid min-w-0 gap-0.5">
-        <span className="font-medium">
-          {showCustomer ? `${request.customerName} · ` : ""}
-          <span className="tabular-nums">
-            {formatFinanceMoney(request.amountMinor, request.currencyCode)}
-          </span>
+        {showCustomer ? (
+          <span className="truncate font-medium">{request.customerName}</span>
+        ) : null}
+        <span
+          className={cn(
+            "truncate",
+            showCustomer ? "text-sm text-muted-foreground" : "font-medium",
+          )}
+        >
+          {request.reason}
         </span>
-        <span className="truncate text-muted-foreground">{request.reason}</span>
-        <span className="text-xs text-muted-foreground">
-          Requested {formatLedgerDate(request.createdAt)} ·{" "}
-          {request.requestedByName}
+        <span className="truncate text-sm text-muted-foreground">
+          {formatLedgerDate(request.createdAt)} · {request.requestedByName}
         </span>
       </span>
-      <Badge variant="outline" className="shrink-0">
-        {refundReviewLabel(request)}
-      </Badge>
+      <span className="grid shrink-0 justify-items-end gap-1">
+        <span className="font-semibold tabular-nums">
+          {formatFinanceMoney(request.amountMinor, request.currencyCode)}
+        </span>
+        <Badge className={cn("border-0 text-sm", tone)}>
+          {refundReviewLabel(request)}
+        </Badge>
+      </span>
     </button>
+  )
+}
+
+function RequestsLoading() {
+  return (
+    <div
+      className={surface}
+      aria-busy="true"
+      aria-label="Loading refund requests"
+    >
+      {[0, 1, 2].map((key) => (
+        <div
+          key={key}
+          className="flex min-h-[72px] items-center gap-3 border-border px-4 not-first:border-t"
+        >
+          <span className="grid flex-1 gap-2">
+            <span className="h-4 w-40 max-w-full animate-pulse rounded bg-muted" />
+            <span className="h-3 w-56 max-w-full animate-pulse rounded bg-muted" />
+          </span>
+          <span className="h-7 w-24 animate-pulse rounded-full bg-muted" />
+        </div>
+      ))}
+    </div>
   )
 }

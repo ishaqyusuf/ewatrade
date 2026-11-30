@@ -21,12 +21,12 @@ export type RefundStatus = (typeof REFUND_STATUSES)[number]
 
 export const refundStatusWords: Record<
   RefundStatus,
-  { label: string; tone: "review" | "held" | "done" | "closed" }
+  { label: string; pill: string; tone: "review" | "held" | "done" | "closed" }
 > = {
-  REQUESTED: { label: "To review", tone: "review" },
-  RESERVED: { label: "Approved · reserved", tone: "held" },
-  COMPLETED: { label: "Returned", tone: "done" },
-  CANCELLED: { label: "Cancelled", tone: "closed" },
+  REQUESTED: { label: "To review", pill: "To review", tone: "review" },
+  RESERVED: { label: "Approved · reserved", pill: "Approved", tone: "held" },
+  COMPLETED: { label: "Returned", pill: "Returned", tone: "done" },
+  CANCELLED: { label: "Cancelled", pill: "Cancelled", tone: "closed" },
 }
 
 export function refundStatus(value: string): RefundStatus | null {

@@ -3,13 +3,12 @@ import { useTRPC } from "@/trpc/client"
 import { Alert, AlertDescription, Button } from "@ewatrade/ui"
 import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
 import { useQuery } from "@tanstack/react-query"
-import Link from "next/link"
 
 /**
  * Where a new refund request starts. On a customer's statement it's offered
  * only when the current account read shows paid-ahead money that isn't held;
  * a failed read says so instead of looking like nothing to return. Without a
- * customer, it points to their statement.
+ * customer there is nothing to start here.
  */
 export function RefundRequestEntry({
   accountId,
@@ -20,16 +19,8 @@ export function RefundRequestEntry({
   busy: boolean
   onStart: () => void
 }) {
-  if (!accountId)
-    return (
-      <p className="text-sm text-muted-foreground">
-        To record a new refund request, open the customer’s statement from{" "}
-        <Link href="/customers" className="underline underline-offset-4">
-          Customers
-        </Link>
-        .
-      </p>
-    )
+  // Finance › Refunds says where requests start under its list instead.
+  if (!accountId) return null
   return <AccountEntry accountId={accountId} busy={busy} onStart={onStart} />
 }
 
