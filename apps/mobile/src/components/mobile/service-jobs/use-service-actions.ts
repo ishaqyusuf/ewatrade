@@ -129,6 +129,17 @@ export function useServiceActions({
         },
         { label: "New status", value: toStatus.replaceAll("_", " ") },
         { label: "Reason", value: reason.trim() || "Not required" },
+        ...(toStatus === "cancelled"
+          ? [
+              {
+                label: "Charge",
+                value:
+                  selectedJob.amountPaidMinor > 0
+                    ? `Comes off the order; ${formatMinorMoney(selectedJob.amountPaidMinor, selectedJob.currencyCode)} paid can then be refunded`
+                    : "Comes off the order",
+              },
+            ]
+          : []),
       ],
       execute: async () => {
         await transitionMutation.mutateAsync(input)

@@ -191,7 +191,9 @@ export function timelineActivity(
           label:
             item.creditKind === "overcharge"
               ? `Price corrected −${amount}`
-              : `Returned items credited −${amount}`,
+              : item.creditKind === "cancelled_work"
+                ? `Cancelled work taken off −${amount}`
+                : `Returned items credited −${amount}`,
           detail: `${who(item)}${said(item)}`,
           tone: "lilac",
         }

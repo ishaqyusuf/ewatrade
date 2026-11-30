@@ -418,7 +418,9 @@ export function describeEvent(
         title:
           item.creditKind === "overcharge"
             ? "Price corrected"
-            : "Returned items credited",
+            : item.creditKind === "cancelled_work"
+              ? "Cancelled work taken off"
+              : "Returned items credited",
         amount: amount ? `−${amount}` : null,
         tone: "credit" as EventTone,
         detail: meta(actor),

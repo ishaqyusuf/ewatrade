@@ -106,21 +106,27 @@ export function ClassicServiceJobWorkspace({
         label={job.customerName || "Walk-in customer"}
         pill={{
           label:
-            job.balanceDueMinor <= 0
-              ? "Paid"
-              : job.amountPaidMinor > 0
-                ? "Part paid"
-                : "Unpaid",
+            job.summary === "cancelled"
+              ? "Cancelled"
+              : job.balanceDueMinor <= 0
+                ? "Paid"
+                : job.amountPaidMinor > 0
+                  ? "Part paid"
+                  : "Unpaid",
           tone: job.balanceDueMinor > 0 ? "draft" : "synced",
         }}
         title={
           job.balanceDueMinor > 0
             ? `${money(job.balanceDueMinor)} ${handedOff ? "still owed" : "due"}`
-            : handedOff
-              ? job.handoff?.method === "delivered"
-                ? "Delivered"
-                : "Collected"
-              : "Paid in full"
+            : job.summary === "cancelled"
+              ? job.refundableMinor > 0
+                ? `${money(job.refundableMinor)} to give back`
+                : "Nothing owed"
+              : handedOff
+                ? job.handoff?.method === "delivered"
+                  ? "Delivered"
+                  : "Collected"
+                : "Paid in full"
         }
         sub={`${money(job.amountPaidMinor)} of ${money(job.orderTotalMinor)} paid`}
       >
@@ -200,6 +206,22 @@ export function ClassicServiceJobWorkspace({
           </View>
         ) : null}
       </HeroCard>
+      {job.refundableMinor > 0 ? (
+        <InfoCard
+          icon="Wallet"
+          tint="amber"
+          title={`${money(job.refundableMinor)} to give back`}
+          detail="The cancelled work is no longer charged"
+          actionLabel="Refund"
+          actionDisabled={!canAct}
+          onAction={() =>
+            router.push({
+              pathname: "/order-return/[orderId]",
+              params: { orderId: job.commercialOrderId },
+            } as never)
+          }
+        />
+      ) : null}
       {job.balanceDueMinor > 0 && job.currencyCode === "NGN" ? (
         <InfoCard
           icon="Link"

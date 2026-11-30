@@ -52,7 +52,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import { orderMoney } from "../order-draft"
 import { useOrderPaymentAccounts } from "../order-payment-account"
@@ -179,6 +179,17 @@ export function OrderOverview({
       },
     ),
   )
+  // A link like a cancelled job's "Refund" opens the refund dialog once the
+  // change options say a refund is allowed here.
+  const searchParams = useSearchParams()
+  const refundFromLink = useRef(false)
+  useEffect(() => {
+    if (refundFromLink.current) return
+    if (searchParams.get("orderAction") !== "refund") return
+    if (!changes.data?.refund.allowed) return
+    refundFromLink.current = true
+    setDialog({ kind: "refund" })
+  }, [changes.data, searchParams])
   // Warm the payment accounts while money is owed, so Record payment opens
   // ready instead of disabled while they load (shared, 60s fresh).
   useOrderPaymentAccounts(

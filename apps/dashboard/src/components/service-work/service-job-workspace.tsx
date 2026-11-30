@@ -39,15 +39,16 @@ import {
   Wallet01Icon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import Link from "next/link"
 import { serviceActivityEvents } from "./service-activity"
 import { ServiceStatusSquare } from "./service-status"
 
+import { ConnectedOrderPayment } from "@/components/connected-banking/connected-order-payment"
 import {
   type DraftJobHandoff,
   type DraftJobScope,
   draftJobNativeReadState,
 } from "@/components/general-assistant/assistant-draft-job-handoff-state"
-import { ConnectedOrderPayment } from "@/components/connected-banking/connected-order-payment"
 import { ChoiceButtons } from "@/components/service-work/choice-buttons"
 import {
   type JobStep,
@@ -361,7 +362,11 @@ function JobSummary({
         : `Completed${job.completedAt ? ` ${formatWhen(job.completedAt).toLowerCase()}` : ""}.${job.balanceDueMinor > 0 ? ` ${formatPrice(job.balanceDueMinor, job.currencyCode)} still to pay.` : ""}`
       break
     default:
-      nextText = "This work was cancelled."
+      nextText = `This work was cancelled.${
+        job.refundableMinor > 0
+          ? ` ${formatPrice(job.refundableMinor, job.currencyCode)} paid can be refunded.`
+          : ""
+      }`
   }
 
   const nextButtons: Array<{ label: string; onClick: () => void }> = []
@@ -515,7 +520,29 @@ function JobSummary({
           <dd className="font-medium tabular-nums">
             {formatPrice(job.balanceDueMinor, job.currencyCode)}
           </dd>
+          {job.refundableMinor > 0 ? (
+            <>
+              <dt className="text-muted-foreground">To give back</dt>
+              <dd className="font-medium tabular-nums">
+                {formatPrice(job.refundableMinor, job.currencyCode)}
+              </dd>
+            </>
+          ) : null}
         </dl>
+        {job.refundableMinor > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              render={
+                <Link
+                  href={`/sales/orders/${job.commercialOrderId}?orderAction=refund`}
+                />
+              }
+            >
+              Refund {formatPrice(job.refundableMinor, job.currencyCode)}
+            </Button>
+          </div>
+        ) : null}
         {job.balanceDueMinor > 0 ? (
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" onClick={() => goTo("pay")}>
@@ -1525,8 +1552,8 @@ function JobStepView({
               title: `Cancel ${job.orderNumber} for ${customer}?`,
               description: `The work stops for good. ${
                 job.amountPaidMinor > 0
-                  ? `${formatPrice(job.amountPaidMinor, job.currencyCode)} already paid stays on the order; refund it from Sales if needed.`
-                  : `Nothing has been paid on this ${formatPrice(job.orderTotalMinor, job.currencyCode)} job.`
+                  ? `Its charge comes off the order. ${formatPrice(job.amountPaidMinor, job.currencyCode)} already paid can then be refunded.`
+                  : "Its charge comes off the order, so the customer owes nothing for it."
               }`,
               action: "Cancel work",
               danger: true,
