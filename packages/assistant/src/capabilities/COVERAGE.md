@@ -6,11 +6,11 @@ Tickets refer to the Brain plan `.brain/plans/2026-10-09-assistant-business-oper
 
 ## Summary
 
-- Router procedures: 889 (687 merchant, 202 public/account/internal)
+- Router procedures: 909 (706 merchant, 203 public/account/internal)
 - Merchant supported by a capability: 190
 - Merchant planned: 143
-- Merchant form-only: 243
-- Merchant excluded: 111
+- Merchant form-only: 260
+- Merchant excluded: 113
 - Capabilities: 175 (90 read, 1 draft, 84 write)
 
 ## Capabilities
@@ -446,6 +446,11 @@ track conversational evaluation separately from these source test links.
 | `assistantChannels.telegramAvailability` | query | read | assistant | excluded | Assistant transport or a dedicated assistant flow. |
 | `assistantChannels.telegramLink` | query | read | assistant | excluded | Assistant transport or a dedicated assistant flow. |
 | `assistantChannels.whatsAppLink` | query | read | assistant | excluded | Assistant transport or a dedicated assistant flow. |
+| `businessAlerts.list` | query | read | platform | form_only | Phone alert inbox and push device registration for the signed-in member; the assistant reads alerts through activity and the notification inbox. |
+| `businessAlerts.markRead` | mutation | read | platform | form_only | Phone alert inbox and push device registration for the signed-in member; the assistant reads alerts through activity and the notification inbox. |
+| `businessAlerts.registerDevice` | mutation | read | platform | form_only | Phone alert inbox and push device registration for the signed-in member; the assistant reads alerts through activity and the notification inbox. |
+| `businessAlerts.unreadCount` | query | read | platform | form_only | Phone alert inbox and push device registration for the signed-in member; the assistant reads alerts through activity and the notification inbox. |
+| `businessAlerts.unregisterDevice` | mutation | read | platform | form_only | Phone alert inbox and push device registration for the signed-in member; the assistant reads alerts through activity and the notification inbox. |
 | `businessBanking.accounts` | query | Owner/Admin only | sales | form_only | Manual bank instructions, customer reports and merchant receipt confirmation use the payment-link/review forms. Customer evidence never authorizes a payment; no model or WhatsApp payment approval is enabled. |
 | `businessBanking.availability` | query | read | sales | form_only | Manual bank instructions, customer reports and merchant receipt confirmation use the payment-link/review forms. Customer evidence never authorizes a payment; no model or WhatsApp payment approval is enabled. |
 | `businessBanking.createBankAccount` | mutation | Owner/Admin only | sales | form_only | Manual bank instructions, customer reports and merchant receipt confirmation use the payment-link/review forms. Customer evidence never authorizes a payment; no model or WhatsApp payment approval is enabled. |
@@ -621,6 +626,7 @@ track conversational evaluation separately from these source test links.
 | `domains.checkAvailability` | mutation | Owner/Admin only | platform | form_only | Domain purchase and DNS use registrar checkout and verification. |
 | `domains.connectExternal` | mutation | Owner/Admin only | platform | form_only | Domain purchase and DNS use registrar checkout and verification. |
 | `domains.createCheckout` | mutation | Owner/Admin only | platform | form_only | Domain purchase and DNS use registrar checkout and verification. |
+| `domains.disconnect` | mutation | Owner/Admin only | platform | form_only | Domain purchase and DNS use registrar checkout and verification. |
 | `domains.list` | query | Owner/Admin only | platform | form_only | Domain purchase and DNS use registrar checkout and verification. |
 | `domains.order` | query | Owner/Admin only | platform | form_only | Domain purchase and DNS use registrar checkout and verification. |
 | `domains.registrantProfile` | query | Owner/Admin only | platform | form_only | Domain purchase and DNS use registrar checkout and verification. |
@@ -732,6 +738,7 @@ track conversational evaluation separately from these source test links.
 | `inventory.dispatchTransfer` | mutation | stock | inventory | supported | inventory.transfer.dispatch |
 | `inventory.finalizeCloseout` | mutation | reconciliation | inventory | supported | inventory.closeout.finalize |
 | `inventory.finalizeStockCount` | mutation | stock | inventory | supported | inventory.count.finalize |
+| `inventory.lowStockLevel` | query | Owner/Admin only | inventory | form_only | Display setting for Running low on the Inventory page; it never changes stock or blocks a sale. The assistant reads Running low from these saved levels (runningLow), or lowStockPage with a threshold the owner gives. |
 | `inventory.lowStockPage` | query | stock | inventory | supported | inventory.low_stock.read |
 | `inventory.moveCustody` | mutation | stock | inventory | supported | inventory.custody.move |
 | `inventory.offeringAvailability` | query | read | inventory | form_only | Legacy availability may initialize a zero source; assistant uses configuredOfferingAvailability, which never creates missing stock. |
@@ -781,6 +788,7 @@ track conversational evaluation separately from these source test links.
 | `orders.get` | query | read | sales | supported | sales.order.read |
 | `orders.list` | query | read | sales | excluded | Unbounded legacy list; the assistant reads bounded pages. |
 | `orders.listPage` | query | read | sales | supported | sales.orders.read |
+| `orders.listRows` | query | read | sales | form_only | Slim Sales list rows for the Orders page; the assistant reads orders with listPage. |
 | `orders.listTotals` | query | read | sales | form_only | Exact totals behind the Orders page filters; the assistant reads orders with listPage and totals with reportSummary. |
 | `orders.lookupOpen` | query | read | sales | form_only | Legacy payment/fulfilment lookup exception; assistant uses lookupOpenPage with normal list visibility and continuation. |
 | `orders.lookupOpenPage` | query | read | sales | supported | sales.orders.lookup |
@@ -869,6 +877,8 @@ track conversational evaluation separately from these source test links.
 | `productAssistant.updateSnapshot` | mutation | Owner/Admin only | assistant | excluded | Assistant transport or a dedicated assistant flow. |
 | `qaAccess.fixtureContext` | query | Owner/Admin only | platform | excluded | Internal QA tooling. |
 | `qaTools.fixtureContext` | query | Owner/Admin only | platform | excluded | Internal QA tooling. |
+| `qaTools.setTestPlan` | mutation | Owner/Admin only | platform | excluded | Internal QA tooling. |
+| `qaTools.testPlan` | query | Owner/Admin only | platform | excluded | Internal QA tooling. |
 | `retailOps.checkWebSubscriptionPayment` | mutation | Owner/Admin only | platform | form_only | Subscription purchase and verification use the billing checkout. |
 | `retailOps.createSubscriptionCheckoutIntent` | mutation | Owner/Admin only | platform | form_only | Subscription purchase and verification use the billing checkout. |
 | `retailOps.inviteStaff` | mutation | Owner/Admin only | staff | planned | S02 |
@@ -1070,19 +1080,28 @@ track conversational evaluation separately from these source test links.
 | `storefront.readiness` | query | Owner/Admin only | platform | form_only | Storefront preview/edit/cancel/publish/rollback use the studio. Only the registered dashboard design read/generate/accept capabilities use shared commands and explicit confirmation. |
 | `storefront.rollback` | mutation | Owner/Admin only | platform | form_only | Storefront preview/edit/cancel/publish/rollback use the studio. Only the registered dashboard design read/generate/accept capabilities use shared commands and explicit confirmation. |
 | `storefront.saveDraft` | mutation | Owner/Admin only | platform | form_only | Storefront preview/edit/cancel/publish/rollback use the studio. Only the registered dashboard design read/generate/accept capabilities use shared commands and explicit confirmation. |
+| `storefront.status` | query | Owner/Admin only | platform | form_only | Storefront preview/edit/cancel/publish/rollback use the studio. Only the registered dashboard design read/generate/accept capabilities use shared commands and explicit confirmation. |
+| `storefrontRequests.cancel` | mutation | Owner/Admin only | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
+| `storefrontRequests.complete` | mutation | Owner/Admin only | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
 | `storefrontRequests.confirmOrder` | mutation | orders | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
 | `storefrontRequests.counts` | query | read | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
+| `storefrontRequests.createPaymentLink` | mutation | Owner/Admin only | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
 | `storefrontRequests.issueServiceQuote` | mutation | Owner/Admin only | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
+| `storefrontRequests.markReady` | mutation | Owner/Admin only | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
 | `storefrontRequests.notificationCount` | query | Owner/Admin only | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
 | `storefrontRequests.notifications` | query | Owner/Admin only | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
+| `storefrontRequests.notifyByEmail` | mutation | Owner/Admin only | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
 | `storefrontRequests.order` | query | read | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
+| `storefrontRequests.orderAllowance` | query | Owner/Admin only | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
 | `storefrontRequests.orders` | query | read | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
 | `storefrontRequests.readNotification` | mutation | Owner/Admin only | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
 | `storefrontRequests.recordServiceQuoteAcceptance` | mutation | Owner/Admin only | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
 | `storefrontRequests.respondOrder` | mutation | orders | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
 | `storefrontRequests.respondService` | mutation | Owner/Admin only | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
 | `storefrontRequests.retryAlert` | mutation | orders | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
+| `storefrontRequests.service` | query | Owner/Admin only | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
 | `storefrontRequests.services` | query | Owner/Admin only | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
+| `storefrontRequests.share` | query | Owner/Admin only | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
 | `stores.contact` | query | Owner/Admin only | platform | form_only | Owner/Admin Store contact settings require explicit form review and current saved contact fields; no assistant configuration mutation or message send. |
 | `stores.orderVisibility` | query | read | sales | supported | settings.store.read |
 | `stores.publicListing` | query | Owner/Admin only | platform | form_only | Owner/Admin public-listing settings use Store management with an explicit opt-in; no assistant listing read or publication-setting mutation is registered. |

@@ -175,6 +175,11 @@ formOnly(
     "businessNotifications.updateSubscription",
   ],
 )
+formOnly(
+  "platform",
+  "Phone alert inbox and push device registration for the signed-in member; the assistant reads alerts through activity and the notification inbox.",
+  ["businessAlerts.*"],
+)
 
 formOnly(
   "catalog",
@@ -259,6 +264,11 @@ formOnly(
   "Exact totals behind the Orders page filters; the assistant reads orders with listPage and totals with reportSummary.",
   ["orders.listTotals"],
 )
+formOnly(
+  "sales",
+  "Slim Sales list rows for the Orders page; the assistant reads orders with listPage.",
+  ["orders.listRows"],
+)
 // Receipt/reminder settings and sales-rep visibility are supported by
 // settings.store.read and settings.store.change.
 excluded("sales", "Unbounded legacy list; the assistant reads bounded pages.", [
@@ -297,7 +307,7 @@ planned("inventory", "C03", ["inventory.recordInternalUse"])
 formOnly(
   "inventory",
   "Display setting for Running low on the Inventory page; it never changes stock or blocks a sale. The assistant reads Running low from these saved levels (runningLow), or lowStockPage with a threshold the owner gives.",
-  ["inventory.setLowStockLevel"],
+  ["inventory.lowStockLevel", "inventory.setLowStockLevel"],
 )
 formOnly(
   "inventory",

@@ -11,6 +11,9 @@ import {
 // Usage: `bun assistant:coverage` regenerates the Brain snapshot;
 // `bun assistant:coverage --check` fails when it is stale or invalid.
 const check = process.argv.includes("--check")
+// The QA accelerator router is registered only in local/QA modes; pin the
+// environment so the snapshot always lists the full procedure set.
+process.env.APP_ENV = "local"
 const { rows, errors } = buildCapabilityCoverage(await listRouterProcedures())
 if (errors.length) {
   console.error(`Assistant coverage has ${errors.length} problem(s):`)
