@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test"
+import { describe, expect, it, test } from "bun:test"
+import { savedMessageRowLine } from "./message-status"
 import {
   type SavedTemplate,
   type TemplateList,
@@ -249,5 +250,22 @@ describe("Settings row state", () => {
   test("no Store id reads the active Store", () => {
     expect(templateListInput(null)).toBeUndefined()
     expect(templateListInput("s2")).toEqual({ storeId: "s2" })
+  })
+})
+
+describe("savedMessageRowLine", () => {
+  it("shows what the message says until it is written", () => {
+    expect(savedMessageRowLine("missing", "Thank the customer.")).toBe(
+      "Thank the customer.",
+    )
+  })
+  it("says whether staff can send a written message", () => {
+    expect(savedMessageRowLine("ready", "x")).toBe("Ready · staff can send it")
+    expect(savedMessageRowLine("inherit", "x")).toBe(
+      "Business message · staff can send it",
+    )
+    expect(savedMessageRowLine("ownoff", "x")).toBe(
+      "Off at this store · staff won’t see it",
+    )
   })
 })

@@ -35,6 +35,21 @@ export const SAVED_MESSAGE_ROW: Record<
   inheritoff: { label: "Off", tone: "disabled" },
 }
 
+/**
+ * The second line of a Settings row: what the message says while it isn't
+ * written yet, then its state and what staff can do with it.
+ */
+export function savedMessageRowLine(
+  state: SavedMessageRowState,
+  description: string,
+) {
+  if (state === "missing") return description
+  const row = SAVED_MESSAGE_ROW[state]
+  return row.tone === "composed"
+    ? `${row.label} · staff can send it`
+    : `${row.label} · staff won’t see it`
+}
+
 export const SAVED_MESSAGE_TONE: Record<SavedMessageState, string> = {
   composed:
     "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-transparent",
