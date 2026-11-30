@@ -11,7 +11,7 @@ export function useForgotPin() {
   const { resetAfterSignOut } = useAppLockContext()
 
   const signOutAndReset = useCallback(async () => {
-    auth.signOutLocal()
+    await auth.signOutLocal()
     try {
       await resetAfterSignOut()
     } catch {
