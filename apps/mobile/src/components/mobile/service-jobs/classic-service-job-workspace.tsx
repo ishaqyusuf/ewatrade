@@ -303,7 +303,7 @@ export function ClassicServiceJobWorkspace({
                   <Pressable
                     key={entry.id}
                     accessibilityRole="button"
-                    className="min-h-8 flex-row items-center gap-1.5 rounded-lg bg-muted px-2.5 active:opacity-80"
+                    className="min-h-11 flex-row items-center gap-1.5 rounded-xl bg-muted px-3"
                     haptic
                     onPress={() => model.openHistory("evidence")}
                   >
@@ -504,7 +504,7 @@ function RecordTile({
         }
         accessibilityRole="button"
         accessibilityState={{ disabled }}
-        className="items-center gap-1.5 rounded-[18px] py-3.5 active:opacity-80"
+        className="items-center gap-1.5 rounded-[18px] py-3.5"
         disabled={disabled}
         haptic
         onPress={onPress}
