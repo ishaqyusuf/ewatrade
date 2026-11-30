@@ -381,6 +381,13 @@ const InitialLayout = ({
           <Stack.Screen name="sync-status-modal" options={modalOptions} />
           <Stack.Screen name="dashboard" options={gateOptions} />
         </Stack.Protected>
+        {/* QA tooling routes gate themselves; declaring them here keeps iOS
+            from drawing a default header ("login · qa-businesses-modal")
+            before the route's own options apply. */}
+        <Stack.Screen name="qa-businesses-modal" options={modalOptions} />
+        <Stack.Screen name="qa-auth-onboarding-modal" options={modalOptions} />
+        <Stack.Screen name="qa-owner-setup-modal" options={gateOptions} />
+        <Stack.Screen name="qa-startup-splash-modal" options={gateOptions} />
         <Stack.Screen name="+not-found" />
       </Stack>
       <QaAuthorizationSheet />
