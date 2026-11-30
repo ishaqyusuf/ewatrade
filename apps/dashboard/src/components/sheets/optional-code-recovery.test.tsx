@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test"
+import * as actualUi from "@ewatrade/ui"
+import * as actualIcons from "@hugeicons/core-free-icons"
 import {
   canvasManifest,
   defaultComposition,
@@ -145,7 +147,10 @@ function Slot({ children }: { children?: ReactNode }) {
 function Pass({ children }: { children?: ReactNode }) {
   return children
 }
+// Spread the real modules: bun mocks are process-wide, so a partial mock would
+// hide exports from every module imported later.
 mock.module("@ewatrade/ui", () => ({
+  ...actualUi,
   Button: (props: ComponentProps<"button">) => <button {...props} />,
   cn: (...values: unknown[]) => values.filter(Boolean).join(" "),
   Dialog,
@@ -157,6 +162,7 @@ mock.module("@ewatrade/ui", () => ({
 }))
 mock.module("@hugeicons/react", () => ({ HugeiconsIcon: () => null }))
 mock.module("@hugeicons/core-free-icons", () => ({
+  ...actualIcons,
   BubbleChatIcon: {},
   MinusSignIcon: {},
   SparklesIcon: {},
@@ -288,6 +294,10 @@ mock.module("@/trpc/client", () => ({
       state: {
         queryOptions: () => ({ kind: "setup" }),
         pathKey: () => ["setup"],
+      },
+      summary: {
+        queryOptions: () => ({ kind: "setup" }),
+        pathKey: () => ["setup-summary"],
       },
       start: { mutationOptions: () => ({ name: "start" }) },
       begin: { mutationOptions: () => ({ name: "begin" }) },

@@ -1,4 +1,5 @@
 import { afterEach, expect, mock, test } from "bun:test"
+import * as actualUi from "@ewatrade/ui"
 import type { AppRouter } from "@ewatrade/api/trpc/routers/_app"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { TRPCClientError, createTRPCClient } from "@trpc/client"
@@ -91,7 +92,10 @@ const trpc = createTRPCOptionsProxy<AppRouter>({
 mock.module("@/trpc/client", () => ({ useTRPC: () => trpc }))
 let changeSheet: ((open: boolean) => void) | undefined
 const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>
+// Spread the real module: bun mocks are process-wide, so a partial mock would
+// hide exports from every module imported later.
 mock.module("@ewatrade/ui", () => ({
+  ...actualUi,
   Alert: ({ children }: { children?: ReactNode }) => (
     <div role="alert">{children}</div>
   ),
