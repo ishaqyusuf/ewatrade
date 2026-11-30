@@ -1,5 +1,6 @@
 import {
   QaAccessError,
+  authorizeQaAccount,
   authorizeQaDomain,
   exchangeQaTesterCredential,
   listQaAccessProfiles,
@@ -16,7 +17,13 @@ import {
 import { getQaPolicyEnvironment } from "@ewatrade/utils/qa-policy-server"
 import { TRPCError } from "@trpc/server"
 import { z } from "zod"
-import { createTRPCRouter, protectedProcedure, publicProcedure } from "../init"
+import { requireBrowserIdentity } from "../../assistant/channel-principal"
+import {
+  authenticatedProcedure,
+  createTRPCRouter,
+  protectedProcedure,
+  publicProcedure,
+} from "../init"
 
 const authorizationTokenSchema = z.string().trim().min(32).max(160)
 const clientIdSchema = z.string().trim().min(8).max(160)
@@ -204,6 +211,35 @@ export const qaAccessRouter = createTRPCRouter({
       }
     }),
 
+  /**
+   * Verified ordinary login on a QA identity: the same client authorization as
+   * domain entry, bound to this account. QA-derived sessions are refused by
+   * the authenticated (global) procedure and again by the grant itself.
+   */
+  accountExchange: authenticatedProcedure
+    .input(
+      z
+        .object({
+          clientId: clientIdSchema,
+          contractVersion: z.literal(QA_ACCELERATOR_CONTRACT_VERSION),
+        })
+        .strict(),
+    )
+    .mutation(async ({ ctx, input }) => {
+      await requireAvailability(input.contractVersion)
+      try {
+        return await authorizeQaAccount(ctx.db, {
+          clientId: input.clientId,
+          clientPlatform: "mobile",
+          networkSource: ctx.clientIp,
+          sessionId: requireBrowserIdentity(ctx.session).session.id,
+          userId: ctx.session.user.id,
+        })
+      } catch (error) {
+        mapQaAccessError(error)
+      }
+    }),
+
   revalidate: publicProcedure
     .input(
       z
@@ -286,7 +322,6 @@ export const qaAccessRouter = createTRPCRouter({
       })
     }),
 })
-import { requireBrowserIdentity } from "../../assistant/channel-principal"
 
 /** Production keeps only grant-scoped phone access; profile bypass routes stay absent. */
 export const qaPhoneAccessRouter = createTRPCRouter({

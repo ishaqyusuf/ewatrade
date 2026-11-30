@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, randomUUID } from "node:crypto"
 import {
+  configuredQaDomains,
   getQaAcceleratorAvailability,
   isConfiguredQaDomain,
   normalizeQaDomain,
@@ -8,6 +9,7 @@ import {
   getQaPolicy,
   getQaPolicyEnvironment,
   managedQaDomainEnabled,
+  managedQaIdentity,
 } from "@ewatrade/utils/qa-policy-server"
 import { tracePhase } from "../performance-tracing"
 import { loadQaProfileCounts } from "./qa-profile-counts"
@@ -415,6 +417,183 @@ export async function authorizeQaDomain(
     qaDomain,
     secret,
   })
+}
+
+/**
+ * Account QA grant: a verified ordinary login on a QA identity gets the same
+ * expiring client authorization as domain entry (Quick Fill, test data and
+ * profile switching), without typing a domain or holding a tester credential.
+ * One grant per account and domain. Expiry renews on the next verified login;
+ * a revoked grant stays revoked and is never recreated by logging in again.
+ */
+export async function authorizeQaAccount(
+  db: DbClient,
+  input: {
+    clientId: string
+    clientPlatform: "mobile" | "web"
+    networkSource?: string | null
+    sessionId: string
+    userId: string
+  },
+  env = process.env,
+  resolveIdentity: typeof managedQaIdentity = managedQaIdentity,
+) {
+  const managedEnv = await getQaPolicyEnvironment(env)
+  const availability = getQaAcceleratorAvailability({
+    env: managedEnv,
+    platform: "mobile",
+  })
+  if (!availability.available) throw new QaAccessError("unavailable")
+  const secret = env.QA_ACCELERATOR_SECRET?.trim()
+  if (!secret) throw new QaAccessError("unavailable")
+  if (input.clientId.trim().length < 8)
+    throw new QaAccessError("authorization_required")
+  const now = new Date()
+  const session = await db.session.findFirst({
+    where: { id: input.sessionId, userId: input.userId },
+    select: {
+      expiresAt: true,
+      qaAuthorizationId: true,
+      token: true,
+      user: {
+        select: {
+          email: true,
+          emailVerified: true,
+          phone: true,
+          phoneVerifiedAt: true,
+        },
+      },
+    },
+  })
+  // A switched QA profile session cannot mint another account grant.
+  if (
+    !session ||
+    session.expiresAt <= now ||
+    session.qaAuthorizationId ||
+    session.token.startsWith("qas_")
+  )
+    throw new QaAccessError("authorization_required")
+  const qaDomain = await verifiedAccountQaDomain(
+    {
+      ...session.user,
+      domainRoutes: managedEnv.EMAIL_QA_DOMAIN_ROUTES,
+      userId: input.userId,
+    },
+    resolveIdentity,
+  )
+  if (!qaDomain) throw new QaAccessError("authorization_required")
+  const clientIdentityDigest = digest(
+    secret,
+    "client-identity",
+    input.clientId.trim(),
+  )
+  const credentialDigest = digest(
+    secret,
+    "account-grant",
+    `${input.userId}:${qaDomain}`,
+  )
+  const expiresAt = addHours(now, AUTHORIZATION_TTL_HOURS)
+  const existing = await db.qaTesterGrant.findUnique({
+    where: { credentialDigest },
+  })
+  if (existing && (existing.status !== "ACTIVE" || existing.revokedAt)) {
+    await recordAudit(db, {
+      clientIdentityDigest,
+      domain: qaDomain,
+      eventType: "account_login",
+      grantId: existing.id,
+      networkSource: input.networkSource,
+      outcome: "revoked",
+      secret,
+    })
+    throw new QaAccessError("authorization_required")
+  }
+  const grant = existing
+    ? existing.expiresAt > now
+      ? existing
+      : await db.qaTesterGrant.update({
+          where: { id: existing.id },
+          data: { expiresAt },
+        })
+    : await db.qaTesterGrant.create({
+        data: {
+          credentialDigest,
+          expiresAt,
+          qaDomain,
+          testerIdentity: `account:${digest(secret, "account-identity", input.userId).slice(0, 24)}`,
+        },
+      })
+  return createQaAuthorizationForGrant(db, {
+    ...input,
+    clientIdentityDigest,
+    eventType: "account_login",
+    grant,
+    now,
+    qaDomain,
+    secret,
+  })
+}
+
+/** The QA domain this login has proven: verified email or verified phone/account binding. */
+export async function verifiedAccountQaDomain(
+  input: {
+    domainRoutes: string | undefined
+    email: string
+    emailVerified: boolean
+    phone: string | null
+    phoneVerifiedAt: Date | null
+    userId: string
+  },
+  resolveIdentity: typeof managedQaIdentity = managedQaIdentity,
+) {
+  const configured = configuredQaDomains(input.domainRoutes)
+  const email = input.email.trim().toLowerCase()
+  const emailDomain = email.slice(email.lastIndexOf("@") + 1)
+  if (
+    input.emailVerified &&
+    emailDomain.endsWith(".test") &&
+    configured.has(emailDomain)
+  )
+    return emailDomain
+  if (!input.phoneVerifiedAt && !input.userId) return null
+  let entry: Awaited<ReturnType<typeof managedQaIdentity>>
+  try {
+    entry = await resolveIdentity({
+      phone: input.phoneVerifiedAt ? input.phone : null,
+      userId: input.userId,
+    })
+  } catch {
+    return null
+  }
+  if (
+    !entry ||
+    !configured.has(entry.qa) ||
+    !(
+      entry.accountId === input.userId ||
+      (input.phoneVerifiedAt && entry.phone && entry.phone === input.phone)
+    )
+  )
+    return null
+  return entry.qa
+}
+
+/** Operator revocation of one account's QA grant; logging in again cannot undo it. */
+export async function revokeQaAccountGrant(
+  db: DbClient,
+  input: { qaDomain: string; secret: string; userId: string },
+) {
+  const grant = await db.qaTesterGrant.findUnique({
+    where: {
+      credentialDigest: digest(
+        input.secret,
+        "account-grant",
+        `${input.userId}:${normalizeQaDomain(input.qaDomain)}`,
+      ),
+    },
+    select: { id: true },
+  })
+  if (!grant) return { revoked: false }
+  return revokeQaTesterGrant(db, { grantId: grant.id, secret: input.secret })
 }
 
 async function createQaAuthorizationForGrant(
