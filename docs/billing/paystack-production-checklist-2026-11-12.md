@@ -94,3 +94,14 @@
   the first payment, then confirm the Live webhook was delivered (Paystack →
   Developers → Webhooks → Event history) and the plan applied.
 
+
+## 30 November 2026 — blocker found before the first payment
+
+- The API Paystack client still required an `sk_live_` key, while configuration
+  accepted the Live restricted key. In Production every checkout, return check
+  and webhook lookup would have failed. Fixed in 71e3f36e4 with an API flow test
+  (Test Mode and restricted Live key); return steps tested in 46c9f8308.
+- Not yet on origin/main or Production. Next: owner approves a curated squash of
+  both onto origin/main and `bun release --production --mobile skip` from
+  `../ewatrade-release`; then the first real payment and the Live webhook check
+  above.
