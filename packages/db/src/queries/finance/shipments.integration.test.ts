@@ -656,6 +656,13 @@ describeWithServiceCommerceDatabase("incoming shipment landed cost", () => {
         db,
         arrival("c-charger-1", chargerLine, chargers, "4", 0),
       )
+      // An arrival dated before the charger's last stock change is refused.
+      await expect(
+        receiveFinanceShipment(db, {
+          ...arrival("c-charger-backdated", chargerLine, chargers, "1", 1),
+          receivedAt: new Date("2026-11-07T10:00:00.000Z"),
+        }),
+      ).rejects.toThrow("Pick a later arrival date.")
       detail = await read()
       const firstBillId = detail.receipts[0]?.billId
       expect(detail.receipts[0]?.totalMinor).toBe("1720000")

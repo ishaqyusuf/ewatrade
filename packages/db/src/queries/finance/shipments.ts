@@ -626,8 +626,7 @@ export async function adjustFinanceShipmentLineCostInTransaction(
         input.expectedRevision,
       )
       const line = shipment.lines.find((l) => l.id === input.lineId)
-      if (!line)
-        throw new FinanceError("NOT_FOUND", "Shipment line not found.")
+      if (!line) throw new FinanceError("NOT_FOUND", "Shipment line not found.")
       if (!OPEN.includes(shipment.status))
         throw new FinanceError(
           "CONFLICT",
@@ -726,9 +725,7 @@ export async function receiveFinanceShipmentInTransaction(
             `Choose the stock item for “${line.description}” before receiving it.`,
           )
         if (seenSources.has(line.balanceSourceId))
-          invalid(
-            "Receive lines for the same stock item in separate arrivals.",
-          )
+          invalid("Receive lines for the same stock item in separate arrivals.")
         seenSources.add(line.balanceSourceId)
         const quantity = decimal(entry.quantity, "received quantity", false)
         const costMinor = shipmentReceiptCostMinor({
@@ -760,8 +757,7 @@ export async function receiveFinanceShipmentInTransaction(
         supplierId: shipment.supplierId,
         storeId: shipment.storeId,
         description: `${shipment.name} arrival`,
-        reference:
-          input.reference?.trim() || shipment.reference || undefined,
+        reference: input.reference?.trim() || shipment.reference || undefined,
         incurredAt: input.receivedAt,
         dueAt: input.dueAt,
         lines: received.map((r) => ({
@@ -775,6 +771,16 @@ export async function receiveFinanceShipmentInTransaction(
             r.entry.expectedConfigurationVersionId,
           categories: r.entry.categories,
         })),
+      }).catch((error: unknown) => {
+        // Finance's valuation rule, in the words of someone recording an arrival.
+        if (
+          error instanceof FinanceError &&
+          error.message.includes("cannot precede its latest valuation")
+        )
+          invalid(
+            "This arrival is dated before the last stock change of an item in it. Pick a later arrival date.",
+          )
+        throw error
       })
       const receipt = await tx.financeShipmentReceipt.create({
         data: {
@@ -928,8 +934,7 @@ export async function readFinanceShipmentInTransaction(
     },
   })
   if (!shipment) throw new FinanceError("NOT_FOUND", "Shipment not found.")
-  const draft =
-    shipment.status === "DRAFT" ? costingFor(shipment, book) : null
+  const draft = shipment.status === "DRAFT" ? costingFor(shipment, book) : null
   const lines = shipment.lines.map((line) => {
     const live = draft?.lines.find((c) => c.position === line.position)
     const goodsMinor = live?.goodsMinor ?? line.goodsMinor ?? ZERO
@@ -1140,7 +1145,8 @@ export async function reviewFinanceShipmentDraftInTransaction(
       const cost = normalized.costing.lines.find(
         (entry) => entry.position === line.position,
       )
-      if (!cost) throw new FinanceError("CONFLICT", "Review the shipment again.")
+      if (!cost)
+        throw new FinanceError("CONFLICT", "Review the shipment again.")
       const source = sources.find((entry) => entry.id === line.balanceSourceId)
       return {
         position: line.position,
