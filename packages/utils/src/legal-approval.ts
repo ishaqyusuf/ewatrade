@@ -8,13 +8,13 @@ import {
 } from "./legal-documents"
 
 // Set these only after the owner approves the exact versioned document snapshot.
-export const LEGAL_DOCUMENT_EFFECTIVE_DATE: string | null = "2026-11-12"
+export const LEGAL_DOCUMENT_EFFECTIVE_DATE: string | null = "2026-11-30"
 export const LEGAL_DOCUMENT_APPROVED_SHA256: string | null =
-  "e34660a9cb4b96168ad512dfbc9c229b57f328cba1fd82f15cd6794e31065dc2"
+  "0d6152a4cdadc1990ea84b7c138f2c8d070f956ff26ab2fbccffd3cf9307586a"
 export const LEGAL_DOCUMENT_APPROVED_AT: string | null =
-  "2026-11-12T15:47:52.000Z"
+  "2026-11-30T11:50:00.000Z"
 export const LEGAL_DOCUMENT_APPROVAL_REFERENCE: string | null =
-  "owner-approval-2026-11-12-web-subscriptions"
+  "owner-approval-2026-11-30-mobile-subscriptions"
 
 type LegalPublication = {
   status: "draft" | "approved"
