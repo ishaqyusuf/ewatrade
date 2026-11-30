@@ -240,6 +240,33 @@ export const setupAssistantRouter = createTRPCRouter({
       }
     }),
 
+  /**
+   * What the Overview banner, search and links need: availability, the
+   * conversation's status, follow-up counts and areas. The modal reads the
+   * full `state` (messages, attachments, run, prerequisites) only when open.
+   */
+  summary: protectedProcedure.query(async ({ ctx }) => {
+    const role = ctx.tenantContext.membership.role
+    if (!["OWNER", "ADMIN"].includes(role) || !ctx.tenantContext.activeStore)
+      return { enabled: false as const }
+    const scope = requireSetupAssistantScope(ctx)
+    const media = assistantMediaAvailability(scope.dataClassification)
+    const conversation = await findSetupConversation(ctx.db, scope)
+    const draft = conversation?.setupDraft
+      ? await readSetupDraft(ctx.db, conversation.setupDraft.id)
+      : null
+    return {
+      enabled: true as const,
+      conversation:
+        conversation && draft
+          ? { id: conversation.id, status: conversation.status }
+          : null,
+      followUp: setupFollowUpState(draft?.entities ?? []),
+      areas: summarizeSetupAreas(draft?.areas ?? null, draft?.entities ?? []),
+      mediaEnabled: media.files,
+    }
+  }),
+
   start: protectedProcedure
     .input(setupOpenInput)
     .mutation(async ({ ctx, input }) => {

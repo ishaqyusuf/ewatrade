@@ -123,19 +123,33 @@ export function SetupAssistant({
       generation: cacheGeneration,
       since: Date.now(),
     }
+  // The banner reads the summary; messages, draft and attachments load only
+  // while the setup chat is open (or a saved conversation is being resumed).
+  const fullState = hasExpected || setupOpen
   const state = useQuery(
     trpc.setupAssistant.state.queryOptions(
       hasExpected ? { expectedConversationId } : undefined,
       {
+        enabled: fullState,
         refetchOnMount: hasExpected ? "always" : true,
         ...(hasExpected ? { staleTime: 0, gcTime: 0 } : {}),
       },
     ),
   )
+  const summary = useQuery(
+    trpc.setupAssistant.summary.queryOptions(undefined, {
+      enabled: !hasExpected,
+    }),
+  )
   const refresh = () =>
-    queryClient.invalidateQueries({
-      queryKey: trpc.setupAssistant.state.pathKey(),
-    })
+    Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: trpc.setupAssistant.state.pathKey(),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: trpc.setupAssistant.summary.pathKey(),
+      }),
+    ])
   const start = useMutation(
     trpc.setupAssistant.start.mutationOptions({ onSuccess: refresh }),
   )
@@ -158,7 +172,8 @@ export function SetupAssistant({
   const started = useRef(false)
   const reopened = useRef(false)
   const visited = useRef<string | null>(null)
-  const data = state.data
+  const full = fullState && state.data?.enabled ? state.data : null
+  const data = full ?? (hasExpected ? state.data : summary.data)
   const conversation = data?.enabled ? data.conversation : null
   const exactReady =
     !hasExpected ||
@@ -265,7 +280,7 @@ export function SetupAssistant({
 
   // The launchpad shows while availability loads, so a disabled assistant
   // never changes the Overview.
-  if (state.isPending || !data?.enabled) return fallback
+  if (!data?.enabled) return fallback
   // Optional so an older API without the field stays typing-only.
   const mediaEnabled = "mediaEnabled" in data && data.mediaEnabled === true
   // Optional so an older API without the field still shows the banner.
@@ -277,7 +292,13 @@ export function SetupAssistant({
     conversation?.status === "OFFERED" || conversation?.status === "ACTIVE"
       ? conversation
       : null
-  const close = () => setSetupOpen(false)
+  const close = () => {
+    void setSetupOpen(false)
+    // The chat may have added items or marked areas: refresh the banner.
+    void queryClient.invalidateQueries({
+      queryKey: trpc.setupAssistant.summary.pathKey(),
+    })
+  }
 
   return (
     <>
@@ -301,20 +322,20 @@ export function SetupAssistant({
       >
         {setupOpen ? (
           <DialogContent className="flex h-[min(760px,calc(100svh-4rem))] max-w-[1120px] flex-col overflow-hidden p-0">
-            {live ? (
+            {live && full ? (
               <SetupWorkspace
                 conversationId={live.id}
                 status={live.status as "OFFERED" | "ACTIVE"}
-                messages={data.messages as unknown as SetupChatMessage[]}
-                entities={(data.draft?.entities ?? []) as SetupDraftEntity[]}
+                messages={full.messages as unknown as SetupChatMessage[]}
+                entities={(full.draft?.entities ?? []) as SetupDraftEntity[]}
                 attachments={
                   // Optional so an older API without the field still renders.
-                  "attachments" in data
-                    ? (data.attachments as SetupAttachmentName[])
+                  "attachments" in full
+                    ? (full.attachments as SetupAttachmentName[])
                     : []
                 }
-                currencyCode={data.currencyCode}
-                prerequisites={data.prerequisites}
+                currencyCode={full.currencyCode}
+                prerequisites={full.prerequisites}
                 mediaEnabled={mediaEnabled}
                 hasAdded={(followUp?.committed ?? 0) > 0}
                 pending={begin.isPending || skip.isPending || finish.isPending}

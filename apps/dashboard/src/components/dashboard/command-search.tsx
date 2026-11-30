@@ -62,7 +62,7 @@ export function DashboardCommandSearch({ commandPaths, navItems }: Props) {
   const trpc = useTRPC()
   // Checked only once search opens; the API decides role, Store and flag.
   const setupAssistant = useQuery(
-    trpc.setupAssistant.state.queryOptions(undefined, {
+    trpc.setupAssistant.summary.queryOptions(undefined, {
       enabled: open,
       staleTime: 60_000,
     }),

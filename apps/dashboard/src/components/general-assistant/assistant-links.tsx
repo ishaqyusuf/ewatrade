@@ -64,7 +64,7 @@ export function AssistantLinks({
       refetchInterval: (query) => readPollInterval(query.state.error, 30_000),
     }),
   )
-  const setup = useQuery(trpc.setupAssistant.state.queryOptions())
+  const setup = useQuery(trpc.setupAssistant.summary.queryOptions())
   const allowance = useQuery(
     trpc.assistant.allowance.queryOptions(undefined, {
       retry: false,
