@@ -11,6 +11,7 @@ import { createAssistantUsageOversightRoutes } from "./assistant-usage"
 import { createCatalogAiOversightRoutes } from "./catalog-ai-images"
 import { createGrowthOversightRoutes } from "./growth"
 import { createPaymentNotificationOversightRoutes } from "./payment-notifications"
+import { createPhoneAlertOversightRoutes } from "./phone-alerts"
 import { validOversightKey } from "./verify-key"
 export function createOversightRoutes(
   getDb: () => PrismaClient,
@@ -27,6 +28,13 @@ export function createOversightRoutes(
   oversightRoutes.route(
     "/payment-notifications",
     createPaymentNotificationOversightRoutes(
+      getDb,
+      options.allowNotificationPolicyWrites,
+    ),
+  )
+  oversightRoutes.route(
+    "/phone-alerts",
+    createPhoneAlertOversightRoutes(
       getDb,
       options.allowNotificationPolicyWrites,
     ),
