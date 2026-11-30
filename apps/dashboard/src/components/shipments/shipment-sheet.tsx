@@ -1132,6 +1132,7 @@ function CloseStep({
         <p className="text-sm">{copy.body}</p>
         <ControlField label="Reason">
           <Input
+            aria-label="Reason"
             placeholder="e.g. Supplier couldn’t send the rest"
             value={reason}
             onChange={(e) => setReason(e.target.value)}

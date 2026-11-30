@@ -79,6 +79,7 @@ type MutationInput = {
   offeringId?: string
   priceMinor?: number
   expectedRevision?: number
+  reason?: string
 }
 const calls: Array<{ path: string; input: MutationInput }> = []
 let dashboardStep = "arrival"
@@ -102,6 +103,7 @@ const trpc = {
         "receive",
         "mapLine",
         "adjustLineCost",
+        "close",
       ].map((path) => [path, endpoint(path)]),
     ),
   },
@@ -256,7 +258,7 @@ const { ShipmentScreen } = await import(mobileScreen.pathname)
 async function mount(
   surface: "dashboard" | "mobile",
   quantities = ["0.5"],
-  step: "arrival" | "prices" = "arrival",
+  step: "arrival" | "prices" | "close" = "arrival",
   options: { unmapped?: boolean } = {},
 ) {
   controls.clear()
@@ -339,7 +341,13 @@ async function mount(
     })
   }
   if (surface === "mobile")
-    await press(step === "prices" ? "Selling prices" : "Record arrival")
+    await press(
+      step === "prices"
+        ? "Selling prices"
+        : step === "close"
+          ? "Cancel shipment"
+          : "Record arrival",
+    )
   return {
     host,
     press,
@@ -510,6 +518,30 @@ test("a just-added product with no Store stock maps through its zero balance", a
         lineId: "one",
         balanceSourceId: "balance-new",
         enteredInventoryUnitId: "unit-new",
+      })
+    } finally {
+      await ui.close()
+    }
+  }
+})
+test("both surfaces cancel an unreceived shipment only with a reason", async () => {
+  for (const surface of ["dashboard", "mobile"] as const) {
+    const ui = await mount(surface, ["2"], "close")
+    try {
+      expect(ui.host.textContent).toContain("Nothing has arrived")
+      await ui.press("Cancel shipment")
+      expect(calls).toHaveLength(0)
+      expect(ui.host.textContent).toContain("Say why the shipment is ending.")
+      await ui.enter("Reason", "Supplier cancelled the order")
+      await ui.press("Cancel shipment")
+      expect(calls).toHaveLength(1)
+      expect(calls[0]).toMatchObject({
+        path: "close",
+        input: {
+          shipmentId: "shipment",
+          expectedRevision: 1,
+          reason: "Supplier cancelled the order",
+        },
       })
     } finally {
       await ui.close()
