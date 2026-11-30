@@ -718,6 +718,64 @@ test("service work shows the exact line and next state, or the named assignee", 
   expect(projected(assign, { lines }).kind).toBe("app_review")
 })
 
+test("9r all ready: one work update reviews every named line, then the one next state", () => {
+  const line = (offeringName: string, quantity: string, status: string) => ({
+    orderNumber: "J-318",
+    customerName: "Amina Bello",
+    line: {
+      offeringName,
+      variantName: "Wash & iron",
+      quantity,
+      status,
+      authorizationStatus: "NOT_REQUIRED",
+    },
+    nextStatus: "ready_for_handoff",
+    assignee: null,
+    promisedAt: null,
+    reason: null,
+    balanceDueMinor: 275000,
+    currencyCode: "NGN",
+  })
+  type Review = Parameters<typeof serviceWorkReviewLines>[0]
+  const jalabia = line("Jalabia", "5", "IN_PROGRESS") as unknown as Review
+  const trousers = line("Trousers", "3", "QUEUED") as unknown as Review
+  const ready = generalActionSchema.parse({
+    action: "service_job_line_transition",
+    jobId: "job",
+    lineId: "jalabia",
+    moreLineIds: ["trousers"],
+    toStatus: "ready_for_handoff",
+  })
+  const lines = serviceWorkReviewLines(jalabia, [trousers])
+  expect(
+    lines.filter((entry) => entry.startsWith("Next work state")).length,
+  ).toBe(1)
+  const text = body(projected(ready, { lines }))
+  expect(text).toContain(
+    "Jalabia · Wash & iron · 5. Current work: IN_PROGRESS.",
+  )
+  expect(text).toContain("Trousers · Wash & iron · 3. Current work: QUEUED.")
+  expect(text).toContain("Next work state: ready_for_handoff.")
+  // A review that shows fewer lines than the update changes stays in the app.
+  expect(
+    projected(ready, { lines: serviceWorkReviewLines(jalabia) }).kind,
+  ).toBe("app_review")
+  // A single-line update with a second line shown is not what was asked.
+  const one = generalActionSchema.parse({
+    action: "service_job_line_transition",
+    jobId: "job",
+    lineId: "jalabia",
+    toStatus: "ready_for_handoff",
+  })
+  expect(projected(one, { lines }).kind).toBe("app_review")
+  expect(
+    generalActionSchema.safeParse({
+      ...ready,
+      moreLineIds: ["jalabia"],
+    }).success,
+  ).toBe(false)
+})
+
 test("native catalog sale projects all thirty exact lines; incomplete stock/payment facts never get approval", () => {
   const { row: base, proposal: original } = customer()
   const payload = generalActionSchema.parse({

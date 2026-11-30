@@ -183,4 +183,108 @@ suite("native WhatsApp laundry intake and job work", () => {
     ).toBe("BLOCKED")
     expect(await db.serviceJob.count({ where: { tenantId } })).toBe(1)
   }, 1_200_000)
+
+  test("9r all ready: one quoted Confirm moves every named line of the job, each as its own work event", async () => {
+    const { db, tenantId } = fixture
+    const intake = await fixture.stagedProposal({
+      text: "Halima Sani: 2 jalabia wash and iron, 1 trousers iron only",
+      payload: generalActionSchema.parse({
+        action: "service_intake",
+        customerName: "Halima Sani",
+        lines: [
+          { offeringId: jalabiaId, quantity: "2" },
+          { offeringId: trousersId, quantity: "1" },
+        ],
+      }),
+      reply: "Review this laundry job.",
+      expectedReviewText: "Customer: Halima Sani.",
+    })
+    await fixture.action(
+      `Confirm ${intake.confirmCode}`,
+      intake.providerMessageId,
+    )
+    const job = await db.serviceJob.findFirstOrThrow({
+      where: { tenantId, commercialOrder: { customerName: "Halima Sani" } },
+      include: { lines: true },
+    })
+    const jalabia = job.lines.find(
+      (line) => line.allocatedQuantity.toString() === "2",
+    )
+    const trousers = job.lines.find(
+      (line) => line.allocatedQuantity.toString() === "1",
+    )
+    if (!jalabia || !trousers) throw Error("Expected both tracked lines")
+    const started = await fixture.stagedProposal({
+      text: "Jalabia started",
+      payload: generalActionSchema.parse({
+        action: "service_job_line_transition",
+        jobId: job.id,
+        lineId: jalabia.id,
+        toStatus: "in_progress",
+      }),
+      reply: "Review this work update.",
+      expectedReviewText: "Next work state: in_progress.",
+    })
+    await fixture.action(
+      `Confirm ${started.confirmCode}`,
+      started.providerMessageId,
+    )
+
+    const ready = await fixture.stagedProposal({
+      text: "all ready",
+      payload: generalActionSchema.parse({
+        action: "service_job_line_transition",
+        jobId: job.id,
+        lineId: jalabia.id,
+        moreLineIds: [trousers.id],
+        toStatus: "ready_for_handoff",
+      }),
+      reply: "Review this work update.",
+      expectedReviewText: "Next work state: ready_for_handoff.",
+    })
+    expect(ready.body).toContain("🧾 Review work update")
+    expect(ready.body).toContain("Current work: IN_PROGRESS")
+    expect(ready.body).toContain("Current work: QUEUED")
+    // Nothing changes before Confirm.
+    expect(
+      (
+        await db.serviceJobLine.findUniqueOrThrow({
+          where: { id: trousers.id },
+        })
+      ).status,
+    ).toBe("QUEUED")
+    await fixture.action(
+      `Confirm ${ready.confirmCode}`,
+      ready.providerMessageId,
+    )
+    const proposal = await db.assistantActionProposal.findUniqueOrThrow({
+      where: { id: ready.source.proposalId },
+    })
+    expect(proposal.status).toBe("COMPLETED")
+    const lines = await db.serviceJobLine.findMany({
+      where: { serviceJobId: job.id },
+    })
+    expect(lines.map((line) => line.status).sort()).toEqual([
+      "READY_FOR_HANDOFF",
+      "READY_FOR_HANDOFF",
+    ])
+    const events = await db.serviceWorkEvent.findMany({
+      where: { serviceJobId: job.id, type: "STATUS_CHANGED" },
+    })
+    expect(events.map((event) => event.toStatus).sort()).toEqual([
+      "IN_PROGRESS",
+      "READY_FOR_HANDOFF",
+      "READY_FOR_HANDOFF",
+    ])
+    // A repeated Confirm records nothing more.
+    await fixture.action(
+      `Confirm ${ready.confirmCode}`,
+      ready.providerMessageId,
+    )
+    expect(
+      await db.serviceWorkEvent.count({
+        where: { serviceJobId: job.id, type: "STATUS_CHANGED" },
+      }),
+    ).toBe(3)
+  }, 1_200_000)
 })

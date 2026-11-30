@@ -465,16 +465,24 @@ function completeFacts(
         lines.at(-1) === serviceIntakeLastLine
       )
     }
-    case "service_job_line_transition":
-      // The exact line, its current state and the next one.
+    case "service_job_line_transition": {
+      // Each exact line with its current state, then the one next state.
+      const count = 1 + (payload.moreLineIds?.length ?? 0)
       return (
         serviceWorkFrame(lines, payload.reason) &&
-        /^\S.* · \S.* · \S+\. Current work: \S+\. Authorization: \S+\.$/.test(
-          lines[1] ?? "",
-        ) &&
-        lines[2] === `Next work state: ${payload.toStatus}.` &&
+        lines
+          .slice(1, count + 1)
+          .every((line) =>
+            /^\S.* · \S.* · \S+\. Current work: \S+\. Authorization: \S+\.$/.test(
+              line,
+            ),
+          ) &&
+        lines[count + 1] === `Next work state: ${payload.toStatus}.` &&
+        lines.filter((line) => line.startsWith("Next work state: ")).length ===
+          1 &&
         !lines.some((line) => line.startsWith("Assign to "))
       )
+    }
     case "service_job_assign":
       // The job and the named person; no work state changes.
       return (

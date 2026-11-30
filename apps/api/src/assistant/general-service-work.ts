@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { generalMoney } from "@ewatrade/assistant/general/contracts"
 import {
   type ServiceWorkLifecycleAction,
@@ -33,11 +34,57 @@ async function operation<T>(run: () => Promise<T>) {
     throw error
   }
 }
+/**
+ * One review for several lines of a job ("all ready"): each line is prepared and
+ * recorded as its own line event, in order, inside the same transaction. The
+ * target binds every line's revision; replay reuses each line's command key.
+ */
 async function current(
   ctx: GeneralTransactionContext,
   value: ServiceWorkLifecycleAction,
 ) {
   const payload = serviceWorkLifecycleAction.parse(value)
+  if (
+    payload.action !== "service_job_line_transition" ||
+    !payload.moreLineIds?.length
+  )
+    return single(ctx, payload)
+  const lineIds = [payload.lineId, ...payload.moreLineIds]
+  const prepared: Awaited<ReturnType<typeof single>>[] = []
+  for (const lineId of lineIds)
+    prepared.push(
+      await single(ctx, { ...payload, lineId, moreLineIds: undefined }),
+    )
+  const [first] = prepared
+  if (!first) throw Error("A work update needs at least one line.")
+  if (prepared.some((entry) => entry.review.jobId !== first.review.jobId))
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "Every line in one work update must belong to the same job.",
+    })
+  return {
+    review: first.review,
+    reviews: prepared.map((entry) => entry.review),
+    target: {
+      id: first.target.id,
+      revision: createHash("sha256")
+        .update(prepared.map((entry) => entry.target.revision).join(":"))
+        .digest("hex"),
+    },
+    async execute(key: string) {
+      const results = []
+      for (const [index, entry] of prepared.entries())
+        results.push(await entry.execute(index ? `${key}:${index + 1}` : key))
+      const last = results.at(-1)
+      if (!last) throw Error("A work update needs at least one line.")
+      return { job: last.job, event: results[0]?.event ?? last.event }
+    },
+  }
+}
+async function single(
+  ctx: GeneralTransactionContext,
+  payload: ServiceWorkLifecycleAction,
+) {
   const scope = requireGeneralScope(ctx)
   const common = {
     tenantId: scope.tenantId,
@@ -66,13 +113,19 @@ async function current(
             lineId: payload.lineId,
             toStatus: payload.toStatus,
           }
-  return operation(() => prepareReviewedServiceWorkInTransaction(ctx.db, input))
+  const prepared = await operation(() =>
+    prepareReviewedServiceWorkInTransaction(ctx.db, input),
+  )
+  return { ...prepared, reviews: [prepared.review] }
 }
 function receipt(
   prepared: Awaited<ReturnType<typeof current>>,
   result: Awaited<ReturnType<typeof prepared.execute>>,
 ) {
-  const { review } = prepared
+  const { review, reviews } = prepared
+  const names = reviews
+    .map((entry) => entry.line?.offeringName)
+    .filter((name): name is string => Boolean(name))
   const title =
     review.operation === "assign"
       ? "Work assignment recorded"
@@ -87,16 +140,26 @@ function receipt(
     recordedAt: result.event.createdAt.toISOString(),
     effectiveAt: result.event.effectiveAt.toISOString(),
     title,
-    detail: `${review.orderNumber} · ${review.line?.offeringName ?? "Service Job"}. Saved work history retained.`,
+    detail: `${review.orderNumber} · ${names.length ? names.join(", ") : "Service Job"}. Saved work history retained.`,
   })
 }
 type Review = Awaited<ReturnType<typeof current>>["review"]
-export function serviceWorkReviewLines(review: Review) {
+/** One review's lines; several work lines of one job list each line, then the one next state. */
+export function serviceWorkReviewLines(
+  review: Review,
+  more: readonly Review[] = [],
+) {
+  const workLines = [review, ...more].flatMap((entry) =>
+    entry.line ? [entry.line] : [],
+  )
   return [
     `${review.orderNumber} · ${review.customerName ?? "Service customer"}`,
-    ...(review.line
+    ...(workLines.length
       ? [
-          `${review.line.offeringName} · ${review.line.variantName} · ${review.line.quantity}. Current work: ${review.line.status}. Authorization: ${review.line.authorizationStatus}.`,
+          ...workLines.map(
+            (line) =>
+              `${line.offeringName} · ${line.variantName} · ${line.quantity}. Current work: ${line.status}. Authorization: ${line.authorizationStatus}.`,
+          ),
           `Next work state: ${review.nextStatus}.`,
         ]
       : []),
@@ -134,8 +197,10 @@ export const serviceWorkLifecycle = {
     ctx: GeneralTransactionContext,
     payload: ServiceWorkLifecycleAction,
   ) {
-    const { review, target } = await current(ctx, payload)
-    return { target, lines: serviceWorkReviewLines(review) }
+    const { reviews, target } = await current(ctx, payload)
+    const [review, ...more] = reviews
+    if (!review) throw Error("A work update needs at least one line.")
+    return { target, lines: serviceWorkReviewLines(review, more) }
   },
   async prepareExecution(
     ctx: GeneralTransactionContext,

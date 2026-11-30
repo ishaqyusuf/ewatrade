@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "id": "2026-11-30-whatsapp-job-all-ready",
+  "tickets": [
+    "H02"
+  ],
+  "summary": "T6 gap from the selected Workshop design (conversations v14 rev ce2df6f7, scene w-job-work 'J-318 all ready'): one work update can move several lines of one Service Job to the same next state in a single review and Confirm. service_job_line_transition gains optional moreLineIds (1-9 other lines, distinct from lineId). The adapter prepares each line through the canonical reviewed transition, binds every line revision into one target digest, refuses lines from another job, and on Confirm records each line as its own STATUS_CHANGED event inside the same transaction (command keys key, key:2, ...; replay reuses them). Review lists every line with its current state, then one next state; the WhatsApp guard requires exactly that many line rows, otherwise the review falls back to the app. Draft instructions tell the model to use one draft for 'all ready'. Rollout, permissions and the native-review allowlist are unchanged. Local only; no deployment.",
+  "capabilities": [
+    {
+      "id": "services.work.transition",
+      "change": "unchanged",
+      "rollout": "planned",
+      "note": "Same capability row; the action contract gains optional moreLineIds: several lines of one job in one reviewed update."
+    }
+  ],
+  "procedures": [],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/tasks/2026-11-09-four-business-gap-tickets.md"
+    },
+    {
+      "topic": "capability",
+      "status": "local_only",
+      "path": ".brain/features/whatsapp-assistant-system-design.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "apps/api/src/assistant/channel-proposal-review.test.ts",
+      "executed": true,
+      "result": "13 pass, including the 9r all-ready guard, the fewer-lines fallback and the duplicate-line refusal."
+    },
+    {
+      "kind": "test",
+      "path": "apps/api/src/assistant/channel-service-job-confirmation.integration.test.ts",
+      "executed": true,
+      "result": "2 pass on the guarded QA database: one quoted Confirm moves IN_PROGRESS and QUEUED lines to READY_FOR_HANDOFF as two events; a repeated Confirm records nothing more."
+    },
+    {
+      "kind": "test",
+      "path": "packages/assistant/src/general/service-work.test.ts",
+      "executed": true,
+      "result": "3 pass."
+    }
+  ]
+}

@@ -972,7 +972,7 @@ export function generalActionSummary(
     case "service_job_reschedule":
       return `Revise Service promise · ${action.promisedAt} · ${action.reason}`
     case "service_job_line_transition":
-      return `Update saved work · ${action.toStatus.replaceAll("_", " ")}${action.reason ? ` · ${action.reason}` : ""}`
+      return `Update saved work${action.moreLineIds?.length ? ` · ${action.moreLineIds.length + 1} lines` : ""} · ${action.toStatus.replaceAll("_", " ")}${action.reason ? ` · ${action.reason}` : ""}`
     case "commerce_quote_approve":
       return "Approve and commercially release original quotation"
     case "commerce_quote_reject":
