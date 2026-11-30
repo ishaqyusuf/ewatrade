@@ -26,6 +26,7 @@ const LOOK: Record<AlertItem["type"], { icon: IconKeys; tint: GreenTillTint }> =
     "order.storefront_requested": { icon: "Store", tint: "mint" },
     "service.storefront_requested": { icon: "Wrench", tint: "sky" },
     "customer.storefront_replied": { icon: "MessageCircle", tint: "lilac" },
+    "request.storefront_reminder": { icon: "Clock", tint: "amber" },
     "payment.storefront_reported": { icon: "Wallet", tint: "amber" },
     "inventory.low_stock": { icon: "TrendingDown", tint: "amber" },
     "inventory.out_of_stock": { icon: "TriangleAlert", tint: "rose" },
@@ -52,7 +53,7 @@ export function BusinessAlertsScreen() {
   const unread = list.data?.unreadCount ?? 0
 
   function open(item: AlertItem) {
-    if (!item.read) markRead.mutate({ receiptIds: [item.id] })
+    if (!item.read) markRead.mutate({ receiptIds: [item.id], source: "list" })
     if (item.url) router.push(item.url as Href)
   }
 
@@ -69,7 +70,9 @@ export function BusinessAlertsScreen() {
           tone="warning"
         />
       ) : null}
-      {list.isPending && !offline ? <ListSkeleton label="Loading alerts" /> : null}
+      {list.isPending && !offline ? (
+        <ListSkeleton label="Loading alerts" />
+      ) : null}
       {list.isError ? (
         <StatusBanner
           icon="TriangleAlert"
@@ -93,7 +96,7 @@ export function BusinessAlertsScreen() {
           <Button
             accessibilityLabel="Mark all alerts as read"
             disabled={markRead.isPending}
-            onPress={() => markRead.mutate({ all: true })}
+            onPress={() => markRead.mutate({ all: true, source: "list" })}
             size="sm"
             variant="ghost"
           >
