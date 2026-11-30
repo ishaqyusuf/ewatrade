@@ -54,6 +54,7 @@ import { getRequestTrace } from "../utils/request-trace"
 import { safeCompare } from "../utils/safe-compare"
 import { scopeStaffRequest } from "../utils/staff-request-access"
 import { withStaffWriteTransaction } from "../utils/staff-write-transaction"
+import { stripForwardPageDirection } from "./infinite-query-input"
 import { createRequestReadContext } from "./request-read-context"
 
 type AuthenticatedSession = Session
@@ -351,6 +352,16 @@ const withTimingMiddleware = t.middleware(async (opts) => {
 })
 
 const withPrimaryDbMiddleware = t.middleware(async (opts) => opts.next())
+
+// Infinite queries send `direction: "forward"`; strict paged inputs would
+// reject it, so it is dropped before any input parser runs.
+const stripForwardPageDirectionMiddleware = t.middleware(async (opts) => {
+  if (opts.type !== "query") return opts.next()
+  const { getRawInput } = opts
+  return opts.next({
+    getRawInput: async () => stripForwardPageDirection(await getRawInput()),
+  })
+})
 
 const requireAuthMiddleware = t.middleware(async (opts) => {
   const session = requireBrowserIdentity(opts.ctx.session)
@@ -748,6 +759,7 @@ const requireInternalMiddleware = t.middleware(async (opts) => {
 
 export const publicProcedure = t.procedure
   .use(withTimingMiddleware)
+  .use(stripForwardPageDirectionMiddleware)
   .use(withPrimaryDbMiddleware)
 
 export const authenticatedProcedure = publicProcedure
