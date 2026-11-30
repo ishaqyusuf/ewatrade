@@ -1,0 +1,33 @@
+# iOS 1.0.0 (10) — owner checks before clicking Release
+
+Gate: `bun scripts/check-teen-release-readiness.mjs --platform ios`, evidence in
+`docs/releases/store-release-gate.json`. Items 1–3 pass (30 Nov 2026). Release is
+MANUAL in App Store Connect, so nothing goes live until you click Release.
+
+## Item 4 — App Store age rating
+
+Saved answers computed **4+**. Account minimum age in the Terms is 13; free-form
+Store chat and live AI are 18+ and enforced by the server. Record your choice in
+the gate file (`ios.platformClassification`).
+
+## Item 5 — TestFlight run on build 1.0.0 (10)
+
+Use the TestFlight app on an iPhone signed in with a Sandbox Apple ID
+(Settings → Developer → Sandbox Apple Account). This build talks to the
+Production API.
+
+1. Install 1.0.0 (10) from TestFlight. Confirm the version in More → About.
+2. Sign in with your owner account. Home loads with your business.
+3. Chat, 18+ account: open a Store conversation as a customer account that
+   declared 18+. Send a text. It is delivered and staff can reply.
+4. Chat, blocked paths: in a browser private window, open the same Store chat as
+   a Guest. Free-form text is refused with "Free-form Store chat is available
+   to signed-in accounts declaring age 18 or older…". No attach button appears.
+5. Purchase: More → Plan & billing → Starter monthly → Subscribe. The Sandbox
+   sheet shows $3.99/month. Confirm. The plan shows Starter within a minute.
+6. Restore: delete and reinstall the app (or sign out and in), then Plan &
+   billing → Restore purchases. Starter comes back.
+7. Cancel: Settings → Apple Account → Subscriptions (Sandbox) → cancel Starter.
+
+Report: pass/fail per step, plus a screenshot of steps 5 and 6. A fail on any
+step keeps the gate closed.

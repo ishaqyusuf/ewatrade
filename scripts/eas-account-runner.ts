@@ -343,7 +343,8 @@ if (
   }
   for (const [label, script] of checks) {
     const platformArgs =
-      label === "store billing" && buildPlatform !== "all"
+      (label === "store billing" || label === "teen audience") &&
+      buildPlatform !== "all"
         ? ["--platform", buildPlatform]
         : []
     const code = await runCommand(["bun", script, ...platformArgs], {

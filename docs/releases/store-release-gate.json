@@ -1,0 +1,41 @@
+{
+  "checkedOn": "2026-11-30",
+  "shared": {
+    "chatScopeRollout": {
+      "status": "pass",
+      "evidence": "canUseStoreConversationFreeFormChat (packages/service-commerce/src/store-conversation-chat-scope.ts, f71c22180) allows free-form chat only for principal=account with ageBand=ADULT. Server enforcement: store-conversation-chat-authority.ts rejects guest text/voice/attachments and non-adult accounts, and staff replies need an active adult recipient (store-conversations-guest/staff, attachments, WhatsApp message repository). Present in origin/main 1ccec89cd, which Production API dpl_GDiPhoffVLVZvsmKNyTjkEjzS6pd (api.ewatrade.com, created 30 Nov 13:51:35 WAT from the Git push) serves, and in iOS build 1.0.0 (10) source 2d4424b1525c."
+    },
+    "legalNotices": {
+      "status": "pass",
+      "evidence": "Terms/Privacy 2026-11-30-mobile-subscriptions-1 (owner-approved, commit 6c190e7f1 on origin/main) is live: https://www.ewatrade.com/api/legal-publication returns approved=true, effectiveDate 2026-11-30, hash 0d6152a4…586a. scripts/check-production-legal-live.mjs passed on 30 Nov. Privacy Notice covers Store messages/attachments, OpenAI text moderation, App Store/Play subscriptions and deletion."
+    },
+    "mediaSafeguards": {
+      "status": "pass",
+      "evidence": "Store chat image/audio/document attachments fail closed in Production: getConfiguredPrivateMediaProvider and getConfiguredPrivateMediaSafetyProvider (packages/service-commerce/src/media.ts) throw when NODE_ENV=production, so apps/api conversation-attachments providerIsReady() is false and the composer receives no accepted MIME types. No chat media is stored, so storage, moderation and retention cannot diverge from the Privacy Notice, which says photos, audio and documents follow separate feature controls. Text moderation is configured on Production API (STORE_CONVERSATION_TEXT_SAFETY_PROVIDER, _OPENAI_API_KEY, _APPROVAL_REFERENCE present) and fails closed if unavailable. Enabling chat media later reopens this item."
+    }
+  },
+  "ios": {
+    "platformClassification": {
+      "status": "open",
+      "evidence": "",
+      "open": "App Store age rating saved 30 Nov (Messaging and UGC yes, all else no) computed 4+; owner to confirm 4+ or raise the minimum age."
+    },
+    "signedPathAcceptance": {
+      "status": "open",
+      "evidence": "",
+      "open": "Owner TestFlight run on build 1.0.0 (10): sign in, 18+ chat, purchase and restore a subscription."
+    }
+  },
+  "android": {
+    "platformClassification": {
+      "status": "open",
+      "evidence": "",
+      "open": "Play IARC content rating and target audience, handled by the EwaTrade Android session."
+    },
+    "signedPathAcceptance": {
+      "status": "open",
+      "evidence": "",
+      "open": "Signed Production AAB accepted on a device through Play."
+    }
+  }
+}
