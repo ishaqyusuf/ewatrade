@@ -718,7 +718,7 @@ function ReceiptDetails({
               <View
                 style={{
                   alignItems: "center",
-                  borderBottomColor: "#D4D9E2",
+                  borderBottomColor: palette.paperLine,
                   borderBottomWidth: 1,
                   borderStyle: "dashed",
                   marginBottom: 8,
