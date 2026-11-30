@@ -5,6 +5,7 @@ import type {
   FinanceExpenseReceiptDownloadGrant,
   Prisma,
 } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import {
   getFinanceExpenseReceiptDeliveryAuthorityInTransaction,
   revalidateFinanceExpenseReceiptConsumedGrantInTransaction,
@@ -241,6 +242,7 @@ function txFor(options: TxOptions = {}) {
       },
     },
   }
+  withFinanceAdmission(tx)
   return {
     tx: tx as unknown as Prisma.TransactionClient,
     getMutationCount: () => mutations,

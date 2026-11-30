@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { resolveFinanceBankCorrectionSource } from "./bank-correction-source"
 import { FinanceError } from "./rules"
 
@@ -52,6 +53,7 @@ function fixture(options?: {
       },
     },
   }
+  withFinanceAdmission(tx)
   return {
     $transaction: async <T>(callback: (transaction: unknown) => Promise<T>) =>
       callback(tx),

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { getFinanceSupplierAdvanceReview } from "./supplier-advance-review"
 const input = {
   tenantId: "tenant",
@@ -24,7 +25,7 @@ function fixture(
   } = {},
 ) {
   let bookLocked = false
-  return {
+  return withFinanceAdmission({
     $queryRaw: async (sql: TemplateStringsArray) => {
       if (sql.join(" ").includes("FinanceBook")) {
         bookLocked = true
@@ -94,7 +95,7 @@ function fixture(
           : { id: "cash", name: "Shop cash", purpose: "CASH" }
       },
     },
-  } as unknown as Prisma.TransactionClient
+  } as unknown as Prisma.TransactionClient)
 }
 test("advance review adds exact separate unallocated funds without purchase/stock/payable effects", async () => {
   expect(await getFinanceSupplierAdvanceReview(fixture(), input)).toMatchObject(

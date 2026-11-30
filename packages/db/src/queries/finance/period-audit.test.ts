@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { listFinancePeriodAudit } from "./period-audit"
 
 const actor = { tenantId: "tenant-1", actorUserId: "owner-1", bookId: "book-1" }
@@ -81,6 +82,7 @@ function fixture(rows: Row[], authorized = true, bookExists = true) {
       },
     },
   }
+  withFinanceAdmission(tx)
   return {
     calls,
     db: {

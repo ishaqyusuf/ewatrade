@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { getFinancePurchaseRecognitionReversalReview } from "./purchase-recognition-reversals"
 import { PURCHASE_RECOGNITION_CONTROLS } from "./purchase-recognition-rules"
 const agreedAt = new Date("2026-09-01T12:00:00.123Z"),
@@ -199,7 +200,7 @@ function fixture(
     startsAt: new Date("2026-01-01"),
     closedThrough: o.closed ? new Date("2026-09-06") : null,
   }
-  return {
+  return withFinanceAdmission({
     $queryRaw: async () => [],
     membership: {
       findFirst: async () => (o.denied ? null : { tenant: { isActive: true } }),
@@ -268,7 +269,7 @@ function fixture(
         _sum: { amountMinor: o.fullyReleased ? 50n : 0n },
       }),
     },
-  } as unknown as Prisma.TransactionClient
+  } as unknown as Prisma.TransactionClient)
 }
 test("unpaid invoice fact correction reverses exact original controls and voids only the invoice", async () => {
   const r = await getFinancePurchaseRecognitionReversalReview(fixture(), input)

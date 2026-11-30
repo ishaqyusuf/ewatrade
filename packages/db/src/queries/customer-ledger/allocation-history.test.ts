@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { PrismaClient } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { getCustomerLedgerAllocationHistory } from "./allocation-history"
 const actor = {
   actorUserId: "owner",
@@ -78,6 +79,7 @@ function fixture({
       },
     },
   }
+  withFinanceAdmission(tx)
   const db = {
     $transaction: async (run: (client: typeof tx) => unknown) => run(tx),
   } as unknown as PrismaClient

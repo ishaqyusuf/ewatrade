@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { PrismaClient } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { listCustomerLedgerReceivables } from "./receivables"
 function fixture(authorized = true, validCursor = true) {
   const cursorReads: unknown[] = []
@@ -49,6 +50,7 @@ function fixture(authorized = true, validCursor = true) {
       },
     },
   }
+  withFinanceAdmission(tx)
   const db = {
     $transaction: async (run: (client: typeof tx) => unknown) => run(tx),
   } as unknown as PrismaClient

@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test"
 import type { Prisma, PrismaClient } from "../../../generated/prisma/client"
 import { financePayloadHash } from "../finance/rules"
-import { refundCustomerLedgerCredit, refundCustomerLedgerCreditInTransaction, type RefundCustomerLedgerCreditInput } from "./refunds"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
+import { type RefundCustomerLedgerCreditInput, refundCustomerLedgerCredit, refundCustomerLedgerCreditInTransaction } from "./refunds"
 const input: RefundCustomerLedgerCreditInput = {
   tenantId: "tenant", actorUserId: "actor", bookId: "book", accountId: "account",
   clientCommandId: "command", expectedRevision: "3", creditEntryId: "credit",
@@ -20,6 +21,7 @@ function fixture(active = true) {
     customerLedgerAccount: { findUniqueOrThrow: async () => ({ id: "account", currencyCode: "NGN", revision: 999n }) },
     customerLedgerCommand: { findUnique: async () => { reads.push("replay"); return { accountId: "account", kind: "REFUND_HELD_CREDIT", payloadHash: financePayloadHash({ ...payload, reason: input.reason, reference: null }), result: { id: "saved-refund" } } } },
   } as unknown as Prisma.TransactionClient
+  withFinanceAdmission(tx)
   return { tx, reads, nested: () => nested }
 }
 test("caller-owned refund replays with current authority without nesting or repeating writes", async () => {

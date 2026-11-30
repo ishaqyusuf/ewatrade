@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { PrismaClient } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { getFinancePeriodCloseChecklist as checklist } from "./period-close-checklist"
 import { getFinanceReports } from "./reports"
 import { financePayloadHash } from "./rules"
@@ -139,6 +140,7 @@ function fixture() {
       },
     },
   }
+  withFinanceAdmission(tx)
   const db = {
     $transaction: async (
       action: (value: typeof tx) => Promise<unknown>,

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { PrismaClient } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { listFinanceExpenseCategories } from "./expense-category-reads"
 
 function fixture(options: { denied?: boolean; missingBook?: boolean } = {}) {
@@ -35,6 +36,7 @@ function fixture(options: { denied?: boolean; missingBook?: boolean } = {}) {
       },
     },
   }
+  withFinanceAdmission(tx)
   const db = {
     $transaction: async (work: (tx: unknown) => unknown, options: unknown) => {
       expect(options).toEqual({

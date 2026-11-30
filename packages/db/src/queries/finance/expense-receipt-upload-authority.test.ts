@@ -3,6 +3,7 @@ import type {
   FinanceExpenseReceiptAsset,
   Prisma,
 } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import {
   financeExpenseReceiptIntentHash,
   financeExpenseReceiptStoragePath,
@@ -194,6 +195,7 @@ function txFor(
       },
     },
   }
+  withFinanceAdmission(tx)
   return {
     tx: tx as unknown as Prisma.TransactionClient,
     queries,

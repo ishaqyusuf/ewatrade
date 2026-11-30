@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import {
   getFinanceSupplierOpeningReview,
   reviewSupplierOpeningSource,
@@ -121,6 +122,7 @@ function fixture() {
       },
     },
   } as unknown as Prisma.TransactionClient
+  withFinanceAdmission(tx)
   return { state, tx }
 }
 test("opening review derives exact Book start and opposite control/equity lines for both kinds", async () => {
@@ -221,7 +223,7 @@ test("opening review refuses authority, scope, any prior opening, invalid values
       getFinanceSupplierOpeningReview(tx, input),
     ).rejects.toBeInstanceOf(Error)
     if (state.denied)
-      expect(state.calls).toEqual(["authority-lock", "authority"])
+      expect(state.calls).toEqual(["authority"])
     expect(state.calls.some((c) => c.startsWith("account:"))).toBe(false)
   }
   for (const change of [

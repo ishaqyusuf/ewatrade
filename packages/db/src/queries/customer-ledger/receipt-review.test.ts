@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { getCustomerLedgerReceiptReview } from "./receipt-review"
 const input = {
   tenantId: "tenant",
@@ -24,7 +25,7 @@ function fixture(
     purpose?: string
   } = {},
 ) {
-  return {
+  return withFinanceAdmission({
     $queryRaw: async () => [],
     membership: {
       findFirst: async () =>
@@ -97,7 +98,7 @@ function fixture(
     customerLedgerAllocationRelease: {
       aggregate: async () => ({ _sum: { amountMinor: 0n } }),
     },
-  } as unknown as Prisma.TransactionClient
+  } as unknown as Prisma.TransactionClient)
 }
 test("receipt review previews new credit while preserving debt and server timestamp semantics", async () => {
   expect(await getCustomerLedgerReceiptReview(fixture(), input)).toMatchObject({

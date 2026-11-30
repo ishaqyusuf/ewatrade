@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import {
   resolveCommerceInventoryCostPosting,
   resolveHistoricalCommerceInventoryCostPosting,
@@ -245,6 +246,7 @@ function fixture(
       },
     },
   }
+  withFinanceAdmission(tx)
   return {
     tx: tx as unknown as Prisma.TransactionClient,
     order,

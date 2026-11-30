@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { getFinanceSupplierCreationReview } from "./supplier-create-review"
 
 const input = {
@@ -30,6 +31,7 @@ function fixture(options: { denied?: boolean; missingBook?: boolean; duplicate?:
       return options.duplicate ? { id: "existing" } : null
     } },
   } as unknown as Prisma.TransactionClient
+  withFinanceAdmission(tx)
   return { tx, calls }
 }
 
@@ -39,13 +41,13 @@ test("supplier review scopes normalized identity and separates creation from fin
     bookId: "book", currencyCode: "NGN", code: "ACME-1", name: "ACME Ltd",
     payableMinor: "0", advanceMinor: "0", moneyTransfer: "NOT_PERFORMED",
   })
-  expect(calls).toEqual(["authority-lock", "authority", "book", "supplier"])
+  expect(calls).toEqual(["authority", "book", "supplier"])
 })
 
 test("supplier review checks fresh authority before looking up a Book or supplier", async () => {
   const { tx, calls } = fixture({ denied: true })
   await expect(getFinanceSupplierCreationReview(tx, input)).rejects.toMatchObject({ code: "FORBIDDEN" })
-  expect(calls).toEqual(["authority-lock", "authority"])
+  expect(calls).toEqual(["authority"])
 })
 
 test("supplier review refuses unavailable Books and duplicate normalized codes", async () => {

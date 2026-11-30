@@ -28,7 +28,7 @@ function requireFinanceManagerSnapshot(row: ManagerSnapshot | undefined) {
   }
 }
 
-/** Only for readers that own RepeatableRead; Book/commands keep the post-lock read. */
+/** One-row admission: Owner/Admin, active Tenant, Membership held FOR SHARE until commit. */
 export async function assertFinanceManagerSnapshot(
   tx: Pick<Prisma.TransactionClient, "$queryRaw">,
   input: FinanceActor,

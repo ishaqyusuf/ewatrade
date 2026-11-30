@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { getFinanceMoneyMovementReview } from "./money-review"
 const input = {
   tenantId: "tenant",
@@ -24,7 +25,7 @@ function fixture(
     same?: boolean
   } = {},
 ) {
-  return {
+  return withFinanceAdmission({
     $queryRaw: async () => [],
     membership: {
       findFirst: async () =>
@@ -78,7 +79,7 @@ function fixture(
         }
       },
     },
-  } as unknown as Prisma.TransactionClient
+  } as unknown as Prisma.TransactionClient)
 }
 test("transfer preview identifies balanced direction and records no real transfer", async () => {
   expect(await getFinanceMoneyMovementReview(fixture(), input)).toMatchObject({

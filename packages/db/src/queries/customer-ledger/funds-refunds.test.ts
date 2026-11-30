@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { Prisma, PrismaClient } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { encryptCustomerRefundDestination } from "./funds-destination"
 import {
   cancelCustomerFundsRefundInTransaction,
@@ -237,6 +238,7 @@ function fixture() {
       },
     },
   }
+  withFinanceAdmission(tx)
   return {
     tx: tx as unknown as Prisma.TransactionClient,
     rows,

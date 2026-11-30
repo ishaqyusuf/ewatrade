@@ -20,6 +20,7 @@ import {
   getFinanceSupplierPayableAgingInTransaction,
 } from "../finance/supplier-aging"
 import { agingSource } from "../finance/supplier-aging-test-fixture"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import {
   getBusinessPostedProfitReport,
   getBusinessPostedProfitReportInTransaction,
@@ -91,6 +92,7 @@ function fixture(active = true) {
       }),
     },
   }
+  withFinanceAdmission(tx)
   return { tx, calls }
 }
 const txClient = (tx: object) => tx as Prisma.TransactionClient

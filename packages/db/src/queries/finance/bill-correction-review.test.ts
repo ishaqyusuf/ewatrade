@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { getFinanceBillPaymentReversalReview, getFinanceExpenseVoidReview } from "./bill-correction-review"
 const input = { tenantId: "tenant", actorUserId: "owner", bookId: "book", effectiveAt: new Date("2026-10-03"), reason: " Correct duplicate " }
 function fixture(options: { paid?: bigint; activePayments?: number; voided?: boolean; reversed?: boolean; postingReversed?: boolean; paymentReversedAt?: Date; closed?: boolean; denied?: boolean; archived?: boolean; owner?: boolean } = {}) {
   const bill = { id: "bill", kind: "EXPENSE", totalMinor: 1000n, paidMinor: options.paid ?? 250n, voidedAt: options.voided ? new Date() : null, payeeName: "Landlord", description: "Rent" }
-  return {
+  return withFinanceAdmission({
     $queryRaw: async () => [], membership: { findFirst: async () => options.denied ? null : { tenant: { isActive: true } } },
     financeBook: { findFirst: async (args: unknown) => { expect(args).toEqual({ where: { id: "book", tenantId: "tenant" } });return { id: "book", currencyCode: "NGN", startsAt: new Date("2026-01-01"), closedThrough: options.closed ? new Date("2026-10-04") : null } } },
     financeBill: { findFirst: async (args: unknown) => { expect(args).toEqual({ where: { id: "bill", bookId: "book" } });return bill } },
@@ -15,7 +16,7 @@ function fixture(options: { paid?: bigint; activePayments?: number; voided?: boo
     },
     financeJournalEntry: { findUnique: async () => ({ id: "original", effectiveAt: new Date("2026-10-01"), reversal: options.postingReversed ? { id: "reversal" } : null, reversalOfId: null, lines: [{ accountId: "payable", debitMinor: 250n, creditMinor: 0n }, { accountId: "cash", debitMinor: 0n, creditMinor: 250n }] }) },
     financeAccount: { findMany: async () => options.archived ? [] : [{ id: "payable", name: "Payable" }, { id: "cash", name: "Cash" }] },
-  } as unknown as Prisma.TransactionClient
+  } as unknown as Prisma.TransactionClient)
 }
 test("payment correction restores liability and reverses exact original journal sides", async () => {
   const review = await getFinanceBillPaymentReversalReview(fixture(), { ...input, paymentId: "payment" })

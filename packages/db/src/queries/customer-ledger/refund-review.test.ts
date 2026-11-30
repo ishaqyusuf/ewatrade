@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { getCustomerLedgerCreditRefundReview } from "./refund-review"
 
 const input = {
@@ -45,6 +46,7 @@ function fixture(options: {
       ? { id: "cash", name: "Till cash", purpose: options.moneyPurpose ?? "CASH" }
       : { id: "advances" } },
   } as unknown as Prisma.TransactionClient
+  withFinanceAdmission(db)
   return { db, reads: () => reads }
 }
 

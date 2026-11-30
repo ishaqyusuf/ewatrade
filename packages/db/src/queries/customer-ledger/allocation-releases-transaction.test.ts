@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test"
 import type { Prisma, PrismaClient } from "../../../generated/prisma/client"
 import { financePayloadHash } from "../finance/rules"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import {
+  type ReleaseCustomerLedgerAllocationInput,
   releaseCustomerLedgerAllocation,
   releaseCustomerLedgerAllocationInTransaction,
-  type ReleaseCustomerLedgerAllocationInput,
 } from "./allocation-releases"
 const input: ReleaseCustomerLedgerAllocationInput = {
   tenantId: "tenant",
@@ -54,6 +55,7 @@ function fixture(active = true, mismatched = false, replay = true) {
       },
     },
   } as unknown as Prisma.TransactionClient
+  withFinanceAdmission(tx)
   return { tx, reads }
 }
 test("caller-owned allocation-releases replays with current authority without nesting or writes", async () => {

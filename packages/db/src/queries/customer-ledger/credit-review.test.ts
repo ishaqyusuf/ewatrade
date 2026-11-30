@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import {
-  getCustomerCreditAllocationReview,
   getCustomerAllocationReleaseReview,
+  getCustomerCreditAllocationReview,
 } from "./credit-review"
 const input = {
   tenantId: "tenant",
@@ -30,7 +31,7 @@ function fixture(
     purpose?: string
   } = {},
 ) {
-  return {
+  return withFinanceAdmission({
     $queryRaw: async () => [],
     membership: {
       findFirst: async () =>
@@ -124,7 +125,7 @@ function fixture(
     customerLedgerAllocationRelease: {
       aggregate: async () => ({ _sum: { amountMinor: 0n } }),
     },
-  } as unknown as Prisma.TransactionClient
+  } as unknown as Prisma.TransactionClient)
 }
 test("apply review caps the selected credit and debt without collecting money", async () => {
   expect(

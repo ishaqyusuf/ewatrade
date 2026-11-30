@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import {
   purchaseReceiptReviewDigest,
   recognizeReviewedFinancePurchaseReceiptInTransaction,
@@ -184,6 +185,7 @@ function fixture() {
       findMany: async () => [{ id: "item", name: "Flour" }],
     },
   } as unknown as Prisma.TransactionClient
+  withFinanceAdmission(tx)
   return { tx, document, unit, balance, state }
 }
 test("read-only whole receipt derives original revisions, exact stock and known cost without payable/payment", async () => {

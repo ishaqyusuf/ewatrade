@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { PrismaClient } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { listFinancePurchaseRecognitions as list } from "./purchase-recognition-list"
 
 const input = {
@@ -101,6 +102,7 @@ function fixture(
       },
     },
   }
+  withFinanceAdmission(tx)
   return { db: db as unknown as PrismaClient, rows, calls }
 }
 

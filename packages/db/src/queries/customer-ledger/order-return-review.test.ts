@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { customerCreditBillingCommandId } from "./billing-reclassification"
 import { getCustomerOrderReturnReviewInTransaction } from "./order-return-review"
 
@@ -146,6 +147,7 @@ function fixture(
       }),
     },
   } as unknown as Prisma.TransactionClient
+  withFinanceAdmission(tx)
   return { tx, accountReads: () => accountReads, scopeReads: () => scopeReads }
 }
 

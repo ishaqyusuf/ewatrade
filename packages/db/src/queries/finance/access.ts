@@ -1,40 +1,18 @@
 import type { Prisma } from "../../../generated/prisma/client"
+import { assertFinanceManagerSnapshot } from "./manager-snapshot"
 import { FinanceError } from "./rules"
 
 export type FinanceActor = { tenantId: string; actorUserId: string }
 
 export async function assertFinanceManager(
-  tx: Prisma.TransactionClient,
+  tx: Pick<Prisma.TransactionClient, "$queryRaw">,
   input: FinanceActor,
 ) {
-  // Retain the membership lock until commit so a concurrent revocation cannot
-  // pass between the permission decision and a financial effect.
-  await tx.$queryRaw`SELECT id FROM "Membership" WHERE "tenantId" = ${input.tenantId} AND "userId" = ${input.actorUserId} FOR SHARE`
-  const membership = await tx.membership.findFirst({
-    where: {
-      tenantId: input.tenantId,
-      userId: input.actorUserId,
-      status: "ACTIVE",
-      role: { in: ["OWNER", "ADMIN"] },
-    },
-    select: {
-      tenant: {
-        select: {
-          id: true,
-          currencyCode: true,
-          timezone: true,
-          isActive: true,
-        },
-      },
-    },
-  })
-  if (!membership?.tenant.isActive) {
-    throw new FinanceError(
-      "FORBIDDEN",
-      "Only active business Owners and Admins can manage finance.",
-    )
-  }
-  return membership.tenant
+  // One statement: the Membership row lock is retained until commit so a
+  // concurrent revocation cannot pass between the permission decision and a
+  // financial effect. Under Read Committed, FOR SHARE re-reads a concurrently
+  // changed Membership row after the lock wait, so role/status are current.
+  return assertFinanceManagerSnapshot(tx, input)
 }
 
 export async function lockFinanceBook(

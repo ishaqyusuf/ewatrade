@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { getFinanceExpenseReview } from "./expense-review"
 import { normalizeFinanceExpense } from "./expense-input"
 const input = { tenantId: "tenant", actorUserId: "owner", bookId: "book", payeeName: " Vendor ", description: " Rent ", incurredAt: new Date("2026-10-01"), storeId: "store", lines: [{ accountId: "rent", description: " October ", amountMinor: "1000" }] }
 function fixture(options: { denied?: boolean; missingBook?: boolean; missingStore?: boolean; missingCategory?: boolean; archivedPayable?: boolean; missingPayment?: boolean; closed?: boolean } = {}) {
-  return {
+  return withFinanceAdmission({
     $queryRaw: async () => [],
     membership: { findFirst: async () => options.denied ? null : { tenant: { isActive: true } } },
     financeBook: { findFirst: async (args: unknown) => { expect(args).toEqual({ where: { id: "book", tenantId: "tenant" } });return options.missingBook ? null : { id: "book", currencyCode: "NGN", startsAt: new Date("2026-01-01"), closedThrough: options.closed ? new Date("2026-10-02") : null } } },
@@ -14,7 +15,7 @@ function fixture(options: { denied?: boolean; missingBook?: boolean; missingStor
       findUnique: async () => ({ id: "payable", name: "Accounts payable", archivedAt: options.archivedPayable ? new Date() : null }),
       findFirst: async (args: {where: {code?: string; id?: string}}) => options.missingPayment ? null : { id: args.where.code === "3000" ? "capital" : "cash", name: args.where.code === "3000" ? "Owner capital" : "Shop cash" },
     },
-  } as unknown as Prisma.TransactionClient
+  } as unknown as Prisma.TransactionClient)
 }
 test("expense review preserves unpaid liability and normalizes canonical line values", async () => {
   const review = await getFinanceExpenseReview(fixture(), input)

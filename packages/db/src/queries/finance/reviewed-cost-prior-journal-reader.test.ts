@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { ReviewedCostBookContext } from "./reviewed-cost-book-context"
 import type {
   PriorCostReviewExpectedPosting,
@@ -217,6 +218,7 @@ function fixture(inverse = false) {
       },
     },
   } as unknown as Prisma.TransactionClient // Deliberately incomplete simulated transaction; no DB acceptance claim.
+  withFinanceAdmission(tx)
   return {
     scope,
     prior,

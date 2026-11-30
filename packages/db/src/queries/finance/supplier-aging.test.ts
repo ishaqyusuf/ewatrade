@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { getFinanceSupplierPayableAging } from "./supplier-aging"
 import { agingSource } from "./supplier-aging-test-fixture"
 
@@ -69,6 +70,7 @@ function fixture() {
       },
     },
   }
+  withFinanceAdmission(tx)
   const db = {
     $transaction: async (
       callback: (transaction: typeof tx) => unknown,

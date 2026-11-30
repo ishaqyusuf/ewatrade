@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { encryptCustomerRefundDestination } from "./funds-destination"
 import { reserveCustomerFundsRefundInTransaction } from "./funds-refunds"
 
@@ -69,6 +70,7 @@ function fixture(ciphertext: string) {
       },
     },
   } as unknown as Prisma.TransactionClient
+  withFinanceAdmission(tx)
   return { tx, writes: () => writes }
 }
 const input = {

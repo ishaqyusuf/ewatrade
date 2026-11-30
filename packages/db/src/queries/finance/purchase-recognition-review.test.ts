@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { getFinancePurchaseRecognitionReview } from "./purchase-recognition-review"
 import { normalizePurchaseRecognition } from "./purchase-recognition-preparation"
 
@@ -16,7 +17,7 @@ function fixture(change: { denied?: boolean; book?: boolean; closed?: boolean; c
   }
   const book = { id: "book", currencyCode: "NGN", startsAt: new Date("2026-01-01"), closedThrough: change.closed ? new Date("2026-09-03") : null }
   const control = { id: "inventory", bookId: "book", name: "Inventory", code: "1300", kind: "ASSET", purpose: "INVENTORY", archivedAt: null }
-  return {
+  return withFinanceAdmission({
     $queryRaw: async () => [],
     membership: { findFirst: async () => change.denied ? null : { tenant: { isActive: true } } },
     financeBook: {
@@ -31,7 +32,7 @@ function fixture(change: { denied?: boolean; book?: boolean; closed?: boolean; c
       return change.account ? { ...control, code, archivedAt: new Date() } : null
     }, upsert: async () => { throw Error("Advisory review wrote an account") } },
     store: { findFirst: async () => change.store ? null : { id: "store" }, findFirstOrThrow: async () => ({ id: "store", name: "Main Store" }) },
-  } as unknown as Prisma.TransactionClient
+  } as unknown as Prisma.TransactionClient)
 }
 test("invoice review reports exact payable and canonical controls without creating accounts", async () => {
   expect(await getFinancePurchaseRecognitionReview(fixture(), input)).toMatchObject({

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { MAX_FINANCE_AMOUNT } from "./rules"
 import { getFinanceSupplierEntryReversalReview } from "./supplier-writes"
 const startsAt = new Date("2026-01-01T00:00:00Z"),
@@ -134,6 +135,7 @@ function fixture(
       }),
     },
   } as unknown as Prisma.TransactionClient
+  withFinanceAdmission(tx)
   return { tx, original, book, state, accounts }
 }
 test("all three original supplier kinds reverse whole original controls with separate effects", async () => {

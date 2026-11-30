@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import {
   type PriorCostReviewSnapshot,
   readPriorCostReviewSources,
@@ -682,6 +683,7 @@ function loaderFixture(f = fixture()) {
       findMany: findMany("journals", f.snapshot.journals),
     },
   } as unknown as Prisma.TransactionClient
+  withFinanceAdmission(tx)
   return { f, tx, calls }
 }
 const actor = {

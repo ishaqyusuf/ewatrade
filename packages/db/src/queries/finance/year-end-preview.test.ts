@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { getFinanceYearEndPreview } from "./year-end-preview"
 
 const input = { bookId: "book", tenantId: "tenant", actorUserId: "owner" }
@@ -98,6 +99,7 @@ function fixture() {
     financeFiscalCloseEvent: { findMany: async () => [] },
     financeJournalEntry: { findMany: async () => [] },
   }
+  withFinanceAdmission(tx)
   const db = {
     $transaction: async (
       action: (value: typeof tx) => unknown,

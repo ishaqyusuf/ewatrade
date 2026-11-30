@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { getFinanceMoneyMovement } from "./money-reads"
 
 function movementEntry(
@@ -88,6 +89,7 @@ function createDb({
       },
     },
   }
+  withFinanceAdmission(tx)
   const db = {
     $transaction: async (
       callback: (transaction: typeof tx) => unknown,

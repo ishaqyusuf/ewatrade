@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import {
   getFinanceSupplierStatement,
   listFinanceSuppliers,
@@ -27,6 +28,7 @@ test("supplier list pages by code and scopes a filtered cursor to the book", asy
       },
     },
   }
+  withFinanceAdmission(tx)
   const db = {
     $transaction: async (callback: (transaction: typeof tx) => unknown) =>
       callback(tx),
@@ -136,6 +138,7 @@ test("supplier statement keeps exact large totals and hides later reversals", as
       },
     },
   }
+  withFinanceAdmission(tx)
   const db = {
     $transaction: async (callback: (transaction: typeof tx) => unknown) =>
       callback(tx),
@@ -331,6 +334,7 @@ test("supplier statement asks for balances up to its newest line and attaches th
     financeAccount: { findMany: async () => [] },
     financeJournalLine: { aggregate: async () => ({ _sum: {} }) },
   }
+  withFinanceAdmission(tx)
   const db = {
     $transaction: async (callback: (transaction: typeof tx) => unknown) =>
       callback(tx),

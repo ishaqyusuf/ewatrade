@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { getBusinessCustomerDebtInTransaction } from "./customer-debt"
 import {
   ITEM_SALES_PAGE_SIZE,
@@ -216,6 +217,7 @@ describe("G01 authoritative source reporting", () => {
         aggregate: async () => ({ _sum: { amountMinor: 100n } }),
       },
     } as unknown as Prisma.TransactionClient
+    withFinanceAdmission(tx)
     const report = await getBusinessCustomerDebtInTransaction(tx, {
       tenantId: "tenant",
       actorUserId: "owner",
@@ -233,7 +235,7 @@ describe("G01 authoritative source reporting", () => {
 })
 
 test("G01 debt pages details while complete aggregate and active finance gate remain authoritative", async () => {
-  const tx = {
+  const base = {
     $queryRaw: async (query: unknown) =>
       query && typeof query === "object" && "sql" in query
         ? [
@@ -266,7 +268,10 @@ test("G01 debt pages details while complete aggregate and active finance gate re
     customerLedgerAllocationRelease: {
       aggregate: async () => ({ _sum: { amountMinor: 100n } }),
     },
-  } as unknown as Prisma.TransactionClient
+  }
+  const tx = withFinanceAdmission({
+    ...base,
+  } as unknown as Prisma.TransactionClient)
   const report = await getBusinessCustomerDebtInTransaction(tx, {
     tenantId: "tenant",
     actorUserId: "owner",
@@ -277,10 +282,10 @@ test("G01 debt pages details while complete aggregate and active finance gate re
   expect(report.summary).toContain("Debt 73500; available credit 29400")
   expect(report.pagination?.totalRows).toBe("147")
   expect(report.pagination?.nextCursor).toBeTruthy()
-  const denied = {
-    ...tx,
+  const denied = withFinanceAdmission({
+    ...base,
     membership: { findFirst: async () => null },
-  } as unknown as Prisma.TransactionClient
+  } as unknown as Prisma.TransactionClient)
   await expect(
     getBusinessCustomerDebtInTransaction(denied, {
       tenantId: "tenant",

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import {
   ReviewedCostBookContext,
   readReviewedCostBook,
@@ -52,6 +53,7 @@ function fixture(
       },
     },
   } as unknown as Prisma.TransactionClient
+  withFinanceAdmission(tx)
   return { tx, calls, book }
 }
 
@@ -62,7 +64,6 @@ test("composition retains one authorized Book snapshot, exact sequence and close
     expect(await readReviewedCostBook(f.tx, scope, context)).toBe(f.book)
   expect(f.calls).toEqual([
     "book-lock",
-    "membership-lock",
     "permission",
     "book-read",
   ])
@@ -78,7 +79,7 @@ for (const field of ["tenantId", "actorUserId", "bookId"] as const) {
     await expect(
       readReviewedCostBook(f.tx, { ...scope, [field]: "other" }, context),
     ).rejects.toThrow("cannot cross")
-    expect(f.calls).toHaveLength(4)
+    expect(f.calls).toHaveLength(3)
   })
 }
 test("a held read cannot cross transactions", async () => {
@@ -117,7 +118,7 @@ test("standalone reads still authorize independently with no shared cache", asyn
   const f = fixture()
   await readReviewedCostBook(f.tx, scope)
   await readReviewedCostBook(f.tx, scope)
-  expect(f.calls).toHaveLength(8)
+  expect(f.calls).toHaveLength(6)
   const denied = fixture({ denied: true })
   await expect(readReviewedCostBook(denied.tx, scope)).rejects.toThrow(
     "Only active",

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { Prisma, PrismaClient } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import {
   getFinanceCashCountReviewInTransaction,
   recordFinanceCashCount,
@@ -85,6 +86,7 @@ function fixture() {
       },
     },
   }
+  withFinanceAdmission(tx)
   return { state, tx: tx as unknown as Prisma.TransactionClient }
 }
 test("review and canonical command share exact original basis without journal or nested transaction", async () => {

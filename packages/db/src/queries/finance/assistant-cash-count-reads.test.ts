@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { listAssistantCashAccountsInTransaction } from "./assistant-cash-count-reads"
 const input = {
   tenantId: "tenant",
@@ -37,6 +38,7 @@ test("cash lookup fences explicit Book/Store scope, names and bounded continuati
       },
     },
   } as unknown as Prisma.TransactionClient
+  withFinanceAdmission(tx)
   const page = await listAssistantCashAccountsInTransaction(tx, input)
   expect(calls.store).toMatchObject({
     where: { id: "store", tenantId: "tenant", status: "ACTIVE" },
@@ -75,6 +77,7 @@ test("foreign Store cannot expose cash lookup or Book identity", async () => {
       },
     },
   } as unknown as Prisma.TransactionClient
+  withFinanceAdmission(tx)
   await expect(
     listAssistantCashAccountsInTransaction(tx, input),
   ).rejects.toThrow("Store not found")

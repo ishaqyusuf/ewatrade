@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import { discoverReviewedCostSourcesInTransaction as discover } from "./reviewed-cost-discovery"
 import { financePayloadHash } from "./rules"
 
@@ -51,6 +52,7 @@ function fixture(
     },
     stockBalanceSource: { findMany: async () => [{ id: "balance" }] },
   } as unknown as Prisma.TransactionClient
+  withFinanceAdmission(tx)
   return { tx, queries }
 }
 test("no-prior discovery retains original result shape/hash and adds no prior-only query", async () => {
@@ -73,7 +75,7 @@ test("no-prior discovery retains original result shape/hash and adds no prior-on
   expect(result.sourceDiscoveryHash).toBe(financePayloadHash(original))
   expect(result).not.toHaveProperty("priorReviewIds")
   expect(result).not.toHaveProperty("priorReviewPoolSnapshotIds")
-  expect(queries).toHaveLength(4)
+  expect(queries).toHaveLength(3)
   expect(
     queries.filter((q) => q.includes('LEFT JOIN "FinanceInventoryCostReview"')),
   ).toHaveLength(0)
@@ -88,7 +90,7 @@ test("pointer-only header/pool identities receive complete scope proof before ph
   expect(result.reviewAllocationIds).toEqual([])
   expect(result.priorReviewIds).toEqual(["review"])
   expect(result.priorReviewPoolSnapshotIds).toEqual(["snapshot"])
-  expect(queries).toHaveLength(5)
+  expect(queries).toHaveLength(4)
   expect(
     queries.some(
       (q) => q.includes("FOR SHARE") && q.includes('"StockBalanceSource"'),
@@ -115,7 +117,7 @@ test("allocation closure overflow is rejected before ownership hydration", async
     })),
   ])
   await expect(discover(tx, input)).rejects.toThrow("bounds")
-  expect(queries).toHaveLength(3)
+  expect(queries).toHaveLength(2)
 })
 test("header pool closure overflow is rejected before ownership hydration", async () => {
   const { tx, queries } = fixture([
@@ -126,5 +128,5 @@ test("header pool closure overflow is rejected before ownership hydration", asyn
     })),
   ])
   await expect(discover(tx, input)).rejects.toThrow("bounds")
-  expect(queries).toHaveLength(3)
+  expect(queries).toHaveLength(2)
 })

@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test"
 import { parseExactDecimal } from "@ewatrade/utils/exact-decimal"
 import type { FinanceBook, Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import type { FinancePurchaseInput } from "./purchases"
 import { normalizeFinancePurchase } from "./purchase-recording-input"
 import {
@@ -125,6 +126,7 @@ function fixture() {
     stockMovement: { groupBy: async () => [] },
     stockOperationCategoryName: { findMany: async () => state.categories },
   } as unknown as Prisma.TransactionClient
+  withFinanceAdmission(tx)
   const stock = new Map([
     [
       "balance",
@@ -231,7 +233,7 @@ test("direct source review requires current authority, Book, supplier, Store, cu
       resolveFinancePurchaseRecordingSource(f.tx, input, f.book),
     ).rejects.toThrow()
     if (f.state.denied)
-      expect(f.state.calls).toEqual(["authority-lock", "authority"])
+      expect(f.state.calls).toEqual(["authority"])
   }
   for (const code of ["1300", "2000"])
     for (const change of ["missing", "archived", "kind", "purpose", "book"]) {

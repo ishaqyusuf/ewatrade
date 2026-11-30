@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import type { Prisma } from "../../../generated/prisma/client"
+import { withFinanceAdmission } from "../fixtures/finance-admission.fixture"
 import {
   getFinancePurchasePaymentReview,
   getFinancePurchasePaymentReversalReview,
@@ -114,7 +115,7 @@ function fixture(
       ],
     },
   }
-  return {
+  return withFinanceAdmission({
     $queryRaw: async () => [],
     membership: {
       findFirst: async () => (o.denied ? null : { tenant: { isActive: true } }),
@@ -384,7 +385,7 @@ function fixture(
           : { id: "cash", name: "Shop cash", purpose: "CASH" }
       },
     },
-  } as unknown as Prisma.TransactionClient
+  } as unknown as Prisma.TransactionClient)
 }
 test("purchase payment review settles an exact existing source partially without another purchase", async () => {
   expect(
