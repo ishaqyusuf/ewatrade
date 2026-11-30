@@ -6,7 +6,7 @@ MANUAL in App Store Connect, so nothing goes live until you click Release.
 
 ## Item 4 — App Store age rating
 
-Saved answers computed **4+**. Account minimum age in the Terms is 13; free-form
+Done 30 Nov: override to **13+** saved (calculated 4+). Account minimum age in the
 Store chat and live AI are 18+ and enforced by the server. Record your choice in
 the gate file (`ios.platformClassification`).
 

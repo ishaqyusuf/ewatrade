@@ -16,9 +16,8 @@
   },
   "ios": {
     "platformClassification": {
-      "status": "open",
-      "evidence": "",
-      "open": "App Store age rating saved 30 Nov (Messaging and UGC yes, all else no) computed 4+; owner to confirm 4+ or raise the minimum age."
+      "status": "pass",
+      "evidence": "Owner chose 13+ on 30 Nov to match the Terms' minimum account age. App Store Connect App Information > Age Ratings saved 30 Nov with Override to Higher Age Rating = Age 13+ (calculated 4+ from: Messaging and Chat yes, User-Generated Content yes, Social Media no, Social Media Disabled for Users Under 13 no, every other feature no and every content category none). Shown rating: 13+ in 172 countries or regions, Brazil A14, Korea 12+, Vietnam 12+; OS before 26: 12+ with regional exceptions. Version 1.0.0 stayed Waiting for Review. Free-form chat and live AI stay 18+ on the server."
     },
     "signedPathAcceptance": {
       "status": "open",
