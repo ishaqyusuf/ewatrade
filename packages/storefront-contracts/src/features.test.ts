@@ -15,16 +15,18 @@ const legacy = (
   ],
 })
 
-test("legacy normalization retains operational defaults without enabling other templates", () => {
+test("legacy normalization turns on pickup order requests for every template", () => {
   expect(readStorefrontFeatureConfig(legacy())).toEqual({
     version: 1,
     accounts: { enabled: true },
     catalog: { showLowStockCounts: false },
     orders: { enabled: true, fulfilment: ["pickup"] },
   })
-  expect(
-    readStorefrontFeatureConfig(legacy("retail-editorial"))?.orders.enabled,
-  ).toBe(false)
+  for (const key of ["retail-editorial", "catalog-v4", "service-desk"])
+    expect(readStorefrontFeatureConfig(legacy(key))?.orders).toEqual({
+      enabled: true,
+      fulfilment: ["pickup"],
+    })
   expect(
     readStorefrontFeatureConfig(legacy("retail-editorial"))?.accounts.enabled,
   ).toBe(false)
@@ -36,6 +38,25 @@ test("legacy normalization retains operational defaults without enabling other t
       }),
     )?.orders.fulfilment,
   ).toEqual(["delivery"])
+  // An owner who turned pickup off and never set delivery takes no orders.
+  expect(
+    readStorefrontFeatureConfig(
+      legacy("commerce-studio", { "offer-pickup": false }),
+    )?.orders,
+  ).toEqual({ enabled: false, fulfilment: [] })
+})
+
+test("explicit Studio feature settings win over the legacy default", () => {
+  const explicit = {
+    ...legacy("catalog-v4"),
+    schemaVersion: 2,
+    features: {
+      version: 1,
+      accounts: { enabled: false },
+      orders: { enabled: false, fulfilment: ["pickup"] },
+    },
+  }
+  expect(readStorefrontFeatureConfig(explicit)?.orders.enabled).toBe(false)
 })
 
 test("legacy hide-login is presentation only and never changes existing identity policy", () => {

@@ -39,3 +39,23 @@ export async function setCatalogProductLowStockLevel(
     throw new CatalogError("CATALOG_ITEM_NOT_FOUND", "Product not found.")
   return { productId: input.productId, lowStockLevel: level }
 }
+
+/** The saved level for one Product, or null when none is set. */
+export async function readCatalogProductLowStockLevel(
+  db: PrismaClient,
+  input: { tenantId: string; productId: string },
+) {
+  const product = await db.catalogProduct.findFirst({
+    where: {
+      id: input.productId,
+      catalogItem: { tenantId: input.tenantId, kind: "PRODUCT" },
+    },
+    select: { id: true, lowStockLevel: true },
+  })
+  if (!product)
+    throw new CatalogError("CATALOG_ITEM_NOT_FOUND", "Product not found.")
+  return {
+    productId: product.id,
+    lowStockLevel: product.lowStockLevel?.toFixed() ?? null,
+  }
+}

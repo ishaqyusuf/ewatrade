@@ -1,30 +1,38 @@
 "use client"
 
 import type { StorefrontSummary } from "@/lib/storefront-manage"
+import type { StorefrontSetupItem } from "@/lib/storefront-setup-checklist"
 import { Button, cn } from "@ewatrade/ui"
 import {
   ArrowRight01Icon,
   ArrowUpRight01Icon,
-  Copy01Icon,
+  BankIcon,
   Globe02Icon,
   InboxIcon,
   PackageIcon,
   PaintBoardIcon,
   Share08Icon,
-  Tick02Icon,
   ViewIcon,
+  WhatsappIcon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import Link from "next/link"
 import { type ReactNode, useState } from "react"
 import { StorePreviewDialog } from "./store-preview-dialog"
-import { StoreShareDialog, useCopyLink } from "./store-share-dialog"
+import { StoreShareDialog } from "./store-share-dialog"
 
 const day = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
   year: "numeric",
 })
+
+const SETUP_ICON: Record<StorefrontSetupItem["key"], typeof ViewIcon> = {
+  items: PackageIcon,
+  whatsapp: WhatsappIcon,
+  service_form: InboxIcon,
+  bank_details: BankIcon,
+}
 
 const DOMAIN_LABEL: Record<string, string> = {
   ACTIVE: "Live",
@@ -43,11 +51,14 @@ export function OnlineStore({
   summary,
   itemLimit,
   domainsEnabled,
+  setup = [],
 }: {
   businessName: string
   summary: StorefrontSummary
   itemLimit: number | null
   domainsEnabled: boolean
+  /** Steps still missing before customers can send requests or reach the business. */
+  setup?: StorefrontSetupItem[]
 }) {
   const [sharing, setSharing] = useState(false)
   const [previewing, setPreviewing] = useState(false)
@@ -67,6 +78,25 @@ export function OnlineStore({
         url={url}
         onShare={() => setSharing(true)}
       />
+      {setup.length && summary.state !== "none" ? (
+        <section aria-labelledby="store-setup-title" className="grid gap-2">
+          <h2 id="store-setup-title" className="px-1 text-base font-medium">
+            Finish setting up your store
+          </h2>
+          <ul className="divide-y divide-border overflow-hidden rounded-[var(--ui-radius-surface)] border border-border bg-card">
+            {setup.map((item) => (
+              <Row
+                key={item.key}
+                href={item.href}
+                icon={SETUP_ICON[item.key]}
+                title={item.title}
+                detail={item.detail}
+                attention
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <ul
         aria-label="Your online store"
         className="divide-y divide-border overflow-hidden rounded-[var(--ui-radius-surface)] border border-border bg-card"
@@ -163,7 +193,6 @@ function StatusCard({
   url: string
   onShare: () => void
 }) {
-  const { copied, copy, problem } = useCopyLink(url)
   const live = summary.state === "live"
   const title =
     summary.state === "live"
@@ -204,42 +233,28 @@ function StatusCard({
         </div>
       </div>
       {live ? (
-        <>
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex min-h-11 min-w-0 items-center gap-2 rounded-[var(--ui-radius-control)] border border-border bg-[var(--canvas)] px-4 text-[var(--link)] hover:underline"
+        // The raw address is noise: owners open the store or share it (the
+        // share dialog holds Copy, WhatsApp and the QR code).
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <Button
+            variant="outline"
+            render={
+              // biome-ignore lint/a11y/useAnchorContent: Button renders its visible children into this anchor.
+              <a href={url} target="_blank" rel="noopener noreferrer" />
+            }
           >
-            <span className="min-w-0 flex-1 truncate">
-              {url.replace(/^https:\/\//, "")}
-            </span>
+            Open store
             <HugeiconsIcon
               icon={ArrowUpRight01Icon}
-              className="size-4 shrink-0"
+              data-icon="inline-end"
               aria-label="Opens in a new tab"
             />
-          </a>
-          <div className="grid grid-cols-2 gap-2 sm:flex">
-            <Button onClick={onShare}>
-              <HugeiconsIcon icon={Share08Icon} data-icon="inline-start" />
-              Share
-            </Button>
-            <Button variant="outline" onClick={() => void copy()}>
-              <HugeiconsIcon
-                icon={copied ? Tick02Icon : Copy01Icon}
-                data-icon="inline-start"
-              />
-              {copied ? "Copied" : "Copy link"}
-            </Button>
-          </div>
-          <output
-            aria-live="polite"
-            className="block text-sm text-destructive empty:hidden"
-          >
-            {problem}
-          </output>
-        </>
+          </Button>
+          <Button onClick={onShare}>
+            <HugeiconsIcon icon={Share08Icon} data-icon="inline-start" />
+            Share
+          </Button>
+        </div>
       ) : summary.state === "paused" ? (
         <Button
           className="w-full sm:w-fit"

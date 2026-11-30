@@ -3,6 +3,10 @@ import {
   AdminTabBar,
   AdminTabsProvider,
 } from "@/components/mobile/admin-tabs"
+import {
+  receivesBusinessAlerts,
+  useBusinessAlertPush,
+} from "@/components/mobile/business-alerts/use-business-alert-push"
 import { useModal } from "@/components/ui/modal"
 import { useAuthContext } from "@/hooks/use-auth"
 import {
@@ -29,6 +33,7 @@ export default function AdminTabsLayout() {
   const reduceMotion = useReducedMotion()
   const trpc = useTRPC()
   const { profile } = useAuthContext()
+  useBusinessAlertPush(receivesBusinessAlerts(profile?.role))
   const isOffline = useOperationalModeStore((state) => state.isOfflineMode)
   const allCommands = useOfflineCommandStore((state) => state.commands)
   const commands = activeBusinessOfflineCommands(

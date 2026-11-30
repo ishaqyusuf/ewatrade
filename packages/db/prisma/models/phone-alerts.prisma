@@ -1,0 +1,43 @@
+// Phone alerts: Oversight policy audit and the per-device push delivery log.
+
+// Replays return their original result; the policy itself lives in
+// SystemConfiguration under "phone-alerts.policy".
+model PhoneAlertPolicyCommand {
+  id        String   @id
+  actorId   String
+  digest    String
+  reason    String
+  revision  Int      @unique
+  result    Json
+  createdAt DateTime @default(now())
+}
+
+enum BusinessPushDeliveryStatus {
+  SENT
+  FAILED
+  UNREGISTERED
+  SKIPPED
+}
+
+// One row per (alert event, device) attempt. The unique token hash claims the
+// pair before sending, so a retry or sweep never pushes the same alert twice.
+model BusinessPushDelivery {
+  id         String                     @id @default(cuid())
+  tenantId   String
+  eventId    String
+  type       String
+  userId     String
+  platform   String
+  tokenHash  String
+  status     BusinessPushDeliveryStatus
+  skipReason String?
+  createdAt  DateTime                   @default(now())
+  openedAt   DateTime?
+  event      BusinessActivityEvent      @relation(fields: [tenantId, eventId], references: [tenantId, id], onDelete: Cascade)
+  user       User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, tokenHash])
+  @@index([tenantId, createdAt])
+  @@index([createdAt])
+  @@index([eventId, userId])
+}

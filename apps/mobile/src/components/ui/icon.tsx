@@ -19,8 +19,25 @@ export type IconProps = LucideProps & {
 type LucideIcon = ComponentType<LucideProps>
 type HugeIconName = keyof typeof HugeIcons
 
+type HugeIconElement = [string, Record<string, string>]
+
+// @hugeicons/react-native has no <ellipse>, so icons like InternetIcon lose
+// their meridian. Draw each ellipse as two arcs instead.
+function withEllipsesAsPaths(icon: HugeiconsProps["icon"] | undefined) {
+  if (!Array.isArray(icon)) return icon
+  return (icon as HugeIconElement[]).map(([tag, attrs]) => {
+    if (tag !== "ellipse") return [tag, attrs]
+    const { cx, cy, rx, ry, ...rest } = attrs
+    const x = Number(cx) - Number(rx)
+    const d = `M${x} ${cy}a${rx} ${ry} 0 1 0 ${2 * Number(rx)} 0a${rx} ${ry} 0 1 0 ${-2 * Number(rx)} 0`
+    return ["path", { ...rest, d }]
+  }) as HugeiconsProps["icon"]
+}
+
 function hugeIcon(name: HugeIconName): LucideIcon {
-  const icon = HugeIcons[name] as HugeiconsProps["icon"] | undefined
+  const icon = withEllipsesAsPaths(
+    HugeIcons[name] as HugeiconsProps["icon"] | undefined,
+  )
 
   return function HugeIconComponent({
     strokeWidth = 1.8,
@@ -97,7 +114,7 @@ const FolderPlus = hugeIcon("FolderAddIcon")
 const FingerPrint = hugeIcon("FingerPrintIcon")
 const FingerPrintScan = hugeIcon("FingerPrintScanIcon")
 const Gavel = hugeIcon("JudgeIcon")
-const Globe = hugeIcon("Globe")
+const Globe = hugeIcon("InternetIcon")
 const GripHorizontal = hugeIcon("DragDropHorizontalIcon")
 const HardHat = hugeIcon("ConstructionIcon")
 const Hash = hugeIcon("Hash")

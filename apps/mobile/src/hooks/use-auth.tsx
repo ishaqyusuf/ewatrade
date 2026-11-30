@@ -1,3 +1,4 @@
+import { endPushAlertSession } from "@/components/mobile/business-alerts/business-alert-push-model"
 import { getCustomerConversationSession } from "@/lib/customer-conversation-store"
 import { signInDestinationHref } from "@/lib/mobile-entry-routing"
 import {
@@ -86,10 +87,26 @@ export const useCreateAuthContext = () => {
     () =>
       subscribeSessionExpired((expiredToken) => {
         if (getSession()?.token !== expiredToken) return
+        // The token is already rejected: only clear the badge.
+        void endPushAlertSession({ unregister: false })
         endSessionRef.current(SESSION_ENDED_NOTICE)
       }),
     [],
   )
+
+  // Stop phone alerts while the session can still authenticate the request;
+  // the wait is bounded, so sign-out always completes.
+  const signingOut = useRef(false)
+  const signOut = async () => {
+    if (signingOut.current) return
+    signingOut.current = true
+    try {
+      await endPushAlertSession()
+    } finally {
+      signingOut.current = false
+      endSessionRef.current()
+    }
+  }
 
   const applySession = (
     nextSession: MobileSession,
@@ -147,10 +164,10 @@ export const useCreateAuthContext = () => {
       applySession(createLocalSession(input))
     },
     signOutLocal() {
-      endSession()
+      return signOut()
     },
     onLogout() {
-      endSession()
+      return signOut()
     },
   }
 }

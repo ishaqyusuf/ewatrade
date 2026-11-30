@@ -1,18 +1,27 @@
 "use server"
 
 import { isPublicServiceUnavailable } from "@/lib/public-service-errors"
+import {
+  customerSessionToken,
+  merchantAlertAdapter,
+  receiptSecret,
+  requestHost,
+} from "@/lib/storefront-commerce"
 import { storefrontRequestResult } from "@/lib/storefront-request-result"
 import { prisma } from "@ewatrade/db"
 import {
   StoreConversationError,
-  submitStorefrontServiceRequest,
+  StorefrontOrderError,
+  dispatchStorefrontMerchantAlerts,
+  getStorefrontCustomerSession,
+  submitStorefrontServiceRequestWithReceipt,
 } from "@ewatrade/db/queries"
 import { storefrontServiceRequestSchema } from "@ewatrade/service-commerce"
-import { headers } from "next/headers"
+import { after } from "next/server"
 
 export type StorefrontRequestReceipt = Awaited<
-  ReturnType<typeof submitStorefrontServiceRequest>
->
+  ReturnType<typeof submitStorefrontServiceRequestWithReceipt>
+> & { receiptPath: string }
 export type StorefrontRequestState =
   | { kind: "idle"; message?: never; fields?: never }
   | { kind: "error"; message: string; fields?: Record<string, string> }
@@ -69,15 +78,39 @@ export async function sendStorefrontServiceRequest(
         ]),
       ),
     }
+  // Same path as the built-in service form: the request gets a Website
+  // requests context, a merchant alert and a customer receipt link.
   return storefrontRequestResult(
-    async () =>
-      submitStorefrontServiceRequest(
+    async (): Promise<StorefrontRequestReceipt> => {
+      const host = await requestHost()
+      const current = await getStorefrontCustomerSession(prisma, {
+        host,
+        token: await customerSessionToken(),
+      })
+      const receipt = await submitStorefrontServiceRequestWithReceipt(
         prisma,
-        parsed.data,
-        (await headers()).get("host") ?? "",
-      ),
+        { request: parsed.data, extras: {} },
+        {
+          host,
+          receiptSecret: receiptSecret(),
+          customerId: current?.customer.id ?? null,
+        },
+      )
+      after(async () => {
+        try {
+          await dispatchStorefrontMerchantAlerts(prisma, {
+            adapter: merchantAlertAdapter(),
+            limit: 20,
+          })
+        } catch (error) {
+          console.error("storefront merchant alert dispatch failed", error)
+        }
+      })
+      return { ...receipt, receiptPath: `/receipt/${receipt.receiptToken}` }
+    },
     (error) =>
       isPublicServiceUnavailable(error) ||
-      error instanceof StoreConversationError,
+      error instanceof StoreConversationError ||
+      (error instanceof StorefrontOrderError && error.code === "UNAVAILABLE"),
   )
 }

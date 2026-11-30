@@ -5,7 +5,7 @@ import type { StorefrontClientSnapshot } from "@ewatrade/storefront-runtime/serv
 import {
   canvasDefaults,
   isCanvasManifest,
-  listSelectableTemplates,
+  listNewestSelectableTemplates,
   themeForTemplate,
 } from "@ewatrade/storefront-templates"
 import { StorefrontTemplate } from "@ewatrade/storefront-templates/render"
@@ -39,15 +39,9 @@ export function StorefrontTemplateDialog({
     version: string
     name: string
   } | null>(null)
-  // One card per template: the selectable list orders each key's newest version first.
-  const entries = listSelectableTemplates().filter(
-    (entry, index, all) =>
-      isCanvasManifest(entry.manifest) &&
-      all.findIndex(
-        (other) =>
-          isCanvasManifest(other.manifest) &&
-          other.manifest.key === entry.manifest.key,
-      ) === index,
+  // One card per template, at its newest version.
+  const entries = listNewestSelectableTemplates().filter((entry) =>
+    isCanvasManifest(entry.manifest),
   )
   const rank = (types: string[]) =>
     fit === "mixed"

@@ -86,6 +86,15 @@ model StorefrontOrderRequest {
   decidedByUserId       String?
   /// SHA-256 digest of the guest receipt capability; the raw token is never stored.
   receiptTokenDigest    String                       @unique
+  /// Business marked the confirmed order ready (pickup or dispatch). Order status
+  /// stays fulfillable; completion commits stock through the fulfillment writer.
+  readyAt               DateTime?
+  readyByUserId         String?
+  /// Customer-facing reason when a confirmed order is cancelled.
+  cancelReason          String?
+  cancelledAt           DateTime?
+  /// One unhandled-request reminder to the business; expiry closes it as declined.
+  reminderSentAt        DateTime?
   createdAt             DateTime                     @default(now())
   updatedAt             DateTime                     @updatedAt
   tenant                Tenant                       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -95,6 +104,7 @@ model StorefrontOrderRequest {
   lines                 StorefrontOrderRequestLine[]
   messages              StorefrontRequestMessage[]
   alerts                StorefrontMerchantAlert[]
+  customerEmails        StorefrontCustomerEmailSend[]
 
   @@unique([tenantId, clientRequestId])
   @@unique([tenantId, reference])
@@ -139,15 +149,45 @@ model StorefrontServiceRequestContext {
   /// capability, encrypted at rest, so the receipt holder opens the canonical quote page.
   quoteVersionId        String?
   quoteAccessCiphertext String?
+  readyAt            DateTime?
+  readyByUserId      String?
+  cancelReason       String?
+  cancelledAt        DateTime?
+  reminderSentAt     DateTime?
   createdAt          DateTime                   @default(now())
   tenant             Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   serviceRequest     ServiceRequest             @relation(fields: [serviceRequestId], references: [id], onDelete: Cascade)
   customer           StorefrontCustomer?        @relation(fields: [customerId], references: [id], onDelete: SetNull)
   messages           StorefrontRequestMessage[]
   alerts             StorefrontMerchantAlert[]
+  customerEmails     StorefrontCustomerEmailSend[]
 
   @@unique([tenantId, reference])
   @@index([customerId, createdAt])
+}
+
+/// Staff-triggered customer email for a storefront request ("Notify by email").
+/// One row per attempt, so the inbox shows "Sent" or "Failed — retry" per kind.
+model StorefrontCustomerEmailSend {
+  id                String                           @id @default(cuid())
+  tenantId          String
+  kind              StorefrontRequestKind
+  orderRequestId    String?
+  serviceContextId  String?
+  emailKind         String
+  recipient         String
+  status            String
+  provider          String?
+  providerMessageId String?
+  error             String?
+  sentByUserId      String
+  createdAt         DateTime                         @default(now())
+  tenant            Tenant                           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  orderRequest      StorefrontOrderRequest?          @relation(fields: [orderRequestId], references: [id], onDelete: Cascade)
+  serviceContext    StorefrontServiceRequestContext? @relation(fields: [serviceContextId], references: [id], onDelete: Cascade)
+
+  @@index([orderRequestId, createdAt])
+  @@index([serviceContextId, createdAt])
 }
 
 /// Customer replies and staff questions on a storefront request. Plain text only.

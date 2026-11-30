@@ -21,6 +21,10 @@ import {
   StockReservationStatus,
   UnitConfigurationStatus,
 } from "../../generated/prisma/enums"
+import {
+  businessAlertPushScope,
+  recordStockThresholdAlertInTransaction,
+} from "./business-alerts"
 import { CatalogError } from "./catalog"
 import { recordReservationCommitValuationInTransaction } from "./finance/valuation-reservations"
 import { lockInventoryFinancialStore } from "./inventory-finance-locks"
@@ -391,6 +395,22 @@ export async function reserveCatalogOfferingStockInTransaction(
       "The inventory balance changed while reserving stock.",
     )
   }
+  // Sales and confirmed storefront orders both reserve here; available stock
+  // drops now (fulfilment later moves on-hand and reserved together).
+  if (resolved.usesSharedPool)
+    await recordStockThresholdAlertInTransaction(tx, {
+      tenantId: input.tenantId,
+      storeId: input.storeId,
+      balanceSourceId: resolved.balance.id,
+      balanceRevision: resolved.balance.revision + 1,
+      productId: resolved.balance.productId,
+      availableBefore: balanceAvailable(resolved.balance),
+      availableAfter: subtractExactDecimals(
+        balanceAvailable(resolved.balance),
+        reservedBalanceQuantity,
+      ),
+      origin: "system",
+    })
 
   const reservation = await tx.stockReservation.create({
     data: {
@@ -418,9 +438,12 @@ export async function reserveCatalogOfferingStock(
   db: PrismaClient,
   input: ReserveCatalogOfferingStockInput,
 ) {
-  return db.$transaction((tx) =>
-    reserveCatalogOfferingStockInTransaction(tx, input),
+  const alerts = businessAlertPushScope(db)
+  const reservation = await db.$transaction((tx) =>
+    reserveCatalogOfferingStockInTransaction(alerts.track(tx), input),
   )
+  await alerts.flush()
+  return reservation
 }
 
 export async function releaseCatalogStockReservation(

@@ -13,6 +13,7 @@ model Tenant {
   storefrontServiceRequestContexts                  StorefrontServiceRequestContext[]
   storefrontRequestMessages                         StorefrontRequestMessage[]
   storefrontMerchantAlerts                          StorefrontMerchantAlert[]
+  storefrontCustomerEmailSends                      StorefrontCustomerEmailSend[]
   storefrontCustomers                               StorefrontCustomer[]
   storefrontCustomerOtpChallenges                   StorefrontCustomerOtpChallenge[]
   storefrontCustomerSessions                        StorefrontCustomerSession[]
@@ -391,6 +392,8 @@ model LeadCapture {
 }
 
 model User {
+  pushDevices BusinessPushDevice[]
+  businessPushDeliveries BusinessPushDelivery[]
   lifecycleMessages LifecycleMessage[] @relation("LifecycleMessageRecipient")
   marketingPreference MarketingPreference?
   assistantWhatsAppUsage AssistantWhatsAppUsageBucket[]
@@ -559,4 +562,18 @@ model Membership {
   @@unique([tenantId, userId])
   @@index([tenantId, role])
   @@index([userId, status])
+}
+
+/// Business staff phone registered for push alerts (Expo/FCM/APNs token).
+model BusinessPushDevice {
+  id         String    @id @default(cuid())
+  userId     String
+  token      String    @unique
+  platform   String
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  disabledAt DateTime?
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

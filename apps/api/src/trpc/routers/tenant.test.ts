@@ -174,40 +174,48 @@ test("undeclared Account cannot resolve Tenant or Store context through a protec
 
 test("declared teen Account can resolve its Store context", async () => {
   let tenantReads = 0
+  const membership = () => ({
+    id: "membership-1",
+    role: "OWNER",
+    tenantId: "teen-business",
+    tenant: {
+      id: "teen-business",
+      slug: "teen-store",
+      name: "Teen Store",
+      type: "MERCHANT",
+      enabledModes: [],
+      currencyCode: "NGN",
+      dataClassification: "PRODUCTION",
+      timezone: "Africa/Lagos",
+      qaPurgeStartedAt: null,
+      stores: [
+        {
+          id: "store-1",
+          slug: "main",
+          name: "Main Store",
+          status: "ACTIVE",
+          currencyCode: "NGN",
+          metadata: null,
+        },
+      ],
+    },
+  })
+  const readMembership = () => {
+    tenantReads += 1
+    return membership()
+  }
   const caller = createCallerFactory(tenantRouter)({
     db: {
-      user: { findUnique: async () => ({ ageBand: "AGE_16_TO_17" }) },
-      membership: {
-        findFirst: async () => {
-          tenantReads += 1
-          return {
-            id: "membership-1",
-            role: "OWNER",
-            tenantId: "teen-business",
-            tenant: {
-              id: "teen-business",
-              slug: "teen-store",
-              name: "Teen Store",
-              type: "MERCHANT",
-              enabledModes: [],
-              currencyCode: "NGN",
-              dataClassification: "PRODUCTION",
-              timezone: "Africa/Lagos",
-              qaPurgeStartedAt: null,
-              stores: [
-                {
-                  id: "store-1",
-                  slug: "main",
-                  name: "Main Store",
-                  status: "ACTIVE",
-                  currencyCode: "NGN",
-                  metadata: null,
-                },
-              ],
-            },
-          }
-        },
+      // Protected admission reads age and the age-filtered membership together.
+      user: {
+        findUnique: async (args?: { select?: { memberships?: unknown } }) => ({
+          ageBand: "AGE_16_TO_17",
+          ...(args?.select?.memberships
+            ? { memberships: [readMembership()] }
+            : {}),
+        }),
       },
+      membership: { findFirst: async () => readMembership() },
     },
     requestHeaders: new Headers(),
     session: {

@@ -1,6 +1,7 @@
 import { catalogPublicPhotoProviderFilter } from "@ewatrade/catalog/photo-qa-policy"
 import { STOREFRONT_RESOURCE_LIMITS } from "@ewatrade/storefront-contracts/resources"
 import {
+  isHostedPreviewQaStorefrontHost,
   isLocalStorefrontPreviewHost,
   normalizeHostname,
   resolveTenantDomain,
@@ -37,6 +38,7 @@ import { getStorefrontServiceRequestEntry } from "./public-storefront-service-re
 import {
   type RetailOpsPlanId,
   findRetailOpsPlan,
+  planAllowsStorefrontRequests,
   planHasFeature,
 } from "./retail-ops-subscription-plans"
 import {
@@ -100,7 +102,10 @@ export async function resolveStorefrontHostAuthority(
   if (!slug || !isValidStoreLink(slug)) return null
   return {
     slug,
-    localQaPreview: isLocalStorefrontPreviewHost(hostname, process.env),
+    // QA stores show on local dev hosts and on hosted Preview `-qa` hosts only.
+    localQaPreview:
+      isLocalStorefrontPreviewHost(hostname, process.env) ||
+      isHostedPreviewQaStorefrontHost(hostname, process.env),
   }
 }
 
@@ -229,6 +234,10 @@ export function publicCatalogItemWhere(tenantId: string, storeId: string) {
     status: "ACTIVE" as const,
     archivedAt: null,
     offerings: { some: publicOfferingWhere(tenantId, storeId) },
+    // Hidden from the online store only; POS availability is unaffected.
+    storefrontPolicies: {
+      none: { tenantId, storeId, hiddenOnStorefront: true },
+    },
   } satisfies Prisma.CatalogItemWhereInput
 }
 
@@ -776,7 +785,7 @@ export async function readPublicStorefrontFromContext(
   // Read alongside the listing; used only when the page shows a service item.
   const serviceRequestEntryRead =
     projection.catalog !== "none" &&
-    planHasFeature(plan, "customerMessages") &&
+    planAllowsStorefrontRequests(plan) &&
     (!isQaPreview || localQaPreview)
       ? eagerRead(() =>
           getStorefrontServiceRequestEntry(db, {
@@ -1074,8 +1083,11 @@ export async function readPublicStorefrontFromContext(
   }
   // Root → subcategory navigation lists only groups holding a currently public item.
   const categories = (await categoriesRead) ?? []
+  // Advanced messaging (store conversations) stays a Growth/Pro feature.
   const messagesEnabled =
     !isQaPreview && planHasFeature(plan, "customerMessages")
+  // The WhatsApp enquiry link is part of storefront requests, on every plan.
+  const enquiriesEnabled = !isQaPreview && planAllowsStorefrontRequests(plan)
   const serviceItems = [
     ...items,
     ...(highlightedItem ? [highlightedItem] : []),
@@ -1110,7 +1122,7 @@ export async function readPublicStorefrontFromContext(
     whatsAppPhone: publicStorefrontWhatsAppPhone({
       supportPhone: store.supportPhone,
       countryCode: store.countryCode,
-      messagesEnabled,
+      messagesEnabled: enquiriesEnabled,
       isQaPreview,
     }),
     ...(listing.advanced ? { query: listing.query } : {}),
@@ -1118,12 +1130,12 @@ export async function readPublicStorefrontFromContext(
     nextCursor,
     items,
     /**
-     * Customer-initiated requests reuse the existing customerMessages entitlement
-     * (as service intake does). QA data accepts requests only under local QA preview.
+     * Customer-initiated order and service requests use the storefrontRequests
+     * entitlement (every plan that can publish a store, Free included). QA data
+     * accepts requests only under local QA preview.
      */
     customerRequestsAllowed:
-      planHasFeature(plan, "customerMessages") &&
-      (!isQaPreview || localQaPreview),
+      planAllowsStorefrontRequests(plan) && (!isQaPreview || localQaPreview),
     hasBusinessContact: Boolean(store.supportPhone?.trim()),
   }
 }

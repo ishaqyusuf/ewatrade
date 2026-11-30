@@ -209,6 +209,30 @@ export function isLocalStorefrontPreviewHost(
   )
 }
 
+/**
+ * Hosted Preview serves QA stores on their own `<slug>-qa` platform host so a
+ * Preview publish can be opened. Production (any other APP_ENV) never does.
+ */
+export function isHostedPreviewQaStorefrontHost(
+  host: string,
+  env: {
+    NODE_ENV?: string
+    APP_ENV?: string
+    NEXT_PUBLIC_PLATFORM_DOMAIN?: string
+  },
+) {
+  if (env.APP_ENV !== "preview") return false
+  const platformDomain = env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? ""
+  if (!platformDomain || isLocalHostname(platformDomain)) return false
+  const resolution = resolveTenantDomain(host, { platformDomain })
+  return (
+    resolution.kind === "tenant" &&
+    resolution.surface === "storefront" &&
+    !resolution.isCustomDomain &&
+    Boolean(resolution.tenantSlug?.endsWith("-qa"))
+  )
+}
+
 export function buildInternalTenantHostname(params: {
   tenantSlug: string
   surface: TenantSurface

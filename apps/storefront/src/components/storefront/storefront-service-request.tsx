@@ -117,7 +117,7 @@ export function StorefrontServiceRequest({
   const followUp = receipt
     ? productWhatsAppUrl(
         receipt.whatsAppPhone,
-        `request ${receipt.requestId}`,
+        `request ${receipt.reference}`,
         `${storefrontOrigin}/`,
       )
     : null
@@ -211,7 +211,7 @@ export function StorefrontServiceRequest({
         </main>
       ) : receipt ? (
         <main className="sr-wrap sr-main sr-confirmation">
-          <p className="sr-small">Request {receipt.requestId}</p>
+          <p className="sr-small">Request {receipt.reference}</p>
           <h1 ref={confirmation} tabIndex={-1}>
             Request received
           </h1>
@@ -245,8 +245,14 @@ export function StorefrontServiceRequest({
             timing with you.
           </p>
           <div className="sr-actions">
+            <Button
+              render={<a href={receipt.receiptPath}>Track your request</a>}
+            >
+              Track your request
+            </Button>
             {followUp ? (
               <Button
+                variant="outline"
                 render={
                   <a href={followUp} target="_blank" rel="noopener noreferrer">
                     Continue on WhatsApp

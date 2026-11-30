@@ -412,6 +412,11 @@ export function storefrontMode(input: {
   }
 }
 
+/** Where "Keep shopping" goes: the shop page when the design has one, else home. */
+export function shopPageHref(pages: readonly { key: string }[]) {
+  return pages.some((page) => page.key === "shop") ? "/shop" : "/"
+}
+
 export function itemSoldOut(item: PublicCatalogItem) {
   return (
     item.kind === "PRODUCT" &&

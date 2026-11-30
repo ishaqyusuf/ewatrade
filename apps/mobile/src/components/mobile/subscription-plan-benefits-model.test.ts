@@ -59,6 +59,7 @@ describe("approved native plan benefits", () => {
         expect.arrayContaining([
           "Sales, orders, stock and customer balances",
           "Sales for money received",
+          "Order and service requests from your website",
           "Monthly assistant questions & drafts",
         ]),
       )
@@ -80,7 +81,7 @@ describe("approved native plan benefits", () => {
         ["growth", "pro"].includes(plan.id),
       )
       expect(rows).toHaveLength(
-        plan.id === "free" ? 11 : plan.id === "starter" ? 17 : 18,
+        plan.id === "free" ? 12 : plan.id === "starter" ? 18 : 19,
       )
     },
   )

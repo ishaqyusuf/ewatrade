@@ -7,6 +7,7 @@ import { CommerceLink } from "../commerce/navigation"
 import { Alert, AlertDescription, AlertTitle } from "@ewatrade/ui/alert"
 import { Badge } from "@ewatrade/ui/badge"
 import { Button, buttonVariants } from "@ewatrade/ui/button"
+import { Checkbox } from "@ewatrade/ui/checkbox"
 import {
   Empty,
   EmptyContent,
@@ -47,6 +48,7 @@ import {
   preorderDates,
   quantityProblem,
   readCheckoutDraft,
+  shopPageHref,
   stockWording,
   writeCheckoutDraft,
 } from "../commerce/model"
@@ -216,6 +218,12 @@ function CheckoutBody() {
         phone: customer.phone ?? "",
       }
     : null
+  // Email is optional and hidden until asked for; a saved one opens it.
+  const [addEmail, setAddEmail] = useState(false)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: opens once a saved email arrives.
+  useEffect(() => {
+    if (fields.customerEmail.trim()) setAddEmail(true)
+  }, [restored, verified?.email])
   // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the verified values.
   useEffect(() => {
     if (!restored || !verified) return
@@ -385,7 +393,7 @@ function CheckoutBody() {
             <EmptyContent>
               <CommerceLink
                 className={buttonVariants({ className: "sf-feature-primary" })}
-                href={href("/shop")}
+                href={href(shopPageHref(snapshot.composition.pages))}
               >
                 Browse the shop
               </CommerceLink>
@@ -430,11 +438,10 @@ function CheckoutBody() {
       next.customerName = "Enter your name."
     if (fields.customerPhone.replace(/\D/g, "").length < 7)
       next.customerPhone = "Enter your WhatsApp number."
-    if (
-      fields.customerEmail.trim() &&
-      !/^\S+@\S+\.\S+$/.test(fields.customerEmail.trim())
-    )
-      next.customerEmail = "Enter a valid email, or leave it empty."
+    if (addEmail && !fields.customerEmail.trim())
+      next.customerEmail = "Enter your email, or untick Add email."
+    else if (addEmail && !/^\S+@\S+\.\S+$/.test(fields.customerEmail.trim()))
+      next.customerEmail = "Enter a valid email."
     return next
   }
 
@@ -491,7 +498,7 @@ function CheckoutBody() {
       ...(aheadDates[0] ? { preferredDate: aheadDates[0] } : {}),
       customerName: fields.customerName.trim(),
       customerPhone: fields.customerPhone.trim(),
-      customerEmail: fields.customerEmail.trim(),
+      customerEmail: addEmail ? fields.customerEmail.trim() : "",
       fulfilment: fields.fulfilment,
       ...(fields.fulfilment === "delivery" && fields.deliveryAddress.trim()
         ? { deliveryAddress: fields.deliveryAddress.trim() }
@@ -554,7 +561,10 @@ function CheckoutBody() {
   return (
     <section className="sf-feature-section sf-feature-checkout">
       <div className="sf-feature-wrap">
-        <CommerceLink className="sf-feature-back" href={href("/shop")}>
+        <CommerceLink
+          className="sf-feature-back"
+          href={href(shopPageHref(snapshot.composition.pages))}
+        >
           <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} />
           Keep shopping
         </CommerceLink>
@@ -711,29 +721,49 @@ function CheckoutBody() {
                       </FieldError>
                     ) : null}
                   </Field>
-                  <Field data-invalid={errors.customerEmail ? true : undefined}>
-                    <FieldLabel htmlFor={ids.email}>
-                      Email (optional)
-                    </FieldLabel>
-                    <Input
-                      id={ids.email}
-                      type="email"
-                      autoComplete="email"
-                      value={fields.customerEmail}
-                      aria-invalid={errors.customerEmail ? true : undefined}
-                      aria-describedby={
-                        errors.customerEmail ? `${ids.email}-error` : undefined
-                      }
-                      onChange={(event) =>
-                        set("customerEmail", event.target.value)
-                      }
+                  <Field orientation="horizontal">
+                    <Checkbox
+                      id={`${ids.email}-add`}
+                      aria-label="Add email"
+                      checked={addEmail}
+                      onCheckedChange={(checked) => {
+                        setAddEmail(checked === true)
+                        setErrors((current) => ({
+                          ...current,
+                          customerEmail: undefined,
+                        }))
+                      }}
                     />
-                    {errors.customerEmail ? (
-                      <FieldError id={`${ids.email}-error`}>
-                        {errors.customerEmail}
-                      </FieldError>
-                    ) : null}
+                    <FieldLabel htmlFor={`${ids.email}-add`}>
+                      Add email
+                    </FieldLabel>
                   </Field>
+                  {addEmail ? (
+                    <Field
+                      data-invalid={errors.customerEmail ? true : undefined}
+                    >
+                      <FieldLabel htmlFor={ids.email}>Email</FieldLabel>
+                      <FieldDescription id={`${ids.email}-help`}>
+                        We send order updates here.
+                      </FieldDescription>
+                      <Input
+                        id={ids.email}
+                        type="email"
+                        autoComplete="email"
+                        value={fields.customerEmail}
+                        aria-invalid={errors.customerEmail ? true : undefined}
+                        aria-describedby={`${ids.email}-help${errors.customerEmail ? ` ${ids.email}-error` : ""}`}
+                        onChange={(event) =>
+                          set("customerEmail", event.target.value)
+                        }
+                      />
+                      {errors.customerEmail ? (
+                        <FieldError id={`${ids.email}-error`}>
+                          {errors.customerEmail}
+                        </FieldError>
+                      ) : null}
+                    </Field>
+                  ) : null}
                 </FieldGroup>
               </FieldSet>
               {noMethods ? (
@@ -934,9 +964,13 @@ function CheckoutBody() {
                   ) : null}
                 </span>
                 <span className="sf-feature-summary__total">
-                  {totals.complete
-                    ? formatMoney(totals.subtotal, currency)
-                    : "To confirm"}
+                  {!bagReady ? (
+                    <span className="sf-feature-bone sf-feature-bone--amount" />
+                  ) : totals.complete ? (
+                    formatMoney(totals.subtotal, currency)
+                  ) : (
+                    "To confirm"
+                  )}
                 </span>
               </button>
             </h2>
@@ -944,8 +978,19 @@ function CheckoutBody() {
               id="sf-feature-summary-body"
               className="sf-feature-summary__body"
             >
-              <BagIntentNote lines={bag.lines} />
-              <BagLines lines={bag.lines} editable notes={notes} />
+              {bagReady ? (
+                <>
+                  <BagIntentNote lines={bag.lines} />
+                  <BagLines lines={bag.lines} editable notes={notes} />
+                </>
+              ) : (
+                // The bag lives in this browser; until it is read, draw its
+                // place instead of an empty ₦0 summary.
+                <div className="sf-feature-loading" aria-hidden="true">
+                  <span className="sf-feature-bone sf-feature-bone--line" />
+                  <span className="sf-feature-bone sf-feature-bone--line" />
+                </div>
+              )}
               {changedPrices.length ? (
                 <Alert className="sf-feature-note">
                   <AlertTitle>Prices changed</AlertTitle>
@@ -991,9 +1036,13 @@ function CheckoutBody() {
               <div className="sf-feature-total-row">
                 <span>Subtotal</span>
                 <strong>
-                  {totals.complete
-                    ? formatMoney(totals.subtotal, currency)
-                    : "To confirm"}
+                  {!bagReady ? (
+                    <span className="sf-feature-bone sf-feature-bone--amount" />
+                  ) : totals.complete ? (
+                    formatMoney(totals.subtotal, currency)
+                  ) : (
+                    "To confirm"
+                  )}
                 </strong>
               </div>
               {fields.fulfilment === "delivery" && !noMethods ? (

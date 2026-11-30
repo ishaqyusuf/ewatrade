@@ -12,6 +12,7 @@ import {
   verifyStorefrontLoginCode,
   withdrawStorefrontRequest,
 } from "@/app/storefront-commerce-actions"
+import { claimStorefrontPayment } from "@/app/storefront-payment-claim-action"
 import type { StorefrontCommerceAdapter } from "@ewatrade/storefront-contracts/commerce"
 
 /** Server actions only; each re-derives Host scope and session before any effect. */
@@ -29,4 +30,5 @@ export const commerceAdapter = {
   linkVerified: linkVerifiedStorefrontHistory,
   linkReceipt: linkStorefrontReceipt,
   findRequest: findStorefrontRequest,
+  claimPayment: claimStorefrontPayment,
 } satisfies StorefrontCommerceAdapter

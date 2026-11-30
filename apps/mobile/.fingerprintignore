@@ -1,3 +1,10 @@
 # Sentry's nested Gradle output is generated locally and absent in clean EAS installs.
 # Keep its native source files in the runtime compatibility fingerprint.
 **/node_modules/@sentry/react-native/android/expo-handler/build/**/*
+
+# Firebase config is a git-ignored google-services.json locally, absent from the
+# clean copy releases build from, and an injected file env var (GOOGLE_SERVICES_JSON)
+# on EAS. Hashing it made EAS and local runtime versions disagree. If the Firebase
+# project ever changes, ship a new native build by hand.
+google-services.json
+**/eas-environment-secrets/**

@@ -149,8 +149,27 @@ async function fixture(
     input: Parameters<typeof prisma.user.findUnique>[0],
   ) => {
     counts.age++
-    expect(input).toEqual({ where: { id: "actor" }, select: { ageBand: true } })
-    return { ageBand: state.ageBand } as never
+    expect(input?.where).toEqual({ id: "actor" })
+    if (!input?.select?.memberships) {
+      expect(input).toEqual({
+        where: { id: "actor" },
+        select: { ageBand: true },
+      })
+      return { ageBand: state.ageBand } as never
+    }
+    // Protected admission: age plus the age-filtered membership in one read.
+    counts.tenant++
+    expect(input.select.memberships).toMatchObject({
+      take: 1,
+      where: {
+        status: "ACTIVE",
+        user: { ageBand: { in: ["AGE_13_TO_15", "AGE_16_TO_17", "ADULT"] } },
+      },
+    })
+    return {
+      ageBand: state.ageBand,
+      memberships: state.ageBand === "UNDECLARED" ? [] : [fullMembership()],
+    } as never
   }
   const proofRead = async () => {
     counts.proof++

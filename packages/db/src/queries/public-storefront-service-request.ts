@@ -1,4 +1,5 @@
 import { ServiceRequestFormStatus } from "../../generated/prisma/enums"
+import { customerFacingStoreSelect } from "./customer-facing-store-name"
 import {
   projectPublicServiceRequestForm,
   publicServiceRequestFormInclude,
@@ -26,8 +27,14 @@ export async function getStorefrontServiceForm(
       store: {
         select: {
           currencyCode: true,
-          name: true,
-          tenant: { select: { timezone: true } },
+          ...customerFacingStoreSelect,
+          // The shared customer-facing name needs the tenant name and Store count.
+          tenant: {
+            select: {
+              ...customerFacingStoreSelect.tenant.select,
+              timezone: true,
+            },
+          },
         },
       },
       offerings: {

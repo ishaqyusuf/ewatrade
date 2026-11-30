@@ -305,6 +305,7 @@ const InitialLayout = ({
           />
           <Stack.Screen name="subscription-modal" options={modalOptions} />
           <Stack.Screen name="domain-management-modal" options={modalOptions} />
+          <Stack.Screen name="online-store-modal" options={modalOptions} />
           <Stack.Screen
             name="order-reminder-settings-modal"
             options={modalOptions}
@@ -342,6 +343,9 @@ const InitialLayout = ({
             options={modalOptions}
           />
           <Stack.Screen name="customer-message-modal" options={modalOptions} />
+          <Stack.Screen name="website-requests/index" options={modalOptions} />
+          <Stack.Screen name="website-requests/[id]" options={modalOptions} />
+          <Stack.Screen name="website-requests/action" options={modalOptions} />
           <Stack.Screen name="app-lock-modal" options={modalOptions} />
           <Stack.Screen name="updates" options={{ headerShown: false }} />
           <Stack.Screen name="create-sale-modal" options={modalOptions} />

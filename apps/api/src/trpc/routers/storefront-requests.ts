@@ -1,26 +1,42 @@
 import {
   CatalogError,
   CommerceQuoteError,
+  RetailOpsSubscriptionError,
   ServiceCommercePolicyError,
   StorefrontOrderError,
   acceptServiceQuote,
+  cancelStorefrontRequest,
+  completeStorefrontRequest,
   confirmStorefrontOrderRequest,
   countPendingStorefrontRequests,
+  countStorefrontCustomerEmailSends,
   countStorefrontNotifications,
+  ensureStorefrontPaymentLink,
   getStorefrontOrderRequestForStaff,
   issueStorefrontServiceQuote,
   listStorefrontNotifications,
   listStorefrontOrderRequests,
   listStorefrontServiceRequests,
+  loadStorefrontRequestRecord,
+  markStorefrontRequestReady,
   openQuoteAccess,
+  readRetailOpsOrderAllowance,
   readStorefrontNotification,
+  recordStorefrontCustomerEmailSend,
   retryStorefrontMerchantAlert,
   updateServiceRequestDisposition,
   updateStorefrontOrderRequestDisposition,
 } from "@ewatrade/db/queries"
+import { sendStorefrontCustomerEmail } from "@ewatrade/email"
 import { ruleRejectedError } from "@ewatrade/errors"
+import { storefrontCustomerEmailKinds } from "@ewatrade/storefront-contracts/lifecycle"
 import { TRPCError } from "@trpc/server"
 import { z } from "zod"
+import {
+  storefrontCustomerEmailInput,
+  storefrontPaymentPageUrl,
+  storefrontRequestDetail,
+} from "../../storefront/request-lifecycle"
 import { createTRPCRouter, protectedProcedure } from "../init"
 import { assertCanOperateOrders } from "./orders"
 import { assertServiceManager } from "./service-permissions"
@@ -31,6 +47,42 @@ import { assertServiceManager } from "./service-permissions"
  */
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/)
 const clientId = z.string().uuid()
+const requestKind = z.enum(["order", "service"])
+const lifecycleTarget = z.object({ kind: requestKind, requestId: id }).strict()
+
+/** Orders need order access; service requests need service management. */
+function assertKindAccess(
+  ctx: { tenantContext: { membership: { role: string } } },
+  kind: "order" | "service",
+) {
+  const role = ctx.tenantContext.membership.role as Parameters<
+    typeof assertCanOperateOrders
+  >[0]
+  if (kind === "order") assertCanOperateOrders(role)
+  else assertServiceManager(role as Parameters<typeof assertServiceManager>[0])
+}
+
+function linkResult(
+  outcome: Awaited<ReturnType<typeof ensureStorefrontPaymentLink>>,
+) {
+  return outcome.status === "blocked"
+    ? { paymentLink: null, paymentLinkBlocked: outcome.reason }
+    : {
+        paymentLink: {
+          url: storefrontPaymentPageUrl(outcome.link),
+          expiresAt: outcome.link.expiresAt,
+          amountMinor: outcome.link.amountMinor,
+        },
+        paymentLinkBlocked: null,
+      }
+}
+
+function publicDetail(
+  detail: Awaited<ReturnType<typeof storefrontRequestDetail>>,
+) {
+  const { record: _record, ...rest } = detail
+  return rest
+}
 
 function quoteSecret(env = process.env) {
   const value =
@@ -63,6 +115,13 @@ function mapError(error: unknown): never {
   // Same mapping as the service router: domain refusals are readable, not 500s.
   if (error instanceof ServiceCommercePolicyError)
     throw new TRPCError({ code: "FORBIDDEN", cause: ruleRejectedError(error) })
+  // Plan caps (e.g. Free's monthly orders) carry server-authored upgrade text.
+  if (error instanceof RetailOpsSubscriptionError)
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: error.publicMessage,
+      cause: error,
+    })
   if (error instanceof CommerceQuoteError || error instanceof CatalogError)
     throw new TRPCError({
       code: "BAD_REQUEST",
@@ -98,6 +157,17 @@ export const storefrontRequestsRouter = createTRPCRouter({
       assertCanOperateOrders(ctx.tenantContext.membership.role)
       return readStorefrontNotification(ctx.db, scope(ctx), input.alertId)
     }),
+  /** Set only while a capped plan has used this month's orders: the website
+   * then refuses new order requests, so the inbox says why. Not polled. */
+  orderAllowance: protectedProcedure.input(z.void()).query(async ({ ctx }) => {
+    assertCanOperateOrders(ctx.tenantContext.membership.role)
+    const allowance = await readRetailOpsOrderAllowance(ctx.db, {
+      tenantId: ctx.tenantContext.tenant.id,
+    })
+    if (!allowance?.isAtLimit) return null
+    const { limit, planName, resetsAt, used } = allowance
+    return { limit, planName, resetsAt, used }
+  }),
   counts: protectedProcedure.query(({ ctx }) => {
     assertCanOperateOrders(ctx.tenantContext.membership.role)
     const value = scope(ctx)
@@ -124,16 +194,38 @@ export const storefrontRequestsRouter = createTRPCRouter({
     .input(z.object({ requestId: id }).strict())
     .query(async ({ ctx, input }) => {
       assertCanOperateOrders(ctx.tenantContext.membership.role)
-      const result = await getStorefrontOrderRequestForStaff(ctx.db, {
-        ...scope(ctx),
-        requestId: input.requestId,
-      })
-      if (!result)
+      const value = scope(ctx)
+      // The staff view and the lifecycle detail read independently: in parallel.
+      const [result, detail] = await Promise.all([
+        getStorefrontOrderRequestForStaff(ctx.db, {
+          ...value,
+          requestId: input.requestId,
+        }),
+        storefrontRequestDetail(ctx.db, value, {
+          kind: "order",
+          requestId: input.requestId,
+        }).catch((error: unknown) => {
+          if (
+            error instanceof StorefrontOrderError &&
+            error.code === "NOT_FOUND"
+          )
+            return null
+          throw error
+        }),
+      ]).catch(mapError)
+      if (!result || !detail)
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "Request not found.",
         })
-      return result
+      // The receipt's order facts are a superset of the lifecycle's; keep them.
+      return {
+        ...result,
+        ...publicDetail(detail),
+        order: result.order
+          ? { ...result.order, id: result.orderId ?? "" }
+          : null,
+      }
     }),
 
   confirmOrder: protectedProcedure
@@ -155,11 +247,24 @@ export const storefrontRequestsRouter = createTRPCRouter({
     )
     .mutation(async ({ ctx, input }) => {
       assertCanOperateOrders(ctx.tenantContext.membership.role)
-      try {
-        return await confirmStorefrontOrderRequest(ctx.db, scope(ctx), input)
-      } catch (error) {
-        mapError(error)
-      }
+      const value = scope(ctx)
+      const confirmed = await confirmStorefrontOrderRequest(
+        ctx.db,
+        value,
+        input,
+      ).catch(mapError)
+      // Approval stands even when the link can't be made (e.g. no bank details).
+      const outcome = await ensureStorefrontPaymentLink(ctx.db, value, {
+        orderId: confirmed.orderId,
+      }).catch((error) => {
+        console.error("storefront payment link failed", error)
+        return {
+          status: "blocked" as const,
+          reason: "unavailable" as const,
+          message: "The payment link couldn't be created.",
+        }
+      })
+      return { ...confirmed, ...linkResult(outcome) }
     }),
 
   respondOrder: protectedProcedure
@@ -232,6 +337,12 @@ export const storefrontRequestsRouter = createTRPCRouter({
           code: "FORBIDDEN",
           message: "No access to that Store.",
         })
+      // The context lookup does not depend on the disposition write.
+      const contextRead = ctx.db.storefrontServiceRequestContext.findFirst({
+        where: { tenantId: value.tenantId, serviceRequestId: input.requestId },
+        select: { id: true },
+      })
+      contextRead.catch(() => undefined)
       const result = await updateServiceRequestDisposition(ctx.db, {
         tenantId: value.tenantId,
         storeId: input.storeId,
@@ -240,10 +351,7 @@ export const storefrontRequestsRouter = createTRPCRouter({
         response: input.message,
         expectedRevision: input.expectedRevision,
       }).catch(mapError)
-      const context = await ctx.db.storefrontServiceRequestContext.findFirst({
-        where: { tenantId: value.tenantId, serviceRequestId: input.requestId },
-        select: { id: true },
-      })
+      const context = await contextRead
       if (context)
         await ctx.db.storefrontRequestMessage.createMany({
           data: [
@@ -360,10 +468,159 @@ export const storefrontRequestsRouter = createTRPCRouter({
           message:
             "Send the quote from this inbox first, then record the customer's acceptance.",
         })
-      return acceptServiceQuote(ctx.db, {
+      const accepted = await acceptServiceQuote(ctx.db, {
         acceptanceToken: token,
         actorUserId: value.actorUserId,
         clientAcceptanceId: input.clientAcceptanceId,
       }).catch(mapError)
+      // The accepted quote's Order gets its bank-transfer link straight away.
+      await storefrontRequestDetail(ctx.db, value, {
+        kind: "service",
+        requestId: input.requestId,
+      }).catch(() => null)
+      return accepted
+    }),
+
+  /** Lifecycle detail of a storefront service request (same shape as order()). */
+  service: protectedProcedure
+    .input(z.object({ requestId: id }).strict())
+    .query(async ({ ctx, input }) => {
+      assertServiceManager(ctx.tenantContext.membership.role)
+      return publicDetail(
+        await storefrontRequestDetail(ctx.db, scope(ctx), {
+          kind: "service",
+          requestId: input.requestId,
+        }).catch(mapError),
+      )
+    }),
+
+  /** New bank-transfer link (after adding bank details or when one expired). */
+  createPaymentLink: protectedProcedure
+    .input(lifecycleTarget)
+    .mutation(async ({ ctx, input }) => {
+      assertKindAccess(ctx, input.kind)
+      const value = scope(ctx)
+      // Only the Order id is needed here, not the full lifecycle view.
+      const record = await loadStorefrontRequestRecord(
+        ctx.db,
+        value,
+        input,
+      ).catch(mapError)
+      if (!record.order)
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "Approve the request before sending a payment link.",
+        })
+      const outcome = await ensureStorefrontPaymentLink(ctx.db, value, {
+        orderId: record.order.id,
+      }).catch(mapError)
+      if (outcome.status === "blocked")
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: outcome.message,
+        })
+      return linkResult(outcome).paymentLink
+    }),
+
+  markReady: protectedProcedure
+    .input(lifecycleTarget)
+    .mutation(({ ctx, input }) => {
+      assertKindAccess(ctx, input.kind)
+      return markStorefrontRequestReady(ctx.db, scope(ctx), input).catch(
+        mapError,
+      )
+    }),
+
+  /** Completes the Order; stock is committed through the fulfillment writer. */
+  complete: protectedProcedure
+    .input(lifecycleTarget)
+    .mutation(({ ctx, input }) => {
+      assertKindAccess(ctx, input.kind)
+      return completeStorefrontRequest(ctx.db, scope(ctx), input).catch(
+        mapError,
+      )
+    }),
+
+  /** Decline before approval, cancel after; releases the stock reservation. */
+  cancel: protectedProcedure
+    .input(
+      lifecycleTarget
+        .extend({
+          reason: z.string().trim().min(3).max(500),
+          clientMessageId: clientId,
+        })
+        .strict(),
+    )
+    .mutation(({ ctx, input }) => {
+      assertKindAccess(ctx, input.kind)
+      return cancelStorefrontRequest(ctx.db, scope(ctx), input).catch(mapError)
+    }),
+
+  /** Receipt link plus the WhatsApp draft and copy text for the current status. */
+  share: protectedProcedure
+    .input(lifecycleTarget)
+    .query(async ({ ctx, input }) => {
+      assertKindAccess(ctx, input.kind)
+      const detail = await storefrontRequestDetail(
+        ctx.db,
+        scope(ctx),
+        input,
+      ).catch(mapError)
+      return detail.share
+    }),
+
+  /** Staff-triggered customer email; every attempt is recorded. */
+  notifyByEmail: protectedProcedure
+    .input(
+      lifecycleTarget
+        .extend({ emailKind: z.enum(storefrontCustomerEmailKinds) })
+        .strict(),
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertKindAccess(ctx, input.kind)
+      const value = scope(ctx)
+      const detail = await storefrontRequestDetail(ctx.db, value, input).catch(
+        mapError,
+      )
+      const record = detail.record
+      if (!record.customerEmail)
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "The customer didn't give an email address.",
+        })
+      const attempt =
+        (await countStorefrontCustomerEmailSends(
+          ctx.db,
+          record,
+          input.emailKind,
+        )) + 1
+      const email = storefrontCustomerEmailInput({
+        emailKind: input.emailKind,
+        record,
+        detail,
+        attempt,
+      })
+      if (!email)
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message:
+            "The shop's website isn't published, so there is no order page to link to.",
+        })
+      const result = await sendStorefrontCustomerEmail(email).catch(
+        (error: unknown) => ({
+          status: "failed" as const,
+          provider: undefined,
+          providerMessageId: undefined,
+          error: error instanceof Error ? error.message : "Send failed.",
+        }),
+      )
+      return recordStorefrontCustomerEmailSend(ctx.db, value, record, {
+        emailKind: input.emailKind,
+        recipient: record.customerEmail,
+        status: result.status,
+        provider: result.provider ?? null,
+        providerMessageId: result.providerMessageId ?? null,
+        error: result.error ?? null,
+      })
     }),
 })

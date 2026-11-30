@@ -1,5 +1,14 @@
 import { z } from "zod"
 import {
+  type BusinessAlertType,
+  presentBusinessAlert,
+  stockThresholdAlertPayload,
+  storefrontPaymentReportedAlertPayload,
+  storefrontReminderAlertPayload,
+  storefrontRepliedAlertPayload,
+  storefrontRequestedAlertPayload,
+} from "./business-alerts"
+import {
   type BusinessActivityCategory,
   type BusinessActivityView,
   type BusinessEventCatalogItem,
@@ -105,7 +114,138 @@ function defineHandler<Schema extends z.ZodType>(handler: Handler<Schema>) {
   }
 }
 
+function alertHandler<Schema extends z.ZodType>(input: {
+  type: BusinessAlertType
+  label: string
+  description: string
+  category: BusinessActivityCategory
+  schema: Schema
+  subject: (payload: z.output<Schema>) => Presentation["subject"]
+  target?: (payload: z.output<Schema>) => Presentation["target"]
+  amount?: (payload: z.output<Schema>) => Presentation["amount"]
+}) {
+  return defineHandler({
+    label: input.label,
+    description: input.description,
+    category: input.category,
+    schema: input.schema,
+    present: (payload) => {
+      const copy = presentBusinessAlert(input.type, payload)
+      return {
+        summary: copy.title,
+        detail: copy.body,
+        subject: input.subject(payload),
+        amount: input.amount?.(payload) ?? null,
+        statusAtEvent: null,
+        target: input.target?.(payload) ?? null,
+      }
+    },
+  })
+}
+
+const businessAlertHandlers = {
+  "order.storefront_requested": alertHandler({
+    type: "order.storefront_requested",
+    label: "New order request",
+    description: "A customer sent an order request from your online store.",
+    category: "orders",
+    schema: storefrontRequestedAlertPayload,
+    subject: (payload) => ({
+      kind: "storefront_order_request",
+      id: payload.requestId,
+      label: payload.reference,
+    }),
+  }),
+  "service.storefront_requested": alertHandler({
+    type: "service.storefront_requested",
+    label: "New service request",
+    description: "A customer sent a service request from your online store.",
+    category: "services",
+    schema: storefrontRequestedAlertPayload,
+    subject: (payload) => ({
+      kind: "storefront_service_request",
+      id: payload.requestId,
+      label: payload.reference,
+    }),
+  }),
+  "customer.storefront_replied": alertHandler({
+    type: "customer.storefront_replied",
+    label: "Customer replied",
+    description: "A customer replied on an online store request.",
+    category: "customers",
+    schema: storefrontRepliedAlertPayload,
+    subject: (payload) => ({
+      kind:
+        payload.requestKind === "service"
+          ? "storefront_service_request"
+          : "storefront_order_request",
+      id: payload.requestId,
+      label: payload.reference,
+    }),
+  }),
+  "request.storefront_reminder": alertHandler({
+    type: "request.storefront_reminder",
+    label: "Request still waiting",
+    description: "An online store request has waited a day for your reply.",
+    category: "orders",
+    schema: storefrontReminderAlertPayload,
+    subject: (payload) => ({
+      kind:
+        payload.requestKind === "service"
+          ? "storefront_service_request"
+          : "storefront_order_request",
+      id: payload.requestId,
+      label: payload.reference,
+    }),
+  }),
+  "payment.storefront_reported": alertHandler({
+    type: "payment.storefront_reported",
+    label: "Customer says they've paid",
+    description:
+      "A customer reported a transfer. It is unverified until you confirm it.",
+    category: "payments",
+    schema: storefrontPaymentReportedAlertPayload,
+    subject: (payload) =>
+      payload.requestId
+        ? {
+            kind: "storefront_order_request",
+            id: payload.requestId,
+            label: payload.orderNumber,
+          }
+        : { kind: "order", id: payload.orderId, label: payload.orderNumber },
+    target: (payload) => ({ kind: "order", id: payload.orderId }),
+    amount: (payload) => payload.amount,
+  }),
+  "inventory.low_stock": alertHandler({
+    type: "inventory.low_stock",
+    label: "Low stock",
+    description: "An item dropped to its low stock alert level.",
+    category: "inventory",
+    schema: stockThresholdAlertPayload,
+    subject: (payload) => ({
+      kind: "catalog_item",
+      id: payload.catalogItemId,
+      label: payload.itemName,
+    }),
+    target: (payload) => ({ kind: "catalog_item", id: payload.catalogItemId }),
+  }),
+  "inventory.out_of_stock": alertHandler({
+    type: "inventory.out_of_stock",
+    label: "Out of stock",
+    description: "An item ran out of stock.",
+    category: "inventory",
+    schema: stockThresholdAlertPayload,
+    subject: (payload) => ({
+      kind: "catalog_item",
+      id: payload.catalogItemId,
+      label: payload.itemName,
+    }),
+    target: (payload) => ({ kind: "catalog_item", id: payload.catalogItemId }),
+  }),
+}
+
 export const implementedBusinessEventHandlers = {
+  ...businessAlertHandlers,
   "settings.storefront_template_update": defineHandler({
     label: "Storefront template updates",
     description:

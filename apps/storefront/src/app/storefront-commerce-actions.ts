@@ -153,10 +153,9 @@ export async function checkStorefrontBag(lines: unknown) {
         ok: false as const,
         message: "This shop isn't taking order requests right now.",
       }
-    const facts = await prisma.$transaction(
-      (tx) => readStorefrontPurchaseFacts(tx, scope, parsed),
-      { maxWait: 10_000, timeout: 30_000 },
-    )
+    // Read-only preview: no transaction, so the independent reads run together.
+    // Submission re-checks every fact under its locks.
+    const facts = await readStorefrontPurchaseFacts(prisma, scope, parsed)
     return {
       ok: true as const,
       lines: parsed.map((line) => {

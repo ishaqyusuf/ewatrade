@@ -24,14 +24,14 @@ const Checkout = dynamic(
     import("@ewatrade/storefront-runtime/features/checkout").then(
       (module) => module.StorefrontCheckout,
     ),
-  { loading },
+  { loading: () => <StorefrontLoading label="checkout" form /> },
 )
 const Receipt = dynamic(
   () =>
     import("@ewatrade/storefront-runtime/features/receipt").then(
       (module) => module.StorefrontReceipt,
     ),
-  { loading },
+  { loading: () => <StorefrontLoading label="request status" form /> },
 )
 const Product = dynamic(
   () =>

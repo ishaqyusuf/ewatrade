@@ -25,8 +25,34 @@ export function ClassicCounterHeader(props: DashboardHeroProps) {
       Math.abs((initial.codePointAt(0) ?? 65) - 65) %
         MOBILE_ACCOUNT_AVATAR_TOKENS.backgrounds.length
     ]
+  const alertCount = props.alertCount ?? 0
   const tools = (
     <View className="flex-row gap-2">
+      {props.onAlertsPress ? (
+        <Pressable
+          accessibilityLabel={
+            alertCount > 0 ? `Open alerts, ${alertCount} new` : "Open alerts"
+          }
+          accessibilityRole="button"
+          className="relative size-[38px] items-center justify-center rounded-full bg-card shadow-sm"
+          haptic
+          hitSlop={4}
+          onPress={props.onAlertsPress}
+          testID="home-business-alerts"
+        >
+          <Icon className="size-[19px] text-foreground" name="Bell" />
+          {alertCount > 0 ? (
+            <View className="absolute right-[2px] top-[2px] h-[16px] min-w-[16px] items-center justify-center rounded-full bg-destructive px-[3px]">
+              <Text
+                className="text-[10px] font-extrabold [-rn-line-height:12] text-destructive-foreground"
+                maxFontSizeMultiplier={1.2}
+              >
+                {alertCount > 9 ? "9+" : alertCount}
+              </Text>
+            </View>
+          ) : null}
+        </Pressable>
+      ) : null}
       {props.hideSearch ? null : (
         <Pressable
           accessibilityLabel={

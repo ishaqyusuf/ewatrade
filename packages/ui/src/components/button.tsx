@@ -6,7 +6,7 @@ import { isValidElement } from "react"
 
 import { cn } from "../lib/utils"
 
-const buttonVariants = cva(
+const baseButtonVariants = cva(
   "group/button inline-flex shrink-0 items-center justify-center rounded-[var(--ui-radius-control,0px)] border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
@@ -42,6 +42,16 @@ const buttonVariants = cva(
   },
 )
 
+type ButtonVariantProps = VariantProps<typeof baseButtonVariants>
+
+/**
+ * Button classes for non-Button elements (links, anchors). Merged with `cn`
+ * so a variant's border colour beats the base `border-transparent`.
+ */
+function buttonVariants(props?: Parameters<typeof baseButtonVariants>[0]) {
+  return cn(baseButtonVariants(props))
+}
+
 function Button({
   className,
   variant = "default",
@@ -49,14 +59,14 @@ function Button({
   nativeButton,
   render,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props & ButtonVariantProps) {
   const renderedElementIsNativeButton =
     isValidElement(render) && render.type === "button"
 
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={buttonVariants({ variant, size, className })}
       nativeButton={
         nativeButton ??
         (render && !renderedElementIsNativeButton ? false : undefined)

@@ -7,6 +7,7 @@ import type {
   CatalogItemOverviewProps,
   CatalogItemScreenProps,
 } from "@/components/mobile/catalog-item/catalog-item-presentation"
+import { CatalogItemStorefrontCard } from "@/components/mobile/catalog-item/catalog-item-storefront-card"
 import {
   CatalogItemThumb,
   CatalogSavedPhotos,
@@ -400,6 +401,9 @@ export function ClassicCatalogItemOverview({
             </View>
           </View>
         </View>
+      ) : null}
+      {storeId && canEditImages && !returnable && !internalUse ? (
+        <CatalogItemStorefrontCard item={item} storeId={storeId} />
       ) : null}
       <View>
         <SectionHeader title="About" />

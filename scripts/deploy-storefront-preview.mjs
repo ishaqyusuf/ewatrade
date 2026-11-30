@@ -207,6 +207,35 @@ function assertNoSecrets(stage) {
   inspectFile(stage)
 }
 
+/** Published Preview stores (`<slug>-qa.ewatrade.com` project domains) follow the new build. */
+function moveQaStoreHosts(url, cwd) {
+  const { domains = [] } = JSON.parse(
+    run(
+      "vercel",
+      [
+        "api",
+        `/v9/projects/${STOREFRONT_PREVIEW.projectId}/domains?limit=100`,
+        "--raw",
+        "--scope",
+        STOREFRONT_PREVIEW.scope,
+      ],
+      cwd,
+      "Preview store host list",
+    ),
+  )
+  const hosts = domains
+    .map((domain) => domain.name)
+    .filter((name) => /^[a-z0-9-]+-qa\.ewatrade\.com$/.test(name))
+  for (const host of hosts)
+    run(
+      "vercel",
+      ["alias", "set", url, host, "--scope", STOREFRONT_PREVIEW.scope],
+      cwd,
+      `Preview store host move (${host})`,
+    )
+  console.log(`Moved ${hosts.length} Preview store host(s) to the new build.`)
+}
+
 function prepareStage(stage) {
   for (const directory of [
     "apps/storefront",
@@ -238,7 +267,9 @@ function prepareStage(stage) {
   const configPath = path.join(stage, "apps/storefront/next.config.ts")
   const config = readFileSync(configPath, "utf8")
   const marker = "const nextConfig: NextConfig = {"
-  if (!config.includes(marker) || config.includes("ignoreBuildErrors"))
+  // The perf-budget build sets its own nested override (8-space indent); only
+  // a top-level `typescript` key would clash with the one injected here.
+  if (!config.includes(marker) || /^ {2}typescript:/m.test(config))
     throw new Error("Storefront build-only TypeScript override is ambiguous.")
   writeFileSync(
     configPath,
@@ -308,6 +339,7 @@ if (
         expectedRevision,
       )
       verify(`https://${STOREFRONT_PREVIEW.alias}`, linked, expectedRevision)
+      moveQaStoreHosts(url, linked)
       console.log(
         `Storefront Preview ${id} passed checks and serves the alias.`,
       )
@@ -401,6 +433,7 @@ if (
         expectedRevision,
       )
       verify(`https://${STOREFRONT_PREVIEW.alias}`, stage, expectedRevision)
+      moveQaStoreHosts(url, stage)
       console.log(
         `Storefront Preview ${id} passed checks and serves the alias.`,
       )

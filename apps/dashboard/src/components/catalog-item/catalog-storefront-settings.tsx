@@ -36,6 +36,7 @@ type Policy = {
   unavailable: boolean
   allowBookAhead: boolean
   platformListed: boolean
+  hiddenOnStorefront: boolean
 }
 type Draft = Policy & { revision: number }
 type Attempt = { key: string; clientOperationId: string }
@@ -114,6 +115,7 @@ export function CatalogStorefrontSettingsView({
   const unavailableId = useId()
   const bookAheadId = useId()
   const platformListedId = useId()
+  const shownId = useId()
 
   const loaded = policy.isSuccess ? policy.data : null
   const values = draft ?? loaded
@@ -122,7 +124,8 @@ export function CatalogStorefrontSettingsView({
       draft &&
       (draft.unavailable !== loaded.unavailable ||
         draft.allowBookAhead !== loaded.allowBookAhead ||
-        draft.platformListed !== loaded.platformListed),
+        draft.platformListed !== loaded.platformListed ||
+        draft.hiddenOnStorefront !== loaded.hiddenOnStorefront),
   )
   const stale = save.isError && isStale(save.error)
   const ineligible =
@@ -140,6 +143,7 @@ export function CatalogStorefrontSettingsView({
       unavailable: values.unavailable,
       allowBookAhead: values.allowBookAhead,
       platformListed: values.platformListed,
+      hiddenOnStorefront: values.hiddenOnStorefront,
       revision: draft?.revision ?? values.revision,
       ...next,
     })
@@ -151,6 +155,7 @@ export function CatalogStorefrontSettingsView({
       draft.unavailable,
       draft.allowBookAhead,
       draft.platformListed,
+      draft.hiddenOnStorefront,
       draft.revision,
     ])
     const operation =
@@ -166,6 +171,7 @@ export function CatalogStorefrontSettingsView({
         catalogItemId: item.id,
         unavailable: draft.unavailable,
         allowBookAhead: draft.allowBookAhead,
+        hiddenOnStorefront: draft.hiddenOnStorefront,
         ...(item.kind === "service"
           ? {}
           : { platformListed: draft.platformListed }),
@@ -259,6 +265,25 @@ export function CatalogStorefrontSettingsView({
             <FieldGroup>
               <Field orientation="horizontal" data-disabled={disabled}>
                 <FieldContent>
+                  <FieldLabel htmlFor={shownId}>
+                    Show on your website
+                  </FieldLabel>
+                  <FieldDescription>
+                    Off hides it from your website and business page only. It
+                    stays for sale in the shop and in new sales.
+                  </FieldDescription>
+                </FieldContent>
+                <Switch
+                  id={shownId}
+                  checked={!values.hiddenOnStorefront}
+                  disabled={disabled}
+                  onCheckedChange={(checked) =>
+                    change({ hiddenOnStorefront: checked !== true })
+                  }
+                />
+              </Field>
+              <Field orientation="horizontal" data-disabled={disabled}>
+                <FieldContent>
                   <FieldLabel htmlFor={unavailableId}>
                     Mark as unavailable
                   </FieldLabel>
@@ -315,7 +340,11 @@ export function CatalogStorefrontSettingsView({
         )}
         {values ? (
           <output className="block text-sm text-muted-foreground">
-            {values.unavailable && values.allowBookAhead ? (
+            {values.hiddenOnStorefront ? (
+              <>
+                Website <strong>doesn't show it</strong>
+              </>
+            ) : values.unavailable && values.allowBookAhead ? (
               <>
                 Website shows <strong>Sold out now: request ahead</strong>
               </>

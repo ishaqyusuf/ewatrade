@@ -43,6 +43,12 @@ export function StorefrontFeatureSettings({
             Move this draft's current settings here. Your live site stays the
             same until you save and publish.
           </p>
+          {config.orders.enabled ? (
+            <p>
+              Product order requests are on by default with pickup. Turn on
+              delivery here when you offer it.
+            </p>
+          ) : null}
           <Button disabled={disabled} onClick={onUpgrade}>
             Use shared settings
           </Button>
@@ -133,8 +139,8 @@ export function StorefrontFeatureSettings({
       </fieldset>
       <aside className="sf-feature-settings-notice">
         Existing receipt links and valid customer history stay available when
-        you turn off new requests or login. Availability also depends on your
-        Store's current plan, catalog and contact channels.
+        you turn off new requests or login. Order requests show once your Store
+        has products to sell. Every plan can take requests.
       </aside>
       <p>
         Save draft to keep changes. Publishing uses the existing review and

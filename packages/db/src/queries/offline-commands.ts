@@ -13,6 +13,7 @@ import {
   OfflineDeviceStatus,
   OfflineReviewDecision,
 } from "../../generated/prisma/enums"
+import { businessAlertPushScope } from "./business-alerts"
 import { CatalogError } from "./catalog"
 import {
   type CommercialOrderCustomLineInput,
@@ -697,9 +698,11 @@ export async function replayOfflineCommands(
       results.push(serializeCommand(staged.command))
       continue
     }
+    const alerts = businessAlertPushScope(db)
     try {
       const applied = await db.$transaction(
         async (tx) => {
+          alerts.track(tx)
           await lockIdentity(tx, input.tenantId, envelope.clientCommandId)
           const currency = await financialPlan(tx, input, envelope.payload)
           const policy = await lockTenant(tx, input.tenantId)
@@ -780,6 +783,8 @@ export async function replayOfflineCommands(
         { ...transactionOptions },
       )
       results.push(serializeCommand(applied))
+      // Stock alerts from an offline sale go out once it has committed.
+      await alerts.flush()
     } catch (error) {
       if (!(error instanceof CatalogError || error instanceof FinanceError))
         throw error

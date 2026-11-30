@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test"
+import { afterAll, beforeAll, expect, test } from "bun:test"
 import {
   resolveStorefrontCustomerScope,
   storefrontCustomerScopeFromContext,
@@ -10,6 +10,18 @@ import {
 } from "./storefront-factory-loader"
 import { siteContentHash } from "./storefront-sites"
 import type { DbClient } from "./types"
+
+// Hosts below are platform subdomains of ewatrade.com; a workspace .env (for
+// example NEXT_PUBLIC_PLATFORM_DOMAIN=localhost) would make them custom domains.
+const previousPlatformDomain = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN
+beforeAll(() => {
+  process.env.NEXT_PUBLIC_PLATFORM_DOMAIN = "ewatrade.com"
+})
+afterAll(() => {
+  if (previousPlatformDomain === undefined)
+    Reflect.deleteProperty(process.env, "NEXT_PUBLIC_PLATFORM_DOMAIN")
+  else process.env.NEXT_PUBLIC_PLATFORM_DOMAIN = previousPlatformDomain
+})
 
 function repository(plan: "free" | "starter" | "growth" = "starter") {
   const reads: string[] = []

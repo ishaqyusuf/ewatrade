@@ -20,9 +20,10 @@ import {
 import { useTRPC } from "@/trpc/client"
 import { cn } from "@/utils"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
-import type {
-  RetailOpsPaidPlanId,
-  RetailOpsPlanFeature,
+import {
+  type RetailOpsPaidPlanId,
+  type RetailOpsPlanFeature,
+  planAllowsStorefrontRequests,
 } from "@ewatrade/db/subscription-plans"
 import { Button, toast } from "@ewatrade/ui"
 import {
@@ -182,6 +183,10 @@ function PlanCard({
     [
       "Report history",
       planLimit("reportsHistoryDays", plan.limits.reportsHistoryDays),
+    ],
+    [
+      "Website requests",
+      planAllowsStorefrontRequests(plan) ? "Included" : "Not included",
     ],
   ]
   return (

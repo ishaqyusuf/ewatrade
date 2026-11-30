@@ -26,32 +26,65 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 }
 
+/** Bank-transfer details while the Order's payment link is open and unpaid. */
+function paymentDetails(
+  order: {
+    paymentStatus: string
+    balanceMinor: number
+    currencyCode: string
+    paymentLink: {
+      expiresAt: Date
+      bankName: string
+      accountName: string
+      accountNumber: string
+    } | null
+  } | null,
+): ReceiptView["payment"] {
+  const link = order?.paymentLink
+  if (!order || !link || order.paymentStatus === "PAID") return null
+  return {
+    bankName: link.bankName,
+    accountName: link.accountName,
+    accountNumber: link.accountNumber,
+    amountMinor: order.balanceMinor,
+    currencyCode: order.currencyCode,
+    expiresAt: link.expiresAt.toISOString(),
+  }
+}
+
 /** Guest receipt: the token must belong to a request of the business behind this Host. */
 export default async function ReceiptPage({ params }: Props) {
   const { token } = await params
-  const { load, storefront } = await loadStorefrontFrame("receipt")
+  const host = (await headers()).get("host") ?? ""
+  // Independent reads run together; the order lookup is host-scoped, so it
+  // reveals nothing before the publication checks below.
+  const [{ load, storefront }, session, order, orderOwner] = await Promise.all([
+    loadStorefrontFrame("receipt"),
+    loadCustomerSession(),
+    getStorefrontOrderReceipt(prisma, { host, token }),
+    prisma.storefrontOrderRequest.findFirst({
+      where: { receiptTokenDigest: storefrontReceiptDigest(token) },
+      select: { customerId: true },
+    }),
+  ])
   if (
     load.status !== "ready" ||
     !load.snapshot.resources.commerce ||
     !storefront
   )
     notFound()
-  const host = (await headers()).get("host") ?? ""
-  const session = await loadCustomerSession()
   const whatsapp = storefront.whatsAppPhone
   let receipt: ReceiptView | null = null
-  const order = await getStorefrontOrderReceipt(prisma, { host, token })
   if (order) {
-    const owner = await prisma.storefrontOrderRequest.findFirst({
-      where: { receiptTokenDigest: storefrontReceiptDigest(token) },
-      select: { customerId: true },
-    })
+    const owner = orderOwner
     receipt = {
       token,
       kind: "order",
       reference: order.reference,
       businessName: order.businessName,
       stage: order.stage,
+      lifecycle: order.lifecycle,
+      cancelReason: order.cancelReason,
       revision: order.revision,
       createdAt: order.createdAt,
       customerName: order.customerName,
@@ -92,6 +125,8 @@ export default async function ReceiptPage({ params }: Props) {
               : null,
           }
         : null,
+      payment: paymentDetails(order.order),
+      paymentExpired: order.order?.paymentLinkExpired ?? false,
       paymentUrl: manualPaymentUrl(order.order?.paymentLink ?? null),
       businessWhatsApp: whatsapp,
       canLinkToAccount: Boolean(
@@ -118,6 +153,8 @@ export default async function ReceiptPage({ params }: Props) {
       reference: service.reference,
       businessName: service.businessName,
       stage: service.stage,
+      lifecycle: service.lifecycle,
+      cancelReason: service.cancelReason,
       revision: service.revision,
       createdAt: service.createdAt,
       customerName: service.customerName,
@@ -176,9 +213,17 @@ export default async function ReceiptPage({ params }: Props) {
             paidMinor: service.order.paidMinor,
             balanceMinor: service.order.balanceMinor,
             currencyCode: service.order.currencyCode,
-            paymentReport: service.order.paymentReport,
+            paymentReport: service.order.paymentReport
+              ? {
+                  status: service.order.paymentReport.status,
+                  claimedAmountMinor:
+                    service.order.paymentReport.claimedAmountMinor,
+                }
+              : null,
           }
         : null,
+      payment: paymentDetails(service.order),
+      paymentExpired: service.order?.paymentLinkExpired ?? false,
       paymentUrl: manualPaymentUrl(service.order?.paymentLink ?? null),
       businessWhatsApp: whatsapp,
       canLinkToAccount: Boolean(session && owner && !owner.customerId),

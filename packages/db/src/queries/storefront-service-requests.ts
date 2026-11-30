@@ -6,6 +6,7 @@ import {
 } from "node:crypto"
 import { normalizeWhatsAppPhone } from "@ewatrade/customer-messages"
 import { storefrontServiceRequestSchema } from "@ewatrade/service-commerce"
+import { storefrontLifecycle } from "@ewatrade/storefront-contracts/lifecycle"
 import {
   storefrontRequestReplySchema,
   storefrontWithdrawSchema,
@@ -53,6 +54,8 @@ export const storefrontServiceExtrasSchema = z
       .regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid date.")
       .optional(),
     collectionAddress: plainText(300).optional(),
+    /** Optional customer email for "Notify by email" (not part of the intake hash). */
+    customerEmail: z.string().trim().email().max(254).optional(),
     preferredTime: z
       .string()
       .regex(
@@ -207,6 +210,11 @@ export async function submitStorefrontServiceRequestWithReceipt(
             )
           return
         }
+        if (extras.customerEmail)
+          await tx.serviceRequest.update({
+            where: { id: request.id },
+            data: { customerEmail: extras.customerEmail },
+          })
         const token = storefrontReceiptToken(
           "service",
           request.id,
@@ -296,6 +304,9 @@ const serviceReceiptSelect = {
   customerId: true,
   quoteVersionId: true,
   quoteAccessCiphertext: true,
+  readyAt: true,
+  cancelledAt: true,
+  cancelReason: true,
   createdAt: true,
   messages: {
     orderBy: { createdAt: "asc" as const },
@@ -357,9 +368,11 @@ async function latestQuote(db: DbClient, tenantId: string, requestId: string) {
           customerNote: true,
           expiresAt: true,
           acceptedOrderId: true,
+          // Option lines too: a quote with a fee or fulfilment type puts its
+          // lines under its (single) option.
           lines: {
-            where: { quoteOptionId: null },
             select: {
+              quoteOptionId: true,
               catalogItemName: true,
               offeringName: true,
               variantName: true,
@@ -494,11 +507,14 @@ async function projectServiceReceipt(
               id: true,
               expiresAt: true,
               amountMinor: true,
+              bankName: true,
+              bankAccountNumber: true,
+              bankAccountHolder: true,
               reports: {
                 where: { status: { not: "DRAFT" } },
                 orderBy: { createdAt: "desc" },
                 take: 1,
-                select: { status: true, claimedAmountMinor: true },
+                select: { id: true, status: true, claimedAmountMinor: true },
               },
             },
           },
@@ -523,6 +539,16 @@ async function projectServiceReceipt(
       quoteStatus: quote?.status ?? null,
       order,
     }),
+    lifecycle: storefrontLifecycle({
+      requestStatus: request.status,
+      quoteStatus: quote?.status ?? null,
+      order,
+      link: link ? { closedAt: null } : null,
+      reportStatus: link?.reports[0]?.status ?? null,
+      readyAt: row.readyAt,
+      cancelledAt: row.cancelledAt,
+    }),
+    cancelReason: row.cancelReason,
     status: request.status,
     revision: request.revision,
     createdAt: row.createdAt.toISOString(),
@@ -572,7 +598,10 @@ async function projectServiceReceipt(
           note: quote.customerNote,
           expiresAt: quote.expiresAt?.toISOString() ?? null,
           acceptToken: quoteToken,
-          lines: quote.lines
+          lines: (quote.lines.some((line) => !line.quoteOptionId)
+            ? quote.lines.filter((line) => !line.quoteOptionId)
+            : quote.lines
+          )
             .filter((line) => line.outcome !== "DECLINED")
             .map((line) => ({
               name: line.catalogItemName,
@@ -599,8 +628,14 @@ async function projectServiceReceipt(
                   id: link.id,
                   expiresAt: link.expiresAt,
                   amountMinor: link.amountMinor,
+                  bankName: link.bankName,
+                  accountNumber: link.bankAccountNumber,
+                  accountName: link.bankAccountHolder,
                 }
               : null,
+          paymentLinkExpired: Boolean(
+            link && link.expiresAt.getTime() <= Date.now(),
+          ),
           paymentReport: link?.reports[0] ?? null,
         }
       : null,
@@ -920,6 +955,8 @@ export async function listStorefrontServiceRequests(
       collectionAddress: true,
       preferredTime: true,
       preferenceTimezone: true,
+      readyAt: true,
+      cancelledAt: true,
       serviceRequest: {
         select: {
           id: true,
@@ -965,7 +1002,43 @@ export async function listStorefrontServiceRequests(
   const items = await Promise.all(
     rows.slice(0, take).map(async (row) => {
       const quote = await latestQuote(db, input.tenantId, row.serviceRequest.id)
+      const order = quote?.acceptedOrderId
+        ? await db.commercialOrder.findFirst({
+            where: { id: quote.acceptedOrderId, tenantId: input.tenantId },
+            select: {
+              status: true,
+              paymentStatus: true,
+              manualPaymentLinks: {
+                where: { closedAt: null },
+                orderBy: { createdAt: "desc" },
+                take: 1,
+                select: {
+                  expiresAt: true,
+                  reports: {
+                    where: { status: { not: "DRAFT" } },
+                    orderBy: { createdAt: "desc" },
+                    take: 1,
+                    select: { status: true },
+                  },
+                },
+              },
+            },
+          })
+        : null
+      const link = order?.manualPaymentLinks[0] ?? null
+      const reportStatus = link?.reports[0]?.status ?? null
       return {
+        lifecycle: storefrontLifecycle({
+          requestStatus: row.serviceRequest.status,
+          quoteStatus: quote?.status ?? null,
+          order,
+          link: link ? { closedAt: null } : null,
+          reportStatus,
+          readyAt: row.readyAt,
+          cancelledAt: row.cancelledAt,
+        }),
+        paymentLinkOpen: Boolean(link && link.expiresAt > new Date()),
+        claimPending: reportStatus === "SUBMITTED",
         ...row,
         // Saved as typed by the customer; drafts need the international form.
         customerPhoneE164: row.serviceRequest.customerPhone

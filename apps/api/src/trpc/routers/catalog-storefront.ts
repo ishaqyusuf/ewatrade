@@ -42,6 +42,8 @@ export const catalogStorefrontRouter = createTRPCRouter({
           unavailable: z.boolean(),
           allowBookAhead: z.boolean(),
           platformListed: z.boolean().optional(),
+          /** Online store only; "Hide from sales" stays Store availability. */
+          hiddenOnStorefront: z.boolean().optional(),
           expectedRevision: z.number().int().nonnegative(),
           clientOperationId: z.string().min(8).max(160),
         })

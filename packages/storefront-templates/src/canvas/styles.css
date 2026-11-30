@@ -6,15 +6,23 @@
   color: #171717;
   font-size: 15px;
   line-height: 1.5;
+  /* Long unbroken names (product codes, merged words) wrap instead of widening the page. */
+  overflow-wrap: anywhere;
   container: cv / inline-size;
 }
 .cv-site * {
   box-sizing: border-box;
 }
-.cv-site h1,
-.cv-site h2,
-.cv-site p,
-.cv-site blockquote {
+/* Hosted feature pages keep prices and totals whole; they wrap only on overflow. */
+.cv-site > .sf-feature-page {
+  overflow-wrap: break-word;
+}
+/* Element resets stop at hosted feature pages (checkout, receipt), which carry
+   their own spacing; :where keeps the template's specificity unchanged. */
+.cv-site h1:where(:not(.sf-feature-root *)),
+.cv-site h2:where(:not(.sf-feature-root *)),
+.cv-site p:where(:not(.sf-feature-root *)),
+.cv-site blockquote:where(:not(.sf-feature-root *)) {
   margin: 0;
 }
 .cv-wrap {
@@ -142,6 +150,28 @@
 .cv-site .tf-grid .tf-product {
   border-radius: var(--cv-radius);
 }
+/* Catalog family: a shop grid that grows with the screen (2 on phones, ~5 on desktop). */
+.cv-catalog .tf-grid {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 28px 20px;
+}
+/* No editorial feature cards in a shop grid: every card has the same shape. */
+.cv-catalog .tf-grid .tf-product {
+  grid-column: auto;
+}
+.cv-catalog .tf-grid .tf-product > a {
+  display: block;
+}
+.cv-catalog .tf-grid .tf-product .sf-tile {
+  margin: 0 0 12px;
+  aspect-ratio: 1;
+}
+@container cv (max-width: 640px) {
+  .cv-catalog .tf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 14px;
+  }
+}
 .cv-faq-layout h2 {
   margin-bottom: 24px;
 }
@@ -207,7 +237,7 @@
 .cv-cta-label {
   display: block;
   margin-bottom: 12px;
-  color: var(--cv-accent);
+  color: var(--cv-accent-text, var(--cv-accent));
 }
 .cv-footer {
   border-top: 1px solid #e5e5e5;
@@ -254,7 +284,7 @@
   border: 0;
   padding: 0;
   background: none;
-  color: var(--cv-accent);
+  color: var(--cv-accent-text, var(--cv-accent));
   font-size: inherit;
   font-weight: inherit;
   cursor: pointer;
@@ -303,5 +333,32 @@
   .cv-site * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Phones: every control is at least a 44px tap target. */
+@container cv (max-width: 640px) {
+  .cv-site > * {
+    --ui-control-h: 44px;
+  }
+  .cv-header nav a,
+  .cv-site nav[aria-label="Categories"] a,
+  .cv-site .tf-subnav a,
+  .cv-site .tf-pagination a,
+  .cv-rotation,
+  .cv-pause {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  /* Inline block, not flex: the link mixes text and <strong>, and flex drops the space. */
+  .cv-footer a {
+    display: inline-block;
+    padding-block: 12px;
+  }
+  .cv-site .sf-listing-controls select,
+  .cv-site .sf-listing-controls input {
+    min-height: 44px;
   }
 }

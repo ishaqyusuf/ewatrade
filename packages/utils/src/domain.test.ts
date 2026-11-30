@@ -138,6 +138,42 @@ describe("Portless storefront addresses", () => {
   })
 })
 
+test("hosted Preview serves only -qa platform store hosts, never in Production", async () => {
+  const { isHostedPreviewQaStorefrontHost } = await import("./domain")
+  const env = {
+    APP_ENV: "preview",
+    NEXT_PUBLIC_PLATFORM_DOMAIN: "ewatrade.com",
+  }
+  expect(
+    isHostedPreviewQaStorefrontHost(
+      "bola-laundry-57f68a7d-qa.ewatrade.com",
+      env,
+    ),
+  ).toBe(true)
+  for (const appEnv of ["production", "local", undefined]) {
+    expect(
+      isHostedPreviewQaStorefrontHost("bola-laundry-57f68a7d-qa.ewatrade.com", {
+        ...env,
+        APP_ENV: appEnv,
+      }),
+    ).toBe(false)
+  }
+  for (const hostname of [
+    "bola-laundry.ewatrade.com",
+    "bola-laundry-qa.shop.example.com",
+    "bola-laundry-qa.ewatrade.com.attacker.com",
+    "dash.ewatrade.com",
+  ]) {
+    expect(isHostedPreviewQaStorefrontHost(hostname, env)).toBe(false)
+  }
+  expect(
+    isHostedPreviewQaStorefrontHost("sample-qa.ewatrade-storefront.localhost", {
+      APP_ENV: "preview",
+      NEXT_PUBLIC_PLATFORM_DOMAIN: "localhost",
+    }),
+  ).toBe(false)
+})
+
 test("local QA storefront preview requires the exact local dev environment and canonical host", async () => {
   const { isLocalStorefrontPreviewHost } = await import("./domain")
   const env = {

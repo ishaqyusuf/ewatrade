@@ -16,6 +16,7 @@ export const MARKETING_OFFERS = [
       "Sales, orders, stock and customer balances",
       "Simple sales for money received",
       "Public storefront, up to 10 items",
+      "Order and service requests from your storefront",
       "Assistant on WhatsApp and Telegram",
       "Mobile app with offline sales · Coming soon",
     ],
@@ -49,7 +50,7 @@ export const MARKETING_OFFERS = [
     orders: null,
     staff: 10,
     included: [
-      "Customer messages",
+      "WhatsApp customer messages",
       "Offline sales on 5 devices · Coming soon",
       "Priority support",
     ],

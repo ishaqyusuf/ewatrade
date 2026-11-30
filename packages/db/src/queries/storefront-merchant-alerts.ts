@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto"
 import { Prisma, type PrismaClient } from "../../generated/prisma/client"
+import {
+  type RecordedBusinessAlert,
+  newBusinessAlertEventId,
+  pushBusinessAlertsSafely,
+  recordBusinessAlert,
+} from "./business-alerts"
 import type { DbClient } from "./types"
 
 /**
@@ -21,8 +27,14 @@ export type StorefrontMerchantAlertMessage = {
   kind: "order" | "service"
   reference: string
   summary: string
-  event: "new" | "reply" | "quote_declined"
+  event: StorefrontMerchantAlertEvent
 }
+
+export type StorefrontMerchantAlertEvent =
+  | "new"
+  | "reply"
+  | "quote_declined"
+  | "reminder"
 
 export type StorefrontMerchantAlertAdapter = {
   name: string
@@ -37,15 +49,21 @@ export type StorefrontMerchantAlertAdapter = {
 }
 
 const MAX_ATTEMPTS = 5
+const PHONE_ALERT_MAX_AGE_MS = 48 * 3600_000
 const CLAIM_MS = 2 * 60_000
 const backoffMs = (attempt: number) =>
   Math.min(60 * 60_000, 30_000 * 2 ** Math.max(0, attempt - 1))
 
-function eventOf(dedupeKey: string): StorefrontMerchantAlertMessage["event"] {
+/** Which kind of business alert a StorefrontMerchantAlert row is. */
+export function storefrontMerchantAlertEventOf(
+  dedupeKey: string,
+): StorefrontMerchantAlertEvent {
   if (dedupeKey.includes(":reply:")) return "reply"
   if (dedupeKey.includes(":quote-declined:")) return "quote_declined"
+  if (dedupeKey.endsWith(":reminder")) return "reminder"
   return "new"
 }
+const eventOf = storefrontMerchantAlertEventOf
 
 export async function dispatchStorefrontMerchantAlerts(
   db: PrismaClient,
@@ -75,6 +93,7 @@ export async function dispatchStorefrontMerchantAlerts(
       FOR UPDATE SKIP LOCKED)
     RETURNING "id"`
   const results: { id: string; status: string }[] = []
+  const phoneEventIds: string[] = []
   for (const { id } of claimed) {
     const alert = await db.storefrontMerchantAlert.findFirst({
       where: { id, claimId },
@@ -85,6 +104,8 @@ export async function dispatchStorefrontMerchantAlerts(
         kind: true,
         attemptCount: true,
         dedupeKey: true,
+        createdAt: true,
+        orderRequestId: true,
         tenant: { select: { name: true } },
         orderRequest: {
           select: {
@@ -96,6 +117,7 @@ export async function dispatchStorefrontMerchantAlerts(
         serviceContext: {
           select: {
             reference: true,
+            serviceRequestId: true,
             serviceRequest: {
               select: {
                 customerName: true,
@@ -114,6 +136,13 @@ export async function dispatchStorefrontMerchantAlerts(
       },
     })
     if (!alert) continue
+    // A backlog of old rows must not buzz phones about stale requests.
+    const phoneAlert =
+      now.getTime() - alert.createdAt.getTime() <= PHONE_ALERT_MAX_AGE_MS
+        ? await recordPhoneAlert(db, alert)
+        : null
+    const phoneEventId = newBusinessAlertEventId(phoneAlert)
+    if (phoneEventId) phoneEventIds.push(phoneEventId)
     const finish = (data: {
       status: "SENT" | "FAILED" | "SKIPPED" | "PENDING"
       lastError?: string | null
@@ -192,7 +221,104 @@ export async function dispatchStorefrontMerchantAlerts(
       results.push({ id, status: attempt >= MAX_ATTEMPTS ? "FAILED" : "RETRY" })
     }
   }
+  if (phoneEventIds.length) await pushBusinessAlertsSafely(db, phoneEventIds)
   return results
+}
+
+const firstNames = (names: string[]) => {
+  const unique = [...new Set(names.filter(Boolean))]
+  return unique.length ? unique.join(", ").slice(0, 240) : null
+}
+
+/**
+ * Mirror the storefront alert into the business's phone alerts (in-app list
+ * and push). Idempotent per alert row; failures never block WhatsApp dispatch.
+ */
+async function recordPhoneAlert(
+  db: PrismaClient,
+  alert: {
+    id: string
+    tenantId: string
+    storeId: string
+    kind: "ORDER" | "SERVICE"
+    dedupeKey: string
+    orderRequestId: string | null
+    orderRequest: {
+      reference: string
+      customerName: string
+      lines: { itemName: string }[]
+    } | null
+    serviceContext: {
+      reference: string
+      serviceRequestId: string
+      serviceRequest: {
+        customerName: string
+        lines: { offering: { catalogItem: { name: string } } }[]
+      }
+    } | null
+  },
+): Promise<RecordedBusinessAlert | null> {
+  const order = alert.orderRequest
+  const service = alert.serviceContext
+  const requestId =
+    alert.kind === "ORDER" ? alert.orderRequestId : service?.serviceRequestId
+  const reference = order?.reference ?? service?.reference
+  if (!requestId || !reference) return null
+  const customerLabel =
+    (order?.customerName ?? service?.serviceRequest.customerName)
+      ?.trim()
+      .slice(0, 240) || null
+  const event = eventOf(alert.dedupeKey)
+  const source = {
+    kind: "storefront_merchant_alert",
+    id: alert.id,
+    action: event,
+  }
+  try {
+    if (event === "new")
+      return await recordBusinessAlert(db, {
+        tenantId: alert.tenantId,
+        storeId: alert.storeId,
+        type:
+          alert.kind === "ORDER"
+            ? "order.storefront_requested"
+            : "service.storefront_requested",
+        source,
+        payload: {
+          requestId,
+          reference,
+          customerLabel,
+          itemSummary: order
+            ? firstNames(order.lines.map((line) => line.itemName))
+            : firstNames(
+                service?.serviceRequest.lines.map(
+                  (line) => line.offering.catalogItem.name,
+                ) ?? [],
+              ),
+        },
+      })
+    return await recordBusinessAlert(db, {
+      tenantId: alert.tenantId,
+      storeId: alert.storeId,
+      type:
+        event === "reminder"
+          ? "request.storefront_reminder"
+          : "customer.storefront_replied",
+      source,
+      payload: {
+        requestKind: alert.kind === "ORDER" ? "order" : "service",
+        requestId,
+        reference,
+        customerLabel,
+      },
+    })
+  } catch (error) {
+    console.error(
+      "storefront phone alert failed",
+      error instanceof Error ? error.message : error,
+    )
+    return null
+  }
 }
 
 /** Staff retry of a failed/skipped alert: re-queues the same deduplicated row. */

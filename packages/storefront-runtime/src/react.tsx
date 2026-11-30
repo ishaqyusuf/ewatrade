@@ -29,14 +29,21 @@ export function StorefrontRuntimeProvider({
   onAction: StorefrontActionAdapter
   children: ReactNode
 }) {
-  const value = useMemo<RuntimeValue>(
-    () => ({
+  const value = useMemo<RuntimeValue>(() => {
+    const preview = createPreviewActionAdapter()
+    return {
       snapshot,
+      // Preview stays local, except opening the store's own request page: the
+      // host decides (a QA store's intake is live test data; others preview).
       act:
-        snapshot.mode === "preview" ? createPreviewActionAdapter() : onAction,
-    }),
-    [snapshot, onAction],
-  )
+        snapshot.mode === "preview"
+          ? (action) =>
+              action.type === "openServiceRequest"
+                ? onAction(action)
+                : preview(action)
+          : onAction,
+    }
+  }, [snapshot, onAction])
   return (
     <RuntimeContext.Provider value={value}>{children}</RuntimeContext.Provider>
   )

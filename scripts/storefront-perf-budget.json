@@ -1,0 +1,29 @@
+{
+  "$comment": "Worst golden fixture per page, catalog-v4 2.0.0, production build, Lighthouse mobile throttling. Sizes in KB (JS/CSS gzip as transferred). Measured 2026-11-29: JS 466.5, CSS 63.7, images 4.7 (home), LCP 2452/1604 ms, CLS 0, TBT ≤100 ms. Timing budgets leave room for slower CI runners. Lower these when a page gets lighter.",
+  "template": "catalog-v4",
+  "version": "2.0.0",
+  "pages": {
+    "home": {
+      "jsKb": 490,
+      "firstLoadJsKb": 490,
+      "jsParsedKb": 1570,
+      "cssKb": 68,
+      "imageKb": 8,
+      "requests": 44,
+      "lcpMs": 3500,
+      "cls": 0.02,
+      "tbtMs": 250
+    },
+    "about": {
+      "jsKb": 490,
+      "firstLoadJsKb": 490,
+      "jsParsedKb": 1570,
+      "cssKb": 68,
+      "imageKb": 2,
+      "requests": 38,
+      "lcpMs": 2500,
+      "cls": 0.02,
+      "tbtMs": 250
+    }
+  }
+}

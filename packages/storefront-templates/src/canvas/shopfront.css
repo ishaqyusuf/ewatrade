@@ -1,0 +1,1109 @@
+/*
+ * Catalog shopfront (Workshop catalog-v4 direction 01, revision 5bdd875f).
+ * Scoped to `.cv-shopfront`, which only catalog-v4 pages and catalog-v4
+ * section previews carry; other canvas templates never match these rules.
+ * Brand colour comes only from --cv-accent, --cv-accent-text, --cv-background,
+ * --cv-radius and the derived --cv-on-accent, plus color-mix tints.
+ */
+.cv-shopfront {
+  --cv-ink: #171717;
+  --cv-ink-2: #525252;
+  --cv-muted: #6b6b6b;
+  --cv-line: color-mix(in srgb, var(--cv-ink) 10%, var(--cv-background));
+  --cv-soft: color-mix(in srgb, var(--cv-ink) 4%, var(--cv-background));
+  --cv-tint: color-mix(in srgb, var(--cv-accent) 6%, var(--cv-background));
+  --cv-tint-2: color-mix(in srgb, var(--cv-accent) 13%, var(--cv-background));
+  --cv-r-lg: calc(var(--cv-radius) * 2 + 4px);
+  color: var(--cv-ink);
+}
+.cv-shopfront :focus-visible {
+  outline: 2px solid var(--cv-accent-text);
+  outline-offset: 3px;
+}
+.cv-shopfront .cv-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.cv-shopfront .cv-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cv-shopfront h3:where(:not(.sf-feature-root *)) {
+  margin: 0;
+}
+
+/* Buttons */
+.cv-shopfront .cv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--cv-radius);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.cv-shopfront .cv-btn-solid {
+  background: var(--cv-accent);
+  color: var(--cv-on-accent);
+}
+.cv-shopfront .cv-btn-solid:hover {
+  background: color-mix(in srgb, var(--cv-accent) 88%, var(--cv-ink));
+}
+.cv-shopfront .cv-btn-line {
+  background: var(--cv-background);
+  color: var(--cv-ink);
+  border-color: color-mix(in srgb, var(--cv-ink) 22%, var(--cv-background));
+}
+.cv-shopfront .cv-btn-line:hover {
+  background: var(--cv-soft);
+}
+.cv-shopfront .cv-btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.cv-shopfront .cv-icon-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cv-radius);
+  background: none;
+  color: var(--cv-ink);
+  cursor: pointer;
+}
+.cv-shopfront .cv-icon-button:hover {
+  background: var(--cv-soft);
+}
+.cv-shopfront .cv-bag-count {
+  position: absolute;
+  top: 6px;
+  right: 4px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--cv-accent);
+  color: var(--cv-on-accent);
+  font-size: 10.5px;
+  line-height: 17px;
+  text-align: center;
+}
+.cv-shopfront .cv-notice {
+  display: block;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: 0 32px 12px;
+  color: var(--cv-ink-2);
+  font-size: 13px;
+}
+.cv-shopfront .cv-notice a {
+  margin-left: 6px;
+  color: inherit;
+}
+.cv-shopfront .cv-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+/* Header: brand, pages and actions on one row; pages drop below on phones. */
+.cv-shopfront > .cv-shopfront-header {
+  border-bottom: 1px solid var(--cv-line);
+  background: var(--cv-background);
+}
+.cv-shopfront > .cv-shopfront-header.cv-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: color-mix(in srgb, var(--cv-background) 94%, transparent);
+  backdrop-filter: blur(10px);
+}
+.cv-shopfront > .cv-shopfront-header .cv-wrap {
+  gap: 28px;
+  min-height: 68px;
+  padding-block: 12px;
+}
+.cv-shopfront .cv-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--cv-ink);
+  text-decoration: none;
+}
+.cv-shopfront .cv-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--cv-radius);
+  background: var(--cv-accent);
+  color: var(--cv-on-accent);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.cv-shopfront .cv-brand strong {
+  font-size: 16.5px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.cv-shopfront > .cv-shopfront-header nav {
+  gap: 4px;
+}
+.cv-shopfront > .cv-shopfront-header nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--cv-radius);
+  color: var(--cv-muted);
+  font-weight: 500;
+}
+.cv-shopfront > .cv-shopfront-header nav a:hover,
+.cv-shopfront > .cv-shopfront-header nav a[aria-current="page"] {
+  color: var(--cv-ink);
+  background: var(--cv-soft);
+}
+.cv-shopfront .cv-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.cv-shopfront .cv-header-whatsapp {
+  margin-left: 8px;
+  white-space: nowrap;
+}
+
+/* Sections */
+.cv-shopfront .cv-section.cv-catalog + .cv-section {
+  border-top-color: var(--cv-line);
+}
+.cv-shopfront .cv-section.cv-catalog > .cv-wrap {
+  padding-block: 56px;
+}
+.cv-shopfront .cv-section.cv-catalog h2 {
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 650;
+  letter-spacing: -0.028em;
+}
+.cv-shopfront .cv-section.cv-catalog .cv-lede {
+  max-width: 54ch;
+  color: var(--cv-ink-2);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+/* Hero: brand tint, fulfilment chips, actions, up to three photos. */
+.cv-shopfront .cv-intro.cv-catalog {
+  background: var(--cv-tint);
+}
+.cv-shopfront .cv-intro.cv-catalog > .cv-wrap {
+  padding-block: 64px;
+}
+.cv-shopfront .cv-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 56px;
+  align-items: center;
+}
+.cv-shopfront .cv-hero.cv-hero-solo {
+  grid-template-columns: minmax(0, 720px);
+}
+.cv-shopfront .cv-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+}
+.cv-shopfront .cv-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--cv-background);
+  box-shadow: inset 0 0 0 1px var(--cv-line);
+  color: var(--cv-ink-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+.cv-shopfront .cv-facts .cv-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--cv-accent-text);
+}
+.cv-shopfront .cv-intro.cv-catalog h1 {
+  font-size: clamp(34px, 5.2cqi, 54px);
+  line-height: 1.04;
+  font-weight: 680;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.cv-shopfront .cv-mosaic {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1.35fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  aspect-ratio: 5 / 4;
+}
+.cv-shopfront .cv-mosaic-1 {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+  aspect-ratio: 4 / 3;
+}
+.cv-shopfront .cv-mosaic-2 {
+  grid-template-rows: 1fr;
+}
+.cv-shopfront .cv-mosaic-tile:first-child {
+  grid-row: 1 / -1;
+}
+.cv-shopfront .cv-mosaic-tile {
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--cv-r-lg);
+  background: var(--cv-tint-2);
+}
+.cv-shopfront .cv-mosaic-tile img,
+.cv-shopfront .cv-story-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Catalog listing */
+.cv-shopfront .cv-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.cv-shopfront .cv-count {
+  color: var(--cv-muted);
+  font-size: 14px;
+}
+.cv-shopfront .cv-chips {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cv-shopfront .cv-chips::-webkit-scrollbar {
+  display: none;
+}
+.cv-shopfront .cv-chips a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--cv-line);
+  color: var(--cv-ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.cv-shopfront .cv-chips a:hover {
+  background: var(--cv-soft);
+}
+.cv-shopfront .cv-chips a span {
+  color: var(--cv-muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.cv-shopfront .cv-chips a[aria-current="page"],
+.cv-shopfront .cv-chips a[aria-current="true"] {
+  background: var(--cv-accent);
+  box-shadow: none;
+  color: var(--cv-on-accent);
+}
+.cv-shopfront .cv-chips a[aria-current] span {
+  color: inherit;
+  opacity: 0.8;
+}
+.cv-shopfront .cv-subchips {
+  margin-top: 12px;
+  box-shadow: inset 0 -1px 0 var(--cv-line);
+}
+.cv-shopfront .cv-subchips a {
+  color: var(--cv-ink-2);
+  font-size: 13px;
+}
+.cv-shopfront .cv-subchips a[aria-current="page"] {
+  color: var(--cv-ink);
+  border-bottom-color: var(--cv-accent-text);
+}
+
+/* Search is a quiet field; availability and sort sit behind Filter on phones. */
+.cv-shopfront .cv-tools {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+}
+.cv-shopfront .cv-search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--cv-radius);
+  background: var(--cv-soft);
+  color: var(--cv-muted);
+}
+.cv-shopfront .cv-search:focus-within {
+  outline: 2px solid var(--cv-accent-text);
+  outline-offset: 2px;
+}
+.cv-shopfront .cv-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  outline: 0;
+  color: var(--cv-ink);
+  font: inherit;
+  font-size: 15px;
+}
+.cv-shopfront .cv-search input::placeholder {
+  color: var(--cv-muted);
+}
+.cv-shopfront .cv-filter > summary {
+  list-style: none;
+  padding: 0 14px;
+}
+.cv-shopfront .cv-filter > summary::-webkit-details-marker {
+  display: none;
+}
+.cv-shopfront .cv-filter[open] > summary {
+  background: var(--cv-soft);
+}
+.cv-shopfront .cv-filter-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: 0;
+  z-index: 4;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--cv-line);
+  border-radius: var(--cv-r-lg);
+  background: var(--cv-background);
+  box-shadow: 0 12px 32px -12px
+    color-mix(in srgb, var(--cv-ink) 28%, transparent);
+}
+.cv-shopfront .cv-filter:not([open]) .cv-filter-panel {
+  display: none;
+}
+.cv-shopfront .cv-select select {
+  width: 100%;
+  height: 44px;
+  padding: 0 34px 0 14px;
+  border: 1px solid var(--cv-line);
+  border-radius: var(--cv-radius);
+  background: var(--cv-background)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23525252' stroke-width='2'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E")
+    no-repeat right 10px center / 16px;
+  appearance: none;
+  color: var(--cv-ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.cv-shopfront .cv-filter-note {
+  color: var(--cv-muted);
+  font-size: 13px;
+}
+/* Wide screens show the filters inline where <details> content can be styled. */
+@container cv (min-width: 641px) {
+  @supports selector(::details-content) {
+    .cv-shopfront .cv-filter > summary {
+      display: none;
+    }
+    .cv-shopfront .cv-filter::details-content {
+      content-visibility: visible;
+    }
+    .cv-shopfront .cv-tools .cv-filter .cv-filter-panel {
+      position: static;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 0;
+      border: 0;
+      box-shadow: none;
+      background: none;
+    }
+    .cv-shopfront .cv-select select {
+      width: auto;
+    }
+    .cv-shopfront .cv-filter-note {
+      flex-basis: 100%;
+      text-align: right;
+    }
+    /* Changing a filter applies it; the button stays for keyboards and no-JS. */
+    .cv-shopfront .cv-apply:not(:focus) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      min-height: 0;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  }
+}
+
+/* Cards: category, name, price; services get their Service tag and Request. */
+.cv-shopfront .cv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 36px 20px;
+  margin-top: 28px;
+}
+.cv-shopfront .cv-grid.cv-grid-few {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 320px));
+}
+.cv-shopfront .cv-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cv-shopfront .cv-card > a {
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+}
+.cv-shopfront .cv-card .sf-tile {
+  aspect-ratio: 1;
+  margin-bottom: 12px;
+  border-radius: var(--cv-r-lg);
+  background: linear-gradient(150deg, var(--cv-tint) 0%, var(--cv-tint-2) 100%);
+}
+.cv-shopfront .cv-card .sf-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+.cv-shopfront .cv-card > a:hover .sf-tile img {
+  transform: scale(1.03);
+}
+.cv-shopfront .cv-card .sf-tile-initials {
+  color: var(--cv-accent-text);
+  font-size: clamp(22px, 15cqi, 34px);
+  font-weight: 650;
+  opacity: 0.6;
+}
+.cv-shopfront
+  .cv-card
+  .sf-tile
+  .sf-tile-badge:not([data-availability="OUT_OF_STOCK"]) {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--cv-background);
+  color: var(--cv-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 24px;
+}
+.cv-shopfront .cv-card-meta {
+  color: var(--cv-muted);
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
+}
+.cv-shopfront .cv-card h3 {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.cv-shopfront .cv-card .sf-price-block {
+  margin-top: 6px;
+}
+.cv-shopfront .cv-card .sf-price {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.cv-shopfront .cv-card .sf-price-meta {
+  color: var(--cv-muted);
+  font-size: 12.5px;
+}
+.cv-shopfront .cv-card-cta {
+  align-self: flex-start;
+  margin-top: 12px;
+}
+.cv-shopfront .cv-pagination {
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 32px 0 0;
+}
+.cv-shopfront .cv-collection .tf-help {
+  margin-top: 24px;
+  color: var(--cv-muted);
+  font-size: 13px;
+}
+
+/* Empty catalog: a tinted card with the next step. */
+.cv-shopfront .cv-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-top: 24px;
+  padding: 56px 24px;
+  border-radius: var(--cv-r-lg);
+  background: var(--cv-tint);
+  text-align: center;
+}
+.cv-shopfront .cv-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: var(--cv-background);
+  color: var(--cv-accent-text);
+}
+.cv-shopfront .cv-empty-icon .cv-icon {
+  width: 24px;
+  height: 24px;
+}
+.cv-shopfront .cv-empty h3 {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.cv-shopfront .cv-empty p {
+  max-width: 42ch;
+  color: var(--cv-ink-2);
+}
+.cv-shopfront .cv-empty .cv-btn {
+  margin-top: 12px;
+}
+
+/* Contact: one tinted card. */
+/* The section shares the old contact row's class name; it is a plain block here. */
+.cv-shopfront .cv-section.cv-contact.cv-catalog {
+  display: block;
+  border-top: 0;
+}
+.cv-shopfront .cv-section.cv-contact.cv-catalog > .cv-wrap {
+  padding-block: 16px 56px;
+}
+.cv-shopfront .cv-contact-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 36px 40px;
+  border-radius: var(--cv-r-lg);
+  background: var(--cv-tint);
+}
+.cv-shopfront .cv-contact-card p {
+  margin-top: 6px;
+  color: var(--cv-ink-2);
+}
+.cv-shopfront .cv-contact-card p.cv-muted {
+  margin-top: 2px;
+  color: var(--cv-muted);
+  font-size: 14px;
+}
+.cv-shopfront .cv-contact-card .cv-cta-row {
+  flex: none;
+  justify-content: flex-end;
+  max-width: 100%;
+  margin-top: 0;
+}
+.cv-shopfront .cv-contact-card .cv-notice {
+  flex-basis: 100%;
+  padding: 0;
+  text-align: right;
+}
+
+/* About: rotating headline on the tint, story with a photo, ordering steps. */
+.cv-shopfront .cv-rotate.cv-catalog {
+  background: var(--cv-tint);
+}
+.cv-shopfront .cv-rotate.cv-catalog > .cv-wrap {
+  padding-block: 72px 64px;
+}
+.cv-shopfront .cv-rotate.cv-catalog h1 {
+  font-size: clamp(36px, 6cqi, 60px);
+  line-height: 1.04;
+  font-weight: 680;
+  letter-spacing: -0.035em;
+}
+.cv-shopfront .cv-pause-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: 12px;
+  padding: 0;
+  border: 1px solid var(--cv-line);
+  border-radius: 50%;
+  background: var(--cv-background);
+  color: var(--cv-muted);
+  cursor: pointer;
+}
+.cv-shopfront .cv-pause-icon .cv-icon {
+  width: 16px;
+  height: 16px;
+}
+.cv-shopfront .cv-story-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 56px;
+  align-items: center;
+}
+.cv-shopfront .cv-story-grid.cv-story-solo {
+  grid-template-columns: minmax(0, 720px);
+}
+.cv-shopfront .cv-story-grid .cv-eyebrow {
+  margin-bottom: 10px !important;
+  color: var(--cv-accent-text);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.cv-shopfront .cv-story-media {
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--cv-r-lg);
+  background: var(--cv-tint-2);
+}
+/* A full-bleed rule between story and steps, as between sections (paint only, no layout width). */
+.cv-shopfront .cv-story-grid + .cv-steps {
+  margin-top: 56px;
+  padding-top: 56px;
+  border-top: 1px solid transparent;
+  border-image: linear-gradient(var(--cv-line) 0 0) 1 / 1px 0 0 / 0 100vw;
+}
+.cv-shopfront .cv-steps ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cv-shopfront .cv-steps li {
+  padding: 24px;
+  border-radius: var(--cv-r-lg);
+  box-shadow: inset 0 0 0 1px var(--cv-line);
+}
+.cv-shopfront .cv-step-number {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--cv-tint-2);
+  color: var(--cv-accent-text);
+  font-size: 14px;
+}
+.cv-shopfront .cv-steps h3 {
+  margin-top: 16px;
+  font-size: 16.5px;
+  font-weight: 620;
+  letter-spacing: -0.015em;
+}
+.cv-shopfront .cv-steps p {
+  margin-top: 4px;
+  color: var(--cv-ink-2);
+  font-size: 14.5px;
+}
+.cv-shopfront .cv-faq.cv-catalog details,
+.cv-shopfront .cv-quotes blockquote {
+  border-top-color: var(--cv-line);
+}
+
+.cv-shopfront > .cv-footer {
+  border-top-color: var(--cv-line);
+  color: var(--cv-muted);
+}
+.cv-shopfront > .cv-footer a {
+  color: var(--cv-muted);
+}
+
+/* The header owns the bag on a shopfront, so the floating dock drops its copy. */
+:root:has(.cv-shopfront [data-shopfront-bag])
+  .sf-feature-dock
+  .sf-feature-actions
+  > button {
+  display: none;
+}
+:root:has(.cv-shopfront [data-shopfront-bag]) .sf-feature-dock:not(:has(a)) {
+  display: none;
+}
+
+@container cv (max-width: 640px) {
+  .cv-shopfront > .cv-shopfront-header .cv-wrap {
+    gap: 4px 8px;
+    min-height: 60px;
+    padding-block: 4px 0;
+  }
+  .cv-shopfront .cv-brand {
+    flex: 1;
+  }
+  .cv-shopfront .cv-brand strong {
+    font-size: 15.5px;
+  }
+  .cv-shopfront > .cv-shopfront-header nav {
+    order: 3;
+    width: calc(100% + 24px);
+    margin: 0 -12px;
+    gap: 0;
+  }
+  .cv-shopfront > .cv-shopfront-header nav a,
+  .cv-shopfront > .cv-shopfront-header nav a:hover,
+  .cv-shopfront > .cv-shopfront-header nav a[aria-current="page"] {
+    position: relative;
+    background: none;
+  }
+  .cv-shopfront > .cv-shopfront-header nav a[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    right: 12px;
+    bottom: 6px;
+    left: 12px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--cv-accent-text);
+  }
+  .cv-shopfront .cv-header-actions {
+    gap: 0;
+  }
+  /* WhatsApp stays in the row as an icon button on phones. */
+  .cv-shopfront .cv-header-whatsapp {
+    width: 44px;
+    margin-left: 4px;
+    padding: 0;
+  }
+  .cv-shopfront .cv-header-whatsapp span {
+    display: none;
+  }
+  .cv-shopfront .cv-notice {
+    padding-inline: 20px;
+  }
+  .cv-shopfront .cv-section.cv-catalog > .cv-wrap {
+    padding-block: 36px;
+  }
+  .cv-shopfront .cv-section.cv-catalog h2 {
+    font-size: 24px;
+  }
+  .cv-shopfront .cv-section.cv-catalog .cv-lede {
+    font-size: 16px;
+  }
+  .cv-shopfront .cv-intro.cv-catalog > .cv-wrap {
+    padding-block: 32px 36px;
+  }
+  .cv-shopfront .cv-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .cv-shopfront .cv-mosaic {
+    order: -1;
+    gap: 8px;
+    aspect-ratio: 16 / 10;
+  }
+  .cv-shopfront .cv-facts {
+    margin-bottom: 16px;
+  }
+  .cv-shopfront .cv-cta-row .cv-btn {
+    flex: 1 1 100%;
+  }
+  .cv-shopfront .cv-chips {
+    margin-inline: -20px;
+    padding-inline: 20px;
+  }
+  .cv-shopfront .cv-chips a {
+    min-height: 44px;
+  }
+  .cv-shopfront .cv-grid,
+  .cv-shopfront .cv-grid.cv-grid-few {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 14px;
+    margin-top: 20px;
+  }
+  .cv-shopfront .cv-card h3 {
+    font-size: 14.5px;
+  }
+  .cv-shopfront .cv-card-cta {
+    align-self: stretch;
+  }
+  .cv-shopfront .cv-section.cv-contact.cv-catalog > .cv-wrap {
+    padding-block: 0 36px;
+  }
+  .cv-shopfront .cv-contact-card {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 28px 22px;
+  }
+  .cv-shopfront .cv-contact-card .cv-cta-row {
+    flex: initial;
+  }
+  .cv-shopfront .cv-contact-card .cv-notice {
+    text-align: left;
+  }
+  .cv-shopfront .cv-rotate.cv-catalog > .cv-wrap {
+    padding-block: 40px 36px;
+  }
+  .cv-shopfront .cv-story-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .cv-shopfront .cv-story-media {
+    order: -1;
+  }
+  .cv-shopfront .cv-story-grid + .cv-steps {
+    margin-top: 36px;
+    padding-top: 36px;
+  }
+  .cv-shopfront .cv-steps ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .cv-shopfront .cv-steps li {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 14px;
+    padding: 18px;
+  }
+  .cv-shopfront .cv-steps h3 {
+    margin-top: 4px;
+  }
+  .cv-shopfront .cv-steps p {
+    grid-column: 2;
+  }
+  .cv-shopfront > .cv-footer .cv-wrap {
+    gap: 0;
+  }
+}
+
+/* Item dialog: portals outside .cv-site, so it carries the theme itself. */
+.sf-dialog.cv-sf-detail[data-slot="dialog-content"] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(560px, 92vw);
+  max-width: 560px;
+  padding: 24px;
+  background: var(--cv-background);
+  border: 1px solid var(--cv-line);
+  border-radius: var(--cv-r-lg);
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.cv-sf-detail > h2 {
+  margin: 0;
+  padding-right: 48px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--cv-ink);
+}
+.cv-sf-detail #tf-item-description {
+  margin: 0;
+  color: var(--cv-ink-2);
+}
+.cv-sf-detail > .sf-tile {
+  order: -1;
+  margin: -24px -24px 0;
+  width: calc(100% + 48px);
+  max-height: 320px;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--cv-r-lg) var(--cv-r-lg) 0 0;
+  overflow: hidden;
+}
+.cv-sf-detail .sf-price-block {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.cv-sf-detail label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--cv-muted);
+}
+.cv-sf-detail select {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--cv-ink);
+  background: var(--cv-background);
+  border: 1px solid color-mix(in srgb, var(--cv-ink) 22%, var(--cv-background));
+  border-radius: var(--cv-radius);
+}
+.cv-sf-detail p {
+  margin: 0;
+}
+.cv-sf-detail .tf-dialog-actions {
+  display: grid;
+  gap: 10px;
+}
+.cv-sf-detail .tf-dialog-actions [data-slot="button"] {
+  min-height: 44px;
+  width: 100%;
+  border-radius: var(--cv-radius);
+  font-size: 15px;
+  background: var(--cv-accent);
+  color: var(--cv-on-accent);
+  border: 1px solid transparent;
+}
+.cv-sf-detail .tf-dialog-actions [data-slot="button"] + [data-slot="button"] {
+  background: var(--cv-background);
+  color: var(--cv-ink);
+  border-color: color-mix(in srgb, var(--cv-ink) 22%, var(--cv-background));
+}
+.cv-sf-detail .tf-help,
+.cv-sf-detail output {
+  font-size: 13px;
+  color: var(--cv-muted);
+}
+.cv-sf-detail a {
+  color: var(--cv-accent-text);
+}
+@media (max-width: 767px) {
+  .sf-dialog.cv-sf-detail[data-slot="dialog-content"] {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: 90dvh;
+    transform: none;
+    border-width: 1px 0 0;
+    border-radius: var(--cv-r-lg) var(--cv-r-lg) 0 0;
+    padding: 20px;
+  }
+  .cv-sf-detail > .sf-tile {
+    margin: -20px -20px 0;
+    width: calc(100% + 40px);
+    max-height: 42dvh;
+  }
+}
+.cv-sf-detail input[type="date"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--cv-ink);
+  background: var(--cv-background);
+  border: 1px solid color-mix(in srgb, var(--cv-ink) 22%, var(--cv-background));
+  border-radius: var(--cv-radius);
+}
+
+/*
+ * Hosted feature pages (checkout, request status, item pages) inside the
+ * shopfront frame: the same ink, hairlines, soft panels, display type and
+ * button weight as the shopfront's own sections.
+ */
+.cv-shopfront > .sf-feature-page {
+  min-height: 60vh;
+}
+/* Each journey opens its own feature root, which resets these defaults. */
+.cv-shopfront > .sf-feature-page,
+.cv-shopfront > .sf-feature-page .sf-feature-root {
+  --sf-feature-section-space: 48px;
+  --sf-feature-padding: 32px;
+}
+/* Content lines up with the header and footer columns. */
+.cv-shopfront > .sf-feature-page .sf-feature-wrap {
+  max-width: 1200px;
+}
+.cv-shopfront > .sf-feature-page .sf-feature-qa-banner {
+  background: var(--cv-tint);
+  border-bottom-color: var(--cv-line);
+  color: var(--cv-ink-2);
+}
+.cv-shopfront > .sf-feature-page :is(.sf-feature-title, .sf-feature-display) {
+  font-weight: 680;
+  letter-spacing: -0.035em;
+}
+.cv-shopfront
+  > .sf-feature-page
+  :is(.sf-feature-subtitle, .sf-feature-summary__title) {
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.cv-shopfront
+  > .sf-feature-page
+  :is(.sf-feature-summary, .sf-feature-card-panel) {
+  border-radius: var(--cv-r-lg);
+}
+.cv-shopfront
+  > .sf-feature-page
+  :is([data-slot="button"], .sf-feature-primary) {
+  font-weight: 550;
+}
+.cv-shopfront > .sf-feature-page .sf-feature-primary {
+  min-height: 48px;
+}
+.cv-shopfront > .sf-feature-page .sf-feature-back {
+  color: var(--cv-ink-2);
+}
+.cv-shopfront
+  > .sf-feature-page[data-font="serif"]
+  :is(.sf-feature-title, .sf-feature-display) {
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+@container cv (max-width: 640px) {
+  .cv-shopfront > .sf-feature-page,
+  .cv-shopfront > .sf-feature-page .sf-feature-root {
+    --sf-feature-section-space: 28px;
+    --sf-feature-padding: 20px;
+  }
+}

@@ -13,6 +13,14 @@ const PROJECT = {
   owner: "cipron-startups",
 }
 const { id: PROJECT_ID, slug: SLUG, owner: OWNER } = PROJECT
+const { existsSync } = require("node:fs") as typeof import("node:fs")
+// Firebase config for Android remote push. Without it the app still runs and
+// business alerts stay in-app only (no Expo push token on Android).
+const googleServicesFile =
+  process.env.GOOGLE_SERVICES_JSON ??
+  (existsSync(`${__dirname}/google-services.json`)
+    ? "./google-services.json"
+    : undefined)
 const { resolveAppVariant } = require("./app-variant.cjs") as {
   resolveAppVariant: (
     env: Pick<
@@ -246,6 +254,7 @@ const config: ExpoConfig = {
     // edgeToEdgeEnabled: false,
     predictiveBackGestureEnabled: false,
     package: isPlayPreview ? "com.ewatrade.app" : variantConfig.androidPackage,
+    ...(googleServicesFile ? { googleServicesFile } : {}),
     intentFilters: [
       ...(onboardingLinks?.host
         ? [
@@ -298,6 +307,10 @@ const config: ExpoConfig = {
   },
   plugins: [
     "expo-iap",
+    [
+      "expo-notifications",
+      { color: "#16A34A", icon: "./assets/images/notification-icon.png" },
+    ],
     "./plugins/with-variant-link-schemes.cjs",
     "./plugins/with-app-update.cjs",
     "./plugins/with-foreground-audio-only.cjs",

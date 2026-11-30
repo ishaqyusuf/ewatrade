@@ -128,8 +128,15 @@ export function StorefrontCommerceProvider({
   onOpenItem,
   children,
   presentation,
+  receiptRoute = false,
 }: {
   snapshot: StorefrontClientSnapshot
+  /**
+   * A guest receipt page: its token was verified on the server, and its own
+   * actions (reply, withdraw, I've paid) must stay live even when the page
+   * loads no catalog flags (e.g. a services-only store).
+   */
+  receiptRoute?: boolean
   adapter?: StorefrontCommerceAdapter
   customer?: StorefrontCustomerView
   preview: boolean
@@ -148,7 +155,8 @@ export function StorefrontCommerceProvider({
     Boolean(
       commerce?.orderRequests.available ||
         commerce?.customerAccounts.available ||
-        snapshot.resources.contact.serviceRequestEntry,
+        snapshot.resources.contact.serviceRequestEntry ||
+        (receiptRoute && commerce),
     )
   const effectiveAdapter = live && adapter ? adapter : previewCommerceAdapter
   const facts = storefrontMode({

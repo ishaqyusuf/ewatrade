@@ -86,3 +86,63 @@ describe("Vercel tenant domain provisioning", () => {
     expect(warnMock).toHaveBeenCalledTimes(1)
   })
 })
+
+describe("Preview Storefront host attachment", () => {
+  const keys = [
+    "VERCEL_API_TOKEN",
+    "VERCEL_STOREFRONT_PREVIEW_PROJECT_ID",
+    "VERCEL_STOREFRONT_PREVIEW_ALIAS",
+    "VERCEL_TEAM_ID",
+  ] as const
+  const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
+  afterEach(() => {
+    globalThis.fetch = originalFetch
+    for (const key of keys) {
+      if (saved[key] === undefined) delete process.env[key]
+      else process.env[key] = saved[key]
+    }
+  })
+
+  it("adds the project domain, then aliases it to the stable alias build", async () => {
+    process.env.VERCEL_API_TOKEN = "token"
+    process.env.VERCEL_STOREFRONT_PREVIEW_PROJECT_ID = "prj_preview"
+    process.env.VERCEL_STOREFRONT_PREVIEW_ALIAS = "sf-preview.vercel.app"
+    process.env.VERCEL_TEAM_ID = "team_1"
+    const calls: string[] = []
+    globalThis.fetch = mock((input: Parameters<typeof fetch>[0]) => {
+      const url = String(input)
+      calls.push(url)
+      if (url.includes("/domains"))
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ error: { code: "domain_already_in_use" } }),
+            { status: 409 },
+          ),
+        )
+      if (url.includes("/v13/deployments/"))
+        return Promise.resolve(new Response(JSON.stringify({ id: "dpl_1" })))
+      return Promise.resolve(new Response("{}"))
+    }) as unknown as typeof fetch
+
+    const { attachPreviewStorefrontHost } = await import("./vercel")
+    expect(await attachPreviewStorefrontHost("shop-qa.ewatrade.com")).toEqual({
+      ok: true,
+    })
+    expect(calls).toEqual([
+      "https://api.vercel.com/v10/projects/prj_preview/domains?teamId=team_1",
+      "https://api.vercel.com/v13/deployments/sf-preview.vercel.app?teamId=team_1",
+      "https://api.vercel.com/v2/deployments/dpl_1/aliases?teamId=team_1",
+    ])
+  })
+
+  it("does nothing without Preview settings", async () => {
+    for (const key of keys) delete process.env[key]
+    const fetchMock = mock(() => Promise.resolve(new Response("{}")))
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+    const { attachPreviewStorefrontHost } = await import("./vercel")
+    expect((await attachPreviewStorefrontHost("shop-qa.ewatrade.com")).ok).toBe(
+      false,
+    )
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

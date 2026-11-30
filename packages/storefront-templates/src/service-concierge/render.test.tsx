@@ -97,12 +97,9 @@ test("concierge renders current service/option facts and a preview-safe scoped r
   )
   // Short lists are a multi toggle list; the first listed option starts selected.
   expect(html).toContain('data-slot="toggle-group"')
-  // The only native selects are the shared listing controls, never the option picker.
-  expect(
-    html
-      .match(/<select[^>]*>/g)
-      ?.map((tag) => tag.match(/name="([a-z]+)"/)?.[1]),
-  ).toEqual(["availability", "sort"])
+  // No native selects: the option picker is a toggle list, and a list this
+  // short gets no listing controls (search, filters and sort).
+  expect(html.match(/<select[^>]*>/g)).toBeNull()
   expect(html).toMatch(/aria-pressed="true"[^>]*>.*?Shirt cleaning/)
   expect(html).toContain("Price on request")
   expect(html).not.toContain("Price not listed")

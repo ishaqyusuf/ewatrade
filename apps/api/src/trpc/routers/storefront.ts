@@ -3,6 +3,13 @@ import {
   canManageTenant,
   normalizeRole,
 } from "@ewatrade/auth/roles"
+import { readStorefrontStatus } from "@ewatrade/db/storefront-status"
+import { isWebsiteDomainsLaunchApproved } from "@ewatrade/db/website-domains-launch-gate"
+import {
+  attachPreviewStorefrontHost,
+  buildInternalTenantHostname,
+  isHostedPreviewQaStorefrontHost,
+} from "@ewatrade/utils"
 import { TRPCError } from "@trpc/server"
 import {
   storefrontContentGenerateSchema,
@@ -44,6 +51,22 @@ import {
   startStorefrontPreview,
 } from "../../storefront/site-commands"
 import { createTRPCRouter, protectedProcedure } from "../init"
+
+/** Preview hands out `<slug>-qa` platform links; give each published one a route. */
+async function attachHostedPreviewStoreHost(tenantSlug: string) {
+  const hostname = buildInternalTenantHostname({
+    tenantSlug,
+    surface: "storefront",
+    platformDomain: process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? "ewatrade.com",
+  })
+  if (!isHostedPreviewQaStorefrontHost(hostname, process.env)) return
+  const attached = await attachPreviewStorefrontHost(hostname)
+  if (!attached.ok)
+    console.warn(
+      "[storefront] Preview store host not attached:",
+      attached.error,
+    )
+}
 
 /**
  * Thin storefront router. This early role check only fails fast; each command
@@ -122,6 +145,27 @@ export const storefrontRouter = createTRPCRouter({
   previewSession: storefrontProcedure.mutation(({ ctx }) =>
     startStorefrontPreview(ctx.db, ctx.actor),
   ),
+  /** Cheap shared status for Overview, mobile Home and the assistant (≤4 SQL). */
+  status: storefrontProcedure.query(async ({ ctx }) => {
+    const { tenant, stores } = ctx.tenantContext
+    const status = await readStorefrontStatus(ctx.db, {
+      tenantId: tenant.id,
+      storeIds: stores.map((store) => store.id),
+      domainsEnabled: isWebsiteDomainsLaunchApproved(),
+    })
+    const platformUrl = `https://${buildInternalTenantHostname({
+      tenantSlug: tenant.slug,
+      surface: "storefront",
+      platformDomain: process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? "ewatrade.com",
+    })}`
+    return {
+      ...status,
+      publishedAt: status.publishedAt?.toISOString() ?? null,
+      /** Where customers should go: the active custom domain, else the free address. */
+      url: status.customDomain ? `https://${status.customDomain}` : platformUrl,
+      platformUrl,
+    }
+  }),
   readiness: storefrontProcedure.query(({ ctx }) =>
     readStorefrontReadiness(ctx.db, ctx.actor),
   ),
@@ -142,7 +186,12 @@ export const storefrontRouter = createTRPCRouter({
     ),
   publish: storefrontProcedure
     .input(storefrontPublishSchema)
-    .mutation(({ ctx, input }) => publishStorefront(ctx.db, ctx.actor, input)),
+    .mutation(async ({ ctx, input }) => {
+      const result = await publishStorefront(ctx.db, ctx.actor, input)
+      if (result.ok)
+        await attachHostedPreviewStoreHost(ctx.tenantContext.tenant.slug)
+      return result
+    }),
   rollback: storefrontProcedure
     .input(storefrontRollbackSchema)
     .mutation(({ ctx, input }) => rollbackStorefront(ctx.db, ctx.actor, input)),

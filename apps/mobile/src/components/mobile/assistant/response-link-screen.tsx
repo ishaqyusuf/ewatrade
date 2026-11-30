@@ -147,88 +147,90 @@ export function AssistantResponseLinkScreen() {
       },
     })
   return (
-    <View className="flex-1 bg-card" style={{ paddingTop: insets.top }}>
-      <AssistantHeader title="Assistant" />
-      <ScrollView
-        contentContainerStyle={{
-          padding: 24,
-          gap: 20,
-          flexGrow: 1,
-          justifyContent: "center",
-        }}
-      >
-        <Text className="text-2xl font-bold text-foreground">
-          {!messageId
-            ? "This response is unavailable"
-            : !auth.token
-              ? "Sign in to view your response"
-              : result?.status === "scope_mismatch"
-                ? "Switch to view this response"
-                : result?.status === "unavailable"
-                  ? "This response isn't available for this account"
-                  : offline
-                    ? "Reconnect to view your response"
-                    : error
-                      ? "Couldn’t open this response"
-                      : "Opening your saved response…"}
-        </Text>
-        {!auth.token ? (
-          <>
-            <Text className="text-base text-muted-foreground">
-              Your saved answer will open after sign-in. Use the account
-              connected to WhatsApp.
-            </Text>
-            <ActionButton onPress={signIn}>Sign in</ActionButton>
-          </>
-        ) : result?.status === "scope_mismatch" ? (
-          <>
-            <Text className="text-base text-foreground">
-              {result.businessName} · {result.storeName}
-            </Text>
-            <Text className="text-sm text-muted-foreground">
-              Your WhatsApp workspace will stay as it is.
-            </Text>
-            <ActionButton
-              disabled={busy || offline}
-              onPress={() => void switchWorkspace()}
-            >
-              Switch and view response
-            </ActionButton>
-          </>
-        ) : result?.status === "unavailable" ? (
-          <>
-            <Text className="text-base text-muted-foreground">
-              The response may have been removed, or your access may have
-              changed.
-            </Text>
-            <ActionButton onPress={signIn}>Switch account</ActionButton>
-          </>
-        ) : null}
-        {error ? (
-          <Text
-            accessibilityRole="alert"
-            className="text-base text-destructive"
-          >
-            {error}
+    <View className="flex-1 bg-card">
+      <View style={{ flex: 1, paddingTop: insets.top }}>
+        <AssistantHeader title="Assistant" />
+        <ScrollView
+          contentContainerStyle={{
+            padding: 24,
+            gap: 20,
+            flexGrow: 1,
+            justifyContent: "center",
+          }}
+        >
+          <Text className="text-2xl font-bold text-foreground">
+            {!messageId
+              ? "This response is unavailable"
+              : !auth.token
+                ? "Sign in to view your response"
+                : result?.status === "scope_mismatch"
+                  ? "Switch to view this response"
+                  : result?.status === "unavailable"
+                    ? "This response isn't available for this account"
+                    : offline
+                      ? "Reconnect to view your response"
+                      : error
+                        ? "Couldn’t open this response"
+                        : "Opening your saved response…"}
           </Text>
-        ) : null}
-        {error || offline ? (
-          <ActionButton
-            disabled={offline}
-            onPress={() => setRetry((value) => value + 1)}
-          >
-            Try again
-          </ActionButton>
-        ) : null}
-        {auth.token ? (
-          <ActionButton
-            variant="outline"
-            onPress={() => router.replace("/ask-assistant")}
-          >
-            Open assistant
-          </ActionButton>
-        ) : null}
-      </ScrollView>
+          {!auth.token ? (
+            <>
+              <Text className="text-base text-muted-foreground">
+                Your saved answer will open after sign-in. Use the account
+                connected to WhatsApp.
+              </Text>
+              <ActionButton onPress={signIn}>Sign in</ActionButton>
+            </>
+          ) : result?.status === "scope_mismatch" ? (
+            <>
+              <Text className="text-base text-foreground">
+                {result.businessName} · {result.storeName}
+              </Text>
+              <Text className="text-sm text-muted-foreground">
+                Your WhatsApp workspace will stay as it is.
+              </Text>
+              <ActionButton
+                disabled={busy || offline}
+                onPress={() => void switchWorkspace()}
+              >
+                Switch and view response
+              </ActionButton>
+            </>
+          ) : result?.status === "unavailable" ? (
+            <>
+              <Text className="text-base text-muted-foreground">
+                The response may have been removed, or your access may have
+                changed.
+              </Text>
+              <ActionButton onPress={signIn}>Switch account</ActionButton>
+            </>
+          ) : null}
+          {error ? (
+            <Text
+              accessibilityRole="alert"
+              className="text-base text-destructive"
+            >
+              {error}
+            </Text>
+          ) : null}
+          {error || offline ? (
+            <ActionButton
+              disabled={offline}
+              onPress={() => setRetry((value) => value + 1)}
+            >
+              Try again
+            </ActionButton>
+          ) : null}
+          {auth.token ? (
+            <ActionButton
+              variant="outline"
+              onPress={() => router.replace("/ask-assistant")}
+            >
+              Open assistant
+            </ActionButton>
+          ) : null}
+        </ScrollView>
+      </View>
     </View>
   )
 }

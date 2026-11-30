@@ -328,8 +328,14 @@ function ReceiptThumb({
       )}
       {busy ? (
         <View
-          className="absolute inset-0 items-center justify-center"
-          style={{ backgroundColor: palette.scrim }}
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              alignItems: "center",
+              backgroundColor: palette.scrim,
+              justifyContent: "center",
+            },
+          ]}
         >
           <ActivityIndicator color={palette.overlayForeground} />
         </View>

@@ -616,6 +616,72 @@
   height: 18px;
   color: var(--sf-feature-accent-ink, var(--sf-feature-accent));
 }
+/* Lifecycle timeline: a vertical list on phones, one row on wider screens. */
+.sf-feature-timeline {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+.sf-feature-timeline li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 0;
+  border-left: 3px solid var(--sf-feature-border);
+  padding: 6px 0 6px 12px;
+}
+.sf-feature-timeline li[data-done] {
+  border-left-color: var(--sf-feature-accent-ink, var(--sf-feature-accent));
+}
+.sf-feature-timeline li[data-closed] {
+  border-left-color: var(--sf-feature-muted);
+}
+.sf-feature-timeline li[data-closed] .sf-feature-progress__dot svg {
+  color: var(--sf-feature-muted);
+}
+.sf-feature-timeline .sf-feature-progress__dot {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+@media (min-width: 720px) {
+  .sf-feature-timeline {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .sf-feature-timeline li {
+    display: grid;
+    align-items: start;
+    gap: 6px;
+    border-left: 0;
+    border-top: 3px solid var(--sf-feature-border);
+    padding: 8px 0 0;
+  }
+  .sf-feature-timeline li[data-done] {
+    border-top-color: var(--sf-feature-accent-ink, var(--sf-feature-accent));
+  }
+  .sf-feature-timeline li[data-closed] {
+    border-top-color: var(--sf-feature-muted);
+  }
+}
+.sf-feature-pay {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--sf-feature-border);
+}
+.sf-feature-pay__copy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sf-feature-pay__copy strong {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
 .sf-feature-summary-lines {
   list-style: none;
   padding: 0;
@@ -1038,6 +1104,12 @@ html:has(.sf-feature-root:not([data-preview])) {
   z-index: 30;
   border-radius: var(--sf-feature-radius);
 }
+@media (max-width: 640px) {
+  .sf-feature-dock button,
+  .sf-feature-dock a {
+    min-height: 44px;
+  }
+}
 .sf-feature-dock:has(.sf-feature-actions:empty) {
   display: none;
 }
@@ -1046,4 +1118,103 @@ html:has(.sf-feature-root:not([data-preview])) {
   text-align: center;
   font-size: 13px;
   border-bottom: 1px solid var(--sf-feature-border);
+}
+
+/* Route loading state: checkout/receipt layout drawn in the store's tokens. */
+.sf-feature-loading {
+  padding-block: var(--sf-feature-section-space, 56px);
+  --sf-feature-bone: color-mix(
+    in oklab,
+    var(--sf-feature-text, currentColor) 9%,
+    transparent
+  );
+}
+.sf-feature-bone {
+  display: block;
+  height: 14px;
+  max-width: 100%;
+  border-radius: min(var(--sf-feature-radius, 6px), 8px);
+  background: var(--sf-feature-bone);
+  animation: sf-feature-bone 1.4s ease-in-out infinite;
+}
+.sf-feature-bone--link {
+  width: 120px;
+  margin-bottom: 20px;
+}
+.sf-feature-bone--title {
+  width: min(460px, 90%);
+  height: clamp(2rem, 1.4rem + 2vw, 2.75rem);
+  margin-bottom: 18px;
+}
+.sf-feature-bone--lead {
+  width: min(560px, 100%);
+  margin-bottom: 10px;
+}
+.sf-feature-bone--lead-short {
+  width: min(380px, 70%);
+}
+.sf-feature-bone--label {
+  width: 110px;
+  height: 12px;
+}
+.sf-feature-bone--input {
+  width: 100%;
+  height: 44px;
+  border-radius: var(--sf-feature-radius, 6px);
+}
+.sf-feature-bone--button {
+  width: 100%;
+  height: 48px;
+  border-radius: var(--sf-feature-radius, 6px);
+}
+.sf-feature-bone--line {
+  width: 100%;
+  height: 40px;
+}
+.sf-feature-bone--total {
+  width: 50%;
+  height: 18px;
+  margin-left: auto;
+}
+.sf-feature-loading .sf-feature-wrap {
+  max-width: var(--sf-feature-content-width, 1240px);
+  padding-inline: var(--sf-feature-padding, 20px);
+}
+.sf-feature-summary .sf-feature-loading {
+  display: grid;
+  gap: 12px;
+  padding-block: 4px;
+}
+.sf-feature-bone--amount {
+  display: inline-block;
+  width: 72px;
+  height: 16px;
+  vertical-align: middle;
+  background: color-mix(
+    in oklab,
+    var(--sf-feature-text, currentColor) 9%,
+    transparent
+  );
+}
+.sf-feature-loading__field {
+  display: grid;
+  gap: 10px;
+}
+.sf-feature-loading__summary {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid
+    var(--sf-feature-border, color-mix(in oklab, currentColor 14%, transparent));
+  border-radius: var(--sf-feature-radius, 6px);
+}
+@keyframes sf-feature-bone {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-feature-bone {
+    animation: none;
+  }
 }

@@ -42,6 +42,25 @@ export async function isAccountPrivacyAccessBlocked(
   return request?.status === "PROCESSING" || request?.status === "COMPLETED"
 }
 
+/**
+ * Same gate as isAccountPrivacyAccessBlocked, keyed by a bearer session token
+ * so it can run alongside the session lookup instead of after it.
+ */
+export async function isBearerSessionPrivacyBlocked(
+  db: Pick<PrismaClient, "$queryRaw">,
+  input: { bearerToken: string; now: Date },
+) {
+  const rows = await db.$queryRaw<{ blocked: boolean }[]>`
+    SELECT true AS "blocked" FROM "Session" s
+    JOIN "AccountPrivacyRequest" r
+      ON r."requestKey" = 'account-deletion:' || s."userId"
+    WHERE (s."id" = ${input.bearerToken} OR s."token" = ${input.bearerToken})
+      AND s."expiresAt" > ${input.now}
+      AND r."status" IN ('PROCESSING', 'COMPLETED')
+    LIMIT 1`
+  return rows.length > 0
+}
+
 export async function beginAccountPrivacyReview(
   db: PrismaClient,
   input: { requestId: string; reviewerUserId: string },

@@ -43,6 +43,7 @@ import {
   listStockTransfersPage,
   moveInventoryCustody,
   postSingleBalanceStockOperation,
+  readCatalogProductLowStockLevel,
   receiveOrCancelStockTransfer,
   releaseCatalogStockReservation,
   reserveCatalogOfferingStock,
@@ -53,6 +54,7 @@ import {
 import { ruleRejectedError } from "@ewatrade/errors"
 import { TRPCError } from "@trpc/server"
 
+import { z } from "zod"
 import {
   inventoryAuditExportSchema,
   inventoryBalancePageSchema,
@@ -690,6 +692,21 @@ export const inventoryRouter = createTRPCRouter({
           tenantId: ctx.tenantContext.tenant.id,
           storeId,
           stockCountId: input.stockCountId,
+        })
+      } catch (error) {
+        if (error instanceof CatalogError) throw inventoryError(error)
+        throw error
+      }
+    }),
+
+  lowStockLevel: protectedProcedure
+    .input(z.object({ productId: z.string().trim().min(1).max(128) }).strict())
+    .query(async ({ ctx, input }) => {
+      assertCanManageInventory(ctx.tenantContext)
+      try {
+        return await readCatalogProductLowStockLevel(ctx.db, {
+          tenantId: ctx.tenantContext.tenant.id,
+          productId: input.productId,
         })
       } catch (error) {
         if (error instanceof CatalogError) throw inventoryError(error)

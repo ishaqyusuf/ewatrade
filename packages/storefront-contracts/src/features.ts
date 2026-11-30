@@ -49,7 +49,13 @@ const legacyShape = z
   })
   .passthrough()
 
-/** Legacy normalization never mutates a draft/release or grants a new feature. */
+/**
+ * Legacy normalization never mutates a draft/release. Product order requests
+ * default to on for every template (pickup on, delivery off until the owner
+ * sets it); ordering still needs products and the storefrontRequests plan
+ * entitlement at runtime. Customer login stays a commerce-studio default.
+ * Explicit Studio Features settings (schemaVersion 2) always win.
+ */
 export function readStorefrontFeatureConfig(
   composition: unknown,
 ): StorefrontFeatureConfig | null {
@@ -63,7 +69,7 @@ export function readStorefrontFeatureConfig(
   if ("features" in value) return null
   const parsed = legacyShape.safeParse(composition)
   if (!parsed.success) return null
-  const enabled = parsed.data.template.key === "commerce-studio"
+  const accounts = parsed.data.template.key === "commerce-studio"
   const header = parsed.data.pages
     .flatMap((page) => page.sections)
     .find((section) => section.type === "commerce-studio-header")
@@ -72,9 +78,9 @@ export function readStorefrontFeatureConfig(
   if (header?.settings["offer-delivery"] === true) fulfilment.push("delivery")
   return {
     version: 1,
-    accounts: { enabled },
+    accounts: { enabled: accounts },
     catalog: { showLowStockCounts: legacyLowStockCountsEnabled(composition) },
-    orders: { enabled: enabled && fulfilment.length > 0, fulfilment },
+    orders: { enabled: fulfilment.length > 0, fulfilment },
   }
 }
 

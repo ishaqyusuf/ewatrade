@@ -94,6 +94,9 @@ export function loadStorefrontPage(
 export function loadStorefrontFrame(
   pageKey: "shell" | "about" | "account" | "checkout" | "receipt",
 ) {
+  // Account, checkout and receipt have no composition page, so they load
+  // exactly what the layout's shell loads. One cache key lets the layout,
+  // page and metadata share a single read instead of racing duplicate ones.
   return loadStorefrontPage(
     undefined,
     undefined,
@@ -101,7 +104,7 @@ export function loadStorefrontFrame(
     undefined,
     undefined,
     undefined,
-    pageKey,
+    pageKey === "about" ? "about" : "shell",
   )
 }
 

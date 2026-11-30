@@ -15,7 +15,7 @@ import {
   StorefrontArtwork,
   StorefrontPrice,
   availabilityLabel,
-  formatStorefrontPrice,
+  formatStorefrontItemPrice,
 } from "@ewatrade/storefront-runtime/primitives"
 import { shareStorefrontLink } from "@ewatrade/storefront-runtime/share"
 import {
@@ -40,12 +40,15 @@ import {
   LISTING_NO_RESULTS,
   catalogCategoryNavVisible,
   catalogListingFiltered,
+  catalogListingHasProducts,
   catalogListingHref,
   catalogListingQuery,
+  catalogListingShowsControls,
   catalogRootCurrent,
   catalogSubcategoryLinks,
 } from "../shared/catalog-listing"
 import { useDetailHistory } from "../shared/detail-history"
+import { useQuickAddToBag } from "../shared/quick-add"
 import { SubcategoryNav } from "../shared/subcategory-nav"
 import type { CatalogV4Layout } from "./layout"
 import type { CatalogV4Item, CatalogV4Store } from "./types"
@@ -83,6 +86,7 @@ export function StorefrontCatalog({
     (selected?.options.length === 1 ? selected.options[0] : undefined)
   const events = useStorefrontEvents()
   useStorefrontItemView(selected)
+  const addToBag = useQuickAddToBag(selected, photoOption?.id)
   const [feedback, setFeedback] = useState("")
   const [manualLink, setManualLink] = useState<string | null>(null)
   const [sharing, setSharing] = useState(false)
@@ -274,8 +278,12 @@ export function StorefrontCatalog({
           ))}
         </SubcategoryNav>
       ) : null}
-      {store.items.length || filtered || query.sort || after ? (
+      {catalogListingShowsControls(
+        store,
+        Boolean(filtered || query.sort || after),
+      ) ? (
         <CatalogListingControls
+          stockFilter={catalogListingHasProducts(store)}
           category={store.category}
           subcategory={store.subcategory}
           query={query}
@@ -551,7 +559,7 @@ export function StorefrontCatalog({
                             {option.availability === "OUT_OF_STOCK"
                               ? "Out of stock"
                               : option.priceMinor !== null
-                                ? formatStorefrontPrice(
+                                ? formatStorefrontItemPrice(
                                     option.priceMinor,
                                     option.currencyCode,
                                   )
@@ -566,6 +574,17 @@ export function StorefrontCatalog({
                   </section>
                 ) : null}
                 <div className="sf-detail-actions">
+                  {addToBag ? (
+                    <Button
+                      onClick={() => {
+                        const failure = addToBag()
+                        if (failure) setFeedback(failure)
+                        else closeItem()
+                      }}
+                    >
+                      Add to bag
+                    </Button>
+                  ) : null}
                   {askButton(selected)}
                   {shareButton(selected, "Share item")}
                   <Button

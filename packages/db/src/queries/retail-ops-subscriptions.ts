@@ -2537,19 +2537,47 @@ export async function assertRetailOpsOrderAllowance(
   db: DbClient,
   input: { now?: Date; tenantId: string },
 ) {
+  const allowance = await readRetailOpsOrderAllowance(db, input)
+
+  if (allowance?.isAtLimit) {
+    throw new RetailOpsSubscriptionError(
+      "ENTITLEMENT_LIMIT_REACHED",
+      allowance.message,
+      {
+        isAtLimit: true,
+        key: "ordersPerMonth",
+        limit: allowance.limit,
+        used: allowance.used,
+      },
+    )
+  }
+}
+
+/**
+ * This month's Commercial Order allowance, or null on uncapped plans (which
+ * skip the count). `resetsAt` is the next UTC calendar month.
+ */
+export async function readRetailOpsOrderAllowance(
+  db: DbClient,
+  input: { now?: Date; tenantId: string },
+) {
   const { plan } = await getRetailOpsTenantPlan(db, input)
   const limit = plan.limits.ordersPerMonth
 
-  if (limit === null) return
+  if (limit === null) return null
 
   const used = await countRetailOpsOrdersThisMonth(db, input)
+  const start = getRetailOpsOrderPeriodStart(input.now)
 
-  if (used >= limit) {
-    throw new RetailOpsSubscriptionError(
-      "ENTITLEMENT_LIMIT_REACHED",
-      `${plan.name} includes ${limit} orders a month. Upgrade your plan to record more orders this month.`,
-      { isAtLimit: true, key: "ordersPerMonth", limit, used },
-    )
+  return {
+    isAtLimit: used >= limit,
+    limit,
+    message: `${plan.name} includes ${limit} orders a month. Upgrade your plan to record more orders this month.`,
+    planName: plan.name,
+    resetsAt: new Date(
+      Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1),
+    ),
+    used,
   }
 }
 

@@ -36,7 +36,7 @@ function row(id: string) {
 type Row = ReturnType<typeof row>
 
 function repository(
-  plan: "starter" | "growth",
+  plan: "free" | "starter" | "growth",
   input: {
     rows?: Row[]
     categories?: unknown[]
@@ -151,7 +151,8 @@ test("paid storefronts expose root categories with their public subcategories", 
 })
 
 test("included plans and catalog-less projections never read or apply categories", async () => {
-  const starter = repository("starter", { rows: [row("one")] })
+  // Free is the plan with an included item cap; Starter has the full catalog.
+  const starter = repository("free", { rows: [row("one")] })
   const store = await getPublicStorefront(starter.db, "merchant", undefined, {
     category: "root-1",
     subcategory: "sub-1",

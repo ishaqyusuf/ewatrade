@@ -149,7 +149,7 @@ export const RETAIL_OPS_PLAN_FEATURE_ACTIONS: Record<
   RetailOpsPlanFeature,
   string
 > = {
-  customerMessages: "receive customer messages",
+  customerMessages: "message customers on WhatsApp",
   advancedReports: "use advanced reports",
   attachments: "attach photos, videos and documents",
   finance: "use finance",
@@ -174,6 +174,23 @@ export function planHasFeature(
 ) {
   return plan.features.includes(feature)
 }
+
+/**
+ * Storefront requests entitlement: product order requests, service requests
+ * and the WhatsApp enquiry link on a published storefront. On for every plan
+ * that can publish a store (Free included, within its item and monthly order
+ * caps). `customerMessages` gates only advanced messaging (templates, AI
+ * drafts, store conversations), never a customer's first request.
+ */
+export function planAllowsStorefrontRequests(
+  plan: Pick<RetailOpsSubscriptionPlan, "limits">,
+) {
+  return plan.limits.storefrontItems === null || plan.limits.storefrontItems > 0
+}
+
+/** Plan-card line for the storefront requests entitlement. */
+export const RETAIL_OPS_STOREFRONT_REQUESTS_LABEL =
+  "Order and service requests from your website"
 
 export function getRetailOpsPlanFeatureUpgradeMessage(
   plan: Pick<RetailOpsSubscriptionPlan, "name">,

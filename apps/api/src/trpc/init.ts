@@ -1,6 +1,6 @@
 import { type Session, auth, parseCookieHeader } from "@ewatrade/auth"
 import { prisma } from "@ewatrade/db"
-import { isAccountPrivacyAccessBlocked } from "@ewatrade/db/account-privacy-access"
+import { isBearerSessionPrivacyBlocked } from "@ewatrade/db/account-privacy-access"
 import { isLegalSignupSessionBlocked } from "@ewatrade/db/legal-session-access"
 import {
   tracePhase,
@@ -12,6 +12,7 @@ import {
   RetailOpsSubscriptionError,
   getActiveTenantForUser,
   getCustomerAccountAgeStatus,
+  getEligibleTenantForUser,
   getWorkspaceReadPreference,
   isEligibleAccountAgeBand,
   validateQaDerivedSession,
@@ -99,43 +100,46 @@ async function getSessionFromBearer(
     return null
   }
 
-  const session = await prisma.session.findFirst({
-    where: {
-      expiresAt: { gt: new Date() },
-      OR: [{ id: bearerToken }, { token: bearerToken }],
-    },
-    select: {
-      id: true,
-      token: true,
-      userId: true,
-      expiresAt: true,
-      ipAddress: true,
-      userAgent: true,
-      createdAt: true,
-      updatedAt: true,
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          emailVerified: true,
-          image: true,
-          firstName: true,
-          lastName: true,
-          displayName: true,
-          avatarUrl: true,
-          isPlatformAdmin: true,
-          createdAt: true,
-          updatedAt: true,
+  const now = new Date()
+  // The privacy gate is keyed through the same session row, so both reads run
+  // together instead of waiting for the user id first.
+  const [session, closing] = await Promise.all([
+    prisma.session.findFirst({
+      where: {
+        expiresAt: { gt: now },
+        OR: [{ id: bearerToken }, { token: bearerToken }],
+      },
+      select: {
+        id: true,
+        token: true,
+        userId: true,
+        expiresAt: true,
+        ipAddress: true,
+        userAgent: true,
+        createdAt: true,
+        updatedAt: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            emailVerified: true,
+            image: true,
+            firstName: true,
+            lastName: true,
+            displayName: true,
+            avatarUrl: true,
+            isPlatformAdmin: true,
+            createdAt: true,
+            updatedAt: true,
+          },
         },
       },
-    },
-  })
+    }),
+    isBearerSessionPrivacyBlocked(prisma, { bearerToken, now }),
+  ])
 
-  if (
-    !session?.user ||
-    (await isAccountPrivacyAccessBlocked(prisma, session.userId))
-  ) {
+  if (!session?.user || closing) {
     return null
   }
 
@@ -171,22 +175,6 @@ export const createTRPCContext = async (
     const candidateSession =
       cookieSession ??
       (await tracePhase("auth", () => getSessionFromBearer(bearerToken)))
-    const qaSessionValidation = candidateSession
-      ? candidateSession.session.token.startsWith("qas_")
-        ? await tracePhase("sessionProof", () =>
-            validateQaDerivedSession(prisma, candidateSession.session.id),
-          )
-        : { active: true, scope: null }
-      : { active: false, scope: null }
-    const legalSessionAllowed = candidateSession
-      ? !(await tracePhase("legal", () =>
-          isLegalSignupSessionBlocked(prisma, candidateSession.user.id),
-        ))
-      : false
-    const session =
-      qaSessionValidation.active && legalSessionAllowed
-        ? candidateSession
-        : null
     const internalKey = c.req.header("x-internal-key")
     const expectedInternalKey = process.env.INTERNAL_API_KEY
     const isInternalRequest = safeCompare(internalKey, expectedInternalKey)
@@ -197,14 +185,27 @@ export const createTRPCContext = async (
       c.req.header("x-store-id") ??
       requestCookies.get("ewatrade.active_store_id") ??
       null
+    // QA-derived sessions prove their scope first: the preference depends on it.
+    const qaSessionValidation = candidateSession
+      ? candidateSession.session.token.startsWith("qas_")
+        ? await tracePhase("sessionProof", () =>
+            validateQaDerivedSession(prisma, candidateSession.session.id),
+          )
+        : { active: true, scope: null }
+      : { active: false, scope: null }
     // A remembered business is only a suggestion. Explicit tenant headers stay strict.
     const rememberedBusiness =
-      explicitTenantSlug === undefined && cookieTenantSlug && session
-        ? { userId: session.user.id, tenantSlug: cookieTenantSlug }
+      explicitTenantSlug === undefined &&
+      cookieTenantSlug &&
+      candidateSession &&
+      qaSessionValidation.active
+        ? { userId: candidateSession.user.id, tenantSlug: cookieTenantSlug }
         : null
-    const cookiePreference =
+    // Independent reads for one actor run together; a refused session drops
+    // the preference result below, so nothing it read reaches the request.
+    const preferenceRead =
       rememberedBusiness && c.req.method === "GET"
-        ? await tracePhase("scope", () =>
+        ? tracePhase("scope", () =>
             getWorkspaceReadPreference(prisma, {
               ...rememberedBusiness,
               storeId: qaSessionValidation.scope?.storeId ?? activeStoreId,
@@ -212,10 +213,9 @@ export const createTRPCContext = async (
             }),
           )
         : null
-    const cookieMembership =
-      cookiePreference ??
-      (rememberedBusiness && c.req.method !== "GET"
-        ? await tracePhase("scope", () =>
+    const membershipRead =
+      rememberedBusiness && c.req.method !== "GET"
+        ? tracePhase("scope", () =>
             prisma.membership.findFirst({
               where: {
                 userId: rememberedBusiness.userId,
@@ -225,7 +225,22 @@ export const createTRPCContext = async (
               select: { id: true },
             }),
           )
-        : null)
+        : null
+    const [legalSessionAllowed, preference, membership] = await Promise.all([
+      candidateSession && qaSessionValidation.active
+        ? tracePhase("legal", () =>
+            isLegalSignupSessionBlocked(prisma, candidateSession.user.id),
+          ).then((blocked) => !blocked)
+        : false,
+      preferenceRead,
+      membershipRead,
+    ])
+    const session =
+      qaSessionValidation.active && legalSessionAllowed
+        ? candidateSession
+        : null
+    const cookiePreference = session ? preference : null
+    const cookieMembership = session ? (preference ?? membership) : null
     const preferenceScope = cookiePreference?.scope
     const tenantSlug =
       explicitTenantSlug ?? (cookieMembership ? cookieTenantSlug : null) ?? null
@@ -496,10 +511,6 @@ async function readCurrentTenantContext(
     reuseQueryReads && !isLinkedAssistantIdentity(session)
       ? ctx.readContext
       : undefined
-  const eligibility = () => requireEligibleAccountAge(ctx.db, session.user.id)
-  await (memo
-    ? memo.eligibility(ctx.db, session.user.id, eligibility)
-    : eligibility())
   const input = {
     storeId:
       ctx.qaSessionScope?.storeId ??
@@ -507,9 +518,29 @@ async function readCurrentTenantContext(
     userId: session.user.id,
     tenantSlug: ctx.tenantSlug,
   }
-  const read = () =>
-    tracePhase("scope", () => getActiveTenantForUser(ctx.db, input))
-  return memo ? memo.tenant(ctx.db, input, read) : read()
+  // One round trip for age and Tenant: membership rows come back only for an
+  // eligible age (filtered in SQL), and age is still rejected before scope.
+  let admission: ReturnType<typeof getEligibleTenantForUser> | undefined
+  const admit = () => {
+    admission ??= tracePhase("scope", () =>
+      getEligibleTenantForUser(ctx.db, input),
+    )
+    return admission
+  }
+  if (!memo) {
+    const { eligible, tenantContext } = await admit()
+    assertEligibleAccountAge(eligible)
+    return tenantContext
+  }
+  // An age miss reads age and Tenant together; the Tenant read below reuses it.
+  await memo.eligibility(ctx.db, session.user.id, async () =>
+    assertEligibleAccountAge((await admit()).eligible),
+  )
+  return memo.tenant(ctx.db, input, async () =>
+    admission
+      ? (await admission).tenantContext
+      : tracePhase("scope", () => getActiveTenantForUser(ctx.db, input)),
+  )
 }
 
 const withTenantPermissionMiddleware = t.middleware(async (opts) => {

@@ -17,6 +17,10 @@ import {
   StockOperationType,
   UnitConfigurationStatus,
 } from "../../generated/prisma/enums"
+import {
+  businessAlertPushScope,
+  recordStockDecreaseAlertInTransaction,
+} from "./business-alerts"
 import { CatalogError } from "./catalog"
 import { findInventoryOpeningOwnerInTransaction } from "./finance/inventory-opening-owner"
 import { postStockCountFinanceJournalsInTransaction } from "./finance/posting"
@@ -388,10 +392,14 @@ export async function postSingleBalanceStockOperation(
   db: PrismaClient,
   input: SingleBalanceInput,
 ) {
-  return db.$transaction(
-    (tx) => postOrdinaryBalanceStockOperationInTransaction(tx, input),
+  const alerts = businessAlertPushScope(db)
+  const operation = await db.$transaction(
+    (tx) =>
+      postOrdinaryBalanceStockOperationInTransaction(alerts.track(tx), input),
     { maxWait: 10_000, timeout: 30_000 },
   )
+  await alerts.flush()
+  return operation
 }
 
 /** Compose an ordinary stock command with a caller-owned atomic receipt.
@@ -1204,6 +1212,14 @@ async function postSingleBalanceStockOperationInTransactionCore(
       "The Balance Source changed while posting this operation.",
     )
   }
+  // Adjustments and internal use can cross a low/out-of-stock level too.
+  if (input.direction === "decrease")
+    await recordStockDecreaseAlertInTransaction(tx, {
+      tenantId: input.tenantId,
+      storeId: input.storeId,
+      balance,
+      onHandAfter: resultingOnHand,
+    })
   const operation = await tx.stockOperation.create({
     data: {
       actorUserId: input.actorUserId,
@@ -1742,10 +1758,13 @@ export async function finalizeStockCount(
   db: PrismaClient,
   input: FinalizeStockCountInput,
 ) {
-  return db.$transaction((tx) => finalizeStockCountInTransaction(tx, input), {
-    maxWait: 10_000,
-    timeout: 30_000,
-  })
+  const alerts = businessAlertPushScope(db)
+  const operation = await db.$transaction(
+    (tx) => finalizeStockCountInTransaction(alerts.track(tx), input),
+    { maxWait: 10_000, timeout: 30_000 },
+  )
+  await alerts.flush()
+  return operation
 }
 
 /** Compose the canonical count command with its caller's transaction. */
@@ -1864,6 +1883,12 @@ export async function finalizeStockCountInTransaction(
         "A counted Balance Source changed during finalization.",
       )
     }
+    await recordStockDecreaseAlertInTransaction(tx, {
+      tenantId: input.tenantId,
+      storeId: count.storeId,
+      balance: line.balanceSource,
+      onHandAfter: line.observedQuantity,
+    })
     const canonicalEffect =
       line.balanceSource.kind === StockBalanceKind.SHARED_POOL
         ? line.varianceQuantity.toFixed()

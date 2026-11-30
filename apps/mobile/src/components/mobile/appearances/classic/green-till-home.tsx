@@ -33,6 +33,7 @@ import {
 import { SetupAssistantEntry } from "@/components/mobile/setup-assistant/setup-assistant-entry"
 import { OwnerSignupHomeCards } from "@/components/mobile/sign-up/owner-signup-home-cards"
 import { StatusBanner } from "@/components/mobile/status-banner"
+import { OnlineStoreHomeCard } from "@/components/mobile/storefront/online-store-home-card"
 import type { IconKeys } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
@@ -159,12 +160,16 @@ export function GreenTillOwnerHome(props: GreenTillOwnerHomeProps) {
     return (
       <View>
         <SetupHome {...props} />
+        <OnlineStoreHomeCard placement="top" />
+        <OnlineStoreHomeCard placement="bottom" />
         <OwnerSignupHomeCards />
       </View>
     )
   return (
     <View>
+      <OnlineStoreHomeCard placement="top" />
       <EverydayHome {...props} />
+      <OnlineStoreHomeCard placement="bottom" />
       <OwnerSignupHomeCards />
     </View>
   )

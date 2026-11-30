@@ -5,6 +5,7 @@ import { accountPrivacyRouter } from "./account-privacy"
 import { activityRouter } from "./activity"
 import { assistantRouter } from "./assistant"
 import { authRouter } from "./auth"
+import { businessAlertsRouter } from "./business-alerts"
 import { businessBankingRouter } from "./business-banking"
 import { businessNotificationsRouter } from "./business-notifications"
 import { businessReportingRouter } from "./business-reporting"
@@ -54,6 +55,7 @@ const qaAccessRegistration: { qaAccess: typeof qaAccessRouter } =
 export const appRouter = createTRPCRouter({
   assistantChannels: assistantChannelsRouter,
   activity: activityRouter,
+  businessAlerts: businessAlertsRouter,
   businessNotifications: businessNotificationsRouter,
   businessReporting: businessReportingRouter,
   businessBanking: businessBankingRouter,

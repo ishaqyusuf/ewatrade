@@ -15,6 +15,10 @@ import {
   StockOperationType,
   StockTransferStatus,
 } from "../../generated/prisma/enums"
+import {
+  businessAlertPushScope,
+  recordStockDecreaseAlertInTransaction,
+} from "./business-alerts"
 import { CatalogError } from "./catalog"
 import { recordInventoryCloseoutFinanceInTransaction } from "./finance/posting"
 import { recordInventoryRelocationValuationInTransaction } from "./finance/valuation-relocations"
@@ -243,6 +247,17 @@ async function postCustodyMovement(
     )
   }
 
+  // Stock sent to another Store leaves this one: it can cross a stock level.
+  if (
+    input.type === "transfer" &&
+    input.sourceBalance.custodyType === StockCustodyType.STORE
+  )
+    await recordStockDecreaseAlertInTransaction(tx, {
+      tenantId: input.tenantId,
+      storeId: input.sourceBalance.storeId,
+      balance: input.sourceBalance,
+      onHandAfter: sourceResult,
+    })
   const canonicalQuantity = multiplyExactDecimals(
     quantity,
     input.sourceBalance.inventoryUnit.factor.toFixed(),
@@ -472,10 +487,14 @@ export async function createAndDispatchStockTransfer(
   db: PrismaClient,
   input: DispatchStockTransferInput,
 ) {
-  return db.$transaction(
-    (tx) => createAndDispatchStockTransferInTransaction(tx, input),
+  const alerts = businessAlertPushScope(db)
+  const transfer = await db.$transaction(
+    (tx) =>
+      createAndDispatchStockTransferInTransaction(alerts.track(tx), input),
     { ...TRANSACTION_OPTIONS },
   )
+  await alerts.flush()
+  return transfer
 }
 
 export async function createAndDispatchStockTransferInTransaction(

@@ -11,6 +11,7 @@ import {
   ClassicMoreSection,
   ClassicMoreWorkspace,
 } from "@/components/mobile/appearances/classic/more-screen"
+import { useBusinessAlertCount } from "@/components/mobile/business-alerts/use-business-alert-push"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Icon } from "@/components/ui/icon"
 import { useModal } from "@/components/ui/modal"
@@ -179,6 +180,8 @@ function MoreContent({
       },
     }),
   )
+  const alertCount = useBusinessAlertCount(!account)
+  const alertDetail = alertCount > 0 ? `${alertCount} new` : "No new alerts"
   const stagedRecords = (offlineRecords.data ?? []).filter(
     (record) => record.reviewKind === "approval",
   )
@@ -378,11 +381,13 @@ function MoreContent({
                     (item.id === "app-theme"
                       ? themeOverride.charAt(0).toUpperCase() +
                         themeOverride.slice(1)
-                      : item.id === "inventory" && item.disabled
-                        ? "Add an item to enable inventory"
-                        : item.id === "sync-offline"
-                          ? `${offlineSettings.data ? (offlineSettings.data.approvalRequired ? "Staff approval on" : "Staff approval off") : "Approval settings unavailable"} · ${offlineRecords.data ? `${stagedRecords.length} waiting` : "Review count unavailable"}`
-                          : undefined)
+                      : item.id === "alerts"
+                        ? alertDetail
+                        : item.id === "inventory" && item.disabled
+                          ? "Add an item to enable inventory"
+                          : item.id === "sync-offline"
+                            ? `${offlineSettings.data ? (offlineSettings.data.approvalRequired ? "Staff approval on" : "Staff approval off") : "Approval settings unavailable"} · ${offlineRecords.data ? `${stagedRecords.length} waiting` : "Review count unavailable"}`
+                            : undefined)
                   }
                   item={item}
                   key={item.id}

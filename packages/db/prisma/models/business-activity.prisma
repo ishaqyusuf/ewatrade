@@ -44,6 +44,7 @@ model BusinessActivityEvent {
   storeScopes           BusinessActivityStoreScope[]
   outbox                BusinessActivityOutbox[]
   receipts              BusinessNotificationReceipt[]
+  pushDeliveries        BusinessPushDelivery[]
 
   // Actor/subject identifiers are retained/redacted by the commercial privacy
   // policy, independently of deleting a user's authentication Membership.
@@ -59,6 +60,8 @@ model BusinessActivityEvent {
   @@index([tenantId, subjectUserId])
   @@index([tenantId, storeId, occurredAt, id])
   @@index([tenantId, sourceKind, sourceId])
+  // Platform-wide phone alert sweeps and Oversight analytics.
+  @@index([type, recordedAt])
 }
 
 model BusinessActivityStoreScope {

@@ -99,6 +99,7 @@ describe("scheduled cadences", () => {
       "assistant.whatsapp.recovery": "*/5 * * * * sweep",
       "assistant.maintenance": "0 * * * * task",
       "auth.phone-otp-expiry": "*/5 * * * * sweep",
+      "business-alerts.delivery": "*/5 * * * * sweep",
       "catalog.ai-image.recovery": "*/5 * * * * sweep",
       "manual-payment.notification-sweep": "*/5 * * * * sweep",
       "manual-payment.outcome-sweep": "*/5 * * * * sweep",
@@ -121,6 +122,7 @@ describe("scheduled cadences", () => {
       "store-conversations.media-safety-recovery": "*/5 * * * * sweep",
       "storefront.design.recovery": "*/5 * * * * sweep",
       "storefront.release-source-check": "*/5 * * * * sweep",
+      "storefront.request-reminders": "0 * * * * sweep",
       "storefront.template-update-emails": "0 * * * * sweep",
       "tenant.photo.erasure": "0 * * * * task",
     })

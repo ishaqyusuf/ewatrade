@@ -25,49 +25,56 @@ function request(method = "GET") {
   let membershipReads = 0
   let revoked = false
   let scoped = false
+  const membershipRow = () => {
+    if (revoked) return null
+    return {
+      id: "membership",
+      role: scoped ? "MANAGER" : "OWNER",
+      status: "ACTIVE",
+      tenantId: "tenant",
+      staffAccessMode: scoped ? "SCOPED" : "LEGACY",
+      catalogEditor: false,
+      staffStoreAssignments: scoped
+        ? [{ storeId: "store", role: "CASHIER", status: "ACTIVE" }]
+        : [],
+      tenant: {
+        id: "tenant",
+        slug: "business",
+        name: "Business",
+        type: "MERCHANT",
+        enabledModes: ["MERCHANT"],
+        currencyCode: "NGN",
+        timezone: "Africa/Lagos",
+        dataClassification: "QA",
+        qaPurgeStartedAt: null,
+        stores: [
+          {
+            id: "store",
+            slug: "store",
+            name: "Store",
+            status: "ACTIVE",
+            currencyCode: "NGN",
+            metadata: {},
+          },
+        ],
+      },
+    }
+  }
+  // Protected admission reads age and membership in one joined statement.
   const db = {
     user: {
-      findUnique: async () => {
+      findUnique: async (args?: { select?: { memberships?: unknown } }) => {
         ageReads++
-        return { ageBand: "ADULT" }
+        if (!args?.select?.memberships) return { ageBand: "ADULT" }
+        membershipReads++
+        const row = membershipRow()
+        return { ageBand: "ADULT", memberships: row ? [row] : [] }
       },
     },
     membership: {
       findFirst: async () => {
         membershipReads++
-        if (revoked) return null
-        return {
-          id: "membership",
-          role: scoped ? "MANAGER" : "OWNER",
-          status: "ACTIVE",
-          tenantId: "tenant",
-          staffAccessMode: scoped ? "SCOPED" : "LEGACY",
-          catalogEditor: false,
-          staffStoreAssignments: scoped
-            ? [{ storeId: "store", role: "CASHIER", status: "ACTIVE" }]
-            : [],
-          tenant: {
-            id: "tenant",
-            slug: "business",
-            name: "Business",
-            type: "MERCHANT",
-            enabledModes: ["MERCHANT"],
-            currencyCode: "NGN",
-            timezone: "Africa/Lagos",
-            dataClassification: "QA",
-            qaPurgeStartedAt: null,
-            stores: [
-              {
-                id: "store",
-                slug: "store",
-                name: "Store",
-                status: "ACTIVE",
-                currencyCode: "NGN",
-                metadata: {},
-              },
-            ],
-          },
-        }
+        return membershipRow()
       },
     },
   }
@@ -299,5 +306,6 @@ test("seeded workspace GETs cannot satisfy mutation, recovery or changed QA scop
     membershipId: "membership",
   }
   await expect(caller.first()).rejects.toMatchObject({ code: "FORBIDDEN" })
-  expect(state.counts()).toEqual({ ageReads: 2, membershipReads: 3 })
+  // The unseeded age read is the joined admission statement (one round trip).
+  expect(state.counts()).toEqual({ ageReads: 2, membershipReads: 4 })
 })

@@ -36,6 +36,7 @@ import {
   WorkAuthorizationPolicy,
   WorkAuthorizationStatus,
 } from "../../generated/prisma/enums"
+import { businessAlertPushScope } from "./business-alerts"
 import { CatalogError } from "./catalog"
 import {
   type CommercialOrderCustomLineInput,
@@ -113,6 +114,12 @@ export type CommercialOrderCatalogLineInput = {
   offeringId: string
   progressiveAvailabilityAttestationId?: string
   quantity: string
+  /**
+   * Storefront item with no stock balance at all ("stocked on demand"): the
+   * Order is confirmed without a stock reservation. Items with a balance must
+   * never set this; they reserve as usual.
+   */
+  stockedOnDemand?: boolean
   trustedUnitPriceMinor?: number
 }
 
@@ -1062,7 +1069,8 @@ export async function createCommercialOrderGraphInTransaction(
       | undefined
     if (
       resolved.offering.kind === SellableOfferingKind.PRODUCT_UNIT &&
-      !resolved.input.progressiveAvailabilityAttestationId
+      !resolved.input.progressiveAvailabilityAttestationId &&
+      !resolved.input.stockedOnDemand
     ) {
       if (
         !resolved.input.expectedConfigurationVersionId ||
@@ -1309,11 +1317,15 @@ export async function createCommercialOrder(
   db: PrismaClient,
   input: CreateCommercialOrderInput,
 ) {
+  const alerts = businessAlertPushScope(db)
   try {
-    return await db.$transaction(
-      (tx) => createCommercialOrderInTransaction(tx, input),
+    const order = await db.$transaction(
+      (tx) => createCommercialOrderInTransaction(alerts.track(tx), input),
       { maxWait: 10_000, timeout: 30_000 },
     )
+    // Stock alerts from this sale go out now that it has committed.
+    await alerts.flush()
+    return order
   } catch (error) {
     if (
       !(error instanceof Prisma.PrismaClientKnownRequestError) ||
