@@ -60,7 +60,11 @@ export function OnlineStoreHomeCard({
   // button once live (the Online store screen has Open and the address).
   return (
     <View
-      className="mt-4 rounded-[20px] bg-card shadow-sm"
+      className={cn(
+        "rounded-[20px] bg-card shadow-sm",
+        // Above today's sales it needs room below; at the bottom, above.
+        placement === "top" ? "mb-4" : "mt-4",
+      )}
       testID="online-store-home-card"
     >
       <View className="overflow-hidden rounded-[20px]">
