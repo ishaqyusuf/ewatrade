@@ -3,7 +3,7 @@
 Play Console Data safety form for `com.ewatrade.app`, paid launch (Google Play
 subscriptions on). Built from the [7 November privacy review](android-safety-privacy-review-2026-11-07.md)
 inventory and current source. The owner confirmed these answers on 30 November 2026.
-The form needs to be entered in Console and sent with the release for review.
+Entered in Play Console by CSV import and saved on 30 November 2026; it is sent to Google with the next review submission.
 
 ## Overview answers
 
@@ -11,7 +11,7 @@ The form needs to be entered in Console and sent with the release for review.
 | --- | --- |
 | Collects or shares required user data | Yes |
 | All user data encrypted in transit | Yes. API, storage and provider calls use HTTPS; the generated Android config refuses cleartext traffic. |
-| Account creation methods | Username and password; OAuth (Google sign-in) |
+| Account creation methods | Username and password; Username and other authentication; OAuth (Google sign-in) |
 | Account deletion link | https://www.ewatrade.com/delete-account (also available in the app) |
 | Users can request deletion of some data without deleting the account | No |
 | Data shared with third parties | None. Hosting, email, AI and moderation providers act as service providers; merchant↔customer transfers are user-initiated. |
