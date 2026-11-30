@@ -3,7 +3,7 @@
   "shared": {
     "chatScopeRollout": {
       "status": "pass",
-      "evidence": "canUseStoreConversationFreeFormChat (packages/service-commerce/src/store-conversation-chat-scope.ts, f71c22180) allows free-form chat only for principal=account with ageBand=ADULT. Server enforcement: store-conversation-chat-authority.ts rejects guest text/voice/attachments and non-adult accounts, and staff replies need an active adult recipient (store-conversations-guest/staff, attachments, WhatsApp message repository). Present in origin/main 1ccec89cd, which Production API dpl_GDiPhoffVLVZvsmKNyTjkEjzS6pd (api.ewatrade.com, created 30 Nov 13:51:35 WAT from the Git push) serves, and in iOS build 1.0.0 (10) source 2d4424b1525c."
+      "evidence": "canUseStoreConversationFreeFormChat (packages/service-commerce/src/store-conversation-chat-scope.ts, f71c22180) allows free-form chat only for principal=account with ageBand=ADULT. Server enforcement: store-conversation-chat-authority.ts rejects guest text/voice/attachments and non-adult accounts, and staff replies need an active adult recipient (store-conversations-guest/staff, attachments, WhatsApp message repository). Present in origin/main 1ccec89cd and unchanged in a7f98a409; Production API dpl_FyX3kvDgDgnLrEnSVirc3UMEkAu1 (api.ewatrade.com, redeployed 30 Nov 14:42 WAT with store checkout open) serves it, and in iOS build 1.0.0 (10) source 2d4424b1525c."
     },
     "legalNotices": {
       "status": "pass",
