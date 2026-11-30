@@ -6,9 +6,9 @@ MANUAL in App Store Connect, so nothing goes live until you click Release.
 
 ## Item 4 — App Store age rating
 
-Done 30 Nov: override to **13+** saved (calculated 4+). Account minimum age in the
-Store chat and live AI are 18+ and enforced by the server. Record your choice in
-the gate file (`ios.platformClassification`).
+Done 30 Nov: override to **13+** saved (calculated 4+), matching the Terms'
+minimum account age of 13. Free-form Store chat and live AI stay 18+ on the
+server. Recorded as passed in the gate file (`ios.platformClassification`).
 
 ## Item 5 — TestFlight run on build 1.0.0 (10)
 
