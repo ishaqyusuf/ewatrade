@@ -118,7 +118,7 @@ export function ReasonField({
             type="button"
             aria-pressed={value === chip}
             className={cn(
-              "min-h-9 rounded-full border border-border px-3 py-1 text-sm transition-colors hover:bg-muted",
+              "min-h-11 rounded-full border border-border px-4 py-1 text-sm transition-colors hover:bg-muted",
               value === chip &&
                 "border-primary bg-primary/10 text-foreground hover:bg-primary/15",
             )}

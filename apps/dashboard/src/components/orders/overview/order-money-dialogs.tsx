@@ -1,7 +1,7 @@
 "use client"
 
-import { OrderReturnSources } from "@/components/customer-ledger/order-returns/order-return-sources"
 import { ConnectedOrderPayment } from "@/components/connected-banking/connected-order-payment"
+import { OrderReturnSources } from "@/components/customer-ledger/order-returns/order-return-sources"
 import { useTRPC } from "@/trpc/client"
 import { Button, Input, MoneyInput, cn } from "@ewatrade/ui"
 import { majorToMinor, minorToMajorInput } from "@ewatrade/utils/currency"
@@ -78,7 +78,7 @@ function Choice<T extends string>({
             aria-pressed={value === option.value}
             disabled={option.disabled}
             className={cn(
-              "rounded-full border border-border px-3 py-1.5 text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50",
+              "min-h-11 rounded-full border border-border px-4 text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50",
               value === option.value &&
                 "border-primary bg-primary/10 hover:bg-primary/15",
             )}
@@ -516,12 +516,7 @@ function OrdinaryRefundDialog({
           tone="sky"
           title="Use Return items instead"
           action={
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onOpenReturn}
-            >
+            <Button type="button" variant="outline" onClick={onOpenReturn}>
               Open
             </Button>
           }
@@ -795,7 +790,7 @@ export function ReturnItemsDialog({
               <Button
                 type="button"
                 variant="outline"
-                size="icon-sm"
+                size="icon"
                 aria-label={`One less ${lineTitle(row.line)}`}
                 disabled={save.isPending || !(row.count > 0)}
                 onClick={() => step(row, -1)}
@@ -805,7 +800,7 @@ export function ReturnItemsDialog({
               <Input
                 aria-label={`${lineTitle(row.line)} returned`}
                 inputMode="decimal"
-                className="h-8 w-20 text-center tabular-nums"
+                className="h-11 w-20 text-center tabular-nums"
                 value={row.text}
                 disabled={save.isPending}
                 onChange={(event) => setCount(row.line.id, event.target.value)}
@@ -816,7 +811,7 @@ export function ReturnItemsDialog({
               <Button
                 type="button"
                 variant="outline"
-                size="icon-sm"
+                size="icon"
                 aria-label={`One more ${lineTitle(row.line)}`}
                 disabled={save.isPending || row.count >= row.max}
                 onClick={() => step(row, 1)}
@@ -830,7 +825,7 @@ export function ReturnItemsDialog({
               </p>
             ) : null}
             {row.count > 0 && !row.invalid ? (
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {CONDITIONS.map((condition) => (
                   <button
                     key={condition.value}
@@ -838,7 +833,7 @@ export function ReturnItemsDialog({
                     aria-pressed={row.condition === condition.value}
                     disabled={save.isPending}
                     className={cn(
-                      "rounded-full border border-border px-2.5 py-1 text-xs transition-colors hover:bg-muted",
+                      "min-h-11 rounded-full border border-border px-3.5 text-sm transition-colors hover:bg-muted",
                       row.condition === condition.value &&
                         "border-primary bg-primary/10 hover:bg-primary/15",
                     )}
