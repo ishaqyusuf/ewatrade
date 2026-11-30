@@ -77,7 +77,9 @@ export async function readPhoneAlertPolicy(db: DbClient) {
         })
       : Promise.resolve([]),
   ])
-  const names = new Map(paused.map((tenant) => [tenant.id, tenant.name]))
+  const names = new Map<string, string>(
+    paused.map((tenant): [string, string] => [tenant.id, tenant.name]),
+  )
   return {
     policy: state.policy,
     configured: state.configured,
