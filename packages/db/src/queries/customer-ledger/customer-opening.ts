@@ -1,10 +1,6 @@
 import type { PrismaClient } from "../../../generated/prisma/client"
 import { createCustomerInTransaction } from "../customers"
-import {
-  type FinanceActor,
-  assertFinanceManager,
-  lockFinanceBook,
-} from "../finance/access"
+import { type FinanceActor, lockFinanceBook } from "../finance/access"
 import { FinanceError } from "../finance/rules"
 import { ensureCustomerLedgerAccountInTransaction } from "./accounts"
 import { recordCustomerLedgerOpeningInTransaction } from "./opening"
@@ -36,7 +32,10 @@ export async function createCustomerWithOpening(
     )
   return db.$transaction(
     async (tx) => {
-      await assertFinanceManager(tx, input)
+      // Lock the book before looking for a replay: a double-submitted form
+      // then waits here and replays the first result instead of creating a
+      // second customer and failing on the reused command.
+      const book = await lockFinanceBook(tx, input)
       const previous = await tx.customerLedgerCommand.findUnique({
         where: {
           tenantId_clientCommandId: {
@@ -83,7 +82,6 @@ export async function createCustomerWithOpening(
           replayed: true as const,
         }
       }
-      const book = await lockFinanceBook(tx, input)
       const customer = await createCustomerInTransaction(tx, {
         tenantId: input.tenantId,
         ...input.customer,
