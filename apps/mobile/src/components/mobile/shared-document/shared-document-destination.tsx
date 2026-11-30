@@ -157,7 +157,7 @@ export function SharedTargetRow({
           <Text className="text-xs text-muted-foreground">{detail}</Text>
         ) : null}
       </View>
-      <Icon name="ChevronRight" className="size-4 text-muted-foreground" />
+      <Icon name="ChevronRight" className="size-[16px] text-muted-foreground" />
     </Pressable>
   )
 }

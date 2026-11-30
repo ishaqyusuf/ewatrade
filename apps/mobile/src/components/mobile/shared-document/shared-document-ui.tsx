@@ -46,7 +46,7 @@ export function SharedFileLabel({ document }: { document: SharedDocument }) {
       <View className="size-10 items-center justify-center rounded-xl bg-accent">
         <Icon
           name={isPdf ? "FileText" : "Image"}
-          className="size-5 text-primary"
+          className="size-[20px] text-primary"
         />
       </View>
       <View className="min-w-0 flex-1">
@@ -79,7 +79,7 @@ export function PreviewControl({
       disabled={disabled}
       onPress={onPress}
     >
-      <Icon name={icon} className="size-5 text-foreground" />
+      <Icon name={icon} className="size-[20px] text-foreground" />
     </Pressable>
   )
 }

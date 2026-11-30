@@ -365,7 +365,7 @@ export function SharedDocumentScreen({
                   >
                     <Icon
                       name={action.icon}
-                      className={`size-5 ${disabled ? "text-muted-foreground" : action.ink}`}
+                      className={`size-[20px] ${disabled ? "text-muted-foreground" : action.ink}`}
                     />
                   </View>
                   <View className="min-w-0 flex-1">
@@ -381,7 +381,7 @@ export function SharedDocumentScreen({
                   {disabled ? null : (
                     <Icon
                       name="ChevronRight"
-                      className="size-4 text-muted-foreground"
+                      className="size-[16px] text-muted-foreground"
                     />
                   )}
                 </Pressable>
