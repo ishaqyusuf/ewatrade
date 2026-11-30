@@ -1,6 +1,7 @@
 import { ActionButton } from "@/components/mobile/action-button"
 import { MobileWorkflowChrome } from "@/components/mobile/appearances/workflow-chrome"
 import { useSaveOfferingBarcode } from "@/components/mobile/catalog-item/save-offering-barcode"
+import { EmptyState } from "@/components/mobile/empty-state"
 import { FloatingSearchField } from "@/components/mobile/floating-search-field"
 import { RowDivider } from "@/components/mobile/green-till/kit"
 import { StatusBanner } from "@/components/mobile/status-banner"
@@ -210,9 +211,21 @@ export function LinkBarcodeScreen({
                   </View>
                 </SkeletonGroup>
               ) : items.error ? null : (
-                <Text className="py-6 text-center text-sm text-muted-foreground">
-                  {query ? "No goods match" : "No goods yet"}
-                </Text>
+                <EmptyState
+                  actionLabel={query ? "Clear search" : undefined}
+                  actionProps={{
+                    onPress: () => setSearch(""),
+                    variant: "outline",
+                  }}
+                  icon="Search"
+                  message={
+                    query
+                      ? "Check the spelling, or search by another word."
+                      : "Add goods to your catalog, then link this barcode."
+                  }
+                  title={query ? "No goods match" : "No goods yet"}
+                  variant="flat"
+                />
               )
             }
             renderItem={({ item: group }) => (
