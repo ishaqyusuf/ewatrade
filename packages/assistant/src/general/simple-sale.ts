@@ -196,6 +196,21 @@ export function saleFactsFromText(input: string): Partial<SimpleSale> {
   const paid = explicitPaid ?? orderAmount ?? bareAmount
   if (facts.partial && explicitPaid && orderAmount && !total)
     facts.totalMinor = textAmount(orderAmount)
+  // "Sold eggs for 6,000, paid 2,000": the amount after "for" is the full
+  // total. Without this the paid amount became the total and the balance
+  // the customer still owes was lost. "for 2 crates" is a quantity, not money,
+  // so the amount must end the phrase.
+  const forTotal =
+    !total && explicitPaid
+      ? withoutTotal.match(
+          new RegExp(
+            `\\bfor\\s*[₦N]?\\s*(${amountPattern})(?=\\s*(?:(?:naira|paid|and|but)\\b|[,;\\n]|\\.(?!\\d)|$))`,
+            "iu",
+          ),
+        )?.[1]
+      : undefined
+  if (forTotal && textAmount(forTotal) > textAmount(explicitPaid ?? ""))
+    facts.totalMinor = textAmount(forTotal)
   if (paid) facts.receivedMinor = textAmount(paid)
   if (
     facts.totalMinor !== undefined &&

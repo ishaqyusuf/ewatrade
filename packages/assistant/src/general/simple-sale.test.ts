@@ -223,3 +223,24 @@ test("explicit non-sale funding never starts a sale", () => {
     expect(isSimpleSaleIntent(text)).toBe(false)
   expect(isSimpleSaleIntent("Sale 20k paid to cash")).toBe(true)
 })
+
+test("an amount after 'for' is the sale total, so a part payment keeps its balance", () => {
+  expect(
+    saleFactsFromText(
+      "Walk-in bought J07 T9 phone poultry sale for 6000, paid 2000 cash",
+    ),
+  ).toMatchObject({ totalMinor: 600000, receivedMinor: 200000, partial: true })
+  expect(saleFactsFromText("sold eggs for ₦6,000 paid 2,000")).toMatchObject({
+    totalMinor: 600000,
+    receivedMinor: 200000,
+    partial: true,
+  })
+  // A quantity after "for" is not money.
+  expect(saleFactsFromText("sold for 2 crates, paid 5000")).toEqual({
+    receivedMinor: 500000,
+  })
+  // Fully paid stays fully paid.
+  expect(saleFactsFromText("sold eggs for 5000, paid 5000")).toEqual({
+    receivedMinor: 500000,
+  })
+})
