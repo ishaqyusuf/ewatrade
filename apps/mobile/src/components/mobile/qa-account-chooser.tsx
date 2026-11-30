@@ -61,7 +61,13 @@ export function QaAccountChooser() {
       <QaFab
         accessibilityHint="Shows businesses registered for the active QA Domain"
         accessibilityLabel={`Open ${groups.length} QA businesses`}
-        count={groups.length}
+        // No count until the first profile read lands: "0" while loading
+        // reads as "no QA businesses".
+        count={
+          qa.profilesLoading && qa.profiles.length === 0
+            ? undefined
+            : groups.length
+        }
         onPress={() =>
           // Many businesses: a full-screen list with bottom search.
           full ? router.push("/qa-businesses-modal") : modal.present()
