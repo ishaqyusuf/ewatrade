@@ -6,7 +6,11 @@ test("QA hostnames share the suffixed workspace identity on local and production
   const slug = withQaWorkspaceSuffix("Hello", true)
   expect(slug).toBe("hello-qa")
   for (const [surface, local, production] of [
-    ["storefront", "hello-qa-storefront.localhost", "hello-qa.ewatrade.com"],
+    [
+      "storefront",
+      "hello-qa.ewatrade-storefront.localhost",
+      "hello-qa.ewatrade.com",
+    ],
     ["pos", "hello-qa-pos.localhost", "hello-qa-pos.ewatrade.com"],
   ] as const) {
     for (const [platformDomain, expected] of [
