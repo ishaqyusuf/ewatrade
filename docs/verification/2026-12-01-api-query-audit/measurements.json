@@ -1,0 +1,2942 @@
+{
+  "before": {
+    "inbox1": {
+      "samples": [
+        602.1,
+        602.4,
+        603.7,
+        601.1,
+        600.6
+      ],
+      "statements": 3,
+      "plans": [
+        {
+          "shape": "f92ad07e4669",
+          "planMs": 1.26,
+          "executionMs": 0.63,
+          "root": {
+            "Node Type": "Limit",
+            "Actual Rows": 2,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.522,
+            "Shared Hit Blocks": 155,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Sort",
+                "Actual Rows": 2,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.521,
+                "Shared Hit Blocks": 155,
+                "Shared Read Blocks": 0,
+                "Sort Method": "top-N heapsort",
+                "Plans": [
+                  {
+                    "Node Type": "Nested Loop",
+                    "Actual Rows": 6,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.511,
+                    "Shared Hit Blocks": 155,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 6,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.428,
+                        "Shared Hit Blocks": 124,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Actual Rows": 6,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 0.397,
+                            "Shared Hit Blocks": 118,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Nested Loop",
+                                "Actual Rows": 6,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.028,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "StorefrontServiceRequestContext",
+                                    "Actual Rows": 6,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.011,
+                                    "Rows Removed by Filter": 3,
+                                    "Shared Hit Blocks": 1,
+                                    "Shared Read Blocks": 0
+                                  },
+                                  {
+                                    "Node Type": "Materialize",
+                                    "Actual Rows": 4,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.002,
+                                    "Shared Hit Blocks": 1,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "ServiceRequest",
+                                        "Actual Rows": 6,
+                                        "Actual Loops": 1,
+                                        "Actual Total Time": 0.005,
+                                        "Rows Removed by Filter": 11,
+                                        "Shared Hit Blocks": 1,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Limit",
+                                "Actual Rows": 1,
+                                "Actual Loops": 6,
+                                "Actual Total Time": 0.061,
+                                "Shared Hit Blocks": 116,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Nested Loop",
+                                    "Actual Rows": 1,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.061,
+                                    "Shared Hit Blocks": 116,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Nested Loop",
+                                        "Actual Rows": 1,
+                                        "Actual Loops": 6,
+                                        "Actual Total Time": 0.009,
+                                        "Shared Hit Blocks": 24,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Seq Scan",
+                                            "Relation Name": "ServiceRequest",
+                                            "Actual Rows": 1,
+                                            "Actual Loops": 6,
+                                            "Actual Total Time": 0.002,
+                                            "Rows Removed by Filter": 14,
+                                            "Shared Hit Blocks": 6,
+                                            "Shared Read Blocks": 0
+                                          },
+                                          {
+                                            "Node Type": "Limit",
+                                            "Actual Rows": 1,
+                                            "Actual Loops": 6,
+                                            "Actual Total Time": 0.006,
+                                            "Shared Hit Blocks": 18,
+                                            "Shared Read Blocks": 0,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Seq Scan",
+                                                "Relation Name": "Store",
+                                                "Actual Rows": 1,
+                                                "Actual Loops": 6,
+                                                "Actual Total Time": 0.006,
+                                                "Rows Removed by Filter": 31,
+                                                "Shared Hit Blocks": 18,
+                                                "Shared Read Blocks": 0
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "Node Type": "Aggregate",
+                                        "Actual Rows": 1,
+                                        "Actual Loops": 6,
+                                        "Actual Total Time": 0.041,
+                                        "Shared Hit Blocks": 85,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Nested Loop",
+                                            "Actual Rows": 2,
+                                            "Actual Loops": 6,
+                                            "Actual Total Time": 0.025,
+                                            "Shared Hit Blocks": 85,
+                                            "Shared Read Blocks": 0,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Seq Scan",
+                                                "Relation Name": "ServiceRequestLine",
+                                                "Actual Rows": 2,
+                                                "Actual Loops": 6,
+                                                "Actual Total Time": 0.004,
+                                                "Rows Removed by Filter": 23,
+                                                "Shared Hit Blocks": 6,
+                                                "Shared Read Blocks": 0
+                                              },
+                                              {
+                                                "Node Type": "Limit",
+                                                "Actual Rows": 1,
+                                                "Actual Loops": 12,
+                                                "Actual Total Time": 0.01,
+                                                "Shared Hit Blocks": 79,
+                                                "Shared Read Blocks": 0,
+                                                "Plans": [
+                                                  {
+                                                    "Node Type": "Nested Loop",
+                                                    "Actual Rows": 1,
+                                                    "Actual Loops": 12,
+                                                    "Actual Total Time": 0.01,
+                                                    "Shared Hit Blocks": 79,
+                                                    "Shared Read Blocks": 0,
+                                                    "Plans": [
+                                                      {
+                                                        "Node Type": "Index Scan",
+                                                        "Relation Name": "SellableOffering",
+                                                        "Index Name": "SellableOffering_pkey",
+                                                        "Actual Rows": 1,
+                                                        "Actual Loops": 12,
+                                                        "Actual Total Time": 0.002,
+                                                        "Shared Hit Blocks": 36,
+                                                        "Shared Read Blocks": 0
+                                                      },
+                                                      {
+                                                        "Node Type": "Limit",
+                                                        "Actual Rows": 1,
+                                                        "Actual Loops": 12,
+                                                        "Actual Total Time": 0.002,
+                                                        "Shared Hit Blocks": 36,
+                                                        "Shared Read Blocks": 0,
+                                                        "Plans": [
+                                                          {
+                                                            "Node Type": "Index Scan",
+                                                            "Relation Name": "CatalogItem",
+                                                            "Index Name": "CatalogItem_pkey",
+                                                            "Actual Rows": 1,
+                                                            "Actual Loops": 12,
+                                                            "Actual Total Time": 0.002,
+                                                            "Shared Hit Blocks": 36,
+                                                            "Shared Read Blocks": 0
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Aggregate",
+                            "Actual Rows": 1,
+                            "Actual Loops": 6,
+                            "Actual Total Time": 0.005,
+                            "Shared Hit Blocks": 6,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Limit",
+                                "Actual Rows": 0,
+                                "Actual Loops": 6,
+                                "Actual Total Time": 0.004,
+                                "Shared Hit Blocks": 6,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Sort",
+                                    "Actual Rows": 0,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.004,
+                                    "Shared Hit Blocks": 6,
+                                    "Shared Read Blocks": 0,
+                                    "Sort Method": "quicksort",
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "StorefrontRequestMessage",
+                                        "Actual Rows": 0,
+                                        "Actual Loops": 6,
+                                        "Actual Total Time": 0.003,
+                                        "Rows Removed by Filter": 21,
+                                        "Shared Hit Blocks": 6,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "Node Type": "Aggregate",
+                        "Actual Rows": 1,
+                        "Actual Loops": 6,
+                        "Actual Total Time": 0.013,
+                        "Shared Hit Blocks": 31,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Limit",
+                            "Actual Rows": 1,
+                            "Actual Loops": 6,
+                            "Actual Total Time": 0.011,
+                            "Shared Hit Blocks": 31,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Sort",
+                                "Actual Rows": 1,
+                                "Actual Loops": 6,
+                                "Actual Total Time": 0.011,
+                                "Shared Hit Blocks": 31,
+                                "Shared Read Blocks": 0,
+                                "Sort Method": "quicksort",
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "StorefrontMerchantAlert",
+                                    "Actual Rows": 1,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.01,
+                                    "Rows Removed by Filter": 32,
+                                    "Shared Hit Blocks": 31,
+                                    "Shared Read Blocks": 0
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "shape": "2539a0ee19c1",
+          "planMs": 0.931,
+          "executionMs": 0.175,
+          "root": {
+            "Node Type": "Limit",
+            "Actual Rows": 1,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.118,
+            "Shared Hit Blocks": 18,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Nested Loop",
+                "Actual Rows": 1,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.117,
+                "Shared Hit Blocks": 18,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Seq Scan",
+                    "Relation Name": "CommerceQuote",
+                    "Actual Rows": 1,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.013,
+                    "Rows Removed by Filter": 13,
+                    "Shared Hit Blocks": 1,
+                    "Shared Read Blocks": 0
+                  },
+                  {
+                    "Node Type": "Aggregate",
+                    "Actual Rows": 1,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.103,
+                    "Shared Hit Blocks": 17,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Limit",
+                        "Actual Rows": 1,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.091,
+                        "Shared Hit Blocks": 17,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Sort",
+                            "Actual Rows": 1,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 0.091,
+                            "Shared Hit Blocks": 17,
+                            "Shared Read Blocks": 0,
+                            "Sort Method": "quicksort",
+                            "Plans": [
+                              {
+                                "Node Type": "Nested Loop",
+                                "Actual Rows": 1,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.078,
+                                "Shared Hit Blocks": 14,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "CommerceQuoteVersion",
+                                    "Actual Rows": 1,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.007,
+                                    "Rows Removed by Filter": 13,
+                                    "Shared Hit Blocks": 1,
+                                    "Shared Read Blocks": 0
+                                  },
+                                  {
+                                    "Node Type": "Aggregate",
+                                    "Actual Rows": 1,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.047,
+                                    "Shared Hit Blocks": 5,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "CommerceQuoteLine",
+                                        "Actual Rows": 2,
+                                        "Actual Loops": 1,
+                                        "Actual Total Time": 0.005,
+                                        "Rows Removed by Filter": 20,
+                                        "Shared Hit Blocks": 1,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "shape": "fc6f11180c1a",
+          "planMs": 0.737,
+          "executionMs": 0.097,
+          "root": {
+            "Node Type": "Limit",
+            "Actual Rows": 1,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.053,
+            "Shared Hit Blocks": 12,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Nested Loop",
+                "Actual Rows": 1,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.052,
+                "Shared Hit Blocks": 12,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Index Scan",
+                    "Relation Name": "CommercialOrder",
+                    "Index Name": "CommercialOrder_tenantId_id_key",
+                    "Actual Rows": 1,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.015,
+                    "Shared Hit Blocks": 3,
+                    "Shared Read Blocks": 0
+                  },
+                  {
+                    "Node Type": "Aggregate",
+                    "Actual Rows": 1,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.024,
+                    "Shared Hit Blocks": 3,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Limit",
+                        "Actual Rows": 0,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.021,
+                        "Shared Hit Blocks": 3,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Sort",
+                            "Actual Rows": 0,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 0.021,
+                            "Shared Hit Blocks": 3,
+                            "Shared Read Blocks": 0,
+                            "Sort Method": "quicksort",
+                            "Plans": [
+                              {
+                                "Node Type": "Nested Loop",
+                                "Actual Rows": 0,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.016,
+                                "Shared Hit Blocks": 3,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "ManualPaymentLink",
+                                    "Actual Rows": 0,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.016,
+                                    "Rows Removed by Filter": 35,
+                                    "Shared Hit Blocks": 3,
+                                    "Shared Read Blocks": 0
+                                  },
+                                  {
+                                    "Node Type": "Aggregate",
+                                    "Actual Rows": 0,
+                                    "Actual Loops": 0,
+                                    "Actual Total Time": 0,
+                                    "Shared Hit Blocks": 0,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Limit",
+                                        "Actual Rows": 0,
+                                        "Actual Loops": 0,
+                                        "Actual Total Time": 0,
+                                        "Shared Hit Blocks": 0,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Sort",
+                                            "Actual Rows": 0,
+                                            "Actual Loops": 0,
+                                            "Actual Total Time": 0,
+                                            "Shared Hit Blocks": 0,
+                                            "Shared Read Blocks": 0,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Seq Scan",
+                                                "Relation Name": "ManualPaymentReport",
+                                                "Actual Rows": 0,
+                                                "Actual Loops": 0,
+                                                "Actual Total Time": 0,
+                                                "Rows Removed by Filter": 0,
+                                                "Shared Hit Blocks": 0,
+                                                "Shared Read Blocks": 0
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "size": 1
+    },
+    "inbox25": {
+      "samples": [
+        616.3,
+        615.1,
+        616.7,
+        613,
+        608.9
+      ],
+      "statements": 11,
+      "plans": [
+        {
+          "shape": "f92ad07e4669",
+          "planMs": 0.517,
+          "executionMs": 0.556,
+          "root": {
+            "Node Type": "Limit",
+            "Actual Rows": 6,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.472,
+            "Shared Hit Blocks": 134,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Sort",
+                "Actual Rows": 6,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.47,
+                "Shared Hit Blocks": 134,
+                "Shared Read Blocks": 0,
+                "Sort Method": "quicksort",
+                "Plans": [
+                  {
+                    "Node Type": "Nested Loop",
+                    "Actual Rows": 6,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.461,
+                    "Shared Hit Blocks": 134,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 6,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.386,
+                        "Shared Hit Blocks": 110,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Actual Rows": 6,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 0.358,
+                            "Shared Hit Blocks": 104,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Nested Loop",
+                                "Actual Rows": 6,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.028,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "StorefrontServiceRequestContext",
+                                    "Actual Rows": 6,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.012,
+                                    "Rows Removed by Filter": 3,
+                                    "Shared Hit Blocks": 1,
+                                    "Shared Read Blocks": 0
+                                  },
+                                  {
+                                    "Node Type": "Materialize",
+                                    "Actual Rows": 4,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.002,
+                                    "Shared Hit Blocks": 1,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "ServiceRequest",
+                                        "Actual Rows": 6,
+                                        "Actual Loops": 1,
+                                        "Actual Total Time": 0.005,
+                                        "Rows Removed by Filter": 11,
+                                        "Shared Hit Blocks": 1,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Limit",
+                                "Actual Rows": 1,
+                                "Actual Loops": 6,
+                                "Actual Total Time": 0.054,
+                                "Shared Hit Blocks": 102,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Nested Loop",
+                                    "Actual Rows": 1,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.054,
+                                    "Shared Hit Blocks": 102,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Nested Loop",
+                                        "Actual Rows": 1,
+                                        "Actual Loops": 6,
+                                        "Actual Total Time": 0.009,
+                                        "Shared Hit Blocks": 24,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Seq Scan",
+                                            "Relation Name": "ServiceRequest",
+                                            "Actual Rows": 1,
+                                            "Actual Loops": 6,
+                                            "Actual Total Time": 0.002,
+                                            "Rows Removed by Filter": 14,
+                                            "Shared Hit Blocks": 6,
+                                            "Shared Read Blocks": 0
+                                          },
+                                          {
+                                            "Node Type": "Limit",
+                                            "Actual Rows": 1,
+                                            "Actual Loops": 6,
+                                            "Actual Total Time": 0.006,
+                                            "Shared Hit Blocks": 18,
+                                            "Shared Read Blocks": 0,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Seq Scan",
+                                                "Relation Name": "Store",
+                                                "Actual Rows": 1,
+                                                "Actual Loops": 6,
+                                                "Actual Total Time": 0.005,
+                                                "Rows Removed by Filter": 31,
+                                                "Shared Hit Blocks": 18,
+                                                "Shared Read Blocks": 0
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "Node Type": "Aggregate",
+                                        "Actual Rows": 1,
+                                        "Actual Loops": 6,
+                                        "Actual Total Time": 0.037,
+                                        "Shared Hit Blocks": 78,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Nested Loop",
+                                            "Actual Rows": 2,
+                                            "Actual Loops": 6,
+                                            "Actual Total Time": 0.022,
+                                            "Shared Hit Blocks": 78,
+                                            "Shared Read Blocks": 0,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Seq Scan",
+                                                "Relation Name": "ServiceRequestLine",
+                                                "Actual Rows": 2,
+                                                "Actual Loops": 6,
+                                                "Actual Total Time": 0.004,
+                                                "Rows Removed by Filter": 23,
+                                                "Shared Hit Blocks": 6,
+                                                "Shared Read Blocks": 0
+                                              },
+                                              {
+                                                "Node Type": "Limit",
+                                                "Actual Rows": 1,
+                                                "Actual Loops": 12,
+                                                "Actual Total Time": 0.009,
+                                                "Shared Hit Blocks": 72,
+                                                "Shared Read Blocks": 0,
+                                                "Plans": [
+                                                  {
+                                                    "Node Type": "Nested Loop",
+                                                    "Actual Rows": 1,
+                                                    "Actual Loops": 12,
+                                                    "Actual Total Time": 0.008,
+                                                    "Shared Hit Blocks": 72,
+                                                    "Shared Read Blocks": 0,
+                                                    "Plans": [
+                                                      {
+                                                        "Node Type": "Index Scan",
+                                                        "Relation Name": "SellableOffering",
+                                                        "Index Name": "SellableOffering_pkey",
+                                                        "Actual Rows": 1,
+                                                        "Actual Loops": 12,
+                                                        "Actual Total Time": 0.002,
+                                                        "Shared Hit Blocks": 36,
+                                                        "Shared Read Blocks": 0
+                                                      },
+                                                      {
+                                                        "Node Type": "Limit",
+                                                        "Actual Rows": 1,
+                                                        "Actual Loops": 12,
+                                                        "Actual Total Time": 0.003,
+                                                        "Shared Hit Blocks": 36,
+                                                        "Shared Read Blocks": 0,
+                                                        "Plans": [
+                                                          {
+                                                            "Node Type": "Index Scan",
+                                                            "Relation Name": "CatalogItem",
+                                                            "Index Name": "CatalogItem_pkey",
+                                                            "Actual Rows": 1,
+                                                            "Actual Loops": 12,
+                                                            "Actual Total Time": 0.003,
+                                                            "Shared Hit Blocks": 36,
+                                                            "Shared Read Blocks": 0
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Aggregate",
+                            "Actual Rows": 1,
+                            "Actual Loops": 6,
+                            "Actual Total Time": 0.004,
+                            "Shared Hit Blocks": 6,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Limit",
+                                "Actual Rows": 0,
+                                "Actual Loops": 6,
+                                "Actual Total Time": 0.004,
+                                "Shared Hit Blocks": 6,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Sort",
+                                    "Actual Rows": 0,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.003,
+                                    "Shared Hit Blocks": 6,
+                                    "Shared Read Blocks": 0,
+                                    "Sort Method": "quicksort",
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "StorefrontRequestMessage",
+                                        "Actual Rows": 0,
+                                        "Actual Loops": 6,
+                                        "Actual Total Time": 0.002,
+                                        "Rows Removed by Filter": 21,
+                                        "Shared Hit Blocks": 6,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "Node Type": "Aggregate",
+                        "Actual Rows": 1,
+                        "Actual Loops": 6,
+                        "Actual Total Time": 0.012,
+                        "Shared Hit Blocks": 24,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Limit",
+                            "Actual Rows": 1,
+                            "Actual Loops": 6,
+                            "Actual Total Time": 0.01,
+                            "Shared Hit Blocks": 24,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Sort",
+                                "Actual Rows": 1,
+                                "Actual Loops": 6,
+                                "Actual Total Time": 0.01,
+                                "Shared Hit Blocks": 24,
+                                "Shared Read Blocks": 0,
+                                "Sort Method": "quicksort",
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "StorefrontMerchantAlert",
+                                    "Actual Rows": 1,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.007,
+                                    "Rows Removed by Filter": 32,
+                                    "Shared Hit Blocks": 24,
+                                    "Shared Read Blocks": 0
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "shape": "2539a0ee19c1",
+          "planMs": 0.312,
+          "executionMs": 0.133,
+          "root": {
+            "Node Type": "Limit",
+            "Actual Rows": 1,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.089,
+            "Shared Hit Blocks": 3,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Nested Loop",
+                "Actual Rows": 1,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.088,
+                "Shared Hit Blocks": 3,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Seq Scan",
+                    "Relation Name": "CommerceQuote",
+                    "Actual Rows": 1,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.016,
+                    "Rows Removed by Filter": 13,
+                    "Shared Hit Blocks": 1,
+                    "Shared Read Blocks": 0
+                  },
+                  {
+                    "Node Type": "Aggregate",
+                    "Actual Rows": 1,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.07,
+                    "Shared Hit Blocks": 2,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Limit",
+                        "Actual Rows": 1,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.058,
+                        "Shared Hit Blocks": 2,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Sort",
+                            "Actual Rows": 1,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 0.058,
+                            "Shared Hit Blocks": 2,
+                            "Shared Read Blocks": 0,
+                            "Sort Method": "quicksort",
+                            "Plans": [
+                              {
+                                "Node Type": "Nested Loop",
+                                "Actual Rows": 1,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.052,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "CommerceQuoteVersion",
+                                    "Actual Rows": 1,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.006,
+                                    "Rows Removed by Filter": 13,
+                                    "Shared Hit Blocks": 1,
+                                    "Shared Read Blocks": 0
+                                  },
+                                  {
+                                    "Node Type": "Aggregate",
+                                    "Actual Rows": 1,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.033,
+                                    "Shared Hit Blocks": 1,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "CommerceQuoteLine",
+                                        "Actual Rows": 2,
+                                        "Actual Loops": 1,
+                                        "Actual Total Time": 0.005,
+                                        "Rows Removed by Filter": 20,
+                                        "Shared Hit Blocks": 1,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "shape": "fc6f11180c1a",
+          "planMs": 0.337,
+          "executionMs": 0.095,
+          "root": {
+            "Node Type": "Limit",
+            "Actual Rows": 1,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.045,
+            "Shared Hit Blocks": 6,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Nested Loop",
+                "Actual Rows": 1,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.044,
+                "Shared Hit Blocks": 6,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Index Scan",
+                    "Relation Name": "CommercialOrder",
+                    "Index Name": "CommercialOrder_tenantId_id_key",
+                    "Actual Rows": 1,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.018,
+                    "Shared Hit Blocks": 3,
+                    "Shared Read Blocks": 0
+                  },
+                  {
+                    "Node Type": "Aggregate",
+                    "Actual Rows": 1,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.022,
+                    "Shared Hit Blocks": 3,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Limit",
+                        "Actual Rows": 0,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.02,
+                        "Shared Hit Blocks": 3,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Sort",
+                            "Actual Rows": 0,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 0.019,
+                            "Shared Hit Blocks": 3,
+                            "Shared Read Blocks": 0,
+                            "Sort Method": "quicksort",
+                            "Plans": [
+                              {
+                                "Node Type": "Nested Loop",
+                                "Actual Rows": 0,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.016,
+                                "Shared Hit Blocks": 3,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "ManualPaymentLink",
+                                    "Actual Rows": 0,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.015,
+                                    "Rows Removed by Filter": 35,
+                                    "Shared Hit Blocks": 3,
+                                    "Shared Read Blocks": 0
+                                  },
+                                  {
+                                    "Node Type": "Aggregate",
+                                    "Actual Rows": 0,
+                                    "Actual Loops": 0,
+                                    "Actual Total Time": 0,
+                                    "Shared Hit Blocks": 0,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Limit",
+                                        "Actual Rows": 0,
+                                        "Actual Loops": 0,
+                                        "Actual Total Time": 0,
+                                        "Shared Hit Blocks": 0,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Sort",
+                                            "Actual Rows": 0,
+                                            "Actual Loops": 0,
+                                            "Actual Total Time": 0,
+                                            "Shared Hit Blocks": 0,
+                                            "Shared Read Blocks": 0,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Seq Scan",
+                                                "Relation Name": "ManualPaymentReport",
+                                                "Actual Rows": 0,
+                                                "Actual Loops": 0,
+                                                "Actual Total Time": 0,
+                                                "Rows Removed by Filter": 0,
+                                                "Shared Hit Blocks": 0,
+                                                "Shared Read Blocks": 0
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "size": 6
+    },
+    "payments": {
+      "samples": [
+        400.3,
+        400.6,
+        401.1,
+        400.4,
+        400.2
+      ],
+      "statements": 2,
+      "plans": [
+        {
+          "shape": "0a04123bdef1",
+          "planMs": 0.098,
+          "executionMs": 0.101,
+          "root": {
+            "Node Type": "Sort",
+            "Actual Rows": 1,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.072,
+            "Shared Hit Blocks": 12,
+            "Shared Read Blocks": 0,
+            "Sort Method": "quicksort",
+            "Plans": [
+              {
+                "Node Type": "Aggregate",
+                "Actual Rows": 1,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.066,
+                "Shared Hit Blocks": 12,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Seq Scan",
+                    "Relation Name": "CommercialOrder",
+                    "Actual Rows": 63,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.051,
+                    "Rows Removed by Filter": 115,
+                    "Shared Hit Blocks": 12,
+                    "Shared Read Blocks": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "shape": "739872b51b24",
+          "planMs": 0.496,
+          "executionMs": 0.402,
+          "root": {
+            "Node Type": "Sort",
+            "Actual Rows": 2,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.343,
+            "Shared Hit Blocks": 39,
+            "Shared Read Blocks": 0,
+            "Sort Method": "quicksort",
+            "Plans": [
+              {
+                "Node Type": "Aggregate",
+                "Actual Rows": 2,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.325,
+                "Shared Hit Blocks": 34,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Hash Join",
+                    "Actual Rows": 39,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.293,
+                    "Shared Hit Blocks": 28,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Seq Scan",
+                        "Relation Name": "CommercialOrder",
+                        "Actual Rows": 178,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.05,
+                        "Rows Removed by Filter": 0,
+                        "Shared Hit Blocks": 12,
+                        "Shared Read Blocks": 0
+                      },
+                      {
+                        "Node Type": "Hash",
+                        "Actual Rows": 39,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.215,
+                        "Shared Hit Blocks": 16,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Hash Join",
+                            "Actual Rows": 39,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 0.205,
+                            "Shared Hit Blocks": 16,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Seq Scan",
+                                "Relation Name": "CommercialOrderPayment",
+                                "Actual Rows": 39,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.039,
+                                "Rows Removed by Filter": 100,
+                                "Shared Hit Blocks": 5,
+                                "Shared Read Blocks": 0
+                              },
+                              {
+                                "Node Type": "Hash",
+                                "Actual Rows": 63,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.151,
+                                "Shared Hit Blocks": 11,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Index Only Scan",
+                                    "Relation Name": "CommercialOrder",
+                                    "Index Name": "CommercialOrder_tenantId_id_key",
+                                    "Actual Rows": 63,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.139,
+                                    "Shared Hit Blocks": 11,
+                                    "Shared Read Blocks": 0
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "size": 39
+    }
+  },
+  "after": {
+    "inbox1": {
+      "samples": [
+        411.1,
+        405.9,
+        406.7,
+        409.3,
+        403.6
+      ],
+      "statements": 2,
+      "plans": [
+        {
+          "shape": "f92ad07e4669",
+          "planMs": 0.534,
+          "executionMs": 0.62,
+          "root": {
+            "Node Type": "Limit",
+            "Actual Rows": 2,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.539,
+            "Shared Hit Blocks": 134,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Sort",
+                "Actual Rows": 2,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.538,
+                "Shared Hit Blocks": 134,
+                "Shared Read Blocks": 0,
+                "Sort Method": "top-N heapsort",
+                "Plans": [
+                  {
+                    "Node Type": "Nested Loop",
+                    "Actual Rows": 6,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.529,
+                    "Shared Hit Blocks": 134,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 6,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.465,
+                        "Shared Hit Blocks": 110,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Actual Rows": 6,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 0.435,
+                            "Shared Hit Blocks": 104,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Nested Loop",
+                                "Actual Rows": 6,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.027,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "StorefrontServiceRequestContext",
+                                    "Actual Rows": 6,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.011,
+                                    "Rows Removed by Filter": 3,
+                                    "Shared Hit Blocks": 1,
+                                    "Shared Read Blocks": 0
+                                  },
+                                  {
+                                    "Node Type": "Materialize",
+                                    "Actual Rows": 4,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.001,
+                                    "Shared Hit Blocks": 1,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "ServiceRequest",
+                                        "Actual Rows": 6,
+                                        "Actual Loops": 1,
+                                        "Actual Total Time": 0.005,
+                                        "Rows Removed by Filter": 11,
+                                        "Shared Hit Blocks": 1,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Limit",
+                                "Actual Rows": 1,
+                                "Actual Loops": 6,
+                                "Actual Total Time": 0.067,
+                                "Shared Hit Blocks": 102,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Nested Loop",
+                                    "Actual Rows": 1,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.067,
+                                    "Shared Hit Blocks": 102,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Nested Loop",
+                                        "Actual Rows": 1,
+                                        "Actual Loops": 6,
+                                        "Actual Total Time": 0.009,
+                                        "Shared Hit Blocks": 24,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Seq Scan",
+                                            "Relation Name": "ServiceRequest",
+                                            "Actual Rows": 1,
+                                            "Actual Loops": 6,
+                                            "Actual Total Time": 0.002,
+                                            "Rows Removed by Filter": 14,
+                                            "Shared Hit Blocks": 6,
+                                            "Shared Read Blocks": 0
+                                          },
+                                          {
+                                            "Node Type": "Limit",
+                                            "Actual Rows": 1,
+                                            "Actual Loops": 6,
+                                            "Actual Total Time": 0.006,
+                                            "Shared Hit Blocks": 18,
+                                            "Shared Read Blocks": 0,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Seq Scan",
+                                                "Relation Name": "Store",
+                                                "Actual Rows": 1,
+                                                "Actual Loops": 6,
+                                                "Actual Total Time": 0.006,
+                                                "Rows Removed by Filter": 31,
+                                                "Shared Hit Blocks": 18,
+                                                "Shared Read Blocks": 0
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "Node Type": "Aggregate",
+                                        "Actual Rows": 1,
+                                        "Actual Loops": 6,
+                                        "Actual Total Time": 0.048,
+                                        "Shared Hit Blocks": 78,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Nested Loop",
+                                            "Actual Rows": 2,
+                                            "Actual Loops": 6,
+                                            "Actual Total Time": 0.031,
+                                            "Shared Hit Blocks": 78,
+                                            "Shared Read Blocks": 0,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Seq Scan",
+                                                "Relation Name": "ServiceRequestLine",
+                                                "Actual Rows": 2,
+                                                "Actual Loops": 6,
+                                                "Actual Total Time": 0.004,
+                                                "Rows Removed by Filter": 23,
+                                                "Shared Hit Blocks": 6,
+                                                "Shared Read Blocks": 0
+                                              },
+                                              {
+                                                "Node Type": "Limit",
+                                                "Actual Rows": 1,
+                                                "Actual Loops": 12,
+                                                "Actual Total Time": 0.013,
+                                                "Shared Hit Blocks": 72,
+                                                "Shared Read Blocks": 0,
+                                                "Plans": [
+                                                  {
+                                                    "Node Type": "Nested Loop",
+                                                    "Actual Rows": 1,
+                                                    "Actual Loops": 12,
+                                                    "Actual Total Time": 0.012,
+                                                    "Shared Hit Blocks": 72,
+                                                    "Shared Read Blocks": 0,
+                                                    "Plans": [
+                                                      {
+                                                        "Node Type": "Index Scan",
+                                                        "Relation Name": "SellableOffering",
+                                                        "Index Name": "SellableOffering_pkey",
+                                                        "Actual Rows": 1,
+                                                        "Actual Loops": 12,
+                                                        "Actual Total Time": 0.003,
+                                                        "Shared Hit Blocks": 36,
+                                                        "Shared Read Blocks": 0
+                                                      },
+                                                      {
+                                                        "Node Type": "Limit",
+                                                        "Actual Rows": 1,
+                                                        "Actual Loops": 12,
+                                                        "Actual Total Time": 0.005,
+                                                        "Shared Hit Blocks": 36,
+                                                        "Shared Read Blocks": 0,
+                                                        "Plans": [
+                                                          {
+                                                            "Node Type": "Index Scan",
+                                                            "Relation Name": "CatalogItem",
+                                                            "Index Name": "CatalogItem_pkey",
+                                                            "Actual Rows": 1,
+                                                            "Actual Loops": 12,
+                                                            "Actual Total Time": 0.005,
+                                                            "Shared Hit Blocks": 36,
+                                                            "Shared Read Blocks": 0
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Aggregate",
+                            "Actual Rows": 1,
+                            "Actual Loops": 6,
+                            "Actual Total Time": 0.004,
+                            "Shared Hit Blocks": 6,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Limit",
+                                "Actual Rows": 0,
+                                "Actual Loops": 6,
+                                "Actual Total Time": 0.004,
+                                "Shared Hit Blocks": 6,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Sort",
+                                    "Actual Rows": 0,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.003,
+                                    "Shared Hit Blocks": 6,
+                                    "Shared Read Blocks": 0,
+                                    "Sort Method": "quicksort",
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "StorefrontRequestMessage",
+                                        "Actual Rows": 0,
+                                        "Actual Loops": 6,
+                                        "Actual Total Time": 0.003,
+                                        "Rows Removed by Filter": 21,
+                                        "Shared Hit Blocks": 6,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "Node Type": "Aggregate",
+                        "Actual Rows": 1,
+                        "Actual Loops": 6,
+                        "Actual Total Time": 0.01,
+                        "Shared Hit Blocks": 24,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Limit",
+                            "Actual Rows": 1,
+                            "Actual Loops": 6,
+                            "Actual Total Time": 0.008,
+                            "Shared Hit Blocks": 24,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Sort",
+                                "Actual Rows": 1,
+                                "Actual Loops": 6,
+                                "Actual Total Time": 0.008,
+                                "Shared Hit Blocks": 24,
+                                "Shared Read Blocks": 0,
+                                "Sort Method": "quicksort",
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "StorefrontMerchantAlert",
+                                    "Actual Rows": 1,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.007,
+                                    "Rows Removed by Filter": 32,
+                                    "Shared Hit Blocks": 24,
+                                    "Shared Read Blocks": 0
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "shape": "99c4e6c9620c",
+          "planMs": 0.665,
+          "executionMs": 0.215,
+          "root": {
+            "Node Type": "Nested Loop",
+            "Actual Rows": 1,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.148,
+            "Shared Hit Blocks": 11,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Seq Scan",
+                "Relation Name": "CommerceQuote",
+                "Actual Rows": 1,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.019,
+                "Rows Removed by Filter": 13,
+                "Shared Hit Blocks": 1,
+                "Shared Read Blocks": 0
+              },
+              {
+                "Node Type": "Aggregate",
+                "Actual Rows": 1,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.126,
+                "Shared Hit Blocks": 10,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Limit",
+                    "Actual Rows": 1,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.112,
+                    "Shared Hit Blocks": 10,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Sort",
+                        "Actual Rows": 1,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.112,
+                        "Shared Hit Blocks": 10,
+                        "Shared Read Blocks": 0,
+                        "Sort Method": "quicksort",
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Actual Rows": 1,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 0.107,
+                            "Shared Hit Blocks": 10,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Nested Loop",
+                                "Actual Rows": 1,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.041,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "CommerceQuoteVersion",
+                                    "Actual Rows": 1,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.006,
+                                    "Rows Removed by Filter": 13,
+                                    "Shared Hit Blocks": 1,
+                                    "Shared Read Blocks": 0
+                                  },
+                                  {
+                                    "Node Type": "Aggregate",
+                                    "Actual Rows": 1,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.033,
+                                    "Shared Hit Blocks": 1,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "CommerceQuoteLine",
+                                        "Actual Rows": 2,
+                                        "Actual Loops": 1,
+                                        "Actual Total Time": 0.005,
+                                        "Rows Removed by Filter": 20,
+                                        "Shared Hit Blocks": 1,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Limit",
+                                "Actual Rows": 1,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.051,
+                                "Shared Hit Blocks": 8,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Nested Loop",
+                                    "Actual Rows": 1,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.051,
+                                    "Shared Hit Blocks": 8,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Index Scan",
+                                        "Relation Name": "CommercialOrder",
+                                        "Index Name": "CommercialOrder_tenantId_id_key",
+                                        "Actual Rows": 1,
+                                        "Actual Loops": 1,
+                                        "Actual Total Time": 0.015,
+                                        "Shared Hit Blocks": 3,
+                                        "Shared Read Blocks": 0
+                                      },
+                                      {
+                                        "Node Type": "Aggregate",
+                                        "Actual Rows": 1,
+                                        "Actual Loops": 1,
+                                        "Actual Total Time": 0.016,
+                                        "Shared Hit Blocks": 3,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Limit",
+                                            "Actual Rows": 0,
+                                            "Actual Loops": 1,
+                                            "Actual Total Time": 0.015,
+                                            "Shared Hit Blocks": 3,
+                                            "Shared Read Blocks": 0,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Sort",
+                                                "Actual Rows": 0,
+                                                "Actual Loops": 1,
+                                                "Actual Total Time": 0.015,
+                                                "Shared Hit Blocks": 3,
+                                                "Shared Read Blocks": 0,
+                                                "Sort Method": "quicksort",
+                                                "Plans": [
+                                                  {
+                                                    "Node Type": "Nested Loop",
+                                                    "Actual Rows": 0,
+                                                    "Actual Loops": 1,
+                                                    "Actual Total Time": 0.013,
+                                                    "Shared Hit Blocks": 3,
+                                                    "Shared Read Blocks": 0,
+                                                    "Plans": [
+                                                      {
+                                                        "Node Type": "Seq Scan",
+                                                        "Relation Name": "ManualPaymentLink",
+                                                        "Actual Rows": 0,
+                                                        "Actual Loops": 1,
+                                                        "Actual Total Time": 0.012,
+                                                        "Rows Removed by Filter": 35,
+                                                        "Shared Hit Blocks": 3,
+                                                        "Shared Read Blocks": 0
+                                                      },
+                                                      {
+                                                        "Node Type": "Aggregate",
+                                                        "Actual Rows": 0,
+                                                        "Actual Loops": 0,
+                                                        "Actual Total Time": 0,
+                                                        "Shared Hit Blocks": 0,
+                                                        "Shared Read Blocks": 0,
+                                                        "Plans": [
+                                                          {
+                                                            "Node Type": "Limit",
+                                                            "Actual Rows": 0,
+                                                            "Actual Loops": 0,
+                                                            "Actual Total Time": 0,
+                                                            "Shared Hit Blocks": 0,
+                                                            "Shared Read Blocks": 0,
+                                                            "Plans": [
+                                                              {
+                                                                "Node Type": "Sort",
+                                                                "Actual Rows": 0,
+                                                                "Actual Loops": 0,
+                                                                "Actual Total Time": 0,
+                                                                "Shared Hit Blocks": 0,
+                                                                "Shared Read Blocks": 0,
+                                                                "Plans": [
+                                                                  {
+                                                                    "Node Type": "Seq Scan",
+                                                                    "Relation Name": "ManualPaymentReport",
+                                                                    "Actual Rows": 0,
+                                                                    "Actual Loops": 0,
+                                                                    "Actual Total Time": 0,
+                                                                    "Rows Removed by Filter": 0,
+                                                                    "Shared Hit Blocks": 0,
+                                                                    "Shared Read Blocks": 0
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "size": 1
+    },
+    "inbox25": {
+      "samples": [
+        432,
+        426.1,
+        419.5,
+        422.2,
+        411.9
+      ],
+      "statements": 2,
+      "plans": [
+        {
+          "shape": "f92ad07e4669",
+          "planMs": 0.543,
+          "executionMs": 0.529,
+          "root": {
+            "Node Type": "Limit",
+            "Actual Rows": 6,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.448,
+            "Shared Hit Blocks": 134,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Sort",
+                "Actual Rows": 6,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.446,
+                "Shared Hit Blocks": 134,
+                "Shared Read Blocks": 0,
+                "Sort Method": "quicksort",
+                "Plans": [
+                  {
+                    "Node Type": "Nested Loop",
+                    "Actual Rows": 6,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.438,
+                    "Shared Hit Blocks": 134,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 6,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.374,
+                        "Shared Hit Blocks": 110,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Actual Rows": 6,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 0.347,
+                            "Shared Hit Blocks": 104,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Nested Loop",
+                                "Actual Rows": 6,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.028,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "StorefrontServiceRequestContext",
+                                    "Actual Rows": 6,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.012,
+                                    "Rows Removed by Filter": 3,
+                                    "Shared Hit Blocks": 1,
+                                    "Shared Read Blocks": 0
+                                  },
+                                  {
+                                    "Node Type": "Materialize",
+                                    "Actual Rows": 4,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.002,
+                                    "Shared Hit Blocks": 1,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "ServiceRequest",
+                                        "Actual Rows": 6,
+                                        "Actual Loops": 1,
+                                        "Actual Total Time": 0.005,
+                                        "Rows Removed by Filter": 11,
+                                        "Shared Hit Blocks": 1,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Limit",
+                                "Actual Rows": 1,
+                                "Actual Loops": 6,
+                                "Actual Total Time": 0.053,
+                                "Shared Hit Blocks": 102,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Nested Loop",
+                                    "Actual Rows": 1,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.052,
+                                    "Shared Hit Blocks": 102,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Nested Loop",
+                                        "Actual Rows": 1,
+                                        "Actual Loops": 6,
+                                        "Actual Total Time": 0.009,
+                                        "Shared Hit Blocks": 24,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Seq Scan",
+                                            "Relation Name": "ServiceRequest",
+                                            "Actual Rows": 1,
+                                            "Actual Loops": 6,
+                                            "Actual Total Time": 0.002,
+                                            "Rows Removed by Filter": 14,
+                                            "Shared Hit Blocks": 6,
+                                            "Shared Read Blocks": 0
+                                          },
+                                          {
+                                            "Node Type": "Limit",
+                                            "Actual Rows": 1,
+                                            "Actual Loops": 6,
+                                            "Actual Total Time": 0.006,
+                                            "Shared Hit Blocks": 18,
+                                            "Shared Read Blocks": 0,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Seq Scan",
+                                                "Relation Name": "Store",
+                                                "Actual Rows": 1,
+                                                "Actual Loops": 6,
+                                                "Actual Total Time": 0.006,
+                                                "Rows Removed by Filter": 31,
+                                                "Shared Hit Blocks": 18,
+                                                "Shared Read Blocks": 0
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "Node Type": "Aggregate",
+                                        "Actual Rows": 1,
+                                        "Actual Loops": 6,
+                                        "Actual Total Time": 0.035,
+                                        "Shared Hit Blocks": 78,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Nested Loop",
+                                            "Actual Rows": 2,
+                                            "Actual Loops": 6,
+                                            "Actual Total Time": 0.021,
+                                            "Shared Hit Blocks": 78,
+                                            "Shared Read Blocks": 0,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Seq Scan",
+                                                "Relation Name": "ServiceRequestLine",
+                                                "Actual Rows": 2,
+                                                "Actual Loops": 6,
+                                                "Actual Total Time": 0.003,
+                                                "Rows Removed by Filter": 23,
+                                                "Shared Hit Blocks": 6,
+                                                "Shared Read Blocks": 0
+                                              },
+                                              {
+                                                "Node Type": "Limit",
+                                                "Actual Rows": 1,
+                                                "Actual Loops": 12,
+                                                "Actual Total Time": 0.008,
+                                                "Shared Hit Blocks": 72,
+                                                "Shared Read Blocks": 0,
+                                                "Plans": [
+                                                  {
+                                                    "Node Type": "Nested Loop",
+                                                    "Actual Rows": 1,
+                                                    "Actual Loops": 12,
+                                                    "Actual Total Time": 0.008,
+                                                    "Shared Hit Blocks": 72,
+                                                    "Shared Read Blocks": 0,
+                                                    "Plans": [
+                                                      {
+                                                        "Node Type": "Index Scan",
+                                                        "Relation Name": "SellableOffering",
+                                                        "Index Name": "SellableOffering_pkey",
+                                                        "Actual Rows": 1,
+                                                        "Actual Loops": 12,
+                                                        "Actual Total Time": 0.002,
+                                                        "Shared Hit Blocks": 36,
+                                                        "Shared Read Blocks": 0
+                                                      },
+                                                      {
+                                                        "Node Type": "Limit",
+                                                        "Actual Rows": 1,
+                                                        "Actual Loops": 12,
+                                                        "Actual Total Time": 0.002,
+                                                        "Shared Hit Blocks": 36,
+                                                        "Shared Read Blocks": 0,
+                                                        "Plans": [
+                                                          {
+                                                            "Node Type": "Index Scan",
+                                                            "Relation Name": "CatalogItem",
+                                                            "Index Name": "CatalogItem_pkey",
+                                                            "Actual Rows": 1,
+                                                            "Actual Loops": 12,
+                                                            "Actual Total Time": 0.002,
+                                                            "Shared Hit Blocks": 36,
+                                                            "Shared Read Blocks": 0
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Aggregate",
+                            "Actual Rows": 1,
+                            "Actual Loops": 6,
+                            "Actual Total Time": 0.004,
+                            "Shared Hit Blocks": 6,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Limit",
+                                "Actual Rows": 0,
+                                "Actual Loops": 6,
+                                "Actual Total Time": 0.004,
+                                "Shared Hit Blocks": 6,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Sort",
+                                    "Actual Rows": 0,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.003,
+                                    "Shared Hit Blocks": 6,
+                                    "Shared Read Blocks": 0,
+                                    "Sort Method": "quicksort",
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "StorefrontRequestMessage",
+                                        "Actual Rows": 0,
+                                        "Actual Loops": 6,
+                                        "Actual Total Time": 0.002,
+                                        "Rows Removed by Filter": 21,
+                                        "Shared Hit Blocks": 6,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "Node Type": "Aggregate",
+                        "Actual Rows": 1,
+                        "Actual Loops": 6,
+                        "Actual Total Time": 0.01,
+                        "Shared Hit Blocks": 24,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Limit",
+                            "Actual Rows": 1,
+                            "Actual Loops": 6,
+                            "Actual Total Time": 0.008,
+                            "Shared Hit Blocks": 24,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Sort",
+                                "Actual Rows": 1,
+                                "Actual Loops": 6,
+                                "Actual Total Time": 0.008,
+                                "Shared Hit Blocks": 24,
+                                "Shared Read Blocks": 0,
+                                "Sort Method": "quicksort",
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "StorefrontMerchantAlert",
+                                    "Actual Rows": 1,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.007,
+                                    "Rows Removed by Filter": 32,
+                                    "Shared Hit Blocks": 24,
+                                    "Shared Read Blocks": 0
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "shape": "d08658bb70ed",
+          "planMs": 0.611,
+          "executionMs": 0.514,
+          "root": {
+            "Node Type": "Nested Loop",
+            "Actual Rows": 6,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.444,
+            "Shared Hit Blocks": 40,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Seq Scan",
+                "Relation Name": "CommerceQuote",
+                "Actual Rows": 6,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.02,
+                "Rows Removed by Filter": 8,
+                "Shared Hit Blocks": 1,
+                "Shared Read Blocks": 0
+              },
+              {
+                "Node Type": "Aggregate",
+                "Actual Rows": 1,
+                "Actual Loops": 6,
+                "Actual Total Time": 0.07,
+                "Shared Hit Blocks": 39,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Limit",
+                    "Actual Rows": 1,
+                    "Actual Loops": 6,
+                    "Actual Total Time": 0.06,
+                    "Shared Hit Blocks": 39,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Sort",
+                        "Actual Rows": 1,
+                        "Actual Loops": 6,
+                        "Actual Total Time": 0.06,
+                        "Shared Hit Blocks": 39,
+                        "Shared Read Blocks": 0,
+                        "Sort Method": "quicksort",
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Actual Rows": 1,
+                            "Actual Loops": 6,
+                            "Actual Total Time": 0.058,
+                            "Shared Hit Blocks": 39,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Nested Loop",
+                                "Actual Rows": 1,
+                                "Actual Loops": 6,
+                                "Actual Total Time": 0.022,
+                                "Shared Hit Blocks": 12,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "CommerceQuoteVersion",
+                                    "Actual Rows": 1,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.003,
+                                    "Rows Removed by Filter": 13,
+                                    "Shared Hit Blocks": 6,
+                                    "Shared Read Blocks": 0
+                                  },
+                                  {
+                                    "Node Type": "Aggregate",
+                                    "Actual Rows": 1,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.018,
+                                    "Shared Hit Blocks": 6,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "CommerceQuoteLine",
+                                        "Actual Rows": 2,
+                                        "Actual Loops": 6,
+                                        "Actual Total Time": 0.003,
+                                        "Rows Removed by Filter": 20,
+                                        "Shared Hit Blocks": 6,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Limit",
+                                "Actual Rows": 1,
+                                "Actual Loops": 6,
+                                "Actual Total Time": 0.012,
+                                "Shared Hit Blocks": 24,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Nested Loop",
+                                    "Actual Rows": 1,
+                                    "Actual Loops": 6,
+                                    "Actual Total Time": 0.011,
+                                    "Shared Hit Blocks": 24,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Index Scan",
+                                        "Relation Name": "CommercialOrder",
+                                        "Index Name": "CommercialOrder_tenantId_id_key",
+                                        "Actual Rows": 1,
+                                        "Actual Loops": 6,
+                                        "Actual Total Time": 0.003,
+                                        "Shared Hit Blocks": 12,
+                                        "Shared Read Blocks": 0
+                                      },
+                                      {
+                                        "Node Type": "Aggregate",
+                                        "Actual Rows": 1,
+                                        "Actual Loops": 4,
+                                        "Actual Total Time": 0.009,
+                                        "Shared Hit Blocks": 12,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Limit",
+                                            "Actual Rows": 0,
+                                            "Actual Loops": 4,
+                                            "Actual Total Time": 0.009,
+                                            "Shared Hit Blocks": 12,
+                                            "Shared Read Blocks": 0,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Sort",
+                                                "Actual Rows": 0,
+                                                "Actual Loops": 4,
+                                                "Actual Total Time": 0.008,
+                                                "Shared Hit Blocks": 12,
+                                                "Shared Read Blocks": 0,
+                                                "Sort Method": "quicksort",
+                                                "Plans": [
+                                                  {
+                                                    "Node Type": "Nested Loop",
+                                                    "Actual Rows": 0,
+                                                    "Actual Loops": 4,
+                                                    "Actual Total Time": 0.007,
+                                                    "Shared Hit Blocks": 12,
+                                                    "Shared Read Blocks": 0,
+                                                    "Plans": [
+                                                      {
+                                                        "Node Type": "Seq Scan",
+                                                        "Relation Name": "ManualPaymentLink",
+                                                        "Actual Rows": 0,
+                                                        "Actual Loops": 4,
+                                                        "Actual Total Time": 0.007,
+                                                        "Rows Removed by Filter": 35,
+                                                        "Shared Hit Blocks": 12,
+                                                        "Shared Read Blocks": 0
+                                                      },
+                                                      {
+                                                        "Node Type": "Aggregate",
+                                                        "Actual Rows": 0,
+                                                        "Actual Loops": 0,
+                                                        "Actual Total Time": 0,
+                                                        "Shared Hit Blocks": 0,
+                                                        "Shared Read Blocks": 0,
+                                                        "Plans": [
+                                                          {
+                                                            "Node Type": "Limit",
+                                                            "Actual Rows": 0,
+                                                            "Actual Loops": 0,
+                                                            "Actual Total Time": 0,
+                                                            "Shared Hit Blocks": 0,
+                                                            "Shared Read Blocks": 0,
+                                                            "Plans": [
+                                                              {
+                                                                "Node Type": "Sort",
+                                                                "Actual Rows": 0,
+                                                                "Actual Loops": 0,
+                                                                "Actual Total Time": 0,
+                                                                "Shared Hit Blocks": 0,
+                                                                "Shared Read Blocks": 0,
+                                                                "Plans": [
+                                                                  {
+                                                                    "Node Type": "Seq Scan",
+                                                                    "Relation Name": "ManualPaymentReport",
+                                                                    "Actual Rows": 0,
+                                                                    "Actual Loops": 0,
+                                                                    "Actual Total Time": 0,
+                                                                    "Rows Removed by Filter": 0,
+                                                                    "Shared Hit Blocks": 0,
+                                                                    "Shared Read Blocks": 0
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "size": 6
+    },
+    "payments": {
+      "samples": [
+        200.5,
+        203,
+        199.6,
+        199.8,
+        210
+      ],
+      "statements": 1,
+      "plans": [
+        {
+          "shape": "5c0e47f886c7",
+          "planMs": 0.243,
+          "executionMs": 0.155,
+          "root": {
+            "Node Type": "Sort",
+            "Actual Rows": 2,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.117,
+            "Shared Hit Blocks": 17,
+            "Shared Read Blocks": 0,
+            "Sort Method": "quicksort",
+            "Plans": [
+              {
+                "Node Type": "Aggregate",
+                "Actual Rows": 2,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.105,
+                "Shared Hit Blocks": 17,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Hash Join",
+                    "Actual Rows": 39,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.092,
+                    "Shared Hit Blocks": 17,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Seq Scan",
+                        "Relation Name": "CommercialOrderPayment",
+                        "Actual Rows": 39,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.028,
+                        "Rows Removed by Filter": 100,
+                        "Shared Hit Blocks": 5,
+                        "Shared Read Blocks": 0
+                      },
+                      {
+                        "Node Type": "Hash",
+                        "Actual Rows": 63,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.05,
+                        "Shared Hit Blocks": 12,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Seq Scan",
+                            "Relation Name": "CommercialOrder",
+                            "Actual Rows": 63,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 0.037,
+                            "Rows Removed by Filter": 115,
+                            "Shared Hit Blocks": 12,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "size": 39
+    }
+  },
+  "filtered": {
+    "filteredBefore": {
+      "samples": [
+        602.8,
+        604.1,
+        600.8,
+        600,
+        600.2
+      ],
+      "statements": 3,
+      "plans": [
+        {
+          "shape": "185100af6925",
+          "planMs": 0.267,
+          "executionMs": 0.086,
+          "root": {
+            "Node Type": "Nested Loop",
+            "Actual Rows": 0,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.061,
+            "Shared Hit Blocks": 3,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Seq Scan",
+                "Relation Name": "User",
+                "Actual Rows": 0,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.061,
+                "Rows Removed by Filter": 69,
+                "Shared Hit Blocks": 3,
+                "Shared Read Blocks": 0
+              },
+              {
+                "Node Type": "Seq Scan",
+                "Relation Name": "Membership",
+                "Actual Rows": 0,
+                "Actual Loops": 0,
+                "Actual Total Time": 0,
+                "Rows Removed by Filter": 0,
+                "Shared Hit Blocks": 0,
+                "Shared Read Blocks": 0
+              }
+            ]
+          }
+        },
+        {
+          "shape": "8354144b9996",
+          "planMs": 0.167,
+          "executionMs": 0.12,
+          "root": {
+            "Node Type": "Group",
+            "Actual Rows": 1,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.092,
+            "Shared Hit Blocks": 12,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Sort",
+                "Actual Rows": 58,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.086,
+                "Shared Hit Blocks": 12,
+                "Shared Read Blocks": 0,
+                "Sort Method": "quicksort",
+                "Plans": [
+                  {
+                    "Node Type": "Seq Scan",
+                    "Relation Name": "CommercialOrder",
+                    "Actual Rows": 58,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.068,
+                    "Rows Removed by Filter": 120,
+                    "Shared Hit Blocks": 12,
+                    "Shared Read Blocks": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "shape": "8bcb99f090a6",
+          "planMs": 1.058,
+          "executionMs": 0.275,
+          "root": {
+            "Node Type": "Aggregate",
+            "Actual Rows": 1,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.206,
+            "Shared Hit Blocks": 92,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Sort",
+                "Actual Rows": 7,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.199,
+                "Shared Hit Blocks": 92,
+                "Shared Read Blocks": 0,
+                "Sort Method": "quicksort",
+                "Plans": [
+                  {
+                    "Node Type": "Nested Loop",
+                    "Actual Rows": 7,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.192,
+                    "Shared Hit Blocks": 92,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 7,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.18,
+                        "Rows Removed by Filter": 11,
+                        "Shared Hit Blocks": 71,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Hash Join",
+                            "Actual Rows": 18,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 0.131,
+                            "Shared Hit Blocks": 17,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Seq Scan",
+                                "Relation Name": "CommercialOrderPayment",
+                                "Actual Rows": 20,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.06,
+                                "Rows Removed by Filter": 120,
+                                "Shared Hit Blocks": 5,
+                                "Shared Read Blocks": 0
+                              },
+                              {
+                                "Node Type": "Hash",
+                                "Actual Rows": 58,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.06,
+                                "Shared Hit Blocks": 12,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "CommercialOrder",
+                                    "Actual Rows": 58,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.049,
+                                    "Rows Removed by Filter": 120,
+                                    "Shared Hit Blocks": 12,
+                                    "Shared Read Blocks": 0
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Relation Name": "CommercialOrder",
+                            "Index Name": "CommercialOrder_pkey",
+                            "Actual Rows": 1,
+                            "Actual Loops": 18,
+                            "Actual Total Time": 0.002,
+                            "Shared Hit Blocks": 54,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      },
+                      {
+                        "Node Type": "Index Scan",
+                        "Relation Name": "CommercialOrder",
+                        "Index Name": "CommercialOrder_pkey",
+                        "Actual Rows": 1,
+                        "Actual Loops": 7,
+                        "Actual Total Time": 0.001,
+                        "Rows Removed by Filter": 0,
+                        "Shared Hit Blocks": 21,
+                        "Shared Read Blocks": 0
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "size": 7
+    },
+    "filteredAfter": {
+      "samples": [
+        400.2,
+        399.4,
+        399.8,
+        400.9,
+        399.4
+      ],
+      "statements": 2,
+      "plans": [
+        {
+          "shape": "185100af6925",
+          "planMs": 0.263,
+          "executionMs": 0.088,
+          "root": {
+            "Node Type": "Nested Loop",
+            "Actual Rows": 0,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.062,
+            "Shared Hit Blocks": 3,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Seq Scan",
+                "Relation Name": "User",
+                "Actual Rows": 0,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.062,
+                "Rows Removed by Filter": 69,
+                "Shared Hit Blocks": 3,
+                "Shared Read Blocks": 0
+              },
+              {
+                "Node Type": "Seq Scan",
+                "Relation Name": "Membership",
+                "Actual Rows": 0,
+                "Actual Loops": 0,
+                "Actual Total Time": 0,
+                "Rows Removed by Filter": 0,
+                "Shared Hit Blocks": 0,
+                "Shared Read Blocks": 0
+              }
+            ]
+          }
+        },
+        {
+          "shape": "c50a4922b832",
+          "planMs": 0.453,
+          "executionMs": 0.193,
+          "root": {
+            "Node Type": "Aggregate",
+            "Actual Rows": 1,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.144,
+            "Shared Hit Blocks": 65,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Sort",
+                "Actual Rows": 7,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.137,
+                "Shared Hit Blocks": 65,
+                "Shared Read Blocks": 0,
+                "Sort Method": "quicksort",
+                "Plans": [
+                  {
+                    "Node Type": "Nested Loop",
+                    "Actual Rows": 7,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.126,
+                    "Shared Hit Blocks": 65,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Seq Scan",
+                        "Relation Name": "CommercialOrderPayment",
+                        "Actual Rows": 20,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.047,
+                        "Rows Removed by Filter": 120,
+                        "Shared Hit Blocks": 5,
+                        "Shared Read Blocks": 0
+                      },
+                      {
+                        "Node Type": "Index Scan",
+                        "Relation Name": "CommercialOrder",
+                        "Index Name": "CommercialOrder_tenantId_id_key",
+                        "Actual Rows": 0,
+                        "Actual Loops": 20,
+                        "Actual Total Time": 0.004,
+                        "Rows Removed by Filter": 1,
+                        "Shared Hit Blocks": 60,
+                        "Shared Read Blocks": 0
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "size": 7
+    }
+  },
+  "http-before": {
+    "storefrontRequests.services": {
+      "samples": [
+        1208.2,
+        1213.7,
+        1213.8,
+        1207.3,
+        1206.9
+      ],
+      "statements": [
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "size": 2
+    },
+    "orders.paymentTotals": {
+      "samples": [
+        1015.4,
+        1010.1,
+        1015.7,
+        1019.7,
+        1027.7
+      ],
+      "statements": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "size": 39
+    },
+    "orders.payments": {
+      "samples": [
+        1236.9,
+        1216.9,
+        1252,
+        2067.9,
+        1206.4
+      ],
+      "statements": [
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "size": 20
+    }
+  },
+  "http-after": {
+    "storefrontRequests.services": {
+      "samples": [
+        1069.2,
+        1128.7,
+        1130,
+        1043.5,
+        1041.8
+      ],
+      "statements": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "size": 2
+    },
+    "orders.paymentTotals": {
+      "samples": [
+        834.9,
+        817.6,
+        816.4,
+        853.7,
+        880.4
+      ],
+      "statements": [
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "size": 39
+    },
+    "orders.payments": {
+      "samples": [
+        1145.6,
+        1031.5,
+        1057.9,
+        1123.8,
+        1887.6
+      ],
+      "statements": [
+        7,
+        7,
+        7,
+        7,
+        7
+      ],
+      "size": 20
+    }
+  },
+  "index-plans": {
+    "policy-report-count": {
+      "executionMs": 1.843,
+      "tree": {
+        "Node Type": "Aggregate",
+        "Actual Rows": 1,
+        "Actual Loops": 1,
+        "Actual Total Time": 1.793,
+        "Shared Hit Blocks": 4,
+        "Plans": [
+          {
+            "Node Type": "Bitmap Heap Scan",
+            "Relation Name": "ServiceCommercePolicyAuditEvent",
+            "Actual Rows": 16,
+            "Actual Loops": 1,
+            "Actual Total Time": 1.787,
+            "Shared Hit Blocks": 4,
+            "Rows Removed by Filter": 24,
+            "Plans": [
+              {
+                "Node Type": "Bitmap Index Scan",
+                "Index Name": "ServiceCommercePolicyAuditEvent_tenantId_storeId_createdAt_idx",
+                "Actual Rows": 40,
+                "Actual Loops": 1,
+                "Actual Total Time": 1.753,
+                "Shared Hit Blocks": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "qa-selection-expiry-read-equivalent": {
+      "executionMs": 16.813,
+      "tree": {
+        "Node Type": "Index Scan",
+        "Relation Name": "QaAccessProfileSelection",
+        "Index Name": "QaAccessProfileSelection_authorizationId_expiresAt_idx",
+        "Actual Rows": 768,
+        "Actual Loops": 1,
+        "Actual Total Time": 16.715,
+        "Shared Hit Blocks": 22
+      }
+    },
+    "readiness-count": {
+      "executionMs": 0.046,
+      "tree": {
+        "Node Type": "Aggregate",
+        "Actual Rows": 1,
+        "Actual Loops": 1,
+        "Actual Total Time": 0.018,
+        "Shared Hit Blocks": 1,
+        "Plans": [
+          {
+            "Node Type": "Seq Scan",
+            "Relation Name": "Account",
+            "Actual Rows": 10,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.014,
+            "Shared Hit Blocks": 1
+          }
+        ]
+      }
+    }
+  }
+}
