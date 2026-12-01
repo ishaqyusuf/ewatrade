@@ -796,9 +796,12 @@ ORD-012 shows "Cancelled · ₦500.00 to give back" with a Refund card. Fixes:
 `4bff61fc0` the dashboard jobs list said "Paid" for cancelled jobs (now "₦500 to
 give back" / "Nothing owed"); `00f2a5932` the phone's Refund opened the
 customer-ledger held-credit screen (now the order's Change sheet, "Refund · Up
-to ₦500") and a receipt search could not find cancelled jobs. Not fixed (minor):
-the phone's cancelled job still shows its due date, the progress bar and
-"Assign to me", and the order's Change sheet subtitle says "paid, handed over".
+to ₦500") and a receipt search could not find cancelled jobs. Follow-up `b41755c32` (owner: "Yes, fix them"): a cancelled job no
+longer shows a due date, progress bar or "Assign to me" (phone) or "Who is
+doing it"/"Due" (dashboard sheet; jobs lists show no due date); the phone hero
+reads "₦500.00 paid · work no longer charged"; the order Change sheet says
+"₦0 · nothing charged, ₦500 to give back" instead of "paid, handed over".
+Verified on the iOS simulator and the dashboard against an API from HEAD.
 ORD-012's ₦500 was left unrefunded as a visible example. Score unchanged:
 **19/72 passed, 0 failed, 52 blocked, 1 not assessed.**
 
