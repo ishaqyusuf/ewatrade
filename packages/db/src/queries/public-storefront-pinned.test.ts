@@ -147,3 +147,25 @@ test.each(["free", "starter"] as const)(
     )
   },
 )
+
+test("an early superset read narrowed afterwards matches reading only the remaining pins", async () => {
+  const pins = Array.from({ length: 40 }, (_, index) => `p${index}`)
+  const onPage = new Set(["p0", "p3", "p7"])
+  const remaining = pins.filter((id) => !onPage.has(id))
+  const direct = await loadPublicStorefrontPinnedItems(fixture(pins).db, {
+    ...input,
+    ids: remaining,
+    storefrontItems: null,
+  })
+  const { db, calls } = fixture(pins)
+  const early = await loadPublicStorefrontPinnedItems(db, {
+    ...input,
+    ids: pins,
+    storefrontItems: null,
+    limit: 64,
+  })
+  const keep = new Set(remaining.slice(0, 32))
+  expect(early.filter((item) => keep.has(item.id))).toEqual(direct)
+  expect(direct).toHaveLength(32)
+  expect(calls[0]?.take).toBe(40)
+})

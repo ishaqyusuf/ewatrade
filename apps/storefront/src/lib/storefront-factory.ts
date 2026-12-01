@@ -37,6 +37,8 @@ import {
 import { storefrontOtpAdapter } from "./storefront-commerce"
 
 type Db = Parameters<typeof loadLiveStorefrontForHost>[0]
+/** Pins loaded beside the listing; a release naming more reads them after it. */
+const EARLY_PIN_LIMIT = 64
 // Presentation facts only, shared by shell/page/metadata in one render request.
 const loadOfferingCounts = cache(
   (db: Db, tenantId: string, storeId: string, storefrontItems: number | null) =>
@@ -71,6 +73,36 @@ function factoryDependencies(
       : loadLiveStorefrontForHost(db, host, parsed.after, parsed, {
           catalog: selection.catalog,
         })
+  // Pins depend on the release and business only, so with a resolved context
+  // they load beside the listing; page items are dropped from them afterwards.
+  const context = "context" in selection ? selection.context : null
+  const earlyPinIds = context
+    ? pinnedCatalogItemIds(
+        context.site.release.composition as Parameters<
+          typeof pinnedCatalogItemIds
+        >[0],
+        selection.pageKey,
+      )
+    : []
+  const earlyPins =
+    context && earlyPinIds.length && earlyPinIds.length <= EARLY_PIN_LIMIT
+      ? loadPublicStorefrontPinnedItems(db, {
+          tenantId: context.site.release.tenantId,
+          store: {
+            id: context.site.storeId,
+            currencyCode: context.business.store.currencyCode,
+          },
+          ids: earlyPinIds,
+          storefrontItems: context.business.plan.limits.storefrontItems,
+          projection: {
+            lowStockCounts: publicLowStockCountsEnabled(
+              context.site.release.composition,
+            ),
+          },
+          limit: EARLY_PIN_LIMIT,
+        })
+      : null
+  earlyPins?.catch(() => undefined)
   const current = source.then(async (value) => {
     if (!value) return null
     // Both loaders use the current host context, which validates publication
@@ -136,20 +168,29 @@ function factoryDependencies(
       const lowStockCounts = publicLowStockCountsEnabled(
         value.site.release.composition,
       )
+      // Same IDs, order and cap as reading only the remaining pins.
+      const remaining = new Set(
+        pins.filter((id) => /^[A-Za-z0-9_-]{1,128}$/.test(id)).slice(0, 32),
+      )
       const pinned = pins.length
         ? withLocalQaPinnedPhotos(
             value.storefront,
             host,
-            await loadPublicStorefrontPinnedItems(db, {
-              tenantId: value.site.release.tenantId,
-              store: {
-                id: value.site.storeId,
-                currencyCode: value.storefront.currencyCode,
-              },
-              ids: pins,
-              storefrontItems: store.storefrontItems ?? null,
-              projection: { lowStockCounts },
-            }),
+            earlyPins &&
+              value.site.release.composition ===
+                context?.site.release.composition &&
+              value.site.storeId === context.site.storeId
+              ? (await earlyPins).filter((item) => remaining.has(item.id))
+              : await loadPublicStorefrontPinnedItems(db, {
+                  tenantId: value.site.release.tenantId,
+                  store: {
+                    id: value.site.storeId,
+                    currencyCode: value.storefront.currencyCode,
+                  },
+                  ids: pins,
+                  storefrontItems: store.storefrontItems ?? null,
+                  projection: { lowStockCounts },
+                }),
           )
         : Promise.resolve([])
       const [offeringCounts, pinnedItems] = await Promise.all([counts, pinned])

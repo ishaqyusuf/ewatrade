@@ -560,11 +560,16 @@ export async function loadPublicStorefrontPinnedItems(
     storefrontItems: number | null
     /** From the published/previewed composition only; see PublicItemProjection. */
     projection?: PublicItemProjection
+    /**
+     * At most this many IDs (default 32). Eligibility is per ID, so a caller
+     * that loads a superset early and narrows it afterwards gets the same rows.
+     */
+    limit?: number
   },
 ) {
   const ids = [
     ...new Set(input.ids.filter((id) => /^[A-Za-z0-9_-]{1,128}$/.test(id))),
-  ].slice(0, 32)
+  ].slice(0, input.limit ?? 32)
   if (!ids.length) return []
   const eligible = publicCatalogItemWhere(input.tenantId, input.store.id)
   let allowed = ids
