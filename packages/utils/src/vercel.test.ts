@@ -135,6 +135,46 @@ describe("Preview Storefront host attachment", () => {
     ])
   })
 
+  it("issues a certificate and retries when the new host has none", async () => {
+    process.env.VERCEL_API_TOKEN = "token"
+    process.env.VERCEL_STOREFRONT_PREVIEW_PROJECT_ID = "prj_preview"
+    process.env.VERCEL_STOREFRONT_PREVIEW_ALIAS = "sf-preview.vercel.app"
+    process.env.VERCEL_TEAM_ID = "team_1"
+    const calls: string[] = []
+    let aliasAttempts = 0
+    globalThis.fetch = mock((input: Parameters<typeof fetch>[0]) => {
+      const url = String(input)
+      calls.push(url)
+      if (url.includes("/v13/deployments/"))
+        return Promise.resolve(new Response(JSON.stringify({ id: "dpl_1" })))
+      if (url.includes("/aliases") && aliasAttempts++ === 0)
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              error: {
+                message:
+                  "The domain you are trying to associate is missing a SSL certificate",
+              },
+            }),
+            { status: 400 },
+          ),
+        )
+      return Promise.resolve(new Response("{}"))
+    }) as unknown as typeof fetch
+
+    const { attachPreviewStorefrontHost } = await import("./vercel")
+    expect(await attachPreviewStorefrontHost("shop-qa.ewatrade.com")).toEqual({
+      ok: true,
+    })
+    expect(calls).toEqual([
+      "https://api.vercel.com/v10/projects/prj_preview/domains?teamId=team_1",
+      "https://api.vercel.com/v13/deployments/sf-preview.vercel.app?teamId=team_1",
+      "https://api.vercel.com/v2/deployments/dpl_1/aliases?teamId=team_1",
+      "https://api.vercel.com/v8/certs?teamId=team_1",
+      "https://api.vercel.com/v2/deployments/dpl_1/aliases?teamId=team_1",
+    ])
+  })
+
   it("does nothing without Preview settings", async () => {
     for (const key of keys) delete process.env[key]
     const fetchMock = mock(() => Promise.resolve(new Response("{}")))

@@ -171,10 +171,19 @@ export async function attachPreviewStorefrontHost(
     if (!current.response.ok || !current.body.id)
       return { ok: false, error: "Preview Storefront deployment not found" }
 
-    const alias = await request(
-      `/v2/deployments/${encodeURIComponent(current.body.id)}/aliases`,
-      { method: "POST", body: JSON.stringify({ alias: hostname }) },
-    )
+    const aliasPath = `/v2/deployments/${encodeURIComponent(current.body.id)}/aliases`
+    const aliasBody = JSON.stringify({ alias: hostname })
+    let alias = await request(aliasPath, { method: "POST", body: aliasBody })
+    // A just-added host has no certificate yet, so Vercel refuses the alias.
+    // Issue one (about 10s) and alias again, as `vercel alias set` does.
+    if (!alias.response.ok) {
+      const cert = await request("/v8/certs", {
+        method: "POST",
+        body: JSON.stringify({ cns: [hostname] }),
+      })
+      if (cert.response.ok)
+        alias = await request(aliasPath, { method: "POST", body: aliasBody })
+    }
     return alias.response.ok
       ? { ok: true }
       : {
