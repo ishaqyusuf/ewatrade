@@ -784,7 +784,21 @@ refundable deposit, unpaid order closes).
 
 **L11 → PASS** on ORD-013 (₦2,000, ₦500 deposit), API from HEAD on 3295: the
 stale tab was refused, the job showed Total ₦0 / To give back ₦500 / Refund
-₦500, and Refund opened the order's refund with "still to collect ₦0". The
-refund itself was not submitted in this run. Score now **19/72, 0 failed,
+₦500, and Refund opened the order's refund with "still to collect ₦0". Score now **19/72, 0 failed,
 52 blocked, 1 not assessed**. The shared 3095 API must restart to serve this.
+
+**1 December follow-up (both L11 checks closed).** Dashboard: the ₦500 refund
+on ORD-013 was submitted; the order reads Refunded, Paid ₦0, Balance ₦0, and the
+job shows Paid ₦0, nothing to give back, "₦500 refunded by cash" in its history.
+Phone (iOS simulator; the Android emulator stalled again; app pointed at an API
+from HEAD through a second Metro, shared 3095 left running as asked): cancelled
+ORD-012 shows "Cancelled · ₦500.00 to give back" with a Refund card. Fixes:
+`4bff61fc0` the dashboard jobs list said "Paid" for cancelled jobs (now "₦500 to
+give back" / "Nothing owed"); `00f2a5932` the phone's Refund opened the
+customer-ledger held-credit screen (now the order's Change sheet, "Refund · Up
+to ₦500") and a receipt search could not find cancelled jobs. Not fixed (minor):
+the phone's cancelled job still shows its due date, the progress bar and
+"Assign to me", and the order's Change sheet subtitle says "paid, handed over".
+ORD-012's ₦500 was left unrefunded as a visible example. Score unchanged:
+**19/72 passed, 0 failed, 52 blocked, 1 not assessed.**
 
