@@ -100,6 +100,18 @@ export function ServiceWorkMoney({ job }: { job: WorkJob }) {
         <span className="text-muted-foreground">due</span>
       </span>
     )
+  // Cancelled work is no longer charged: money taken is to give back.
+  if (job.refundableMinor > 0)
+    return (
+      <span>
+        <span className="font-medium tabular-nums">
+          {formatPrice(job.refundableMinor, job.currencyCode)}
+        </span>{" "}
+        <span className="text-muted-foreground">to give back</span>
+      </span>
+    )
+  if (job.summary === "cancelled")
+    return <span className="text-muted-foreground">Nothing owed</span>
   return <span className="text-muted-foreground">Paid</span>
 }
 
