@@ -466,29 +466,34 @@ function JobSummary({
       <dl className="grid grid-cols-[120px_1fr] items-center gap-x-3 gap-y-1 text-sm">
         <dt className="text-muted-foreground">Customer</dt>
         <dd>{job.customerName || "Walk-in customer"}</dd>
-        <dt className="text-muted-foreground">Who is doing it</dt>
-        <dd className="flex flex-wrap items-center gap-2">
-          <span className={cn(!who && "text-muted-foreground")}>
-            {who ?? "Not assigned"}
-          </span>
-          {canManage ? (
-            <LinkButton onClick={() => goTo("assign")}>Change</LinkButton>
-          ) : null}
-        </dd>
-        <dt className="text-muted-foreground">Due</dt>
-        <dd className="flex flex-wrap items-center gap-2">
-          <span
-            className={cn(
-              !job.dueCommitmentAt && "text-muted-foreground",
-              late && "font-medium text-destructive",
-            )}
-          >
-            {formatWhen(job.dueCommitmentAt)}
-          </span>
-          {canManage ? (
-            <LinkButton onClick={() => goTo("due")}>Change</LinkButton>
-          ) : null}
-        </dd>
+        {/* Cancelled work has no one doing it and nothing due. */}
+        {job.summary === "cancelled" ? null : (
+          <>
+            <dt className="text-muted-foreground">Who is doing it</dt>
+            <dd className="flex flex-wrap items-center gap-2">
+              <span className={cn(!who && "text-muted-foreground")}>
+                {who ?? "Not assigned"}
+              </span>
+              {canManage ? (
+                <LinkButton onClick={() => goTo("assign")}>Change</LinkButton>
+              ) : null}
+            </dd>
+            <dt className="text-muted-foreground">Due</dt>
+            <dd className="flex flex-wrap items-center gap-2">
+              <span
+                className={cn(
+                  !job.dueCommitmentAt && "text-muted-foreground",
+                  late && "font-medium text-destructive",
+                )}
+              >
+                {formatWhen(job.dueCommitmentAt)}
+              </span>
+              {canManage ? (
+                <LinkButton onClick={() => goTo("due")}>Change</LinkButton>
+              ) : null}
+            </dd>
+          </>
+        )}
       </dl>
 
       <SummarySection title="Work">

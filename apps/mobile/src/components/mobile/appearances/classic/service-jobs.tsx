@@ -108,7 +108,9 @@ export function ServiceJobRow({
   const late = overdueWork(job, Date.now())
   const status = workQueueStatus(job.summary, Boolean(job.handedOffAt))
   const name = job.customerName || "Walk-in customer"
-  const due = workDueLabel(job.dueCommitmentAt)
+  // Cancelled work is due nowhere.
+  const due =
+    job.summary === "cancelled" ? null : workDueLabel(job.dueCommitmentAt)
   const tint = late ? "rose" : status.tint
   const services = job.lines.map((line) => line.catalogItemName).join(", ")
   return (

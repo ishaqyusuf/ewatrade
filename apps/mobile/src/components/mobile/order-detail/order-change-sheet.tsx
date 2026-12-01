@@ -272,14 +272,24 @@ function ChangeMenu({
   const locked = waiting
     ? []
     : ordered.filter((action) => reasonFor(action.key))
+  // Paid above what the order now charges (e.g. its service work was
+  // cancelled), so the difference is to give back.
+  const giveBackMinor = Math.max(0, order.amountPaidMinor - order.totalMinor)
+  const handedOver = order.lines.some(
+    (line) => line.productFulfillments.length > 0 || line.serviceFulfillment,
+  )
   const paidLabel =
     order.status === "CANCELLED"
       ? "cancelled"
-      : order.balanceDueMinor <= 0
-        ? "paid"
-        : order.amountPaidMinor > 0
-          ? "part paid"
-          : "unpaid"
+      : giveBackMinor > 0
+        ? `${order.totalMinor === 0 && order.creditMinor > 0 ? "nothing charged, " : ""}${money(giveBackMinor)} to give back`
+        : order.totalMinor === 0 && order.creditMinor > 0
+          ? "nothing charged"
+          : order.balanceDueMinor <= 0
+            ? "paid"
+            : order.amountPaidMinor > 0
+              ? "part paid"
+              : "unpaid"
   return (
     <BottomSheetKeyboardAwareScrollView
       bottomOffset={24}
@@ -289,7 +299,7 @@ function ChangeMenu({
         <Text className="text-sm text-muted-foreground">
           {order.customerName || "Walk-in customer"} · {money(order.totalMinor)}{" "}
           · {paidLabel}
-          {moved && order.status !== "CANCELLED" ? ", handed over" : ""}
+          {handedOver && order.status !== "CANCELLED" ? ", handed over" : ""}
         </Text>
         {waitingForMe.length ? (
           <>

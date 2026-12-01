@@ -91,6 +91,8 @@ export function ClassicServiceJobWorkspace({
     !canAct || (!mediaLocked && (model.captureBusy || media !== "allowed"))
   const late = overdueWork(job, Date.now())
   const handedOff = Boolean(job.handedOffAt)
+  // Cancelled work has no due date, progress or assignee left to act on.
+  const cancelled = job.summary === "cancelled"
   // Ready or completed work still has to reach the customer.
   const ready =
     (job.summary === "ready_for_handoff" || job.summary === "completed") &&
@@ -128,9 +130,15 @@ export function ClassicServiceJobWorkspace({
                   : "Collected"
                 : "Paid in full"
         }
-        sub={`${money(job.amountPaidMinor)} of ${money(job.orderTotalMinor)} paid`}
+        sub={
+          cancelled
+            ? job.amountPaidMinor > 0
+              ? `${money(job.amountPaidMinor)} paid · work no longer charged`
+              : "Work no longer charged"
+            : `${money(job.amountPaidMinor)} of ${money(job.orderTotalMinor)} paid`
+        }
       >
-        {job.dueCommitmentAt && !handedOff ? (
+        {job.dueCommitmentAt && !handedOff && !cancelled ? (
           <View className="mt-1.5 flex-row items-center gap-1.5">
             <Icon
               className="size-[14px]"
@@ -148,33 +156,35 @@ export function ClassicServiceJobWorkspace({
             </NativeText>
           </View>
         ) : null}
-        <View
-          accessibilityLabel={`Progress: ${TRACK[step - 1]}`}
-          className="mt-4 flex-row gap-1.5"
-        >
-          {TRACK.map((label, index) => (
-            <View key={label} className="flex-1 gap-1.5">
-              <View
-                style={{
-                  backgroundColor:
-                    index < step ? palette.gold : palette.heroLine,
-                  borderRadius: 2,
-                  height: 4,
-                }}
-              />
-              <NativeText
-                style={{
-                  color:
-                    index < step ? palette.heroForeground : palette.heroMuted,
-                  fontSize: 16,
-                  fontWeight: "700",
-                }}
-              >
-                {label}
-              </NativeText>
-            </View>
-          ))}
-        </View>
+        {cancelled ? null : (
+          <View
+            accessibilityLabel={`Progress: ${TRACK[step - 1]}`}
+            className="mt-4 flex-row gap-1.5"
+          >
+            {TRACK.map((label, index) => (
+              <View key={label} className="flex-1 gap-1.5">
+                <View
+                  style={{
+                    backgroundColor:
+                      index < step ? palette.gold : palette.heroLine,
+                    borderRadius: 2,
+                    height: 4,
+                  }}
+                />
+                <NativeText
+                  style={{
+                    color:
+                      index < step ? palette.heroForeground : palette.heroMuted,
+                    fontSize: 16,
+                    fontWeight: "700",
+                  }}
+                >
+                  {label}
+                </NativeText>
+              </View>
+            ))}
+          </View>
+        )}
         {ready || (job.balanceDueMinor > 0 && !handedOff) ? (
           <View className="mt-4 gap-2">
             <ActionButton
@@ -248,23 +258,25 @@ export function ClassicServiceJobWorkspace({
           }
         />
       ) : null}
-      <InfoCard
-        icon="UserPlus"
-        tint="lilac"
-        title={
-          mine
-            ? "Assigned to you"
-            : job.currentAssigneeUserId
-              ? "Assigned to a teammate"
-              : "Not assigned yet"
-        }
-        detail={
-          mine ? "You are working on this job" : "Take this job to work on it"
-        }
-        actionLabel={mine || !model.profile?.id ? undefined : "Assign to me"}
-        actionDisabled={!canAct || model.assignMutation.isPending}
-        onAction={() => model.assignToMe(job)}
-      />
+      {cancelled ? null : (
+        <InfoCard
+          icon="UserPlus"
+          tint="lilac"
+          title={
+            mine
+              ? "Assigned to you"
+              : job.currentAssigneeUserId
+                ? "Assigned to a teammate"
+                : "Not assigned yet"
+          }
+          detail={
+            mine ? "You are working on this job" : "Take this job to work on it"
+          }
+          actionLabel={mine || !model.profile?.id ? undefined : "Assign to me"}
+          actionDisabled={!canAct || model.assignMutation.isPending}
+          onAction={() => model.assignToMe(job)}
+        />
+      )}
       <ServiceWorkLines
         key={job.id}
         job={job}

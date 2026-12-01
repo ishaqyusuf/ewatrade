@@ -65,6 +65,9 @@ export function ServiceWorkDue({
   job: WorkJob
   timeZone: string
 }) {
+  // Cancelled work is due nowhere.
+  if (job.summary === "cancelled")
+    return <span className="text-muted-foreground">—</span>
   const late = isJobLate(job)
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
