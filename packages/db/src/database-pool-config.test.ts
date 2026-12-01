@@ -11,6 +11,7 @@ for (const tracing of [false, true]) {
       const config = Reflect.get(adapter, "config");
       console.log(JSON.stringify({
         idleTimeoutMillis: config.idleTimeoutMillis ?? 10_000,
+        keepAlive: config.keepAlive ?? false,
         max: config.max ?? 10,
         min: config.min ?? 0,
         traced: Boolean(Reflect.get(adapter, "externalPool")),
@@ -33,7 +34,8 @@ for (const tracing of [false, true]) {
     expect(child.exitCode).toBe(0)
     expect(child.stderr.toString()).toBe("")
     expect(JSON.parse(child.stdout.toString())).toEqual({
-      idleTimeoutMillis: 30_000,
+      idleTimeoutMillis: 240_000,
+      keepAlive: true,
       max: 10,
       min: 0,
       traced: tracing,
