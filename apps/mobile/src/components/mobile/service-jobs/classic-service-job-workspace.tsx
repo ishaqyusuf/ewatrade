@@ -216,8 +216,8 @@ export function ClassicServiceJobWorkspace({
           actionDisabled={!canAct}
           onAction={() =>
             router.push({
-              pathname: "/order-return/[orderId]",
-              params: { orderId: job.commercialOrderId },
+              pathname: "/order/[orderId]",
+              params: { orderId: job.commercialOrderId, action: "refund" },
             } as never)
           }
         />

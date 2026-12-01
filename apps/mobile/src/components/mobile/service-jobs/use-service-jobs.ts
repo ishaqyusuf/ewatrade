@@ -137,6 +137,9 @@ export function useServiceJobs(focusedJob?: FocusedServiceJob) {
         limit: LIST_PAGE_SIZE,
         storeId,
         query: isOfflineMode ? undefined : deferredSearch || undefined,
+        // A receipt search finds finished and cancelled jobs too, such as a
+        // cancelled job with money still to give back.
+        stage: !isOfflineMode && deferredSearch ? "all" : undefined,
       },
       {
         enabled: enabled && !focusedJob,

@@ -2,6 +2,14 @@ import { OrderDetailScreen } from "@/components/mobile/order-detail/order-detail
 import { useLocalSearchParams } from "expo-router"
 
 export default function CommercialOrderRoute() {
-  const { orderId } = useLocalSearchParams<{ orderId: string }>()
-  return <OrderDetailScreen orderId={orderId ?? ""} />
+  const { orderId, action } = useLocalSearchParams<{
+    orderId: string
+    action?: string
+  }>()
+  return (
+    <OrderDetailScreen
+      orderId={orderId ?? ""}
+      initialAction={action === "refund" ? "refund" : undefined}
+    />
+  )
 }

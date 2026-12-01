@@ -58,7 +58,14 @@ import { useOrderChanges } from "./use-order-changes"
 
 import { ClassicOrderDetailScreen } from "@/components/mobile/appearances/classic/order-detail-screen"
 
-export function OrderDetailScreen({ orderId }: { orderId: string }) {
+export function OrderDetailScreen({
+  orderId,
+  initialAction,
+}: {
+  orderId: string
+  /** From a link such as a cancelled job's Refund: open the Change sheet once. */
+  initialAction?: "refund"
+}) {
   const router = useRouter()
   const { profile } = useAuthContext()
   const trpc = useTRPC()
@@ -131,6 +138,13 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
       }),
     order,
   })
+  const openedFromLink = useRef(false)
+  useEffect(() => {
+    if (openedFromLink.current || initialAction !== "refund") return
+    if (!orderQuery.data) return
+    openedFromLink.current = true
+    changes.open("menu")
+  }, [changes, initialAction, orderQuery.data])
   // A change seen to complete the Order offers its message, from the
   // refreshed server status rather than a guess.
   const status = orderQuery.data?.status
