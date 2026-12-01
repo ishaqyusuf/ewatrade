@@ -1,5 +1,6 @@
 import { STOREFRONT_RUNTIME_VERSION } from "@ewatrade/storefront-contracts/manifest"
 import { publicLowStockCountsEnabled } from "@ewatrade/storefront-contracts/orders"
+import { readOwnerCoverageByTenantSlug } from "./owner-billing/prisma-repository"
 import {
   type PublicItemProjection,
   projectStorefrontBusiness,
@@ -9,7 +10,10 @@ import {
   storefrontBusinessTenantSelect,
 } from "./public-storefront"
 import type { PublicStorefrontQuery } from "./public-storefront-listing"
-import { getRetailOpsOwnerPlanId } from "./retail-ops-subscriptions"
+import {
+  getRetailOpsOwnerPlanId,
+  isOwnerBillingRuntimeEnabled,
+} from "./retail-ops-subscriptions"
 import { siteContentHash } from "./storefront-sites"
 import type { DbClient } from "./types"
 
@@ -31,6 +35,12 @@ export async function loadLiveStorefrontForHost(
 export async function loadStorefrontContextForHost(db: DbClient, host: string) {
   const authority = await resolveStorefrontHostAuthority(db, host)
   if (!authority) return null
+  // With owner billing on, coverage is keyed by the same unique slug, so it
+  // reads beside the Site instead of after it; uncovered Tenants stop there.
+  const coverage = isOwnerBillingRuntimeEnabled()
+    ? readOwnerCoverageByTenantSlug(db, authority.slug)
+    : undefined
+  coverage?.catch(() => undefined)
   // relationJoins keeps Tenant, exact Store and active release on one round trip.
   const sites = await db.site.findMany({
     take: 2,
@@ -90,7 +100,12 @@ export async function loadStorefrontContextForHost(db: DbClient, host: string) {
     row.tenant,
     row.store,
     authority.localQaPreview,
-    await getRetailOpsOwnerPlanId(db, row.tenantId),
+    await getRetailOpsOwnerPlanId(db, row.tenantId, {
+      tenants: [row.tenant],
+      coverage: coverage?.then((rows) =>
+        rows.filter((entry) => entry.activeTenantId === row.tenantId),
+      ),
+    }),
   )
   if (!business) return null
   const context = {

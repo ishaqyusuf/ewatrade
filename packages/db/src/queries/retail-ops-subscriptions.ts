@@ -2485,28 +2485,52 @@ export function resolveRetailOpsPlanId(input: {
 export async function getRetailOpsOwnerPlanIds(
   db: DbClient,
   tenantIds: readonly string[],
+  known?: {
+    /** Current Tenant rows (id + metadata) the caller already read. */
+    tenants?: readonly { id: string; metadata: unknown }[]
+    /** The coverage rows for these Tenants, already started by the caller. */
+    coverage?: Promise<readonly { accountId: string; tenantId: string }[]>
+  },
 ): Promise<ReadonlyMap<string, RetailOpsPlanId>> {
   const runtime = ownerBillingRuntime()
   if (!runtime) return new Map()
   if (!tenantIds.length) return new Map()
-  const tenants = await db.tenant.findMany({
-    where: { id: { in: [...new Set(tenantIds)] } },
-    select: { id: true, metadata: true },
-  })
+  // Cohort metadata matters only for covered Tenants; read it beside coverage.
+  const retained = (
+    known?.tenants
+      ? Promise.resolve(known.tenants)
+      : db.tenant.findMany({
+          where: { id: { in: [...new Set(tenantIds)] } },
+          select: { id: true, metadata: true },
+        })
+  ).then((tenants) =>
+    tenants
+      .filter((tenant) => isOwnerBillingCohort(tenant.metadata))
+      .map((tenant) => tenant.id),
+  )
+  retained.catch(() => undefined)
   return getOwnerCoveredPlanIds(db, {
     tenantIds,
     environment: runtime.environment,
-    retainedTenantIds: tenants
-      .filter((tenant) => isOwnerBillingCohort(tenant.metadata))
-      .map((tenant) => tenant.id),
+    retainedTenantIds: retained,
+    coverage: known?.coverage,
   })
 }
 
 export async function getRetailOpsOwnerPlanId(
   db: DbClient,
   tenantId: string,
+  known?: Parameters<typeof getRetailOpsOwnerPlanIds>[2],
 ): Promise<RetailOpsPlanId | null> {
-  return (await getRetailOpsOwnerPlanIds(db, [tenantId])).get(tenantId) ?? null
+  return (
+    (await getRetailOpsOwnerPlanIds(db, [tenantId], known)).get(tenantId) ??
+    null
+  )
+}
+
+/** Whether owner billing projects plans in this runtime (no I/O). */
+export function isOwnerBillingRuntimeEnabled() {
+  return ownerBillingRuntime() !== null
 }
 
 function resolveTenantBoundRetailOpsPlanId(

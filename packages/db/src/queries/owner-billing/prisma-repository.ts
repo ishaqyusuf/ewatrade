@@ -321,25 +321,45 @@ export async function readOwnerCoverageSnapshot(
   },
   reviewConfig?: AppStoreReviewConfig,
 ) {
-  const account = await readAccount(db, input.accountId, false)
-  if (!account) return null
-  const coverage = await readCoverage(db, account.id)
-  const subscription = await readSubscription(db, account.id)
-  return {
-    account,
-    coverage,
-    subscription,
-    ownedTenantIds: await readOwnedTenantIds(
+  // Nothing here locks: the account, its coverage and its subscription are
+  // keyed by the account id and read together, then the owner's user row and
+  // memberships together. Same rows and result as reading them one by one.
+  const [row, coverage, subscription] = await Promise.all([
+    db.ownerBillingAccount.findUnique({
+      where: { id: input.accountId },
+      select: { id: true, ownerUserId: true },
+    }),
+    readCoverage(db, input.accountId),
+    readSubscription(db, input.accountId),
+  ])
+  if (!row) return null
+  const [owner, ownedTenantIds] = await Promise.all([
+    db.user.findMany({
+      where: { id: row.ownerUserId },
+      select: { id: true },
+    }),
+    readOwnedTenantIds(
       db,
-      account.ownerUserId,
+      row.ownerUserId,
       [
         ...new Set([
-          ...coverage.map((row) => row.tenantId),
+          ...coverage.map((entry) => entry.tenantId),
           ...(input.tenantIds ?? []),
         ]),
       ],
       false,
     ),
+  ])
+  const account: OwnerBillingAccount = {
+    id: row.id,
+    ownerUserId: row.ownerUserId,
+    ownerIsActive: owner.length === 1,
+  }
+  return {
+    account,
+    coverage,
+    subscription,
+    ownedTenantIds,
     environment: resolveOwnerBillingEnvironment(
       input.environment,
       account.ownerUserId,
@@ -382,6 +402,21 @@ export async function getOwnerBusinessAccess(
 }
 
 /**
+ * The active coverage rows of the Tenant with this slug: the same rows as the
+ * `activeTenantId` read in getOwnerCoveredPlanIds, keyed by the unique slug so
+ * a storefront can start it beside its Site read instead of after it.
+ */
+export function readOwnerCoverageByTenantSlug(db: DbClient, slug: string) {
+  return db.$queryRaw<
+    { accountId: string; tenantId: string; activeTenantId: string }[]
+  >`
+    SELECT c."accountId", c."tenantId", c."activeTenantId"
+    FROM "OwnerBusinessCoverage" c
+    JOIN "Tenant" t ON t."id" = c."activeTenantId"
+    WHERE t."slug" = ${slug}`
+}
+
+/**
  * Batched form of getOwnerBusinessAccess for readers that project many
  * businesses or preloaded tenant rows: the plan of each currently covered
  * Tenant, keyed by Tenant id. Uncovered, over-limit and stale rows are absent.
@@ -393,15 +428,20 @@ export async function getOwnerCoveredPlanIds(
     environment: OwnerBillingEnvironment
     now?: Date
     /** Historical access is allowed only for these server-read cohort Tenants. */
-    retainedTenantIds?: readonly string[]
+    retainedTenantIds?: readonly string[] | Promise<readonly string[]>
+    /** This same coverage read, already started by the caller (same filter). */
+    coverage?: Promise<readonly { accountId: string; tenantId: string }[]>
   },
 ) {
   const plans = new Map<string, RetailOpsPaidPlanId>()
   if (!input.tenantIds.length) return plans
-  const rows = await db.ownerBusinessCoverage.findMany({
-    where: { activeTenantId: { in: [...new Set(input.tenantIds)] } },
-    select: { accountId: true, tenantId: true },
-  })
+  const rows = await (input.coverage ??
+    db.ownerBusinessCoverage.findMany({
+      where: { activeTenantId: { in: [...new Set(input.tenantIds)] } },
+      select: { accountId: true, tenantId: true },
+    }))
+  if (!rows.length) return plans
+  const retainedTenantIds = await input.retainedTenantIds
   const byAccount = new Map<string, string[]>()
   for (const row of rows)
     byAccount.set(row.accountId, [
@@ -420,10 +460,7 @@ export async function getOwnerCoveredPlanIds(
       const access = projectOwnerBusinessAccess(snapshot, tenantId)
       if (access.reason === "covered" && access.planId !== "free")
         plans.set(tenantId, access.planId)
-      else if (
-        input.retainedTenantIds?.includes(tenantId) &&
-        access.retainedPlanId
-      )
+      else if (retainedTenantIds?.includes(tenantId) && access.retainedPlanId)
         plans.set(tenantId, access.retainedPlanId)
     }
   }
