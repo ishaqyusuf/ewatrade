@@ -69,6 +69,11 @@ formOnly(
 )
 formOnly(
   "platform",
+  "Phone alert inbox and push device registration for the signed-in member; the assistant reads alerts through activity and the notification inbox.",
+  ["businessAlerts.*"],
+)
+formOnly(
+  "platform",
   "Subscription purchase and verification use the billing checkout.",
   [
     "retailOps.subscription",
@@ -292,7 +297,7 @@ planned("inventory", "C03", ["inventory.recordInternalUse"])
 formOnly(
   "inventory",
   "Display setting for Running low on the Inventory page; it never changes stock or blocks a sale. The assistant reads Running low from these saved levels (runningLow), or lowStockPage with a threshold the owner gives.",
-  ["inventory.setLowStockLevel"],
+  ["inventory.lowStockLevel", "inventory.setLowStockLevel"],
 )
 formOnly(
   "inventory",
