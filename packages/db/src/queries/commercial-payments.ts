@@ -14,8 +14,8 @@ import {
 import { CatalogError } from "./catalog"
 import {
   type CommercialPaymentListFilter,
-  commercialPaymentListWhere,
-  getCommercialPaymentTotalsForWhere,
+  prepareCommercialPaymentFilter,
+  readCommercialPaymentTotals,
 } from "./commercial-payment-totals"
 import { lockCustomerLedgerAccount } from "./customer-ledger/accounts"
 import {
@@ -596,7 +596,7 @@ export async function listCommercialOrderPaymentsPage(
   },
 ) {
   const limit = Math.min(Math.max(input.limit ?? 20, 1), 50)
-  const where = await commercialPaymentListWhere(db, input)
+  const { where, predicate } = await prepareCommercialPaymentFilter(db, input)
   const [records, totals] = await Promise.all([
     db.commercialOrderPayment.findMany({
       cursor: input.cursor ? { id: input.cursor } : undefined,
@@ -622,7 +622,7 @@ export async function listCommercialOrderPaymentsPage(
       where,
     }),
     // Totals follow the same search, dates and methods as the list.
-    getCommercialPaymentTotalsForWhere(db, { ...input, where }),
+    readCommercialPaymentTotals(db, predicate),
   ])
   const hasNextPage = records.length > limit
   const pageRecords = hasNextPage ? records.slice(0, limit) : records

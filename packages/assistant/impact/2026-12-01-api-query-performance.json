@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "id": "2026-12-01-api-query-performance",
+  "tickets": ["H02"],
+  "summary": "Batch the storefront service inbox quote and order reads, and aggregate received payments by currency and method in PostgreSQL.",
+  "noAssistantImpact": "These changes implement existing read procedures with the same authorization, filters, ordering, totals and result projections. The assistant procedure and capability manifests retain their existing contracts.",
+  "capabilities": [],
+  "procedures": [],
+  "docs": [
+    {"topic":"feature","status":"local_only","path":".brain/features/api-query-performance.md"}
+  ],
+  "evidence": [
+    {"kind":"test","path":"apps/api/src/trpc/routers/order-visibility.test.ts","executed":true,"result":"Owner, admin, manager, operator and cashier scope checks passed for both visibility policies."},
+    {"kind":"test","path":"packages/db/src/queries/storefront-service-request-list.test.ts","executed":true,"result":"Empty, one-row and 50-row pages passed query-count, tenant filtering, lookahead and return-shape assertions."}
+  ]
+}

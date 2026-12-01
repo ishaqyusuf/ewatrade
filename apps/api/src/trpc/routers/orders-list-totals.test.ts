@@ -7,7 +7,12 @@ type Where = Record<string, unknown> & { AND?: Array<Record<string, unknown>> }
 function fixture(role: string, visibility = "OWN_SALES") {
   const groupBys: Where[] = []
   const pages: Where[] = []
+  const aggregateSql: { sql: string; values: unknown[] }[] = []
   const db = {
+    $queryRaw: async (statement: (typeof aggregateSql)[number]) => {
+      aggregateSql.push(statement)
+      return []
+    },
     store: {
       findFirst: async () => ({ salesRepOrderVisibility: visibility }),
     },
@@ -49,6 +54,7 @@ function fixture(role: string, visibility = "OWN_SALES") {
   return {
     caller: createCallerFactory(ordersRouter)(ctx as unknown as TRPCContext),
     groupBys,
+    aggregateSql,
     pages,
   }
 }
@@ -123,11 +129,19 @@ describe("Received payment totals", () => {
         recordedBefore: new Date("2026-11-03T00:00:00.000Z"),
       }),
     ).toEqual({ currencyTotals: [], totalCount: 0 })
-    expect(f.groupBys[0]).toEqual({
-      tenantId: "tenant-a",
-      storeId: "store-a",
-      createdByUserId: "rep-a",
-    })
+    expect(f.aggregateSql).toHaveLength(1)
+    expect(f.aggregateSql[0]?.sql).toContain(
+      'o."storeId" = ? AND o."createdByUserId" = ?',
+    )
+    expect(f.aggregateSql[0]?.values).toEqual([
+      "tenant-a",
+      "tenant-a",
+      "CASH",
+      "store-a",
+      "rep-a",
+      new Date("2026-11-02T00:00:00.000Z"),
+      new Date("2026-11-03T00:00:00.000Z"),
+    ])
   })
 
   test("bad windows, unknown methods, forged scope and denied roles are refused", async () => {
@@ -148,6 +162,6 @@ describe("Received payment totals", () => {
     await expect(
       fixture("MEMBER").caller.paymentTotals({}),
     ).rejects.toMatchObject({ code: "FORBIDDEN" })
-    expect(f.groupBys).toEqual([])
+    expect(f.aggregateSql).toEqual([])
   })
 })
