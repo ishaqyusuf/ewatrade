@@ -11,27 +11,37 @@ type AttemptInput = {
   clientAttemptId: string
 }
 
-/** Caller holds the link lock. ON CONFLICT avoids aborting the enclosing money transaction. */
+/**
+ * Caller holds the link lock. ON CONFLICT avoids aborting the enclosing money
+ * transaction. `freshLink` means the caller created the link in this same
+ * transaction, so no attempt can exist for it yet: the identity and sequence
+ * reads are skipped (sequence 1) and the insert returns the row.
+ */
 export async function createManualPaymentAttemptInTransaction(
   tx: Prisma.TransactionClient,
   input: AttemptInput,
+  options: { freshLink?: boolean } = {},
 ) {
   const identity = {
     linkId: input.linkId,
     clientAttemptId: input.clientAttemptId,
   }
-  const previous = await tx.manualPaymentAttempt.findUnique({
-    where: { linkId_clientAttemptId: identity },
-  })
-  if (previous) return { attempt: previous, replay: true }
-  const current = await tx.manualPaymentAttempt.findFirst({
-    where: { linkId: input.linkId },
-    orderBy: { sequence: "desc" },
-    select: { sequence: true },
-  })
+  let current: { sequence: number } | null = null
+  if (!options.freshLink) {
+    const previous = await tx.manualPaymentAttempt.findUnique({
+      where: { linkId_clientAttemptId: identity },
+    })
+    if (previous) return { attempt: previous, replay: true }
+    current = await tx.manualPaymentAttempt.findFirst({
+      where: { linkId: input.linkId },
+      orderBy: { sequence: "desc" },
+      select: { sequence: true },
+    })
+  }
   for (let collision = 0; collision < 3; collision++) {
     const paymentReference = createManualPaymentReference()
-    const saved = await tx.manualPaymentAttempt.createMany({
+    // Returns the row only when this statement inserted it.
+    const [saved] = await tx.manualPaymentAttempt.createManyAndReturn({
       data: {
         ...input,
         paymentReference,
@@ -39,10 +49,11 @@ export async function createManualPaymentAttemptInTransaction(
       },
       skipDuplicates: true,
     })
+    if (saved) return { attempt: saved, replay: false }
     const attempt = await tx.manualPaymentAttempt.findUnique({
       where: { linkId_clientAttemptId: identity },
     })
-    if (attempt) return { attempt, replay: saved.count === 0 }
+    if (attempt) return { attempt, replay: true }
   }
   throw new ManualPaymentError(
     "CONFLICT",

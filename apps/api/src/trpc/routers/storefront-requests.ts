@@ -24,6 +24,7 @@ import {
   readStorefrontNotification,
   recordStorefrontCustomerEmailSend,
   retryStorefrontMerchantAlert,
+  storefrontPaymentBankAccount,
   updateServiceRequestDisposition,
   updateStorefrontOrderRequestDisposition,
 } from "@ewatrade/db/queries"
@@ -251,6 +252,9 @@ export const storefrontRequestsRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       assertCanOperateOrders(ctx.tenantContext.membership.role)
       const value = scope(ctx)
+      // The receiving account does not depend on the approval: read it alongside.
+      const account = storefrontPaymentBankAccount(ctx.db, value.tenantId)
+      account.catch(() => undefined)
       const confirmed = await confirmStorefrontOrderRequest(
         ctx.db,
         value,
@@ -259,6 +263,7 @@ export const storefrontRequestsRouter = createTRPCRouter({
       // Approval stands even when the link can't be made (e.g. no bank details).
       const outcome = await ensureStorefrontPaymentLink(ctx.db, value, {
         orderId: confirmed.orderId,
+        account,
       }).catch((error) => {
         console.error("storefront payment link failed", error)
         return {
@@ -503,6 +508,8 @@ export const storefrontRequestsRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       assertKindAccess(ctx, input.kind)
       const value = scope(ctx)
+      const account = storefrontPaymentBankAccount(ctx.db, value.tenantId)
+      account.catch(() => undefined)
       // Only the Order id is needed here, not the full lifecycle view.
       const record = await loadStorefrontRequestRecord(
         ctx.db,
@@ -516,6 +523,7 @@ export const storefrontRequestsRouter = createTRPCRouter({
         })
       const outcome = await ensureStorefrontPaymentLink(ctx.db, value, {
         orderId: record.order.id,
+        account,
       }).catch(mapError)
       if (outcome.status === "blocked")
         throw new TRPCError({

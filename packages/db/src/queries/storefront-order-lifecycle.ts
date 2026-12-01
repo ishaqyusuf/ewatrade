@@ -407,7 +407,16 @@ export type StorefrontPaymentLinkOutcome =
 export async function ensureStorefrontPaymentLink(
   db: PrismaClient,
   scope: StorefrontStaffScope,
-  input: { orderId: string; now?: Date },
+  input: {
+    orderId: string
+    now?: Date
+    /**
+     * `storefrontPaymentBankAccount` for this Tenant, started by a caller that
+     * could read it earlier. The link writer re-checks the account in its own
+     * transaction, as it always has.
+     */
+    account?: ReturnType<typeof storefrontPaymentBankAccount>
+  },
 ): Promise<StorefrontPaymentLinkOutcome> {
   const now = input.now ?? new Date()
   const [order, account] = await Promise.all([
@@ -419,7 +428,7 @@ export async function ensureStorefrontPaymentLink(
       },
       select: orderSelect,
     }),
-    storefrontPaymentBankAccount(db, scope.tenantId),
+    input.account ?? storefrontPaymentBankAccount(db, scope.tenantId),
   ])
   if (!order) throw new StorefrontOrderError("NOT_FOUND", "Order not found.")
   if (["DRAFT", "CANCELLED", "REFUNDED", "COMPLETED"].includes(order.status))
@@ -752,6 +761,30 @@ export async function completeStorefrontRequest(
   scope: StorefrontStaffScope,
   input: { kind: StorefrontRequestKind; requestId: string },
 ) {
+  const lineSelect = {
+    id: true,
+    orderId: true,
+    kind: true,
+    stockReservation: { select: { status: true } },
+    productFulfillments: { select: { id: true }, take: 1 },
+    serviceFulfillment: { select: { id: true } },
+    snapshot: { select: { customLineRole: true } },
+  } as const
+  // An order request's lines are reachable through the request itself, so they
+  // load beside the record; they are used only for the record's own Order.
+  const earlyLines =
+    input.kind === "order"
+      ? db.commercialOrderLine.findMany({
+          where: {
+            order: {
+              tenantId: scope.tenantId,
+              storefrontOrderRequest: { id: input.requestId },
+            },
+          },
+          select: lineSelect,
+        })
+      : null
+  earlyLines?.catch(() => undefined)
   const record = await loadStorefrontRequestRecord(db, scope, input)
   const before = storefrontRecordLifecycle(record)
   if (before === "completed") return { lifecycle: before, replayed: true }
@@ -763,17 +796,14 @@ export async function completeStorefrontRequest(
         ? "This order was cancelled."
         : "Approve the request before completing it.",
     )
-  const lines = await db.commercialOrderLine.findMany({
-    where: { orderId: order.id },
-    select: {
-      id: true,
-      kind: true,
-      stockReservation: { select: { status: true } },
-      productFulfillments: { select: { id: true }, take: 1 },
-      serviceFulfillment: { select: { id: true } },
-      snapshot: { select: { customLineRole: true } },
-    },
-  })
+  const early = earlyLines ? await earlyLines : null
+  const lines =
+    early?.every((line) => line.orderId === order.id) && early.length
+      ? early
+      : await db.commercialOrderLine.findMany({
+          where: { orderId: order.id },
+          select: lineSelect,
+        })
   const batchable = lines.some(
     (line) =>
       (line.kind === "PRODUCT_UNIT" &&

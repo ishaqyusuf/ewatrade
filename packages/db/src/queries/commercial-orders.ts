@@ -1151,7 +1151,16 @@ export async function createCommercialOrderGraphInTransaction(
     })
   }
 
-  if (input.createTrackedServiceWork !== false) {
+  // Snapshots were written above from these resolved Offerings, and the Order
+  // is new in this transaction: no TRACKED line means the read finds nothing.
+  if (
+    input.createTrackedServiceWork !== false &&
+    resolvedLines.some(
+      (resolved) =>
+        resolved.offering.serviceOffering?.workPolicy ===
+        ServiceWorkPolicy.TRACKED,
+    )
+  ) {
     const trackedLines = await tx.commercialOrderLine.findMany({
       include: {
         offering: { include: { serviceOffering: true } },
@@ -1223,12 +1232,16 @@ export async function createCommercialOrderGraphInTransaction(
   }
 
   if (!customerId) {
-    await ensureOrderCustomerInTransaction(tx, {
-      email: input.customerEmail,
-      name: input.customerName,
-      phone: input.customerPhone,
-      tenantId: input.tenantId,
-    })
+    await ensureOrderCustomerInTransaction(
+      tx,
+      {
+        email: input.customerEmail,
+        name: input.customerName,
+        phone: input.customerPhone,
+        tenantId: input.tenantId,
+      },
+      { returnRow: false },
+    )
   }
 
   // Payment only changes paid amounts/status, not fulfillment eligibility or

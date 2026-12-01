@@ -393,11 +393,11 @@ export async function createBusinessPaymentLinkInTransaction(
       expiresAt: input.expiresAt,
     },
   })
-  const { attempt } = await createManualPaymentAttemptInTransaction(tx, {
-    tenantId: input.tenantId,
-    linkId: link.id,
-    clientAttemptId: "initial",
-  })
+  const { attempt } = await createManualPaymentAttemptInTransaction(
+    tx,
+    { tenantId: input.tenantId, linkId: link.id, clientAttemptId: "initial" },
+    { freshLink: true },
+  )
   return {
     link,
     attempt,

@@ -222,6 +222,8 @@ export async function ensureOrderCustomerInTransaction(
     phone?: string
     tenantId: string
   },
+  /** `false` when the caller ignores the row: identity upserts skip the re-read. */
+  options: { returnRow?: boolean } = {},
 ) {
   const name = input.name?.trim()
   if (!name) return null
@@ -246,6 +248,7 @@ export async function ensureOrderCustomerInTransaction(
       data: customerData,
       skipDuplicates: true,
     })
+    if (options.returnRow === false) return null
     return db.customer.findFirst({
       select: customerSelect,
       where: {
