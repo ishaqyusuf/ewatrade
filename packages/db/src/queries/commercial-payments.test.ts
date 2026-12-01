@@ -1,10 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import type { PrismaClient } from "../../generated/prisma/client"
 
-import {
-  CommercialPaymentType,
-  PaymentStatus,
-} from "../../generated/prisma/enums"
+import { PaymentStatus } from "../../generated/prisma/enums"
 import {
   effectiveCommercialAmountPaid,
   listCommercialOrderPaymentsPage,
@@ -20,13 +17,15 @@ describe("listCommercialOrderPaymentsPage", () => {
         return [
           {
             currencyCode: "NGN",
-            totalAmountMinor: 100_000n,
-            totalCount: 2n,
+            method: "CASH",
+            amountMinor: 100_000n,
+            count: 2n,
           },
           {
             currencyCode: "USD",
-            totalAmountMinor: 25_000n,
-            totalCount: 1n,
+            method: "POS",
+            amountMinor: 25_000n,
+            count: 1n,
           },
         ]
       },
@@ -50,15 +49,13 @@ describe("listCommercialOrderPaymentsPage", () => {
     })
     expect(totalCalls).toHaveLength(1)
     const query = totalCalls[0] as { strings: string[]; values: unknown[] }
-    expect(query.values).toEqual([
-      "tenant_123",
-      CommercialPaymentType.PAYMENT,
-      "CUSTOMER_CREDIT",
-    ])
+    expect(query.values).toEqual(["tenant_123", "tenant_123"])
     expect(query.strings.join("?")).toContain(
-      'JOIN "CommercialOrder" AS orders',
+      'JOIN "CommercialOrder" o ON o.id = p."orderId"',
     )
-    expect(query.strings.join("?")).toContain('GROUP BY orders."currencyCode"')
+    expect(query.strings.join("?")).toContain(
+      'GROUP BY o."currencyCode", p.method',
+    )
   })
 })
 

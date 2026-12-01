@@ -1,44 +1,29 @@
 import { expect, test } from "bun:test"
-import type { PrismaClient } from "../../generated/prisma/client"
+import type { Prisma, PrismaClient } from "../../generated/prisma/client"
 import {
   commercialPaymentListWhere,
   getCommercialPaymentTotals,
 } from "./commercial-payment-totals"
 
-type Where = Record<string, unknown> & {
-  AND?: Array<Record<string, unknown>>
-}
-
 function fixture(byCurrency: Record<string, Array<[string, number, number]>>) {
-  const orderGroups: Where[] = []
-  const paymentGroups: Where[] = []
+  const aggregates: Prisma.Sql[] = []
   const db = {
-    commercialOrder: {
-      groupBy: async ({ where }: { where: Where }) => {
-        orderGroups.push(where)
-        return Object.keys(byCurrency).map((currencyCode) => ({
+    $queryRaw: async (query: Prisma.Sql) => {
+      aggregates.push(query)
+      return Object.entries(byCurrency).flatMap(([currencyCode, rows]) =>
+        rows.map(([method, amount, count]) => ({
           currencyCode,
-        }))
-      },
-    },
-    commercialOrderPayment: {
-      groupBy: async ({ where }: { where: Where }) => {
-        paymentGroups.push(where)
-        const currency = (
-          where.AND?.[1] as { order: { is: { currencyCode: string } } }
-        ).order.is.currencyCode
-        return (byCurrency[currency] ?? []).map(([method, amount, count]) => ({
           method,
-          _count: { _all: count },
-          _sum: { amountMinor: amount },
-        }))
-      },
+          amountMinor: BigInt(amount),
+          count: BigInt(count),
+        })),
+      )
     },
     user: {
       findMany: async () => [{ id: "cashier-ada" }],
     },
   }
-  return { db: db as unknown as PrismaClient, orderGroups, paymentGroups }
+  return { db: db as unknown as PrismaClient, aggregates }
 }
 
 test("totals split by currency and method and skip currencies with no payments", async () => {
@@ -87,24 +72,29 @@ test("dates, methods, search and Order scope reach every totals read", async () 
     storeId: "store",
     tenantId: "tenant",
   })
-  expect(state.orderGroups[0]).toEqual({
-    tenantId: "tenant",
-    storeId: "store",
-    createdByUserId: "rep",
-  })
-  const filter = state.paymentGroups[0]?.AND?.[0]
-  expect(filter).toMatchObject({
-    tenantId: "tenant",
-    order: {
-      is: { tenantId: "tenant", storeId: "store", createdByUserId: "rep" },
-    },
-    type: "PAYMENT",
-    method: { in: ["CASH", "POS"] },
-    recordedAt: { gte: recordedAfter, lt: recordedBefore },
-  })
-  expect(filter?.OR).toContainEqual({
-    recordedByUserId: { in: ["cashier-ada"] },
-  })
+  expect(state.aggregates).toHaveLength(1)
+  const [statement] = state.aggregates
+  expect(statement?.sql).toContain('p."tenantId" = ? AND o."tenantId" = ?')
+  expect(statement?.sql).toContain('o."createdByUserId" = ?')
+  expect(statement?.sql).toContain('o."storeId" = ?')
+  expect(statement?.sql).toContain('p."recordedAt" >= ? AND p."recordedAt" < ?')
+  expect(statement?.sql).toContain('p."recordedByUserId" IN (?)')
+  expect(statement?.values).toEqual([
+    "tenant",
+    "tenant",
+    "CASH",
+    "POS",
+    "store",
+    "rep",
+    recordedAfter,
+    recordedBefore,
+    "%ada%",
+    "%ada%",
+    "%ada%",
+    "%ada%",
+    "%ada%",
+    "cashier-ada",
+  ])
 })
 
 test("without a method filter, customer-credit settlements stay out", async () => {

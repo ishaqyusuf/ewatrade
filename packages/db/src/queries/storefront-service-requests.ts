@@ -346,6 +346,36 @@ const serviceReceiptSelect = {
   },
 } satisfies Prisma.StorefrontServiceRequestContextSelect
 
+const latestQuoteVersionSelect = {
+  id: true,
+  version: true,
+  status: true,
+  currencyCode: true,
+  subtotalMinor: true,
+  discountMinor: true,
+  taxMinor: true,
+  fulfilmentFeeMinor: true,
+  fulfilmentType: true,
+  totalMinor: true,
+  customerNote: true,
+  expiresAt: true,
+  acceptedOrderId: true,
+  // Option lines too: a quote with a fee or fulfilment type puts its
+  // lines under its (single) option.
+  lines: {
+    select: {
+      quoteOptionId: true,
+      catalogItemName: true,
+      offeringName: true,
+      variantName: true,
+      quantity: true,
+      unitPriceMinor: true,
+      totalMinor: true,
+      outcome: true,
+    },
+  },
+} satisfies Prisma.CommerceQuoteVersionSelect
+
 async function latestQuote(db: DbClient, tenantId: string, requestId: string) {
   const quote = await db.commerceQuote.findFirst({
     where: { tenantId, sourceType: "SERVICE_REQUEST", sourceId: requestId },
@@ -354,35 +384,7 @@ async function latestQuote(db: DbClient, tenantId: string, requestId: string) {
         where: { status: { not: "DRAFT" } },
         orderBy: { version: "desc" },
         take: 1,
-        select: {
-          id: true,
-          version: true,
-          status: true,
-          currencyCode: true,
-          subtotalMinor: true,
-          discountMinor: true,
-          taxMinor: true,
-          fulfilmentFeeMinor: true,
-          fulfilmentType: true,
-          totalMinor: true,
-          customerNote: true,
-          expiresAt: true,
-          acceptedOrderId: true,
-          // Option lines too: a quote with a fee or fulfilment type puts its
-          // lines under its (single) option.
-          lines: {
-            select: {
-              quoteOptionId: true,
-              catalogItemName: true,
-              offeringName: true,
-              variantName: true,
-              quantity: true,
-              unitPriceMinor: true,
-              totalMinor: true,
-              outcome: true,
-            },
-          },
-        },
+        select: latestQuoteVersionSelect,
       },
     },
   })
@@ -999,63 +1001,89 @@ export async function listStorefrontServiceRequests(
       },
     },
   })
-  const items = await Promise.all(
-    rows.slice(0, take).map(async (row) => {
-      const quote = await latestQuote(db, input.tenantId, row.serviceRequest.id)
-      const order = quote?.acceptedOrderId
-        ? await db.commercialOrder.findFirst({
-            where: { id: quote.acceptedOrderId, tenantId: input.tenantId },
+  const page = rows.slice(0, take)
+  const quotes = page.length
+    ? await db.commerceQuote.findMany({
+        where: {
+          tenantId: input.tenantId,
+          sourceType: "SERVICE_REQUEST",
+          sourceId: { in: page.map((row) => row.serviceRequest.id) },
+        },
+        select: {
+          sourceId: true,
+          versions: {
+            where: { status: { not: "DRAFT" } },
+            orderBy: { version: "desc" },
+            take: 1,
             select: {
-              status: true,
-              paymentStatus: true,
-              manualPaymentLinks: {
-                where: { closedAt: null },
-                orderBy: { createdAt: "desc" },
-                take: 1,
+              ...latestQuoteVersionSelect,
+              acceptedOrder: {
+                where: { tenantId: input.tenantId },
                 select: {
-                  expiresAt: true,
-                  reports: {
-                    where: { status: { not: "DRAFT" } },
+                  status: true,
+                  paymentStatus: true,
+                  manualPaymentLinks: {
+                    where: { closedAt: null },
                     orderBy: { createdAt: "desc" },
                     take: 1,
-                    select: { status: true },
+                    select: {
+                      expiresAt: true,
+                      reports: {
+                        where: { status: { not: "DRAFT" } },
+                        orderBy: { createdAt: "desc" },
+                        take: 1,
+                        select: { status: true },
+                      },
+                    },
                   },
                 },
               },
             },
-          })
-        : null
-      const link = order?.manualPaymentLinks[0] ?? null
-      const reportStatus = link?.reports[0]?.status ?? null
-      return {
-        lifecycle: storefrontLifecycle({
-          requestStatus: row.serviceRequest.status,
-          quoteStatus: quote?.status ?? null,
-          order,
-          link: link ? { closedAt: null } : null,
-          reportStatus,
-          readyAt: row.readyAt,
-          cancelledAt: row.cancelledAt,
-        }),
-        paymentLinkOpen: Boolean(link && link.expiresAt > new Date()),
-        claimPending: reportStatus === "SUBMITTED",
-        ...row,
-        // Saved as typed by the customer; drafts need the international form.
-        customerPhoneE164: row.serviceRequest.customerPhone
-          ? (normalizeWhatsAppPhone(
-              row.serviceRequest.customerPhone,
-              row.serviceRequest.store.countryCode ?? "NG",
-            )?.phoneE164 ?? null)
-          : null,
-        quote,
-        stage: storefrontServiceStage({
-          status: row.serviceRequest.status,
-          quoteStatus: quote?.status ?? null,
-          order: quote?.acceptedOrderId ? { status: "CONFIRMED" } : null,
-        }),
-      }
+          },
+        },
+      })
+    : []
+  const versions = new Map(
+    quotes.flatMap(({ sourceId, versions: [version] }) => {
+      if (!version) return []
+      const { acceptedOrder, ...quote } = version
+      return [[sourceId, { order: acceptedOrder, quote }] as const]
     }),
   )
+  const items = page.map((row) => {
+    const version = versions.get(row.serviceRequest.id)
+    const order = version?.order ?? null
+    const quote = version?.quote ?? null
+    const link = order?.manualPaymentLinks[0] ?? null
+    const reportStatus = link?.reports[0]?.status ?? null
+    return {
+      lifecycle: storefrontLifecycle({
+        requestStatus: row.serviceRequest.status,
+        quoteStatus: quote?.status ?? null,
+        order,
+        link: link ? { closedAt: null } : null,
+        reportStatus,
+        readyAt: row.readyAt,
+        cancelledAt: row.cancelledAt,
+      }),
+      paymentLinkOpen: Boolean(link && link.expiresAt > new Date()),
+      claimPending: reportStatus === "SUBMITTED",
+      ...row,
+      // Saved as typed by the customer; drafts need the international form.
+      customerPhoneE164: row.serviceRequest.customerPhone
+        ? (normalizeWhatsAppPhone(
+            row.serviceRequest.customerPhone,
+            row.serviceRequest.store.countryCode ?? "NG",
+          )?.phoneE164 ?? null)
+        : null,
+      quote,
+      stage: storefrontServiceStage({
+        status: row.serviceRequest.status,
+        quoteStatus: quote?.status ?? null,
+        order: quote?.acceptedOrderId ? { status: "CONFIRMED" } : null,
+      }),
+    }
+  })
   return {
     items,
     nextCursor: rows.length > take ? (rows[take - 1]?.id ?? null) : null,

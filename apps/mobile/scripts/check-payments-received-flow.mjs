@@ -43,13 +43,13 @@ const contracts = [
       "received payments must remain permission-checked and Tenant-scoped without a currency lookup",
   },
   {
-    file: "packages/db/src/queries/commercial-payments.ts",
+    file: "packages/db/src/queries/commercial-payment-totals.ts",
     markers: [
       "CommercialPaymentType.PAYMENT",
-      'JOIN "CommercialOrder" AS orders',
-      "COUNT(*)::bigint",
-      'SUM(payments."amountMinor")',
-      'GROUP BY orders."currencyCode"',
+      'JOIN "CommercialOrder" o ON o.id = p."orderId"',
+      "COUNT(*) AS count",
+      'SUM(p."amountMinor")',
+      'GROUP BY o."currencyCode", p.method',
     ],
     reason:
       "the existing total-count read must also return complete received value without an additional query or transaction",
