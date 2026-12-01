@@ -319,6 +319,12 @@ test("receipt Book gate withholds originals offline or after role loss; ordinary
 // and command hooks are replaced. No reversal or payment callback is invoked.
 mock.module("react-native", () => ({
   View: children,
+  useWindowDimensions: () => ({
+    width: 390,
+    height: 844,
+    fontScale: 1,
+    scale: 1,
+  }),
   ScrollView: children,
   RefreshControl: () => null,
 }))

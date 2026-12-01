@@ -39,6 +39,20 @@ const owner = {
 }
 let profile = owner
 standIn("hooks/use-auth", { useAuthContext: () => ({ profile }) })
+standIn("hooks/use-order-payment-account", {
+  useOrderPaymentAccount: () => ({
+    state: { kind: "not_needed" },
+    list: [],
+    ready: true,
+    chosen: null,
+    choose: () => {
+      throw Error("No account selection in the job fixture")
+    },
+    retry: () => {
+      throw Error("No account transport in the job fixture")
+    },
+  }),
+})
 let modalOpens = 0
 standIn("components/ui/modal", {
   useModal: () => ({
@@ -64,6 +78,14 @@ standIn("internal-tooling/fixture-recipes", {
   },
   createServiceFixture: () => {
     throw Error("No QA fill")
+  },
+})
+standIn("lib/order-attachment-upload", {
+  readOrderAttachmentFile: () => {
+    throw Error("No attachment read in the job fixture")
+  },
+  uploadOrderAttachment: () => {
+    throw Error("No attachment upload in the job fixture")
   },
 })
 standIn("components/mobile/service-jobs/service-evidence-files", {
@@ -222,6 +244,7 @@ standIn("trpc/client", {
       getSettings: procedure("services.getSettings"),
       queuePage: procedure("services.queuePage"),
       captureEvidence: procedure("services.captureEvidence"),
+      startPhotoUpload: procedure("services.startPhotoUpload"),
       createAndConfirmIntake: procedure("services.createAndConfirmIntake"),
     },
     catalog: { listItems: procedure("catalog.listItems") },

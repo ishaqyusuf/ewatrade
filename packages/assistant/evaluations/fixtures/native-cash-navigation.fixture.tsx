@@ -136,8 +136,7 @@ test("existing native answer cards preserve plain cash lookup and continuation f
       <AssistantAnswerCard
         title={title}
         value="10 on this page"
-        scope="Tenant Finance Book · NGN"
-        asOf="15 Oct 2026"
+        meta="Tenant Finance Book · NGN · 15 Oct 2026"
       >
         <span>
           More available; continue with the same Book/account. Identities only.

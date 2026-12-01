@@ -22,28 +22,22 @@ for (const [path, name] of [
   ],
 ] as const)
   standIn(path, { [name]: children })
-standIn("components/app/bottom-sheet-backdrop", {
-  AppBottomSheetBackdrop: children,
-})
 standIn("components/mobile/appearances/classic/service-jobs", {
   ServiceChoice: () => null,
 })
-mock.module("nativewind", () => ({ VariableContextProvider: children }))
-mock.module("react-native", () => ({
-  Keyboard: { dismiss: () => {} },
-  useWindowDimensions: () => ({ height: 800 }),
-}))
-mock.module("@gorhom/bottom-sheet", () => ({ BottomSheetFooter: children }))
-standIn("components/ui/modal", {
-  Modal: ({
+mock.module("react-native", () => ({ Keyboard: { dismiss: () => {} } }))
+standIn("components/mobile/full-screen-form", {
+  FullScreenModal: ({
     children,
-    footerComponent,
-  }: { children: ReactNode; footerComponent: () => ReactNode }) => (
+    footer,
+  }: { children: ReactNode; footer: ReactNode }) => (
     <div>
       {children}
-      {footerComponent()}
+      {footer}
     </div>
   ),
+})
+standIn("components/ui/modal", {
   useModal: () => ({
     ref: { current: null },
     present: () => {},

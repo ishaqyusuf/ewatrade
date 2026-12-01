@@ -47,6 +47,13 @@ function unrelated(path: string, functions: string[], schemas: string[] = []) {
   )
 }
 unrelated("trpc/order-scope", ["orderScope"])
+unrelated("assistant/general-actions", [
+  "generalActionAdapter",
+  "sameTarget",
+  "conflict",
+  "paymentAccountName",
+  "executeSimpleSaleOrder",
+])
 unrelated("trpc/routers/business-reporting", ["createBusinessReportingCaller"])
 unrelated("assistant/general-proposals", [
   "draftGeneralProposal",
@@ -55,6 +62,7 @@ unrelated("assistant/general-proposals", [
 ])
 unrelated("assistant/general-current-draft", [
   "readCurrentGeneralDraftInTransaction",
+  "hasCurrentTelegramEdit",
 ])
 unrelated("assistant/general-draft-correction", [
   "createGeneralDraftCorrection",
@@ -110,6 +118,7 @@ mock.module(at("assistant/general-tool-recovery"), () => ({
 }))
 mock.module(at("assistant/channel-principal"), () => ({
   isLinkedAssistantIdentity: () => false,
+  isLinkedWhatsAppIdentity: () => false,
 }))
 
 const origin = { tenantId: "business", storeId: "store" }
@@ -150,6 +159,8 @@ mock.module(at("assistant/general-context"), () => ({
     checks.push({ capabilityId: capability.id, current })
     if (refuse) throw Error("Fixture fresh authority refused")
   },
+  assertGeneralCompositeDependency: forbidden,
+  assertGeneralOrderInitialPayment: forbidden,
   assertGeneralActionHandoffAuthority: forbidden,
   assertGeneralActionAuthority: forbidden,
   assertGeneralAction: forbidden,
