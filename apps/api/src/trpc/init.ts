@@ -56,6 +56,11 @@ import { scopeStaffRequest } from "../utils/staff-request-access"
 import { withStaffWriteTransaction } from "../utils/staff-write-transaction"
 import { stripForwardPageDirection } from "./infinite-query-input"
 import { createRequestReadContext } from "./request-read-context"
+import {
+  readSessionUserHint,
+  rememberSessionUser,
+  sessionCookieToken,
+} from "./session-user-hint"
 
 type AuthenticatedSession = Session
 
@@ -82,6 +87,95 @@ export type TRPCContext = {
   userAgent: string | null
   activeStoreId: string | null
   qaSessionScope: QaSessionScope | null
+  /** This request's own admission read, started beside the session read. */
+  earlyAdmission?: EarlyAdmission
+}
+
+type TenantScopeInput = {
+  userId: string
+  tenantSlug: string | null
+  storeId: string | null
+}
+type EarlyAdmission = {
+  input: TenantScopeInput
+  read: ReturnType<typeof getEligibleTenantForUser>
+}
+
+/** Keeps an unused early read from surfacing as an unhandled rejection. */
+function early<T>(read: Promise<T>) {
+  read.catch(() => undefined)
+  return read
+}
+
+/**
+ * The legal and scope reads a hinted user's request would make once its
+ * session validates, started now. Inputs mirror createTRPCContext and
+ * readCurrentTenantContext exactly; any mismatch there drops the result.
+ */
+function startScopeReads(
+  method: string,
+  input: {
+    userId: string
+    explicitTenantSlug: string | undefined
+    cookieTenantSlug: string | undefined
+    activeStoreId: string | null
+  },
+) {
+  const { userId, explicitTenantSlug, cookieTenantSlug, activeStoreId } = input
+  const remembered =
+    explicitTenantSlug === undefined && cookieTenantSlug
+      ? cookieTenantSlug
+      : null
+  const admissionInput = {
+    userId,
+    tenantSlug: explicitTenantSlug ?? remembered ?? null,
+    storeId: activeStoreId,
+  }
+  return {
+    legalBlocked: early(
+      tracePhase("legal", () => isLegalSignupSessionBlocked(prisma, userId)),
+    ),
+    preference:
+      remembered && method === "GET"
+        ? early(
+            tracePhase("scope", () =>
+              getWorkspaceReadPreference(prisma, {
+                userId,
+                tenantSlug: remembered,
+                storeId: activeStoreId,
+                qaScope: null,
+              }),
+            ),
+          )
+        : null,
+    membership:
+      remembered && method !== "GET"
+        ? early(
+            tracePhase("scope", () =>
+              prisma.membership.findFirst({
+                where: {
+                  userId,
+                  status: "ACTIVE",
+                  tenant: { slug: remembered, isActive: true },
+                },
+                select: { id: true },
+              }),
+            ),
+          )
+        : null,
+    // A GET with a remembered business takes its scope from the preference.
+    admission:
+      remembered && method === "GET"
+        ? undefined
+        : {
+            input: admissionInput,
+            read: early(
+              tracePhase("scope", () =>
+                getEligibleTenantForUser(prisma, admissionInput),
+              ),
+            ),
+          },
+  }
 }
 
 function getBearerToken(authorization: string | null | undefined) {
@@ -168,14 +262,6 @@ export const createTRPCContext = async (
     const bearerToken = getBearerToken(
       c.req.header("authorization") ?? c.req.header("x-app-authorization"),
     )
-    const cookieSession = await tracePhase("auth", () =>
-      auth.api.getSession({
-        headers: c.req.raw.headers,
-      }),
-    )
-    const candidateSession =
-      cookieSession ??
-      (await tracePhase("auth", () => getSessionFromBearer(bearerToken)))
     const internalKey = c.req.header("x-internal-key")
     const expectedInternalKey = process.env.INTERNAL_API_KEY
     const isInternalRequest = safeCompare(internalKey, expectedInternalKey)
@@ -186,6 +272,28 @@ export const createTRPCContext = async (
       c.req.header("x-store-id") ??
       requestCookies.get("ewatrade.active_store_id") ??
       null
+    const cookieToken = sessionCookieToken(requestCookies)
+    // A known token's user lets the legal and scope reads start beside the
+    // session read. They are used only if that session validates for the same
+    // user below (see session-user-hint.ts); nothing is skipped or cached.
+    const hintedUserId =
+      readSessionUserHint(cookieToken) ?? readSessionUserHint(bearerToken)
+    const earlyReads = hintedUserId
+      ? startScopeReads(c.req.method, {
+          userId: hintedUserId,
+          explicitTenantSlug,
+          cookieTenantSlug,
+          activeStoreId,
+        })
+      : null
+    const cookieSession = await tracePhase("auth", () =>
+      auth.api.getSession({
+        headers: c.req.raw.headers,
+      }),
+    )
+    const candidateSession =
+      cookieSession ??
+      (await tracePhase("auth", () => getSessionFromBearer(bearerToken)))
     // QA-derived sessions prove their scope first: the preference depends on it.
     const qaSessionValidation = candidateSession
       ? candidateSession.session.token.startsWith("qas_")
@@ -202,21 +310,32 @@ export const createTRPCContext = async (
       qaSessionValidation.active
         ? { userId: candidateSession.user.id, tenantSlug: cookieTenantSlug }
         : null
+    // Early reads count only for the same, non-QA user; otherwise they are
+    // dropped and the reads below start now, exactly as without a hint.
+    const reuse =
+      earlyReads &&
+      candidateSession?.user.id === hintedUserId &&
+      qaSessionValidation.active &&
+      qaSessionValidation.scope === null
+        ? earlyReads
+        : null
     // Independent reads for one actor run together; a refused session drops
     // the preference result below, so nothing it read reaches the request.
     const preferenceRead =
       rememberedBusiness && c.req.method === "GET"
-        ? tracePhase("scope", () =>
+        ? (reuse?.preference ??
+          tracePhase("scope", () =>
             getWorkspaceReadPreference(prisma, {
               ...rememberedBusiness,
               storeId: qaSessionValidation.scope?.storeId ?? activeStoreId,
               qaScope: qaSessionValidation.scope,
             }),
-          )
+          ))
         : null
     const membershipRead =
       rememberedBusiness && c.req.method !== "GET"
-        ? tracePhase("scope", () =>
+        ? (reuse?.membership ??
+          tracePhase("scope", () =>
             prisma.membership.findFirst({
               where: {
                 userId: rememberedBusiness.userId,
@@ -225,12 +344,15 @@ export const createTRPCContext = async (
               },
               select: { id: true },
             }),
-          )
+          ))
         : null
     const [legalSessionAllowed, preference, membership] = await Promise.all([
       candidateSession && qaSessionValidation.active
-        ? tracePhase("legal", () =>
-            isLegalSignupSessionBlocked(prisma, candidateSession.user.id),
+        ? (
+            reuse?.legalBlocked ??
+            tracePhase("legal", () =>
+              isLegalSignupSessionBlocked(prisma, candidateSession.user.id),
+            )
           ).then((blocked) => !blocked)
         : false,
       preferenceRead,
@@ -245,8 +367,14 @@ export const createTRPCContext = async (
     const preferenceScope = cookiePreference?.scope
     const tenantSlug =
       explicitTenantSlug ?? (cookieMembership ? cookieTenantSlug : null) ?? null
+    if (session && !session.session.token.startsWith("qas_"))
+      rememberSessionUser(
+        [cookieSession ? cookieToken : bearerToken, session.session.token],
+        session.user.id,
+      )
 
     return {
+      earlyAdmission: session && reuse ? reuse.admission : undefined,
       readContext: session
         ? createRequestReadContext(
             c.req.method,
@@ -532,10 +660,16 @@ async function readCurrentTenantContext(
   // One round trip for age and Tenant: membership rows come back only for an
   // eligible age (filtered in SQL), and age is still rejected before scope.
   let admission: ReturnType<typeof getEligibleTenantForUser> | undefined
+  const earlyAdmission = ctx.earlyAdmission
   const admit = () => {
-    admission ??= tracePhase("scope", () =>
-      getEligibleTenantForUser(ctx.db, input),
-    )
+    admission ??=
+      earlyAdmission &&
+      ctx.db === prisma &&
+      earlyAdmission.input.userId === input.userId &&
+      earlyAdmission.input.tenantSlug === (input.tenantSlug ?? null) &&
+      earlyAdmission.input.storeId === (input.storeId ?? null)
+        ? earlyAdmission.read
+        : tracePhase("scope", () => getEligibleTenantForUser(ctx.db, input))
     return admission
   }
   if (!memo) {
