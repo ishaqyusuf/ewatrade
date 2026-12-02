@@ -341,6 +341,9 @@ function publicPhotoAssetSelect(storeId: string, platformListed = false) {
   }
 }
 
+/** Items per parallel page re-read: a full 50-item page reads as two halves. */
+const PAGE_READ_CHUNK = 25
+
 /** The one public item select + projection, shared by every public catalog read. */
 function publicItemReader(
   tenantId: string,
@@ -882,12 +885,7 @@ export async function readPublicStorefrontFromContext(
       }),
     )
     const ids = page.slice(0, limit).map((row) => row.id)
-    const found = ids.length
-      ? await db.catalogItem.findMany({
-          where: { AND: [where, { id: { in: ids } }] },
-          select,
-        })
-      : []
+    const found = await readPageByIds(where, ids)
     const rowsById = new Map(found.map((row) => [row.id, row]))
     const pageItems = ids.flatMap((id) => {
       const row = rowsById.get(id)
@@ -895,6 +893,30 @@ export async function readPublicStorefrontFromContext(
       return item && (!only || bucketOf(item) === only) ? [item] : []
     })
     return { pageItems, more: page.length > limit }
+  }
+  // A full page of items is ~45 KB. Over a remote database link one response
+  // that size is bound by a single connection's congestion window (slow start
+  // after idle, or loss); two halves on two connections arrive in about half
+  // the round trips. Rows are keyed by ID afterwards, so the page is unchanged.
+  const readPageByIds = async (
+    where: Prisma.CatalogItemWhereInput,
+    ids: string[],
+  ) => {
+    if (!ids.length) return []
+    const count = Math.ceil(ids.length / PAGE_READ_CHUNK)
+    const size = Math.ceil(ids.length / count)
+    const parts = Array.from({ length: count }, (_, index) =>
+      ids.slice(index * size, (index + 1) * size),
+    )
+    const reads = await Promise.all(
+      parts.map((part) =>
+        db.catalogItem.findMany({
+          where: { AND: [where, { id: { in: part } }] },
+          select,
+        }),
+      ),
+    )
+    return reads.flat()
   }
   const cursorRow = (where: Prisma.CatalogItemWhereInput, id: string) =>
     db.catalogItem.findFirst({ where: { AND: [where, { id }] }, select })
@@ -1052,12 +1074,7 @@ export async function readPublicStorefrontFromContext(
               }),
             )
         const ids = page.slice(0, limit).map((row) => row.id)
-        const found = ids.length
-          ? await db.catalogItem.findMany({
-              where: { AND: [filteredWhere, { id: { in: ids } }] },
-              select,
-            })
-          : []
+        const found = await readPageByIds(filteredWhere, ids)
         const rowsById = new Map(found.map((row) => [row.id, row]))
         items = ids.flatMap((id) => {
           const row = rowsById.get(id)

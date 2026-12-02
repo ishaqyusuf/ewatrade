@@ -379,6 +379,17 @@ test("price sort orders in SQL, re-reads through Prisma and keysets on price the
       ],
     },
   })
+  // A full page re-reads as two parallel halves; the SQL order still wins.
+  expect(
+    first.reads.map(
+      (read) =>
+        (read.where as { AND: [unknown, { id: { in: string[] } }] }).AND[1].id
+          .in,
+    ),
+  ).toEqual([
+    sqlPage.slice(0, 25).map((entry) => entry.id),
+    sqlPage.slice(25, 50).map((entry) => entry.id),
+  ])
   expect(first.raws[0]?.values).toContain("%bag%")
   const next = repository("growth", {
     queryRaw: () => [{ id: "tie-b", price: null }],
