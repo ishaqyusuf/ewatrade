@@ -78,11 +78,14 @@ function throughNext(
 }
 const actualMiddleware: Handler = async (request) => middleware(request)
 
-test("the fixture drives installed Next 16.4.3's Node middleware adapter", async () => {
-  const nextPackage = await Bun.file(
-    Bun.resolveSync("next/package.json", import.meta.dir),
-  ).json()
-  expect(nextPackage.version).toBe("16.4.3")
+test("the fixture drives the Dashboard's installed Next.js middleware adapter", () => {
+  const dashboardRequire = createRequire(
+    new URL("../../../../apps/dashboard/package.json", import.meta.url),
+  )
+  const adapterPath = "next/dist/server/web/adapter"
+  expect(createRequire(import.meta.url).resolve(adapterPath)).toBe(
+    dashboardRequire.resolve(adapterPath),
+  )
   // Edge page rendering or the URL-normalize opt-out would skip stripping.
   expect("__BUILD_MANIFEST" in globalThis).toBe(false)
   expect(process.env.__NEXT_NO_MIDDLEWARE_URL_NORMALIZE).toBeUndefined()
