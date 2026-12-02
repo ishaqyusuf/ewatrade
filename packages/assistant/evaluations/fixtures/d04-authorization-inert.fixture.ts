@@ -41,21 +41,32 @@ function fixture() {
         return authorization
       },
     },
+    $queryRaw: async (query: { values: unknown[] }) => {
+      expect(query.values).toEqual(["inert-session"])
+      return [
+        {
+          qaAuthorizationId: authorization.id,
+          qaMembershipId: "inert-membership",
+          qaTenantId: "inert-business",
+          qaStoreId: "inert-store",
+          authorizationId: authorization.id,
+          authorizationStatus: authorization.status,
+          authorizationRevokedAt: authorization.revokedAt,
+          authorizationExpiresAt: authorization.expiresAt,
+          grantStatus: grant.status,
+          grantRevokedAt: grant.revokedAt,
+          grantExpiresAt: grant.expiresAt,
+          qaDomain: grant.qaDomain,
+          membershipMatches: true,
+        },
+      ]
+    },
     session: {
-      findUnique: async () => ({
-        id: "inert-session",
-        qaAuthorizationId: authorization.id,
-        qaAuthorization: authorization,
-        qaMembershipId: "inert-membership",
-        qaTenantId: "inert-business",
-        qaStoreId: "inert-store",
-      }),
       deleteMany: async (input: unknown) => {
         sessionDeletes.push(input)
         return { count: 1 }
       },
     },
-    membership: { findFirst: async () => ({ id: "inert-membership" }) },
   }
   return {
     db: db as unknown as Parameters<typeof revalidateQaClientAuthorization>[0],

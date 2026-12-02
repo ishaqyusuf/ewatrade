@@ -26,7 +26,9 @@ function forbidden(): never {
   forbiddenTouches++
   throw Error("Unrelated DB, provider, router or write operation forbidden")
 }
-const network = spyOn(globalThis, "fetch").mockImplementation(forbidden)
+const network = spyOn(globalThis, "fetch").mockImplementation(
+  Object.assign(forbidden, { preconnect: forbidden }),
+)
 afterAll(() => network.mockRestore())
 const empty = z.object({}).strict()
 // This schema module reexports the full DB query barrel in production.
@@ -46,7 +48,12 @@ function unrelated(path: string, functions: string[], schemas: string[] = []) {
     ]),
   )
 }
+unrelated("assistant/general-native-order", ["isNativeCatalogOrder"])
 unrelated("trpc/order-scope", ["orderScope"])
+unrelated("assistant/general-money-account-activity", [
+  "readMoneyAccountTransactions",
+])
+unrelated("assistant/payout-draft", ["createAssistantPayoutDraft"])
 unrelated("trpc/routers/business-reporting", ["createBusinessReportingCaller"])
 unrelated("assistant/general-proposals", [
   "draftGeneralProposal",
@@ -54,6 +61,7 @@ unrelated("assistant/general-proposals", [
   "inFreshGeneralTransaction",
 ])
 unrelated("assistant/general-current-draft", [
+  "hasCurrentTelegramEdit",
   "readCurrentGeneralDraftInTransaction",
 ])
 unrelated("assistant/general-draft-correction", [
@@ -110,6 +118,7 @@ mock.module(at("assistant/general-tool-recovery"), () => ({
 }))
 mock.module(at("assistant/channel-principal"), () => ({
   isLinkedAssistantIdentity: () => false,
+  isLinkedWhatsAppIdentity: () => false,
 }))
 
 const origin = { tenantId: "business", storeId: "store" }

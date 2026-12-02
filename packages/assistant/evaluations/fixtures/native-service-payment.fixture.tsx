@@ -1,8 +1,8 @@
 import { expect, mock, test } from "bun:test"
 import type { ComponentProps, ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import type { WorkJob } from "../../../../apps/mobile/src/components/mobile/service-jobs/service-jobs-model"
 import { projectServicePayment } from "../../../../apps/mobile/src/components/mobile/service-jobs/service-payment-model"
+import { serviceJob as job } from "./service-job-data"
 
 // Actual payment sheet and exact projection; native furniture is inert. No
 // device, transport, provider or command executes in this isolated fixture.
@@ -22,33 +22,30 @@ for (const [path, name] of [
   ],
 ] as const)
   standIn(path, { [name]: children })
-standIn("components/app/bottom-sheet-backdrop", {
-  AppBottomSheetBackdrop: children,
-})
 standIn("components/mobile/appearances/classic/service-jobs", {
   ServiceChoice: () => null,
 })
-mock.module("nativewind", () => ({ VariableContextProvider: children }))
-mock.module("react-native", () => ({
-  Keyboard: { dismiss: () => {} },
-  useWindowDimensions: () => ({ height: 800 }),
-}))
-mock.module("@gorhom/bottom-sheet", () => ({ BottomSheetFooter: children }))
-standIn("components/ui/modal", {
-  Modal: ({
+mock.module("react-native", () => ({ Keyboard: { dismiss: () => {} } }))
+standIn("components/mobile/full-screen-form", {
+  FullScreenModal: ({
     children,
-    footerComponent,
-  }: { children: ReactNode; footerComponent: () => ReactNode }) => (
+    footer,
+  }: { children: ReactNode; footer?: ReactNode }) => (
     <div>
       {children}
-      {footerComponent()}
+      {footer}
     </div>
   ),
+})
+standIn("components/ui/modal", {
   useModal: () => ({
     ref: { current: null },
     present: () => {},
     dismiss: () => {},
   }),
+})
+standIn("components/mobile/finance/connected-order-payment", {
+  ConnectedOrderPayment: () => null,
 })
 // This fixture exercises raw amount and permission boundaries with no Finance
 // book. Account selection has its own shared model/hook coverage.
@@ -113,36 +110,6 @@ standIn("components/mobile/service-jobs/service-action", {
 const { ServicePaymentSheet } = await import(
   "../../../../apps/mobile/src/components/mobile/service-jobs/service-payment-sheet"
 )
-const job: WorkJob = {
-  id: "exact-job",
-  commercialOrderId: "exact-order",
-  orderNumber: "ORD-1042",
-  storeId: "store",
-  currencyCode: "NGN",
-  amountPaidMinor: 0,
-  balanceDueMinor: 10000,
-  orderTotalMinor: 10000,
-  serviceChargeMinor: 0,
-  summary: "ready_for_handoff",
-  customerMilestone: "ready",
-  customerName: "Customer",
-  createdAt: new Date("2026-10-15T10:00:00Z"),
-  currentAssigneeUserId: null,
-  dueCommitmentAt: null,
-  handedOffAt: null,
-  handoffNote: null,
-  paymentStatus: "PENDING",
-  priority: "normal",
-  revision: 1,
-  assignments: [],
-  dueHistory: [],
-  evidence: [],
-  exceptions: [],
-  lines: [],
-  payments: [],
-  notificationIntents: [],
-  notes: [],
-}
 function fixture() {
   const editor: ComponentProps<typeof ServicePaymentSheet>["editor"] = {
     modal: { ref: { current: null }, present: () => {}, dismiss: () => {} },
@@ -171,6 +138,9 @@ function fixture() {
         editor={editor}
         allowed={allowed}
         scopeChanged={false}
+        onConnectedVerified={async () => {
+          throw Error("Unexpected connected payment in cash fixture")
+        }}
       />,
     )
   }

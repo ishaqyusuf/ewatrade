@@ -7,6 +7,7 @@ import {
   useEffect,
 } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
+import { serviceJob } from "./service-job-data"
 
 // Actual focus wrapper, existing useServiceJobs and existing command controller.
 // Native/query/secondary editor stand-ins; no API, mutation, file or device work.
@@ -64,6 +65,14 @@ standIn("internal-tooling/fixture-recipes", {
   },
   createServiceFixture: () => {
     throw Error("No QA fill")
+  },
+})
+standIn("lib/order-attachment-upload", {
+  readOrderAttachmentFile: () => {
+    throw Error("No file read in job lookup")
+  },
+  uploadOrderAttachment: () => {
+    throw Error("No upload in job lookup")
   },
 })
 standIn("components/mobile/service-jobs/service-evidence-files", {
@@ -149,11 +158,7 @@ const proof = {
   assigneesComplete: true,
 }
 const exact = {
-  id: "exact-job",
-  storeId: "store",
-  orderNumber: "ORD-1042",
-  commercialOrderId: "exact-order",
-  lines: [],
+  ...serviceJob,
   customerName: "Exact current customer",
   revision: 3,
 }
@@ -221,6 +226,7 @@ standIn("trpc/client", {
       getJob: procedure("services.getJob"),
       getSettings: procedure("services.getSettings"),
       queuePage: procedure("services.queuePage"),
+      startPhotoUpload: procedure("services.startPhotoUpload"),
       captureEvidence: procedure("services.captureEvidence"),
       createAndConfirmIntake: procedure("services.createAndConfirmIntake"),
     },
@@ -433,7 +439,7 @@ test("actual focused hook ignores warm queue/getJob data and never selects anoth
   jobData = warmWrong
   let current = true
   const focus: Focus = {
-    job: exact as Focus["job"],
+    job: exact,
     isCurrent: () => current,
     refresh: async () => {},
     onBack: () => {
@@ -487,7 +493,7 @@ test("focused accepted refresh never invalidates shared queries after its owner 
   let current = true
   let finish!: () => void
   renderHook({
-    job: exact as Focus["job"],
+    job: exact,
     isCurrent: () => current,
     refresh: () =>
       new Promise((resolve) => {

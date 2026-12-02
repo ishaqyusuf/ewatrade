@@ -123,11 +123,15 @@ for (const [name, fixture] of [
           EWATRADE_DATABASE_URL:
             "postgresql://fixture:fixture@127.0.0.1:1/assistant_source_tests",
         },
+        stdout: "pipe",
+        stderr: "pipe",
         timeout: 10_000,
       },
     )
-    if (result.exitCode !== 0)
-      throw Error(new TextDecoder().decode(result.stderr))
+    if (!result.success)
+      throw Error(
+        `${fixture} failed (exit ${result.exitCode}, signal ${result.signalCode ?? "none"}).\n${new TextDecoder().decode(result.stderr.subarray(-4096))}\n${new TextDecoder().decode(result.stdout.subarray(-4096))}`,
+      )
     expect(result.exitCode).toBe(0)
   }, 15_000)
 }

@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test"
+import { afterEach, expect, setSystemTime, test } from "bun:test"
 import { renderWhatsAppFinalReply } from "../channels/render"
 import { generalAnswerSchema } from "./contracts"
 import {
@@ -10,6 +10,7 @@ import {
 } from "./money-account-activity-answer"
 
 const now = new Date("2026-11-18T13:00:00.000Z")
+afterEach(() => setSystemTime())
 const origin = { tenantId: "tenant", storeId: "store" }
 // Main bank after 21f and 21h: ₦1,240,000 + ₦10,000 − ₦20,000 (Workshop 21m).
 const activity = {
@@ -60,7 +61,7 @@ test("plain transactions requests name the account; other reads keep their owner
     ["show me the latest 5 transactions on Main bank account", "Main bank"],
     ["Main bank history", "Main bank"],
     ["transactions for POS wallet", "POS wallet"],
-  ])
+  ] as const)
     expect(moneyAccountTransactionsRequest(text)).toBe(name)
   for (const text of [
     "show transactions",
@@ -100,6 +101,7 @@ test("the answer carries balance, rows newest first and the account link scope",
 })
 
 test("WhatsApp lists the latest rows by day with View all; unknown accounts offer to add one", () => {
+  setSystemTime(now)
   const reply = renderWhatsAppFinalReply(
     [
       { type: "text", text: "Here are the latest transactions on Main bank." },

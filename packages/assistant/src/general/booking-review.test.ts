@@ -83,7 +83,8 @@ function hold() {
 }
 test("strict safe display preserves native191 exact opaque business refs and existing opaque conversation128", () => {
   const value = hold()
-  const exact = " 订单 /? 🌍 ".padEnd(191, "x")
+  const prefix = " 订单 /? 🌍 "
+  const exact = prefix + "x".repeat(191 - Array.from(prefix).length)
   value.source.id = exact
   value.draft.conversationId = " chat /? ".padEnd(128, " ")
   const parsed = schema.parse(value)

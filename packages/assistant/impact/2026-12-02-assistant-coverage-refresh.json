@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "id": "2026-12-02-assistant-coverage-refresh",
+  "tickets": ["H01", "H02"],
+  "summary": "Refresh the source inventories for the existing Setup summary and six GENERAL capabilities. Count the linked payout tool as a draft for authenticated app review.",
+  "capabilities": [
+    {
+      "id": "finance.connected_payout.draft",
+      "change": "unchanged",
+      "rollout": "source",
+      "note": "The existing manifest allows the linked channel to prepare a draft. The signed-in payout flow owns approval."
+    }
+  ],
+  "procedures": [
+    {
+      "path": "setupAssistant.summary",
+      "status": "excluded",
+      "reason": "This Owner/Admin query reads the dedicated Setup conversation and progress for the current workspace."
+    }
+  ],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/tasks/done.md"
+    },
+    {
+      "topic": "capability",
+      "status": "updated",
+      "path": "packages/assistant/src/capabilities/COVERAGE.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "packages/assistant/evaluations/phase-regressions.test.ts",
+      "executed": true,
+      "result": "All 37 isolated phase suites passed."
+    },
+    {
+      "kind": "test",
+      "path": "packages/assistant/evaluations/booking-source-regressions.test.ts",
+      "executed": true,
+      "result": "All 13 isolated booking suites passed with the child process deadline enabled."
+    },
+    {
+      "kind": "review",
+      "path": "apps/api/src/trpc/routers/setup-assistant.ts",
+      "executed": true,
+      "result": "Verified the summary query requires Setup scope and reports existing draft progress."
+    },
+    {
+      "kind": "review",
+      "path": "packages/assistant/src/capabilities/manifest.ts",
+      "executed": true,
+      "result": "Compared the generated WhatsApp entries against the source manifest, including the draft-only payout capability."
+    }
+  ]
+}

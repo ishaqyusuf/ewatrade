@@ -72,7 +72,7 @@ async function current(
         .digest("hex"),
     },
     async execute(key: string) {
-      const results = []
+      const results: Awaited<ReturnType<typeof first.execute>>[] = []
       for (const [index, entry] of prepared.entries())
         results.push(await entry.execute(index ? `${key}:${index + 1}` : key))
       const last = results.at(-1)

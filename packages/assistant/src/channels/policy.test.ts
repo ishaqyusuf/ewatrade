@@ -20,6 +20,22 @@ const search: Capability | undefined = capabilityManifest.find(
 if (!search) throw Error("Search required")
 const local = { APP_ENV: "local", ASSISTANT_WHATSAPP_READS_ENABLED: "true" }
 
+test("the linked payout tool prepares a draft for app review under the WhatsApp write gate", () => {
+  const payout = capabilityManifest.find(
+    (entry) => entry.id === "finance.connected_payout.draft",
+  )
+  if (!payout) throw Error("Payout draft capability required")
+  expect(payout.mode).toBe("draft")
+  expect(payout.whatsapp?.mode).toBe("app_review")
+  expect(whatsAppCapabilityEnabled(payout, local)).toBe(false)
+  expect(
+    whatsAppCapabilityEnabled(payout, {
+      ...local,
+      ASSISTANT_WHATSAPP_WRITES_ENABLED: "true",
+    }),
+  ).toBe(true)
+})
+
 test("Preview pilot release stays finite without opening Production or bypassing pilot enrollment", () => {
   const product = capabilityManifest.find(
     (c) => c.id === "catalog.product.create",

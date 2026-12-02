@@ -66,6 +66,17 @@ function context(bookExists = true) {
           ]
         },
       },
+      financeJournalLine: {
+        groupBy: async ({
+          where,
+        }: { where: { bookId: string; accountId: { in: string[] } } }) => {
+          expect(where.bookId).toBe("book")
+          return where.accountId.in.map((accountId) => ({
+            accountId,
+            _sum: { debitMinor: 500n, creditMinor: 0n },
+          }))
+        },
+      },
       assistantAttachment: { findMany: async () => [] },
     },
   }
@@ -97,7 +108,7 @@ for (const invalid of [null, "entry", {}, { entryId: "" }, { entryId: 12 }]) {
     commandResult = invalid
     await expect(
       simpleTransferRecord.execute(context().ctx, payload, "key"),
-    ).rejects.toBeDefined()
+    ).rejects.toMatchObject({ name: "ZodError" })
   })
 }
 test("a missing Finance Book refuses before looking up accounts", async () => {

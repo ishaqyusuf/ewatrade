@@ -6,11 +6,11 @@ Tickets refer to the Brain plan `.brain/plans/2026-10-09-assistant-business-oper
 
 ## Summary
 
-- Router procedures: 909 (706 merchant, 203 public/account/internal)
+- Router procedures: 910 (707 merchant, 203 public/account/internal)
 - Merchant supported by a capability: 190
 - Merchant planned: 143
 - Merchant form-only: 260
-- Merchant excluded: 113
+- Merchant excluded: 114
 - Capabilities: 175 (90 read, 1 draft, 84 write)
 
 ## Capabilities
@@ -1060,6 +1060,7 @@ track conversational evaluation separately from these source test links.
 | `setupAssistant.skip` | mutation | Owner/Admin only | assistant | excluded | Assistant transport or a dedicated assistant flow. |
 | `setupAssistant.start` | mutation | Owner/Admin only | assistant | excluded | Assistant transport or a dedicated assistant flow. |
 | `setupAssistant.state` | query | Owner/Admin only | assistant | excluded | Assistant transport or a dedicated assistant flow. |
+| `setupAssistant.summary` | query | Owner/Admin only | assistant | excluded | Assistant transport or a dedicated assistant flow. |
 | `setupAssistant.updateEntity` | mutation | Owner/Admin only | assistant | excluded | Assistant transport or a dedicated assistant flow. |
 | `setupAssistant.visit` | mutation | Owner/Admin only | assistant | excluded | Assistant transport or a dedicated assistant flow. |
 | `storefront.acceptDesign` | mutation | Owner/Admin only | storefront | supported | storefront.design.accept |

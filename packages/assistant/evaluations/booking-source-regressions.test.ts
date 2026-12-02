@@ -23,38 +23,47 @@ const suites = [
 
 // At most 8 KiB of child output is included in a failure (two 4 KiB tails).
 // Deliberately do not echo environment, full command output or secret values.
-const diagnosticTail = (bytes: Uint8Array) =>
-  new TextDecoder().decode(bytes.subarray(Math.max(0, bytes.length - 4096)))
+const diagnosticTail = (bytes?: Uint8Array) =>
+  new TextDecoder().decode(bytes?.subarray(-4096))
 
+// Includes cold imports of the API and Prisma client on a shared CI runner.
+// Bun still enforces its ordinary per-test timeout inside each child.
+const suiteTimeoutMs = 30_000
 for (const suite of suites) {
-  test(`${suite} passes in an isolated inert source process`, () => {
-    let result: ReturnType<typeof Bun.spawnSync>
-    try {
-      result = Bun.spawnSync(
-        [process.execPath, "--env-file=/dev/null", "test", `./${suite}`],
-        {
-          cwd: new URL("../../../", import.meta.url).pathname,
-          env: {
-            ...process.env,
-            APP_ENV: undefined,
-            DEV_PROFILE: undefined,
-            DATABASE_URL: undefined,
-            EWATRADE_DATABASE_URL:
-              "postgresql://fixture:fixture@127.0.0.1:1/assistant_booking_source_tests",
+  test(
+    `${suite} passes in an isolated inert source process`,
+    () => {
+      let result: ReturnType<typeof Bun.spawnSync>
+      try {
+        result = Bun.spawnSync(
+          [process.execPath, "--env-file=/dev/null", "test", `./${suite}`],
+          {
+            cwd: new URL("../../../", import.meta.url).pathname,
+            env: {
+              ...process.env,
+              APP_ENV: undefined,
+              DEV_PROFILE: undefined,
+              DATABASE_URL: undefined,
+              EWATRADE_DATABASE_URL:
+                "postgresql://fixture:fixture@127.0.0.1:1/assistant_booking_source_tests",
+            },
+            stdout: "pipe",
+            stderr: "pipe",
+            timeout: suiteTimeoutMs,
           },
-          timeout: 10_000,
-        },
-      )
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : "Spawn failed"
-      throw Error(
-        `${suite} could not finish its bounded source process: ${detail.slice(-4096)}`,
-      )
-    }
-    if (result.exitCode !== 0 || result.signalCode || !result.success)
-      throw Error(
-        `${suite} failed (exit ${result.exitCode}, signal ${result.signalCode ?? "none"}; 10000ms process ceiling).\nSTDERR tail:\n${diagnosticTail(result.stderr)}\nSTDOUT tail:\n${diagnosticTail(result.stdout)}`,
-      )
-    expect(result.exitCode).toBe(0)
-  }, 15_000)
+        )
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : "Spawn failed"
+        throw Error(
+          `${suite} could not finish its bounded source process: ${detail.slice(-4096)}`,
+        )
+      }
+      if (result.exitCode !== 0 || result.signalCode || !result.success)
+        throw Error(
+          `${suite} failed (exit ${result.exitCode}, signal ${result.signalCode ?? "none"}; ${suiteTimeoutMs}ms process ceiling).\nSTDERR tail:\n${diagnosticTail(result.stderr)}\nSTDOUT tail:\n${diagnosticTail(result.stdout)}`,
+        )
+      expect(result.exitCode).toBe(0)
+    },
+    suiteTimeoutMs + 5_000,
+  )
 }

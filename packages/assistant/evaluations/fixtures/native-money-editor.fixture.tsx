@@ -48,7 +48,10 @@ for (const [path, value] of [
   ["components/mobile/money-field", { MoneyField: field }],
   [
     "components/mobile/assistant/chat-photo",
-    { ChatPhotoThumb: () => <span>Photo</span> },
+    {
+      ChatPhotoThumb: () => <span>Photo</span>,
+      ReceiptSourceBlock: () => <span>Receipt source</span>,
+    },
   ],
   [
     "components/mobile/status-banner",
@@ -321,6 +324,12 @@ mock.module("react-native", () => ({
   View: children,
   ScrollView: children,
   RefreshControl: () => null,
+  useWindowDimensions: () => ({
+    width: 390,
+    height: 844,
+    fontScale: 1,
+    scale: 1,
+  }),
 }))
 standIn("hooks/use-color", {
   useColors: () => ({ primary: "green", mutedForeground: "grey" }),
