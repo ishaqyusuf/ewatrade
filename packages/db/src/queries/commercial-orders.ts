@@ -440,6 +440,11 @@ async function applyCommercialOrderProductLineInTransaction(
     heldOrder: NonNullable<
       Awaited<ReturnType<typeof lockCommerceFinancialOrder>>
     >
+    /**
+     * The caller read this line with no Product fulfillment under the held
+     * Order lock, which serializes every fulfillment of the line.
+     */
+    knownUnfulfilled?: boolean
   },
 ) {
   assertHeldCommerceFinancialOrder(tx, input.heldOrder, {
@@ -452,14 +457,16 @@ async function applyCommercialOrderProductLineInTransaction(
       "Reserved Product Order line not found.",
     )
   }
-  const previousFulfillment = await tx.productFulfillment.findUnique({
-    where: {
-      orderLineId_reservationId: {
-        orderLineId: input.line.id,
-        reservationId: input.line.stockReservation.id,
-      },
-    },
-  })
+  const previousFulfillment = input.knownUnfulfilled
+    ? null
+    : await tx.productFulfillment.findUnique({
+        where: {
+          orderLineId_reservationId: {
+            orderLineId: input.line.id,
+            reservationId: input.line.stockReservation.id,
+          },
+        },
+      })
   const operation = await commitCatalogStockReservationInTransaction(
     tx,
     {
@@ -475,6 +482,8 @@ async function applyCommercialOrderProductLineInTransaction(
     {
       expectedStoreId: input.storeId,
       expectedCommercialOrderLineId: input.line.id,
+      // The held Order lock already serializes this line's identity.
+      serializedByCaller: input.knownUnfulfilled,
       beforeCommit:
         input.expectedReviewRevision === undefined
           ? undefined
@@ -532,6 +541,8 @@ async function applyCommercialOrderProductsInTransaction(
     Awaited<ReturnType<typeof lockCommerceFinancialOrder>>
   >,
   recoveryAuthorization?: RecoveryFulfillmentAuthorization,
+  /** Product and catalog-free lines the caller read under existingLock. */
+  knownLines?: Awaited<ReturnType<typeof readFulfillmentCandidateLines>>,
 ) {
   // Private composition only: reviewed batches and paid immediate creation
   // already hold these locks in this transaction.
@@ -546,14 +557,17 @@ async function applyCommercialOrderProductsInTransaction(
       "INVALID_ORDER",
       "This Order cannot be fulfilled in its current state.",
     )
-  const productLines = await tx.commercialOrderLine.findMany({
-    include: { productFulfillments: true, stockReservation: true },
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    where: {
-      kind: SellableOfferingKind.PRODUCT_UNIT,
-      orderId: input.orderId,
-    },
-  })
+  const known = existingLock && knownLines ? knownLines : null
+  const productLines = known
+    ? known.filter((line) => line.kind === SellableOfferingKind.PRODUCT_UNIT)
+    : await tx.commercialOrderLine.findMany({
+        include: { productFulfillments: true, stockReservation: true },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        where: {
+          kind: SellableOfferingKind.PRODUCT_UNIT,
+          orderId: input.orderId,
+        },
+      })
   const unfulfilledProductLines = productLines.filter(
     (line) =>
       line.productFulfillments.length === 0 &&
@@ -562,18 +576,27 @@ async function applyCommercialOrderProductsInTransaction(
   // Catalog-free lines are charge-only Services with nothing to pick, so
   // "fulfil" records their performance. They go first because performance
   // is refused once the Order is COMPLETED.
-  const catalogFreeLineCount = await fulfillCatalogFreeLinesInTransaction(
-    tx,
-    {
-      actorUserId: input.actorUserId,
-      clientOperationIdPrefix: input.clientOperationIdPrefix,
-      orderId: input.orderId,
-      reason: input.reason,
-      schemaVersion: input.schemaVersion,
-      tenantId: input.tenantId,
-    },
-    recoveryAuthorization,
-  )
+  // Its candidates are a subset of the known catalog-free SERVICE lines.
+  const catalogFreeLineCount =
+    known &&
+    !known.some(
+      (line) =>
+        line.kind === SellableOfferingKind.SERVICE &&
+        line.snapshot?.customLineRole != null,
+    )
+      ? 0
+      : await fulfillCatalogFreeLinesInTransaction(
+          tx,
+          {
+            actorUserId: input.actorUserId,
+            clientOperationIdPrefix: input.clientOperationIdPrefix,
+            orderId: input.orderId,
+            reason: input.reason,
+            schemaVersion: input.schemaVersion,
+            tenantId: input.tenantId,
+          },
+          recoveryAuthorization,
+        )
 
   for (const line of unfulfilledProductLines) {
     await applyCommercialOrderProductLineInTransaction(tx, {
@@ -585,6 +608,7 @@ async function applyCommercialOrderProductsInTransaction(
       tenantId: input.tenantId,
       storeId: lockedOrder.order.storeId,
       heldOrder: lockedOrder,
+      knownUnfulfilled: Boolean(known),
     })
   }
 
@@ -2037,6 +2061,28 @@ export async function fulfillCommercialOrderProducts(
   }
 }
 
+/** Product and catalog-free lines, read under the caller's Order lock. */
+function readFulfillmentCandidateLines(
+  tx: Prisma.TransactionClient,
+  orderId: string,
+) {
+  return tx.commercialOrderLine.findMany({
+    include: {
+      productFulfillments: true,
+      snapshot: { select: { customLineRole: true } },
+      stockReservation: true,
+    },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    where: {
+      orderId,
+      OR: [
+        { kind: SellableOfferingKind.PRODUCT_UNIT },
+        { snapshot: { customLineRole: { not: null } } },
+      ],
+    },
+  })
+}
+
 export async function fulfillCommercialOrderProductsInTransaction(
   tx: Prisma.TransactionClient,
   input: FulfillCommercialOrderProductsInput,
@@ -2066,23 +2112,36 @@ export async function fulfillCommercialOrderProductsInTransaction(
   })
   if (previous) return serializeProductBatchReplay(previous, input)
 
-  const order = await tx.commercialOrder.findFirst({
-    select: {
-      deliveryDueAt: true,
-      id: true,
-      lines: {
-        select: { id: true },
-        where: {
-          OR: [
-            { kind: SellableOfferingKind.PRODUCT_UNIT },
-            { snapshot: { customLineRole: { not: null } } },
-          ],
+  // Without a review there is no lock between this read and the effects, so
+  // the effects reuse it. The held Order lock already returned the Order row.
+  const knownLines =
+    input.expectedReviewRevision === undefined
+      ? await readFulfillmentCandidateLines(tx, input.orderId)
+      : undefined
+  const order = knownLines
+    ? {
+        deliveryDueAt: lockedOrder.order.deliveryDueAt,
+        id: lockedOrder.order.id,
+        lines: knownLines,
+        status: lockedOrder.order.status,
+      }
+    : await tx.commercialOrder.findFirst({
+        select: {
+          deliveryDueAt: true,
+          id: true,
+          lines: {
+            select: { id: true },
+            where: {
+              OR: [
+                { kind: SellableOfferingKind.PRODUCT_UNIT },
+                { snapshot: { customLineRole: { not: null } } },
+              ],
+            },
+          },
+          status: true,
         },
-      },
-      status: true,
-    },
-    where: { id: input.orderId, tenantId: input.tenantId },
-  })
+        where: { id: input.orderId, tenantId: input.tenantId },
+      })
   if (!order) {
     throw new CatalogError("ORDER_NOT_FOUND", "Commercial Order not found.")
   }
@@ -2109,6 +2168,8 @@ export async function fulfillCommercialOrderProductsInTransaction(
         tenantId: input.tenantId,
       },
       lockedOrder,
+      undefined,
+      knownLines,
     ),
   )
   const status = result.status ?? order.status

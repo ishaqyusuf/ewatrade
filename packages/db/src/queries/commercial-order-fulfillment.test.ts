@@ -70,6 +70,7 @@ function fulfillmentFixture(options: FixtureOptions = {}) {
 
   const line = {
     id: lineId,
+    kind: "PRODUCT_UNIT",
     orderId,
     order: {
       deliveryDueAt: null,

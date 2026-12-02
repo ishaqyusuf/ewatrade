@@ -586,6 +586,12 @@ export async function commitCatalogStockReservationInTransaction(
     expectedStoreId?: string
     expectedCommercialOrderLineId?: string
     financialContext?: { bookId: string } | null
+    /**
+     * The caller already holds a lock that serializes this identity (the
+     * owning Order), so the first replay read is not repeated after the
+     * reservation lock.
+     */
+    serializedByCaller?: boolean
     /** Caller-owned review assertion after reservation/balance locks, before effects. */
     beforeCommit?: () => Promise<void>
   } = {},
@@ -641,7 +647,9 @@ export async function commitCatalogStockReservationInTransaction(
       "Stock Reservation not found.",
     )
   // Without a Book, the reservation lock is what serializes identical commands.
-  const concurrentPrevious = await readPrevious()
+  const concurrentPrevious = options.serializedByCaller
+    ? null
+    : await readPrevious()
   if (concurrentPrevious) return replay(concurrentPrevious)
   if (
     options.expectedStoreId !== undefined &&
