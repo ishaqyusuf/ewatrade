@@ -1,7 +1,6 @@
 "use client"
 
 import { QaWebAccelerator } from "@/components/qa/qa-web-accelerator"
-import { TRPCReactProvider } from "@/trpc/client"
 import { NotificationsProvider } from "@ewatrade/notifications-react"
 
 export function Providers({
@@ -17,9 +16,5 @@ export function Providers({
     children
   )
 
-  return (
-    <TRPCReactProvider>
-      <NotificationsProvider>{content}</NotificationsProvider>
-    </TRPCReactProvider>
-  )
+  return <NotificationsProvider>{content}</NotificationsProvider>
 }

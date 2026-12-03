@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "2026-12-03-marketing-cold-load",
+  "tickets": ["H02"],
+  "summary": "Defer the public marketing assistant panel and legacy lead form code, and scope the marketing tRPC client to its form.",
+  "noAssistantImpact": "The change affects browser code delivery. The public assistant continues to use its existing conversation hook, registration protocol, origin and frame checks, and explicit user controls.",
+  "capabilities": [],
+  "procedures": [],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/marketing-public-assistant.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "apps/marketing/src/app/delete-account/page.test.tsx",
+      "executed": true,
+      "result": "Verified enabled form rendering with its route-local provider and the fallback path."
+    },
+    {
+      "kind": "test",
+      "path": "docs/verification/2026-12-03-marketing-cold-load.md",
+      "executed": true,
+      "result": "Production Chromium verified direct opening, hover and keyboard prefetch, focus restoration and draft retention."
+    }
+  ]
+}

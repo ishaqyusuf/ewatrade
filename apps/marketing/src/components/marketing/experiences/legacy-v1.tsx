@@ -10,8 +10,8 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { Button } from "@ewatrade/ui"
 
 import { AnimateIn } from "@/components/animate-in"
-import { LeadCaptureForm } from "@/components/lead-capture-form"
 import type { MarketingExperienceProps } from "../marketing-experience-contract"
+import { LeadCaptureForm } from "./lead-capture"
 
 // ─── Data ────────────────────────────────────────────────────────────────────
 

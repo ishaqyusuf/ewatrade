@@ -9,8 +9,8 @@ import {
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
-import { LeadCaptureForm } from "@/components/lead-capture-form"
 import type { MarketingExperienceProps } from "../marketing-experience-contract"
+import { LeadCaptureForm } from "./lead-capture"
 import styles from "./operator-v2.module.css"
 
 const operatingAreas = [

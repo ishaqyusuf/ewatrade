@@ -1,7 +1,7 @@
 "use client"
 
 import { useZodForm } from "@/hooks/use-zod-form"
-import { useTRPC } from "@/trpc/client"
+import { TRPCReactProvider, useTRPC } from "@/trpc/client"
 import { useMutation } from "@tanstack/react-query"
 import { useState } from "react"
 import { z } from "zod"
@@ -17,6 +17,14 @@ type EmailValues = z.infer<typeof emailSchema>
 type CodeValues = z.infer<typeof codeSchema>
 
 export function ExternalDeletionRequestForm() {
+  return (
+    <TRPCReactProvider>
+      <DeletionRequestFields />
+    </TRPCReactProvider>
+  )
+}
+
+function DeletionRequestFields() {
   const trpc = useTRPC()
   const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null)
   const emailForm = useZodForm<EmailValues>(emailSchema, {

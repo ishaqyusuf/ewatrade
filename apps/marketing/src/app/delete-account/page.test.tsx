@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test"
 import { ExternalDeletionRequestForm } from "@/components/legal/external-deletion-request-form"
-import { TRPCReactProvider } from "@/trpc/client"
 import { renderToStaticMarkup } from "react-dom/server"
 import Page from "./page"
 
@@ -41,9 +40,7 @@ test("public deletion page offers an email request path until verified intake is
 
     process.env.ACCOUNT_PRIVACY_OTP_SECRET = "a".repeat(32)
     expect((await intake())?.type).toBe(ExternalDeletionRequestForm)
-    const formHtml = renderToStaticMarkup(
-      <TRPCReactProvider>{await intake()}</TRPCReactProvider>,
-    )
+    const formHtml = renderToStaticMarkup(await intake())
     expect(formHtml).toContain("<form")
     expect(formHtml).toContain('id="deletion-email"')
     expect(formHtml).toContain('type="email"')

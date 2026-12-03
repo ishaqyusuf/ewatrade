@@ -1365,7 +1365,7 @@ const WEB_FORM_SOURCE_COVERAGE: readonly SourceCoverage[] = [
   {
     reason: "Marketing demo chat; not a submitted form.",
     source:
-      "apps/marketing/src/components/marketing/experiences/launch-v4/assistant-fab.tsx",
+      "apps/marketing/src/components/marketing/experiences/launch-v4/assistant-panel.tsx",
   },
   {
     reason: "Marketing demo chat; not a submitted form.",
