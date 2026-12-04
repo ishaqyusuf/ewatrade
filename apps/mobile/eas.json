@@ -134,6 +134,12 @@
         "appleTeamId": "ZXC78SPCV4",
         "bundleIdentifier": "com.ewatrade.app"
       }
+    },
+    "production-draft": {
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
     }
   }
 }
