@@ -82,6 +82,7 @@ model DomainOrder {
   managedDomain         ManagedDomain?           @relation("DomainOrderManagedDomain", fields: [managedDomainId], references: [id], onDelete: SetNull)
   events                DomainEvent[]
   operationAttempts     DomainOperationAttempt[]
+  domainIntent          DomainIntent?
 
   @@unique([tenantId, idempotencyKey])
   @@index([tenantId, storeId, createdAt])
@@ -205,4 +206,59 @@ model DomainOperationAttempt {
   @@unique([tenantId, idempotencyKey])
   @@index([orderId, kind, status])
   @@index([managedDomainId, kind, status])
+}
+
+/// "This visitor wants this name": created publicly from search, claimed by a
+/// user at signup/sign-in, then bound to a tenant and store. Payment comes
+/// last through a normal DomainQuote/DomainOrder for the bound store.
+model DomainIntent {
+  id               String             @id @default(cuid())
+  /// sha256 of the opaque public token; the token itself is never stored.
+  tokenHash        String             @unique
+  normalizedDomain String
+  tld              String
+  source           DomainIntentSource
+  status           DomainIntentStatus
+  isPremium        Boolean            @default(false)
+  lastCheckedAt    DateTime?
+  checkAttempts    Int                @default(0)
+  nextCheckAt      DateTime?
+  claimedByUserId  String?
+  claimedAt        DateTime?
+  tenantId         String?
+  storeId          String?
+  boundAt          DateTime?
+  domainOrderId    String?            @unique
+  checkoutAttempt  Int                @default(0)
+  payLaterAt       DateTime?
+  cancelledAt      DateTime?
+  paidAt           DateTime?
+  ownerNotifiedAt  DateTime?
+  /// An unclaimed token stops working after this time.
+  expiresAt        DateTime
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  claimedBy        User?              @relation(fields: [claimedByUserId], references: [id], onDelete: SetNull)
+  tenant           Tenant?            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  store            Store?             @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  domainOrder      DomainOrder?       @relation(fields: [domainOrderId], references: [id], onDelete: SetNull)
+
+  @@index([status, nextCheckAt])
+  @@index([claimedByUserId, tenantId, status])
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, normalizedDomain])
+}
+
+enum DomainIntentSource {
+  NEW_BUSINESS
+  EXISTING_BUSINESS
+}
+
+enum DomainIntentStatus {
+  UNCHECKED
+  AVAILABLE
+  TAKEN
+  AWAITING_PAYMENT
+  PAID
+  CANCELLED
 }

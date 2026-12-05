@@ -27,6 +27,7 @@ export const jobIds = {
   domainRegistration: "domains.registration",
   domainConnectionVerification: "domains.connection.verify",
   domainReconciliation: "domains.reconcile",
+  domainIntentRecheck: "domains.intent.recheck",
   commercialOrderReminders: "orders.fulfillment-reminders",
   prescriptionTranscription: "prescriptions.transcription",
   prescriptionMediaSafety: "prescriptions.media-safety",

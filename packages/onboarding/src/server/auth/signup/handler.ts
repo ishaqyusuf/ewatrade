@@ -1,5 +1,6 @@
 import { auth } from "@ewatrade/auth"
 import { prisma } from "@ewatrade/db"
+import { claimAndBindDomainIntentForNewStore } from "@ewatrade/db/queries"
 import {
   createEmailMessage,
   createManagedQaEmailMessages,
@@ -91,6 +92,7 @@ export async function POST(request: NextRequest) {
     ageBand,
     accessToken,
     addressLine1,
+    domainIntentToken,
     subdomain: requestedSubdomain,
     businessProfileKey,
     businessProfileVersion,
@@ -504,7 +506,8 @@ export async function POST(request: NextRequest) {
         })
       }
 
-      await tx.store.create({
+      const store = await tx.store.create({
+        select: { id: true },
         data: {
           addressLine1: addressLine1.trim(),
           city: city.trim(),
@@ -523,6 +526,17 @@ export async function POST(request: NextRequest) {
           tenantId: tenant.id,
         },
       })
+
+      // Domain-first signup: the searched name follows the new store. A bad
+      // or already-used token is ignored and never blocks signup.
+      if (domainIntentToken) {
+        await claimAndBindDomainIntentForNewStore(tx, {
+          storeId: store.id,
+          tenantId: tenant.id,
+          token: domainIntentToken,
+          userId: user.id,
+        })
+      }
 
       if (accessSession?.id && accessSessionFormData) {
         const updated = await tx.onboardingSession.updateMany({

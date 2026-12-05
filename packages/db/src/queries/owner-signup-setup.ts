@@ -11,6 +11,7 @@ import {
   readOwnerSignupDraft,
 } from "@ewatrade/utils/owner-signup"
 import type { Prisma } from "../../generated/prisma/client"
+import { bindClaimedDomainIntentForNewStore } from "./domain-intents"
 import {
   createOwnerSignupBusiness,
   requireEligibleOwnerAge,
@@ -121,12 +122,17 @@ export async function startOwnerSetup(
     (item) => item.role === "OWNER" && item.tenant.stores.length === 0,
   )
   if (bare) {
-    await createTenantStore(db, {
+    const store = await createTenantStore(db, {
       tenantId: bare.tenant.id,
       name: bare.tenant.name,
       createdByUserId: userId,
       currencyCode: bare.tenant.currencyCode,
       onboarding: { setupStatus: "pending", source: "owner_setup_resume" },
+    })
+    await bindClaimedDomainIntentForNewStore(db, {
+      storeId: store.id,
+      tenantId: bare.tenant.id,
+      userId,
     })
     return { status: "pending" }
   }

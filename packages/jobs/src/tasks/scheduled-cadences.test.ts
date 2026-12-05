@@ -107,6 +107,7 @@ describe("scheduled cadences", () => {
       "manual-payment.outcome-sweep": "*/5 * * * * sweep",
       "catalog.photo.cleanup": "0 * * * * task",
       "catalog.photo.review-recovery": "*/15 * * * * task",
+      "domains.intent.recheck": "*/15 * * * * task",
       "domains.reconcile": "0 * * * * task",
       "growth-lifecycle": "0 * * * * sweep",
       "orders.fulfillment-reminders": "0 * * * * task",

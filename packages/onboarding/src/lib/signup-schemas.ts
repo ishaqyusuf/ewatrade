@@ -167,6 +167,8 @@ export const signupPayloadSchema = z
     ageBand: z.enum(["AGE_13_TO_15", "AGE_16_TO_17", "ADULT"]),
     addressLine1: z.string().min(3).max(200),
     accessToken: z.string().trim().min(1).optional(),
+    /** Opaque token from marketing domain search (`?intent=`). */
+    domainIntentToken: z.string().trim().min(16).max(128).optional(),
     subdomain: workspaceSchema.shape.subdomain.optional(),
     businessName: z.string().min(2).max(120),
     city: z.string().min(2).max(120),

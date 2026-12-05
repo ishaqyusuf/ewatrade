@@ -12,6 +12,7 @@ import { isClaimableStoreLink } from "@ewatrade/utils/store-link"
 import { Prisma } from "../../generated/prisma/client"
 import { AccountAgeBand } from "../../generated/prisma/enums"
 import { canonicalBusinessCountryCode } from "./business-country"
+import { bindClaimedDomainIntentForNewStore } from "./domain-intents"
 import { OWNER_BILLING_POLICY_VERSION } from "./owner-billing/cohort"
 import { OWNER_BILLING_OFFERS } from "./owner-billing/offers"
 import { currentOwnerSubscription } from "./owner-billing/policy"
@@ -350,6 +351,13 @@ async function createOwnerBusinessWithSource(
     supportEmail: input.contactEmail,
     supportPhone: input.phone,
     tenantId: tenant.id,
+  })
+  // Domain-first signup: a name the owner picked before signing up follows
+  // the first store of the business they create next.
+  await bindClaimedDomainIntentForNewStore(db, {
+    storeId: store.id,
+    tenantId: tenant.id,
+    userId: input.userId,
   })
 
   return {

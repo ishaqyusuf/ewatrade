@@ -7,7 +7,6 @@ import {
   normalizeRole,
 } from "@ewatrade/auth/roles"
 import {
-  attachDomainCheckout,
   createDomainOrder,
   createDomainQuote,
   createExternalDomainConnection,
@@ -17,25 +16,23 @@ import {
   isWebsiteDomainsLaunchApproved,
   listDomainConnections,
   updateDomainConnectionStatus,
-  upsertDomainRegistrantProfile,
 } from "@ewatrade/db/queries"
 import {
-  PaystackClient,
-  VercelDomainClient,
   calculateDomainRetailPrice,
-  createDomainProvider,
-  encryptRegistrant,
   getDomainPricingConfig,
-  maskEmail,
   normalizeDomainName,
   providerNameForDomain,
 } from "@ewatrade/domains"
-import { runProviderOperation } from "@ewatrade/errors"
 import { enqueueDomainConnectionVerification } from "@ewatrade/jobs"
 import { TRPCError } from "@trpc/server"
 
 import { buildDomainCheckoutCallbackUrl } from "../../domains/callback-url"
-import { isDomainCheckoutStarted } from "../../domains/checkout-reuse"
+import { initializeDomainOrderCheckout } from "../../domains/checkout"
+import {
+  checkSingleDomain,
+  domainSearchClientFromEnv,
+} from "../../domains/domain-search"
+import { saveDomainRegistrant } from "../../domains/registrant"
 import {
   connectExternalDomainSchema,
   createDomainCheckoutSchema,
@@ -142,39 +139,36 @@ export const domainsRouter = createTRPCRouter({
     .input(domainRegistrantSchema)
     .mutation(async ({ ctx, input }) => {
       assertCanManageDomains(ctx.tenantContext.membership.role)
-      const consentedAt = new Date()
-      const displayName = `${input.firstName} ${input.lastName}`.trim()
-      const encryptedPayload = encryptRegistrant(input)
-
-      const profile = await upsertDomainRegistrantProfile(ctx.db, {
-        consentVersion: input.consentVersion,
-        consentedAt,
-        countryCode: input.countryCode,
-        displayName,
-        encryptedPayload,
-        maskedEmail: maskEmail(input.email),
-        tenantId: ctx.tenantContext.tenant.id,
-      })
-
-      return {
-        ...profile,
-        consentedAt: profile.consentedAt.toISOString(),
-        updatedAt: profile.updatedAt.toISOString(),
-      }
+      return saveDomainRegistrant(ctx.db, ctx.tenantContext.tenant.id, input)
     }),
 
+  /**
+   * Answered by the domain search service. When it is offline this returns
+   * `status: "offline"` ("Waiting for check") and never calls providers
+   * directly. Quotes are still created here, server-side only.
+   */
   checkAvailability: domainsProcedure
     .input(domainAvailabilitySchema)
     .mutation(async ({ ctx, input }) => {
       assertCanManageDomains(ctx.tenantContext.membership.role)
       const parsed = normalizeDomainName(input.domain)
       const providerName = providerNameForDomain(parsed.normalizedDomain)
-      const provider = createDomainProvider(providerName)
-      const availability = await runProviderOperation(
-        "registrar",
-        "domains.availability.check",
-        () => provider.checkAvailability(parsed.normalizedDomain),
+      const check = await checkSingleDomain(
+        domainSearchClientFromEnv(),
+        parsed.normalizedDomain,
       )
+
+      if (check.status === "offline") {
+        return {
+          available: false,
+          domain: parsed.normalizedDomain,
+          provider: providerName,
+          quote: null,
+          status: "offline" as const,
+        }
+      }
+
+      const availability = check.availability
 
       if (!availability.available) {
         return {
@@ -182,6 +176,7 @@ export const domainsRouter = createTRPCRouter({
           domain: parsed.normalizedDomain,
           provider: providerName,
           quote: null,
+          status: "taken" as const,
         }
       }
 
@@ -225,6 +220,7 @@ export const domainsRouter = createTRPCRouter({
         domain: parsed.normalizedDomain,
         provider: providerName,
         quote,
+        status: "available" as const,
       }
     }),
 
@@ -246,56 +242,9 @@ export const domainsRouter = createTRPCRouter({
 
       // A retry with the same key reuses the checkout already started:
       // Paystack refuses a second initialize with the same reference.
-      if (isDomainCheckoutStarted(order)) {
-        return order
-      }
-
-      const profile = await getDomainRegistrantProfile(ctx.db, { tenantId })
-
-      if (!profile) {
-        throw new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message: "Save the domain owner details before checkout.",
-        })
-      }
-
-      if (order.provider === "EXTERNAL") {
-        throw new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message: "External domains do not use registrar checkout.",
-        })
-      }
-      createDomainProvider(order.provider)
-      storefrontProjectId()
-      requireEnv("VERCEL_API_TOKEN")
-      const registrant = (await import("@ewatrade/domains")).decryptRegistrant(
-        profile.encryptedPayload,
-      )
-      const paystack = new PaystackClient({
-        secretKey: requireEnv("PAYSTACK_SECRET_KEY"),
-      })
-      const checkout = await runProviderOperation(
-        "payment",
-        "domains.checkout.initialize",
-        () =>
-          paystack.initializeTransaction({
-            amountMinor: order.amountMinor,
-            callbackUrl: callbackUrl(input.surface, order.id),
-            currencyCode: order.currencyCode,
-            email: registrant.email,
-            metadata: {
-              domain: order.normalizedDomain,
-              domainOrderId: order.id,
-              tenantId,
-            },
-            reference: order.paymentReference,
-          }),
-      )
-
-      return attachDomainCheckout(ctx.db, {
-        checkoutUrl: checkout.authorizationUrl,
-        orderId: order.id,
-        paymentReference: order.paymentReference,
+      return initializeDomainOrderCheckout(ctx.db, {
+        callbackUrl: (orderId) => callbackUrl(input.surface, orderId),
+        order,
         tenantId,
       })
     }),

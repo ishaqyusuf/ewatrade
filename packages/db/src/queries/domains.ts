@@ -14,6 +14,7 @@ import {
   type PrismaClient,
   TenantHostnameSurface,
 } from "../../generated/prisma/client"
+import { settleDomainIntentForPaidOrder } from "./domain-intents"
 import type { DbClient } from "./types"
 
 export type DomainRegistrantProfileInput = {
@@ -373,6 +374,8 @@ export async function markDomainOrderPaid(
       },
       where: { id: order.id },
     })
+    // Domain-first signup: the intent this order paid for is settled too.
+    await settleDomainIntentForPaidOrder(tx, order)
     await tx.domainEvent.create({
       data: {
         kind: DomainOperationKind.REGISTER,

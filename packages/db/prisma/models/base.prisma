@@ -239,6 +239,7 @@ model Tenant {
   domainQuotes                                      DomainQuote[]
   domainOrders                                      DomainOrder[]
   managedDomains                                    ManagedDomain[]
+  domainIntents                                     DomainIntent[]
   domainConnections                                 DomainConnection[]
   domainEvents                                      DomainEvent[]
   domainOperationAttempts                           DomainOperationAttempt[]
@@ -395,6 +396,7 @@ model LeadCapture {
 }
 
 model User {
+  domainIntents DomainIntent[]
   pushDevices BusinessPushDevice[]
   businessPushDeliveries BusinessPushDelivery[]
   lifecycleMessages LifecycleMessage[] @relation("LifecycleMessageRecipient")

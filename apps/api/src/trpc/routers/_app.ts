@@ -14,6 +14,8 @@ import { connectedBankingRouter } from "./connected-banking"
 import { customerLedgerRouter } from "./customer-ledger"
 import { customerMessagesRouter } from "./customer-messages"
 import { customersRouter } from "./customers"
+import { domainIntentRouter } from "./domain-intent"
+import { domainSearchRouter } from "./domain-search"
 import { domainsRouter } from "./domains"
 import { financeRouter } from "./finance"
 import { growthRouter } from "./growth"
@@ -75,6 +77,8 @@ export const appRouter = createTRPCRouter({
   growth: growthRouter,
   marketingPreferences: marketingPreferencesRouter,
   customerLedger: customerLedgerRouter,
+  domainIntent: domainIntentRouter,
+  domainSearch: domainSearchRouter,
   domains: domainsRouter,
   orders: ordersRouter,
   prescriptions: prescriptionsRouter,

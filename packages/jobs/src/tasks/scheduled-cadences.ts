@@ -6,6 +6,7 @@ import { prisma } from "@ewatrade/db/client"
 import { pendingProductAnalyticsEvents } from "@ewatrade/db/product-analytics"
 import {
   dispatchStorefrontMerchantAlerts,
+  hasDomainIntentsDueForRecheck,
   isWebsiteDomainsLaunchApproved,
   purgeExpiredAccountPrivacyVerification,
   purgeExpiredPhoneOtpChallenges,
@@ -34,7 +35,7 @@ import { assistantMaintenance } from "./assistant-maintenance"
 import { catalogPhotoCleanup } from "./catalog-photo-cleanup"
 import { catalogPhotoReviewRecovery } from "./catalog-photo-review"
 import { commercialOrderReminders } from "./commercial-order-reminders"
-import { domainReconciliation } from "./domains"
+import { domainIntentRecheck, domainReconciliation } from "./domains"
 import { playRefundReviewAlert } from "./play-refund-review-alert"
 import { prescriptionRetention } from "./prescription-retention"
 import { productAnalyticsRecovery } from "./product-analytics"
@@ -192,6 +193,13 @@ export const SCHEDULED_CADENCES = {
       ),
       sweep("store-conversations.escalations", () =>
         runStoreConversationEscalations(),
+      ),
+      // Domain-first signup: intents saved while search was offline.
+      start(
+        domainIntentRecheck,
+        async () =>
+          isWebsiteDomainsLaunchApproved() &&
+          (await hasDomainIntentsDueForRecheck(prisma)),
       ),
       // Invitations dispatch on save and retries reschedule themselves; this
       // only recovers lost dispatches (prelaunch folds it into the 30-min tick).
