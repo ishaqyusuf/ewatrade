@@ -1,0 +1,26 @@
+{
+  "name": "@ewatrade/domain-search",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
+  },
+  "scripts": {
+    "dev": "node ../../scripts/with-workspace-env.mjs bun --watch src/server.ts",
+    "start": "node ../../scripts/with-workspace-env.mjs bun src/server.ts",
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@ewatrade/domains": "workspace:*"
+  },
+  "devDependencies": {
+    "@ewatrade/tsconfig": "workspace:*",
+    "@types/bun": "latest",
+    "@types/node": "^24.6.0",
+    "typescript": "catalog:"
+  }
+}

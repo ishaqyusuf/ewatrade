@@ -26,6 +26,7 @@
     "@ewatrade/catalog": "workspace:*",
     "@ewatrade/communications": "workspace:*",
     "@ewatrade/db": "workspace:*",
+    "@ewatrade/domain-search": "workspace:*",
     "@ewatrade/domains": "workspace:*",
     "@ewatrade/email": "workspace:*",
     "@ewatrade/errors": "workspace:*",

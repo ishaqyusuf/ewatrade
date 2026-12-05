@@ -25,6 +25,7 @@
         "@ewatrade/communications": "workspace:*",
         "@ewatrade/customer-messages": "workspace:*",
         "@ewatrade/db": "workspace:*",
+        "@ewatrade/domain-search": "workspace:*",
         "@ewatrade/domains": "workspace:*",
         "@ewatrade/email": "workspace:*",
         "@ewatrade/errors": "workspace:*",
@@ -515,6 +516,19 @@
         "typescript": "catalog:",
       },
     },
+    "packages/domain-search": {
+      "name": "@ewatrade/domain-search",
+      "version": "1.0.0",
+      "dependencies": {
+        "@ewatrade/domains": "workspace:*",
+      },
+      "devDependencies": {
+        "@ewatrade/tsconfig": "workspace:*",
+        "@types/bun": "latest",
+        "@types/node": "^24.6.0",
+        "typescript": "catalog:",
+      },
+    },
     "packages/domains": {
       "name": "@ewatrade/domains",
       "version": "1.0.0",
@@ -594,6 +608,7 @@
         "@ewatrade/catalog": "workspace:*",
         "@ewatrade/communications": "workspace:*",
         "@ewatrade/db": "workspace:*",
+        "@ewatrade/domain-search": "workspace:*",
         "@ewatrade/domains": "workspace:*",
         "@ewatrade/email": "workspace:*",
         "@ewatrade/errors": "workspace:*",
@@ -1346,6 +1361,8 @@
     "@ewatrade/db": ["@ewatrade/db@workspace:packages/db"],
 
     "@ewatrade/desktop": ["@ewatrade/desktop@workspace:apps/desktop"],
+
+    "@ewatrade/domain-search": ["@ewatrade/domain-search@workspace:packages/domain-search"],
 
     "@ewatrade/domains": ["@ewatrade/domains@workspace:packages/domains"],
 
