@@ -338,7 +338,37 @@ async function requestAiImage(input: {
     },
   )
   if (!response.ok) {
-    await response.body?.cancel().catch(() => undefined)
+    // Provider error codes only (no prompt, key or image) so a failed run can
+    // be diagnosed from the API log.
+    const detail = await response
+      .text()
+      .then((text) => {
+        const error = (
+          JSON.parse(text.slice(0, 8192)) as {
+            error?: {
+              code?: unknown
+              type?: unknown
+              param?: unknown
+              message?: unknown
+            }
+          }
+        ).error
+        return {
+          code: String(error?.code ?? ""),
+          type: String(error?.type ?? ""),
+          param: String(error?.param ?? ""),
+          message: String(error?.message ?? "").slice(0, 300),
+        }
+      })
+      .catch(() => null)
+    console.warn("[business-logo] image provider refused", {
+      status: response.status,
+      endpoint: source ? "edits" : "generations",
+      model: input.model,
+      size: input.size,
+      requestId: response.headers.get("x-request-id"),
+      ...detail,
+    })
     throw new CatalogAiProviderError(
       ![400, 401, 403, 404, 422, 429].includes(response.status),
     )

@@ -69,6 +69,7 @@ function source(): Source {
     },
     storefront: {
       name: "Shop",
+      logo: null,
       timezone: "Africa/Lagos",
       slug: "shop",
       description: null,

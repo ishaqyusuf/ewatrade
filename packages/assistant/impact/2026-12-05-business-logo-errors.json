@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "2026-12-05-business-logo-errors",
+  "tickets": ["H02"],
+  "summary": "Business logo errors reach the owner with their own plain message (monthly limit, run in progress, rejected image, AI unavailable, no ideas) instead of a generic one, and image provider refusals log their status and error code for diagnosis.",
+  "noAssistantImpact": "Error wording and server logging only; businessLogo.* stays form_only with no assistant tool.",
+  "capabilities": [],
+  "procedures": [],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/business-logo.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "apps/api/src/business-logo/errors.test.ts",
+      "executed": true,
+      "result": "Logo API tests pass (14), including the public message for LIMIT and NO_IDEAS and fixed text for NOT_FOUND."
+    }
+  ]
+}
