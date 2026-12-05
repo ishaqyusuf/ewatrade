@@ -1,4 +1,9 @@
 model Tenant {
+  businessLogos BusinessLogo[]
+  businessLogoRuns BusinessLogoRun[]
+  /// Live business logo; null shows initials.
+  activeLogoId String?
+  activeLogo BusinessLogo? @relation("TenantActiveLogo", fields: [activeLogoId], references: [id], onDelete: SetNull)
   bankConnections BankConnection[]
   bankConnectionSetups BankConnectionSetup[]
   connectedBankPayouts ConnectedBankPayout[]

@@ -13,6 +13,7 @@
     "./order-attachments": "./src/order-attachments.ts",
     "./order-videos": "./src/order-videos.ts",
     "./service-evidence": "./src/service-evidence.ts",
+    "./business-logos": "./src/business-logos.ts",
     "./local-test-object-port": "./src/local-test-object-port.ts",
     "./verified-upload": "./src/verified-upload.ts",
     "./tenant-object-erasure": "./src/tenant-object-erasure.ts"

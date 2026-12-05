@@ -39,6 +39,7 @@
     "./owner-signup": "./src/owner-signup.ts",
     "./store-link": "./src/store-link.ts",
     "./business-types": "./src/business-types.ts",
+    "./business-logo": "./src/business-logo.ts",
     "./business-profiles": "./src/business-profiles.ts",
     "./business-catalog-guidance": "./src/business-catalog-guidance.ts",
     "./dayjs": "./src/dayjs.ts",

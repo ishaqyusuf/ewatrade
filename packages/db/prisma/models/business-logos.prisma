@@ -1,0 +1,77 @@
+/// One immutable logo asset set for a business (all derived sizes stored as
+/// private objects under one prefix). `Tenant.activeLogoId` points at the live
+/// logo; candidates are AI ideas or uploads that were never chosen.
+model BusinessLogo {
+  id               String             @id @default(cuid())
+  tenantId         String
+  runId            String?
+  source           BusinessLogoSource
+  state            BusinessLogoState  @default(CANDIDATE)
+  /// vercel_blob_private | local_test (QA data outside production).
+  storageProvider  String
+  /// Derived files: [{ name, contentType, contentDigest, sizeBytes, width, height }].
+  assets           Json
+  /// "mark" (square-ish, shown beside the name) or "wordmark" (wide, includes the name).
+  layout           String
+  width            Int
+  height           Int
+  /// Opaque background used for the apple touch icon, #RRGGBB.
+  backgroundColor  String
+  /// Dominant colours read from the artwork, #RRGGBB list.
+  colors           String[]
+  moderationResult String?
+  createdByUserId  String?
+  activatedAt      DateTime?
+  removedAt        DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  tenant           Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  run              BusinessLogoRun?   @relation(fields: [runId], references: [id], onDelete: SetNull)
+  activeForTenants Tenant[]           @relation("TenantActiveLogo")
+
+  @@index([tenantId, state, createdAt])
+  @@index([runId])
+}
+
+/// One AI request (3 ideas, or a clean-up of an uploaded logo). Counted for
+/// the monthly allowance whatever its outcome.
+model BusinessLogoRun {
+  id                 String                @id @default(cuid())
+  tenantId           String
+  createdByUserId    String?
+  kind               String
+  status             BusinessLogoRunStatus @default(RUNNING)
+  /// Owner inputs only: { note, style, colorMode, colors, sourceLogoId }.
+  request            Json
+  model              String
+  quality            String
+  requestedCount     Int
+  deliveredCount     Int                   @default(0)
+  usage              Json?
+  providerRequestIds String[]
+  errorCode          String?
+  startedAt          DateTime              @default(now())
+  finishedAt         DateTime?
+  tenant             Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  logos              BusinessLogo[]
+
+  @@index([tenantId, startedAt])
+}
+
+enum BusinessLogoSource {
+  UPLOAD
+  AI
+}
+
+enum BusinessLogoState {
+  CANDIDATE
+  ACTIVE
+  RETIRED
+  REMOVED
+}
+
+enum BusinessLogoRunStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
