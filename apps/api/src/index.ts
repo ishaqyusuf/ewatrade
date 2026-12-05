@@ -41,6 +41,7 @@ import { registerManualPaymentReceiptRoutes } from "./banking/manual-payment-rec
 import { registerPaystackSubscriptionWebhook } from "./billing/paystack-subscription-webhook"
 import { registerBillingProviderEventRoutes } from "./billing/provider-events"
 import { registerStoreNotificationRoutes } from "./billing/store-notifications"
+import { registerBusinessLogoRoutes } from "./business-logo/routes"
 import { registerCatalogPhotoPreviewRoutes } from "./catalog/photo-preview"
 import { registerCatalogPublicPhotoRoutes } from "./catalog/photo-public"
 import { registerCatalogPhotoUploadRoutes } from "./catalog/photo-upload"
@@ -241,6 +242,7 @@ registerPaystackSubscriptionWebhook(app)
 registerCatalogPhotoUploadRoutes(app)
 registerCatalogPhotoPreviewRoutes(app)
 registerCatalogPublicPhotoRoutes(app)
+registerBusinessLogoRoutes(app)
 registerFinanceExpenseReceiptUploadRoutes(app)
 registerFinanceExpenseReceiptDeliveryRoutes(app, {
   prepare: prepareFinanceExpenseReceiptDelivery,

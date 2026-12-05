@@ -7,7 +7,7 @@ import {
   logoColorLuminance,
   readableOnLogoColor,
 } from "@ewatrade/utils/business-logo"
-import sharp from "sharp"
+import sharp, { type OutputInfo, type Sharp } from "sharp"
 import { type TrueTypeFont, parseTrueType, textOutline } from "./glyph-outlines"
 import { LETTERMARK_FONT_BASE64 } from "./lettermark-font"
 
@@ -58,7 +58,7 @@ export type DerivedLogo = {
 const MAX_SOURCE_PIXELS = 40_000_000
 const WORK_SIZE = 2048
 
-const png = (image: sharp.Sharp) =>
+const png = (image: Sharp) =>
   image.png({ compressionLevel: 9, adaptiveFiltering: true })
 
 function rawInput(image: RgbaImage) {
@@ -67,12 +67,26 @@ function rawInput(image: RgbaImage) {
   })
 }
 
+/** Only plain raster formats reach the decoder (SVG is rasterised in the browser). */
+export function isLogoRasterSignature(bytes: Uint8Array) {
+  const starts = (signature: number[], offset = 0) =>
+    bytes.byteLength > offset + signature.length &&
+    signature.every((byte, index) => bytes[offset + index] === byte)
+  return (
+    starts([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) ||
+    starts([0xff, 0xd8, 0xff]) ||
+    (starts([0x52, 0x49, 0x46, 0x46]) && starts([0x57, 0x45, 0x42, 0x50], 8))
+  )
+}
+
 /** Decode, orient, bound the size, optionally drop a plain background, trim. */
 export async function prepareLogoSource(
   bytes: Uint8Array,
   options: { removeBackground: boolean },
 ): Promise<RgbaImage & { backgroundRemoved: boolean }> {
-  let decoded: { data: Buffer; info: sharp.OutputInfo }
+  if (!isLogoRasterSignature(bytes))
+    throw new BusinessLogoImageError("UNREADABLE")
+  let decoded: { data: Buffer; info: OutputInfo }
   try {
     decoded = await sharp(bytes, {
       limitInputPixels: MAX_SOURCE_PIXELS,
@@ -335,7 +349,7 @@ export function renderLettermark(input: Parameters<typeof lettermarkSvg>[0]) {
 
 /** Fits artwork in a transparent (or solid) square with even padding. */
 async function squareOf(
-  source: sharp.Sharp,
+  source: Sharp,
   size: number,
   padding: number,
   background?: string,
