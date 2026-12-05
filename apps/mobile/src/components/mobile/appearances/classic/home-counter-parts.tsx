@@ -1,4 +1,5 @@
 import { ActionButton } from "@/components/mobile/action-button"
+import { BusinessLogoMark } from "@/components/mobile/business-logo/business-logo-mark"
 import type { DashboardHeroProps } from "@/components/mobile/dashboard/dashboard-presentation"
 import { HOME_METRIC_LOADING } from "@/components/mobile/dashboard/home-journey-metrics"
 import type { HomeMetric } from "@/components/mobile/dashboard/home-journey-presentation"
@@ -135,6 +136,11 @@ export function ClassicCounterHeader(props: DashboardHeroProps) {
             hitSlop={6}
             onPress={props.onBusinessPress}
           >
+            <BusinessLogoMark
+              path={props.businessLogoPath}
+              size={22}
+              radius={6}
+            />
             <Text
               className="min-w-0 shrink text-[17px] font-extrabold tracking-tight text-foreground"
               numberOfLines={largeText ? undefined : 1}

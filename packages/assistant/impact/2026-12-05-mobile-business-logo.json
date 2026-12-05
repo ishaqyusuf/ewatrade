@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "2026-12-05-mobile-business-logo",
+  "tickets": ["H02"],
+  "summary": "The mobile app shows each business's live logo in the Workspaces (business switch) list and the home header; tenant.businesses returns a nullable logoMarkPath for ACTIVE logos.",
+  "noAssistantImpact": "Read-only display field on the existing tenant.businesses membership list; no new procedure, capability or permission. Logo changes stay in the Settings → Logo form.",
+  "capabilities": [],
+  "procedures": [],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/business-logo.md"
+    },
+    {
+      "topic": "api",
+      "status": "local_only",
+      "path": ".brain/api/endpoints.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "packages/utils/src/business-logo.test.ts",
+      "executed": true,
+      "result": "Mark path only for ACTIVE logos; URL resolution rejects non-logo paths and non-http origins."
+    },
+    {
+      "kind": "test",
+      "path": "apps/api/src/trpc/routers/tenant-business-country.test.ts",
+      "executed": true,
+      "result": "tenant.businesses maps activeLogo to logoMarkPath (path or null); tenant router tests pass (15 across 4 files)."
+    },
+    {
+      "kind": "test",
+      "path": ".brain/features/business-logo.md",
+      "executed": true,
+      "result": "iOS Simulator QA 5 Dec 2026: Claude Web Test Farms shows its logo in Workspaces and the home header; Alhaq Tech T9 (no logo) keeps the icon fallback."
+    }
+  ]
+}

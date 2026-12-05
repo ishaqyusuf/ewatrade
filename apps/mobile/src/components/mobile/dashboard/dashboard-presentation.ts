@@ -17,6 +17,8 @@ export type DashboardScreenProps = Pick<
 
 export type DashboardHeroProps = {
   businessName: string
+  /** Live logo mark path; shown before the business name when it loads. */
+  businessLogoPath?: string | null
   greetingName: string
   hasNotification?: boolean
   onBusinessPress: () => void

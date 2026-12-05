@@ -8,6 +8,8 @@ export type RetailOpsBusiness = {
   createdAt: string
   currency?: string
   id: string
+  /** Live logo mark path from `tenant.businesses` (API-origin relative). */
+  logoMarkPath?: string | null
   name: string
   role?: string
   salesMethod?: string

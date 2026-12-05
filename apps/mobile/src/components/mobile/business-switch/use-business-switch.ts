@@ -92,6 +92,7 @@ export function useBusinessSwitch({
           : (memberships.data ?? []).map((business) => ({
               createdAt: "",
               id: business.id,
+              logoMarkPath: business.logoMarkPath,
               name: business.name,
               role: business.role,
               country: business.countryCode ?? undefined,
@@ -170,6 +171,7 @@ export function useBusinessSwitch({
           target = {
             createdAt: "",
             id: member.id,
+            logoMarkPath: member.logoMarkPath,
             name: member.name,
             slug: member.slug,
             role: member.role,

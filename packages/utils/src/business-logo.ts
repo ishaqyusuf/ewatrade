@@ -94,6 +94,33 @@ export function businessLogoAssetPath(
   return `/api/brand/logos/${logoId}/${asset}`
 }
 
+/**
+ * Square mark path for a business's live logo, or null. Only an ACTIVE logo
+ * counts: a pointer to any other state (or a malformed id) shows the fallback.
+ */
+export function activeBusinessLogoMarkPath(
+  logo: { id: string; state: string } | null | undefined,
+): string | null {
+  if (!logo || logo.state !== "ACTIVE" || !isBusinessLogoId(logo.id))
+    return null
+  return businessLogoAssetPath(logo.id, "mark-192.png")
+}
+
+/**
+ * Absolute URL for a same-origin logo path on another client (the mobile app
+ * talks to the API origin directly). Rejects anything that is not a logo path.
+ */
+export function resolveBusinessLogoUrl(
+  path: string | null | undefined,
+  origin: string,
+): string | null {
+  if (!path || !/^\/api\/brand\/logos\/[^/?#]+\/[^/?#]+$/.test(path))
+    return null
+  const base = origin.trim().replace(/\/+$/, "")
+  if (!/^https?:\/\/[^/?#]+(\/[^?#]*)?$/i.test(base)) return null
+  return `${base}${path}`
+}
+
 /** Owner-only preview for logos that are not live yet. */
 export function businessLogoPreviewPath(
   logoId: string,

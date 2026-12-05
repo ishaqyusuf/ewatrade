@@ -1,4 +1,6 @@
+import { Icon } from "@/components/ui/icon"
 import { View } from "@/components/ui/view"
+import { BusinessLogoMark } from "../../business-logo/business-logo-mark"
 import { getBusinessSwitchRowPresentation } from "../../business-switch-presentation"
 import type {
   WorkspaceHeaderProps,
@@ -38,6 +40,22 @@ export function ClassicWorkspaceRow({
         detail={row.detail}
         metadata={row.metadata}
         icon="Building2"
+        leading={
+          business.logoMarkPath ? (
+            <BusinessLogoMark
+              path={business.logoMarkPath}
+              size={36}
+              fallback={
+                <View className="h-9 w-9 items-center justify-center rounded-full bg-muted">
+                  <Icon
+                    className="size-sm text-muted-foreground"
+                    name="Building2"
+                  />
+                </View>
+              }
+            />
+          ) : undefined
+        }
         selected={row.selected}
         disabled={disabled}
         onPress={row.canActivate ? onPress : undefined}

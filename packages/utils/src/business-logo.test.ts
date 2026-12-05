@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import {
   BUSINESS_LOGO_ASSETS,
+  activeBusinessLogoMarkPath,
   businessInitials,
   businessLogoAssetPath,
   businessLogoGroupFor,
@@ -10,6 +11,7 @@ import {
   publicBusinessLogo,
   readableOnLogoColor,
   recommendedLogoPalettes,
+  resolveBusinessLogoUrl,
 } from "./business-logo"
 
 describe("business logo vocabulary", () => {
@@ -62,5 +64,40 @@ describe("business logo vocabulary", () => {
     expect(recommendedLogoPalettes("farm")[0]?.name).toBe("Field green")
     expect(recommendedLogoPalettes(null)).toHaveLength(3)
     expect(recommendedLogoPalettes("nope")[0]?.key).toBe("midnight")
+  })
+})
+
+describe("business logo mark for other clients", () => {
+  const id = "clogo123456789"
+  test("only an ACTIVE logo gives a mark path", () => {
+    expect(activeBusinessLogoMarkPath({ id, state: "ACTIVE" })).toBe(
+      `/api/brand/logos/${id}/mark-192.png`,
+    )
+    for (const state of ["CANDIDATE", "RETIRED", "REMOVED"])
+      expect(activeBusinessLogoMarkPath({ id, state })).toBeNull()
+    expect(activeBusinessLogoMarkPath(null)).toBeNull()
+    expect(activeBusinessLogoMarkPath(undefined)).toBeNull()
+    expect(
+      activeBusinessLogoMarkPath({ id: "../x", state: "ACTIVE" }),
+    ).toBeNull()
+  })
+
+  test("resolves a logo path against the API origin", () => {
+    const path = `/api/brand/logos/${id}/mark-192.png`
+    expect(resolveBusinessLogoUrl(path, "https://api.example.com/")).toBe(
+      `https://api.example.com${path}`,
+    )
+    expect(resolveBusinessLogoUrl(path, "http://192.168.1.4:3095")).toBe(
+      `http://192.168.1.4:3095${path}`,
+    )
+    expect(resolveBusinessLogoUrl(null, "https://api.example.com")).toBeNull()
+    expect(
+      resolveBusinessLogoUrl("https://evil.test/x.png", "https://a.com"),
+    ).toBeNull()
+    expect(
+      resolveBusinessLogoUrl("/api/brand/logos/a/../../x", "https://a.com"),
+    ).toBeNull()
+    expect(resolveBusinessLogoUrl(path, "")).toBeNull()
+    expect(resolveBusinessLogoUrl(path, "file:///tmp")).toBeNull()
   })
 })

@@ -26,6 +26,7 @@ import {
 import { AppError, ruleRejectedError } from "@ewatrade/errors"
 import { issueAnalyticsContext } from "@ewatrade/events/identity-server"
 import { isQaAnalyticsPrincipal } from "@ewatrade/events/qa-policy-server"
+import { activeBusinessLogoMarkPath } from "@ewatrade/utils/business-logo"
 import { readOwnerSignupDraft } from "@ewatrade/utils/owner-signup"
 import { isValidStoreLink } from "@ewatrade/utils/store-link"
 import { TRPCError } from "@trpc/server"
@@ -233,6 +234,7 @@ export const tenantRouter = createTRPCRouter({
         role: true,
         tenant: {
           select: {
+            activeLogo: { select: { id: true, state: true } },
             countryCode: true,
             currencyCode: true,
             id: true,
@@ -263,6 +265,8 @@ export const tenantRouter = createTRPCRouter({
       ),
       currencyCode: membership.tenant.currencyCode,
       id: membership.tenant.id,
+      // Same-origin path; clients resolve it against the API origin.
+      logoMarkPath: activeBusinessLogoMarkPath(membership.tenant.activeLogo),
       name: membership.tenant.name,
       role: membership.role,
       slug: membership.tenant.slug,

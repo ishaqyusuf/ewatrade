@@ -17,6 +17,8 @@ type SecondaryOperationalRowProps = {
   detail: string
   disabled?: boolean
   icon?: IconKeys
+  /** Replaces the icon circle, e.g. a business logo with an icon fallback. */
+  leading?: ReactNode
   metadata?: string
   onPress?: () => void
   selected?: boolean
@@ -52,6 +54,7 @@ export function SecondaryOperationalRow({
   detail,
   disabled = false,
   icon,
+  leading,
   metadata,
   onPress,
   selected = false,
@@ -68,7 +71,9 @@ export function SecondaryOperationalRow({
     <>
       <View className="flex-row items-start justify-between gap-3">
         <View className="min-w-0 flex-1 flex-row items-start gap-3">
-          {icon ? (
+          {leading ? (
+            <View className="mt-0.5">{leading}</View>
+          ) : icon ? (
             <View className="mt-0.5 h-9 w-9 items-center justify-center rounded-full bg-muted">
               <Icon className="size-sm text-muted-foreground" name={icon} />
             </View>

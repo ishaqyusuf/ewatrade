@@ -15,6 +15,7 @@ import {
   receivesBusinessAlerts,
   useBusinessAlertCount,
 } from "@/components/mobile/business-alerts/use-business-alert-push"
+import { useCurrentBusinessLogoMarkPath } from "@/components/mobile/business-logo/use-current-business-logo"
 import { DashboardActionRow } from "@/components/mobile/dashboard-kit"
 import { HomeSkeleton } from "@/components/mobile/loading-skeletons"
 import { PaymentNotificationsSection } from "@/components/mobile/payment-links/payment-notifications"
@@ -100,6 +101,7 @@ export function OperationsDashboardSurface({
     }, []),
   )
   const isOffline = useOperationalModeStore((state) => state.isOfflineMode)
+  const businessLogoPath = useCurrentBusinessLogoMarkPath()
   const allCommands = useOfflineCommandStore((state) => state.commands)
   const commands = activeBusinessOfflineCommands(
     allCommands,
@@ -533,6 +535,7 @@ export function OperationsDashboardSurface({
       hero={
         isAttendant ? (
           <ClassicCounterHeader
+            businessLogoPath={businessLogoPath}
             businessName={profile?.businessName ?? "Business"}
             greetingName={firstName}
             hasNotification={isOffline || pendingCommandCount > 0}
@@ -548,6 +551,7 @@ export function OperationsDashboardSurface({
           />
         ) : (
           <ClassicCounterHeader
+            businessLogoPath={businessLogoPath}
             alertCount={alertCount}
             businessName={profile?.businessName ?? "Business"}
             greetingName={firstName}

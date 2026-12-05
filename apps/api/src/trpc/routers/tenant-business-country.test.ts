@@ -14,6 +14,7 @@ test("business list carries each business's canonical country", async () => {
             {
               role: "OWNER",
               tenant: {
+                activeLogo: { id: "clogo123456789", state: "ACTIVE" },
                 countryCode: null,
                 currencyCode: "NGN",
                 id: "store-country",
@@ -25,6 +26,7 @@ test("business list carries each business's canonical country", async () => {
             {
               role: "MANAGER",
               tenant: {
+                activeLogo: null,
                 countryCode: null,
                 currencyCode: "NGN",
                 id: "no-country",
@@ -48,15 +50,17 @@ test("business list carries each business's canonical country", async () => {
     (await caller.businesses()).map((business) => [
       business.id,
       business.countryCode,
+      business.logoMarkPath,
     ]),
   ).toEqual([
-    ["store-country", "GH"],
-    ["no-country", null],
+    ["store-country", "GH", "/api/brand/logos/clogo123456789/mark-192.png"],
+    ["no-country", null, null],
   ])
   // Archived Stores never decide the country.
   expect(reads[0]).toMatchObject({
     tenant: {
       select: {
+        activeLogo: { select: { id: true, state: true } },
         countryCode: true,
         stores: { where: { status: { not: "ARCHIVED" } } },
       },
