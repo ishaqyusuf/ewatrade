@@ -5,7 +5,8 @@ import {
   storefrontInitials,
 } from "@ewatrade/storefront-runtime/presentation"
 import { storefrontPageUrl } from "@ewatrade/storefront-runtime/seo"
-import type { Metadata } from "next"
+import { businessLogoAssetPath } from "@ewatrade/utils/business-logo"
+import type { Metadata, MetadataRoute } from "next"
 import type { PublicStorefront, PublicStorefrontItem } from "./storefront-types"
 
 export function storefrontShareDescription(
@@ -52,6 +53,52 @@ export function storefrontIcons(
     ],
     apple: [{ url: logo.appleTouchIconSrc, sizes: "180x180" }],
   } satisfies Metadata["icons"]
+}
+
+/**
+ * Web app manifest for "Add to home screen": the business name and its
+ * square logo files (192/512), or the initials icon until a logo is added.
+ */
+export function storefrontManifest(
+  store: Pick<PublicStorefront, "name" | "description" | "logo">,
+): MetadataRoute.Manifest {
+  const logo = store.logo
+  return {
+    name: store.name,
+    short_name:
+      store.name.length > 12 ? storefrontInitials(store.name) : store.name,
+    ...(store.description ? { description: store.description } : {}),
+    start_url: "/",
+    scope: "/",
+    display: "browser",
+    background_color: "#ffffff",
+    theme_color: "#ffffff",
+    icons: logo
+      ? [
+          {
+            src: businessLogoAssetPath(logo.id, "mark-192.png"),
+            sizes: "192x192",
+            type: "image/png",
+          },
+          {
+            src: businessLogoAssetPath(logo.id, "mark-512.png"),
+            sizes: "512x512",
+            type: "image/png",
+          },
+          {
+            src: logo.appleTouchIconSrc,
+            sizes: "180x180",
+            type: "image/png",
+          },
+        ]
+      : [
+          {
+            src: storefrontInitialsIcon(store.name),
+            sizes: "any",
+            type: "image/svg+xml",
+          },
+        ],
+  }
 }
 
 export function storefrontMetadata(

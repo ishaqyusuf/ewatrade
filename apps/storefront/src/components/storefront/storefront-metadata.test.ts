@@ -3,7 +3,11 @@ import {
   productWhatsAppUrl,
   storefrontUrl,
 } from "@ewatrade/storefront-runtime/links"
-import { storefrontIcons, storefrontMetadata } from "./storefront-metadata"
+import {
+  storefrontIcons,
+  storefrontManifest,
+  storefrontMetadata,
+} from "./storefront-metadata"
 import type { PublicStorefront } from "./storefront-types"
 
 const store: PublicStorefront = {
@@ -166,4 +170,36 @@ test("tab icons use the live logo files, or an initials icon without one", () =>
       },
     ],
   })
+})
+
+test("manifest uses the square logo files, or the initials icon without a logo", () => {
+  const withLogo = storefrontManifest({
+    ...store,
+    logo: {
+      id: "bl0123456789abcdef01234567",
+      layout: "mark",
+      width: 512,
+      height: 512,
+      src: "/api/brand/logos/bl0123456789abcdef01234567/logo.png",
+      markSrc: "/api/brand/logos/bl0123456789abcdef01234567/mark-192.png",
+      appleTouchIconSrc:
+        "/api/brand/logos/bl0123456789abcdef01234567/apple-touch-icon.png",
+      faviconSrc: "/api/brand/logos/bl0123456789abcdef01234567/favicon-32.png",
+      faviconIcoSrc: "/api/brand/logos/bl0123456789abcdef01234567/favicon.ico",
+    },
+  })
+  expect(withLogo.name).toBe("Everyday Store")
+  expect(withLogo.start_url).toBe("/")
+  expect(withLogo.icons?.map((icon) => icon.sizes)).toEqual([
+    "192x192",
+    "512x512",
+    "180x180",
+  ])
+  expect(withLogo.icons?.[1]?.src).toBe(
+    "/api/brand/logos/bl0123456789abcdef01234567/mark-512.png",
+  )
+  const initials = storefrontManifest({ ...store, logo: null })
+  expect(initials.icons).toHaveLength(1)
+  expect(initials.icons?.[0]?.type).toBe("image/svg+xml")
+  expect(initials.short_name).toBe("ES")
 })
