@@ -1,3 +1,4 @@
+import { StorefrontBrandMark } from "@ewatrade/storefront-runtime/brand-mark"
 import { storefrontDesignAsset } from "@ewatrade/storefront-runtime/design-assets"
 import { StorefrontAttribution } from "@ewatrade/storefront-runtime/primitives"
 import type { StorefrontClientSnapshot } from "@ewatrade/storefront-runtime/server"
@@ -46,7 +47,11 @@ export function RetailEditorial({
         ) : null}
         <div className="tf-wrap">
           <header className="tf-header">
-            <span className="tf-brand">{business.name}</span>
+            <span className="tf-brand">
+              <StorefrontBrandMark name={business.name} logo={business.logo}>
+                {business.name}
+              </StorefrontBrandMark>
+            </span>
             <TemplateActions domain={domain} />
           </header>
           <main>

@@ -1,5 +1,6 @@
 import { StorefrontShareImage } from "@/components/storefront/storefront-share-image"
 import { localQaSharePhotoData } from "@/lib/local-qa-storefront-photos"
+import { shareLogoData } from "@/lib/share-logo"
 import { loadFactoryStorefront } from "@/lib/storefront-factory"
 import { prisma } from "@ewatrade/db"
 import { getStorefrontDomain } from "@ewatrade/utils"
@@ -21,15 +22,16 @@ export async function GET(request: Request) {
       headers: { "Cache-Control": "no-store" },
     })
   const domain = `${store.slug}.${getStorefrontDomain(process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? "ewatrade.com")}`
-  const photoData = await localQaSharePhotoData(
-    store,
-    request.headers.get("host") ?? "",
-  )
+  const [photoData, logo] = await Promise.all([
+    localQaSharePhotoData(store, request.headers.get("host") ?? ""),
+    shareLogoData(store),
+  ])
   return new ImageResponse(
     <StorefrontShareImage
       store={store}
       domain={domain}
       photoData={photoData}
+      logo={logo}
     />,
     {
       width: 1200,

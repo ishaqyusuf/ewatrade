@@ -119,12 +119,14 @@ export function storefrontJsonLd(input: StorefrontStructuredDataInput): Node {
     })
 
   const phone = contact.whatsAppPhone?.trim()
+  const logoUrl = business.logo ? absoluteImage(business.logo.src, home) : null
   const organization: Node = {
     "@type": "Organization",
     "@id": businessId,
     name: business.name,
     url: home,
     ...(business.description ? { description: business.description } : {}),
+    ...(logoUrl ? { logo: logoUrl } : {}),
     ...(phone && /^\+?[\d\s()-]{7,20}$/.test(phone)
       ? {
           contactPoint: {

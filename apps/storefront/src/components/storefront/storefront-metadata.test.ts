@@ -3,7 +3,7 @@ import {
   productWhatsAppUrl,
   storefrontUrl,
 } from "@ewatrade/storefront-runtime/links"
-import { storefrontMetadata } from "./storefront-metadata"
+import { storefrontIcons, storefrontMetadata } from "./storefront-metadata"
 import type { PublicStorefront } from "./storefront-types"
 
 const store: PublicStorefront = {
@@ -121,4 +121,49 @@ test("filtered listing canonicals retain query state without indexing search per
     "https://everyday.ewatrade.com/?q=Rice+%26+beans&availability=available&sort=price_asc",
   )
   expect(metadata.robots).toEqual({ index: false, follow: false })
+})
+
+test("tab icons use the live logo files, or an initials icon without one", () => {
+  const initials = storefrontIcons({ name: "Everyday Store", logo: null })
+  expect(initials.icon[0]?.url).toStartWith("data:image/svg+xml,")
+  expect(decodeURIComponent(initials.icon[0]?.url ?? "")).toContain(
+    ">ES</text>",
+  )
+  const icons = storefrontMetadata(
+    {
+      ...store,
+      logo: {
+        id: "bl0123456789abcdef",
+        layout: "mark",
+        width: 512,
+        height: 512,
+        src: "/api/brand/logos/bl0123456789abcdef/logo.png",
+        markSrc: "/api/brand/logos/bl0123456789abcdef/mark-192.png",
+        appleTouchIconSrc:
+          "/api/brand/logos/bl0123456789abcdef/apple-touch-icon.png",
+        faviconSrc: "/api/brand/logos/bl0123456789abcdef/favicon-32.png",
+        faviconIcoSrc: "/api/brand/logos/bl0123456789abcdef/favicon.ico",
+      },
+    },
+    "ewatrade.com",
+  ).icons
+  expect(icons).toEqual({
+    icon: [
+      {
+        url: "/api/brand/logos/bl0123456789abcdef/favicon.ico",
+        sizes: "48x48",
+      },
+      {
+        url: "/api/brand/logos/bl0123456789abcdef/favicon-32.png",
+        type: "image/png",
+        sizes: "32x32",
+      },
+    ],
+    apple: [
+      {
+        url: "/api/brand/logos/bl0123456789abcdef/apple-touch-icon.png",
+        sizes: "180x180",
+      },
+    ],
+  })
 })

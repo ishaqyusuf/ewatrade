@@ -41,6 +41,13 @@ const nextConfig: NextConfig = {
         source: "/api/catalog/public/stores/:storeId/photos/:assetId",
         destination: `${getApiOrigin()}/api/catalog/public/stores/:storeId/photos/:assetId`,
       },
+      // Live business logo files only (tab icon, header, share card). The API
+      // serves just live or retired logos; uploads and previews stay on the
+      // dashboard.
+      {
+        source: "/api/brand/logos/:logoId/:asset",
+        destination: `${getApiOrigin()}/api/brand/logos/:logoId/:asset`,
+      },
     ]
   },
   transpilePackages: [

@@ -1,6 +1,7 @@
 import type {
   CatalogQuery,
   PublicCatalogItem,
+  StorefrontBusinessLogo,
   StorefrontCategory,
 } from "../../../storefront-contracts/src/resources"
 
@@ -10,6 +11,8 @@ export type CatalogV4Store = {
   name: string
   slug: string
   description: string | null
+  /** Live business logo; null shows initials. */
+  logo?: StorefrontBusinessLogo | null
   categories: readonly StorefrontCategory[]
   category: string | null
   subcategory?: string | null

@@ -1,6 +1,7 @@
 import type {
   CatalogQuery,
   PublicCatalogItem,
+  StorefrontBusinessLogo,
   StorefrontCapabilities,
   StorefrontCategory,
   StorefrontCommerceResource,
@@ -14,6 +15,8 @@ export type PublicStorefrontProjection = {
   slug: string
   description: string | null
   timezone?: string
+  /** Live business logo; null shows initials. */
+  logo?: StorefrontBusinessLogo | null
   currencyCode: string
   items: PublicCatalogItem[]
   highlightedItem: PublicCatalogItem | null
@@ -80,6 +83,7 @@ export function publicStorefrontResources(
         slug: store.slug,
         description: store.description,
         timezone: store.timezone ?? "Africa/Lagos",
+        ...(store.logo ? { logo: store.logo } : {}),
       },
       catalog: {
         items: store.items,

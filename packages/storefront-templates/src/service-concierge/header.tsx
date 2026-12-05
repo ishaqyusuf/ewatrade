@@ -1,15 +1,19 @@
 "use client"
 
+import { StorefrontBrandMark } from "@ewatrade/storefront-runtime/brand-mark"
 import { Button } from "@ewatrade/ui"
+import type { StorefrontBusinessLogo } from "../../../storefront-contracts/src/resources"
 
 /** Header with the shared Button navigation from the approved Concierge preview. */
 export function ServiceConciergeHeader({
   name,
+  logo,
   pages,
   current,
   onPageChange,
 }: {
   name: string
+  logo?: StorefrontBusinessLogo | null
   pages: { key: string }[]
   current: string
   onPageChange?: (key: string) => void
@@ -17,7 +21,11 @@ export function ServiceConciergeHeader({
   return (
     <header className="cv-header sc-header">
       <div className="cv-wrap">
-        <p className="sc-brand">{name}</p>
+        <p className="sc-brand">
+          <StorefrontBrandMark name={name} logo={logo}>
+            {name}
+          </StorefrontBrandMark>
+        </p>
         <nav aria-label="Storefront pages">
           {pages.map((entry) => (
             <Button

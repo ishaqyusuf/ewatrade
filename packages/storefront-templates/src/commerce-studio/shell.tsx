@@ -1,5 +1,7 @@
 "use client"
 
+import { StorefrontBrandMark } from "@ewatrade/storefront-runtime/brand-mark"
+
 import { StorefrontAttribution } from "@ewatrade/storefront-runtime/primitives"
 import type { StorefrontClientSnapshot } from "@ewatrade/storefront-runtime/server"
 import { Button, buttonVariants } from "@ewatrade/ui/button"
@@ -98,7 +100,12 @@ function StoreHeader({ current }: { current: string }) {
             }
           }}
         >
-          <span className="cs-wordmark__name">{name}</span>
+          <StorefrontBrandMark
+            name={name}
+            logo={snapshot.resources.business.logo}
+          >
+            <span className="cs-wordmark__name">{name}</span>
+          </StorefrontBrandMark>
           {header.tagline ? (
             <span className="cs-wordmark__tagline">{header.tagline}</span>
           ) : null}

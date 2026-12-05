@@ -236,3 +236,27 @@ test("empty catalog still describes the business with an empty list", () => {
     itemListElement: [],
   })
 })
+
+test("organization names the live logo as an absolute URL, and none without one", () => {
+  const resources = goldenFixture("single-item").resources
+  const logo = {
+    id: "bl0123456789abcdef",
+    layout: "mark" as const,
+    width: 512,
+    height: 512,
+    src: "/api/brand/logos/bl0123456789abcdef/logo.png",
+    markSrc: "/api/brand/logos/bl0123456789abcdef/mark-192.png",
+    appleTouchIconSrc:
+      "/api/brand/logos/bl0123456789abcdef/apple-touch-icon.png",
+    faviconSrc: "/api/brand/logos/bl0123456789abcdef/favicon-32.png",
+    faviconIcoSrc: "/api/brand/logos/bl0123456789abcdef/favicon.ico",
+  }
+  const withLogo = build({
+    ...resources,
+    business: { ...resources.business, logo },
+  })
+  expect(ofType(withLogo.graph, "Organization").logo).toMatch(
+    /^https:\/\/[^/]+\/api\/brand\/logos\/bl0123456789abcdef\/logo\.png$/,
+  )
+  expect(ofType(build(resources).graph, "Organization").logo).toBeUndefined()
+})

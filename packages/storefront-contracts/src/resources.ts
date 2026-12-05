@@ -103,12 +103,30 @@ export type StorefrontCategory = {
   subcategories?: { id: string; name: string }[]
 }
 
+/**
+ * The business's live logo as same-origin file paths (the storefront proxies
+ * `/api/brand/logos/*`). Absent or null: templates show initials.
+ */
+export type StorefrontBusinessLogo = {
+  id: string
+  /** "wordmark": wide art that already includes the name. */
+  layout: "mark" | "wordmark"
+  width: number
+  height: number
+  src: string
+  markSrc: string
+  appleTouchIconSrc: string
+  faviconSrc: string
+  faviconIcoSrc: string
+}
+
 export type StorefrontResources = {
   business: {
     name: string
     slug: string
     description: string | null
     timezone?: string
+    logo?: StorefrontBusinessLogo | null
   }
   catalog: {
     items: PublicCatalogItem[]

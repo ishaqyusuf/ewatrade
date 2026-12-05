@@ -1,11 +1,12 @@
 "use client"
 
+import { StorefrontBrandMark } from "@ewatrade/storefront-runtime/brand-mark"
 import { useOptionalStorefrontCommerce } from "@ewatrade/storefront-runtime/commerce/provider"
 import { productWhatsAppUrl } from "@ewatrade/storefront-runtime/links"
-import { storefrontInitials } from "@ewatrade/storefront-runtime/primitives"
 import type { StorefrontClientSnapshot } from "@ewatrade/storefront-runtime/server"
 import type { CSSProperties, ReactNode } from "react"
 import type { StorefrontComposition } from "../../../storefront-contracts/src/manifest"
+import type { StorefrontBusinessLogo } from "../../../storefront-contracts/src/resources"
 import { useTemplateActions } from "../shared/template-actions"
 import { useNavigation } from "../shared/template-host"
 import { onAccentColor, readableCanvasColors } from "../shared/theme"
@@ -213,6 +214,7 @@ function ShareNotice({
 
 export function ShopfrontHeader({
   name,
+  logo,
   pages,
   current,
   domain,
@@ -220,6 +222,7 @@ export function ShopfrontHeader({
   sticky,
 }: {
   name: string
+  logo?: StorefrontBusinessLogo | null
   pages: readonly { key: string }[]
   current: string
   domain: string
@@ -243,10 +246,9 @@ export function ShopfrontHeader({
     >
       <div className="cv-wrap">
         <a className="cv-brand" href="/" onClick={go("home")}>
-          <span className="cv-mark" aria-hidden="true">
-            {storefrontInitials(name)}
-          </span>
-          <strong>{name}</strong>
+          <StorefrontBrandMark name={name} logo={logo} markClassName="cv-mark">
+            <strong>{name}</strong>
+          </StorefrontBrandMark>
         </a>
         <nav aria-label="Storefront pages">
           {pages.map((entry) => (

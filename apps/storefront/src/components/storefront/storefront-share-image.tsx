@@ -1,3 +1,4 @@
+import type { ShareLogo } from "@/lib/share-logo"
 import {
   formatStorefrontPrice,
   storefrontInitials,
@@ -56,10 +57,13 @@ export function StorefrontShareImage({
   store,
   domain,
   photoData = {},
+  logo = null,
 }: {
   store: PublicStorefront
   domain: string
   photoData?: Record<string, string>
+  /** From shareLogoData; null shows initials. */
+  logo?: ShareLogo | null
 }) {
   const item = store.highlightedItem
   return (
@@ -76,23 +80,42 @@ export function StorefrontShareImage({
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-        <div
-          style={{
-            display: "flex",
-            width: 54,
-            height: 54,
-            borderRadius: 12,
-            background: "#f0f1ed",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 22,
-          }}
-        >
-          {storefrontInitials(store.name)}
-        </div>
-        <div style={{ display: "flex", fontSize: 24, maxWidth: 950 }}>
-          {store.name.slice(0, 80)}
-        </div>
+        {logo?.layout === "wordmark" ? (
+          <img
+            alt={store.name}
+            src={logo.src}
+            height={54}
+            width={Math.min(
+              420,
+              Math.round((54 * logo.width) / Math.max(1, logo.height)),
+            )}
+            style={{ objectFit: "contain", objectPosition: "left" }}
+          />
+        ) : (
+          <>
+            {logo ? (
+              <img alt="" src={logo.src} width={54} height={54} />
+            ) : (
+              <div
+                style={{
+                  display: "flex",
+                  width: 54,
+                  height: 54,
+                  borderRadius: 12,
+                  background: "#f0f1ed",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 22,
+                }}
+              >
+                {storefrontInitials(store.name)}
+              </div>
+            )}
+            <div style={{ display: "flex", fontSize: 24, maxWidth: 950 }}>
+              {store.name.slice(0, 80)}
+            </div>
+          </>
+        )}
       </div>
       <div
         style={{

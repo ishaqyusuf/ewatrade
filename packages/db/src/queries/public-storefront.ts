@@ -7,6 +7,7 @@ import {
   resolveTenantDomain,
   stripPort,
 } from "@ewatrade/utils"
+import { publicBusinessLogo } from "@ewatrade/utils/business-logo"
 import { isValidStoreLink } from "@ewatrade/utils/store-link"
 import type { Prisma } from "../../generated/prisma/client"
 import {
@@ -633,6 +634,9 @@ export const storefrontBusinessTenantSelect = {
   dataClassification: true,
   timezone: true,
   metadata: true,
+  activeLogo: {
+    select: { id: true, layout: true, width: true, height: true, state: true },
+  },
   subscription: {
     select: {
       plan: { select: { key: true } },
@@ -1122,6 +1126,10 @@ export async function readPublicStorefrontFromContext(
     ...(serviceRequestEntry ? { serviceRequestEntry } : {}),
     name: tenant.name,
     timezone: tenant.timezone,
+    logo:
+      tenant.activeLogo?.state === "ACTIVE"
+        ? publicBusinessLogo(tenant.activeLogo)
+        : null,
     category,
     subcategory,
     categories: categories.map((category) => ({

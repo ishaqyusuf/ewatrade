@@ -1,5 +1,7 @@
 "use client"
 
+import { StorefrontBrandMark } from "@ewatrade/storefront-runtime/brand-mark"
+
 import { CommerceLink } from "@ewatrade/storefront-runtime/commerce/navigation"
 import { useStorefrontCommerce } from "@ewatrade/storefront-runtime/commerce/provider"
 import { StorefrontFeatureActions } from "@ewatrade/storefront-runtime/features/actions"
@@ -93,7 +95,12 @@ export function StorefrontFeatureShell({
               }
             }}
           >
-            {snapshot.resources.business.name}
+            <StorefrontBrandMark
+              name={snapshot.resources.business.name}
+              logo={snapshot.resources.business.logo}
+            >
+              {snapshot.resources.business.name}
+            </StorefrontBrandMark>
           </CommerceLink>
           <nav aria-label="Storefront">
             <CommerceLink

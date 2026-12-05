@@ -1,5 +1,7 @@
 "use client"
 
+import { StorefrontBrandMark } from "@ewatrade/storefront-runtime/brand-mark"
+
 import { StorefrontAttribution } from "@ewatrade/storefront-runtime/primitives"
 import type { StorefrontClientSnapshot } from "@ewatrade/storefront-runtime/server"
 import type { CSSProperties, ReactNode } from "react"
@@ -91,6 +93,7 @@ export function CanvasChrome({
       {shopfront ? (
         <ShopfrontHeader
           name={resources.business.name}
+          logo={resources.business.logo}
           pages={composition.pages}
           current={current ?? ""}
           domain={domain}
@@ -100,6 +103,7 @@ export function CanvasChrome({
       ) : concierge ? (
         <ServiceConciergeHeader
           name={resources.business.name}
+          logo={resources.business.logo}
           pages={composition.pages}
           current={current ?? ""}
           onPageChange={onPageChange}
@@ -107,7 +111,12 @@ export function CanvasChrome({
       ) : (
         <header className={`cv-header cv-${family}`}>
           <div className="cv-wrap">
-            <strong>{resources.business.name}</strong>
+            <StorefrontBrandMark
+              name={resources.business.name}
+              logo={resources.business.logo}
+            >
+              <strong>{resources.business.name}</strong>
+            </StorefrontBrandMark>
             <nav aria-label="Storefront pages">
               {composition.pages.map((entry) => (
                 <a

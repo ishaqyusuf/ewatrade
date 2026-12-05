@@ -1,6 +1,9 @@
 import type { CatalogQuery } from "@ewatrade/storefront-contracts/resources"
 import { storefrontUrl } from "@ewatrade/storefront-runtime/links"
-import { formatStorefrontPrice } from "@ewatrade/storefront-runtime/presentation"
+import {
+  formatStorefrontPrice,
+  storefrontInitials,
+} from "@ewatrade/storefront-runtime/presentation"
 import { storefrontPageUrl } from "@ewatrade/storefront-runtime/seo"
 import type { Metadata } from "next"
 import type { PublicStorefront, PublicStorefrontItem } from "./storefront-types"
@@ -22,6 +25,33 @@ export function storefrontShareDescription(
       ? `Discover ${item.name} at ${store.name}.`
       : `Browse products and services from ${store.name}.`)
   )
+}
+
+/** Initials tile as an SVG favicon, used until the business adds a logo. */
+export function storefrontInitialsIcon(name: string) {
+  const initials = storefrontInitials(name)
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#151b28"/><text x="32" y="33" dominant-baseline="central" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="${initials.length > 1 ? 26 : 32}" font-weight="700" fill="#ffffff">${initials.replace(/[<>&"']/g, "")}</text></svg>`
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+}
+
+/** Tab, bookmark and home-screen icons: the business logo, or its initials. */
+export function storefrontIcons(
+  store: Pick<PublicStorefront, "name" | "logo">,
+) {
+  const logo = store.logo
+  if (!logo)
+    return {
+      icon: [
+        { url: storefrontInitialsIcon(store.name), type: "image/svg+xml" },
+      ],
+    } satisfies Metadata["icons"]
+  return {
+    icon: [
+      { url: logo.faviconIcoSrc, sizes: "48x48" },
+      { url: logo.faviconSrc, type: "image/png", sizes: "32x32" },
+    ],
+    apple: [{ url: logo.appleTouchIconSrc, sizes: "180x180" }],
+  } satisfies Metadata["icons"]
 }
 
 export function storefrontMetadata(
@@ -67,6 +97,7 @@ export function storefrontMetadata(
   return {
     title,
     description,
+    icons: storefrontIcons(store),
     alternates: { canonical: url },
     openGraph: {
       type: "website",

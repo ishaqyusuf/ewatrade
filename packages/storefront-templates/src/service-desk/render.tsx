@@ -1,3 +1,4 @@
+import { StorefrontBrandMark } from "@ewatrade/storefront-runtime/brand-mark"
 import { StorefrontAttribution } from "@ewatrade/storefront-runtime/primitives"
 import type { StorefrontClientSnapshot } from "@ewatrade/storefront-runtime/server"
 import {
@@ -44,7 +45,11 @@ export function ServiceDesk({
         ) : null}
         <div className="tf-wrap">
           <header className="tf-header">
-            <span className="tf-brand">{business.name}</span>
+            <span className="tf-brand">
+              <StorefrontBrandMark name={business.name} logo={business.logo}>
+                {business.name}
+              </StorefrontBrandMark>
+            </span>
             <TemplateActions domain={domain} />
           </header>
           <main>

@@ -1,5 +1,5 @@
+import { StorefrontBrandMark } from "@ewatrade/storefront-runtime/brand-mark"
 import { storefrontDesignAsset } from "@ewatrade/storefront-runtime/design-assets"
-import { storefrontInitials } from "@ewatrade/storefront-runtime/presentation"
 import { StorefrontAttribution } from "@ewatrade/storefront-runtime/primitives"
 import {
   type StorefrontComposition,
@@ -45,10 +45,13 @@ export function CatalogV4({
   const staticParts = {
     brand: (
       <div className="sf-brand">
-        <span className="sf-mark" aria-hidden="true">
-          {storefrontInitials(store.name)}
-        </span>
-        <span className="sf-brand-name">{store.name}</span>
+        <StorefrontBrandMark
+          name={store.name}
+          logo={store.logo}
+          markClassName="sf-mark"
+        >
+          <span className="sf-brand-name">{store.name}</span>
+        </StorefrontBrandMark>
       </div>
     ),
     hero: (
