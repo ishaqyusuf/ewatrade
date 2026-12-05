@@ -108,7 +108,7 @@ describe("dashboard navigation policy", () => {
       "/settings",
     ])
     expect(adminItems).toEqual(ownerItems)
-    expect(new Set(flatten(ownerItems).map((item) => item.href)).size).toBe(37)
+    expect(new Set(flatten(ownerItems).map((item) => item.href)).size).toBe(38)
   })
 
   test("hides and redirects Website & domain until launch approval", () => {
@@ -154,6 +154,7 @@ describe("dashboard navigation policy", () => {
     ])
     expect(settings?.children?.map((item) => item.href)).toEqual([
       "/settings",
+      "/settings/logo",
       "/settings/stores",
       "/settings/billing",
       "/settings/receipts",

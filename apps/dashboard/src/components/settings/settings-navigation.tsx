@@ -11,6 +11,7 @@ import {
   Globe02Icon,
   Invoice03Icon,
   Notification03Icon,
+  PaintBoardIcon,
   ReturnRequestIcon,
   Settings02Icon,
   Shield01Icon,
@@ -25,6 +26,7 @@ const GROUPS = ["Business", "Selling", "Customers", "Team", "Pharmacy"] as const
 
 const ICONS: Record<string, typeof Settings02Icon> = {
   "/settings": Settings02Icon,
+  "/settings/logo": PaintBoardIcon,
   "/settings/stores": Store01Icon,
   "/settings/billing": CreditCardIcon,
   "/settings/receipts": Invoice03Icon,

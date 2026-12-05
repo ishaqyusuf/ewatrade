@@ -120,6 +120,7 @@ const workspaceMembershipSelect = {
       enabledModes: true,
       currencyCode: true,
       timezone: true,
+      activeLogoId: true,
       stores: {
         where: { status: { not: "ARCHIVED" } },
         select: {

@@ -89,6 +89,15 @@ export function WorkspaceDropdown({
         >
           {selection === "store" ? (
             <HugeiconsIcon icon={Store04Icon} className="size-[18px]" />
+          ) : ctx.tenant.logoMarkSrc ? (
+            <img
+              src={ctx.tenant.logoMarkSrc}
+              alt=""
+              aria-hidden="true"
+              width={36}
+              height={36}
+              className="size-9 shrink-0 rounded-[8px] border border-border bg-white object-contain p-0.5"
+            />
           ) : (
             <span
               aria-hidden="true"

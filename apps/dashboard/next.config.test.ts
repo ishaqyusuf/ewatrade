@@ -84,3 +84,10 @@ test("saved response navigation keeps private headers and omits locators from re
   })
   expect(nextConfig.transpilePackages).toContain("@ewatrade/assistant")
 })
+
+test("proxies business logo upload, previews and live logo files to the API", () => {
+  expect(getDashboardApiRewrites("https://api.example.test")).toContainEqual({
+    source: "/api/brand/logos/:path*",
+    destination: "https://api.example.test/api/brand/logos/:path*",
+  })
+})

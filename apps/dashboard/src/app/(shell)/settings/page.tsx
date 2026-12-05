@@ -10,6 +10,8 @@ import { getDashboardPlanFeatures } from "@/lib/plan-features"
 import { getServerSession } from "@/lib/session"
 import { getActiveTenant } from "@/lib/tenant"
 import { normalizeRole } from "@ewatrade/auth/roles"
+import { buttonVariants } from "@ewatrade/ui"
+import Link from "next/link"
 import { redirect } from "next/navigation"
 
 export const metadata = { title: "General settings | EwaTrade" }
@@ -57,6 +59,32 @@ export default async function GeneralSettingsPage() {
     <SettingsPage>
       <SettingsHeader title="General" />
       <SettingsSection title="Business">
+        <SettingsRow
+          label="Logo"
+          description={
+            ctx.tenant.logoMarkSrc
+              ? "On your website, tab and dashboard"
+              : "Not added yet"
+          }
+        >
+          <span className="flex items-center gap-3">
+            {ctx.tenant.logoMarkSrc ? (
+              <img
+                src={ctx.tenant.logoMarkSrc}
+                alt=""
+                width={36}
+                height={36}
+                className="size-9 rounded-lg border border-border bg-white object-contain p-0.5"
+              />
+            ) : null}
+            <Link
+              href="/settings/logo"
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              {ctx.tenant.logoMarkSrc ? "Change" : "Add logo"}
+            </Link>
+          </span>
+        </SettingsRow>
         <SettingsRow label="Business name">
           <span className="text-sm font-medium">{ctx.tenant.name}</span>
         </SettingsRow>

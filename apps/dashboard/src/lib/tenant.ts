@@ -11,6 +11,7 @@ import {
   readBusinessOnboardingFactsFromStoreMetadata,
   resolveTenantDomain,
 } from "@ewatrade/utils"
+import { businessLogoAssetPath } from "@ewatrade/utils/business-logo"
 import { cookies, headers } from "next/headers"
 import { cache } from "react"
 
@@ -47,6 +48,8 @@ export type TenantContext = {
     currencyCode: string
     timezone: string
     planFeatures?: RetailOpsPlanFeature[]
+    /** Square logo for the business switcher; null shows initials. */
+    logoMarkSrc?: string | null
   }
   staffAccess?: StaffAccess
   tenants: TenantOption[]
@@ -157,6 +160,12 @@ export const getActiveTenant = cache(
         currencyCode: membership.tenant.currencyCode,
         timezone: membership.tenant.timezone,
         planFeatures: membership.tenant.planFeatures,
+        logoMarkSrc: membership.tenant.activeLogoId
+          ? businessLogoAssetPath(
+              membership.tenant.activeLogoId,
+              "mark-192.png",
+            )
+          : null,
       },
       tenants,
       stores,

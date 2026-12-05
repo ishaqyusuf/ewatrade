@@ -54,6 +54,11 @@ export function getDashboardApiRewrites(apiOrigin = getApiOrigin()) {
       source: "/api/catalog/public/stores/:storeId/photos/:assetId",
       destination: `${apiOrigin}/api/catalog/public/stores/:storeId/photos/:assetId`,
     },
+    // Business logo upload, owner previews and the live logo files.
+    {
+      source: "/api/brand/logos/:path*",
+      destination: `${apiOrigin}/api/brand/logos/:path*`,
+    },
     {
       source: "/api/trpc/:path*",
       destination: `${apiOrigin}/api/trpc/:path*`,

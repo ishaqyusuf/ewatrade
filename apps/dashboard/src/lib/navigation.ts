@@ -367,6 +367,14 @@ const DASHBOARD_NAV: DashboardNavDefinition[] = [
         canAccess: canManageTenantRole,
       },
       {
+        description: "Your logo on your website, browser tab and dashboard",
+        group: "Business",
+        href: "/settings/logo",
+        icon: "settings",
+        label: "Logo",
+        canAccess: canManageTenantRole,
+      },
+      {
         description: "Your shops or branches",
         group: "Business",
         href: "/settings/stores",

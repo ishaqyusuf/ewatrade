@@ -308,7 +308,8 @@ export async function activateBusinessLogo(
       where: {
         id: input.logoId,
         tenantId: input.tenantId,
-        state: { in: ["CANDIDATE", "ACTIVE", "RETIRED"] },
+        // REMOVED is allowed so "Undo" right after removing brings it back.
+        state: { in: ["CANDIDATE", "ACTIVE", "RETIRED", "REMOVED"] },
       },
       select: { id: true },
     })
