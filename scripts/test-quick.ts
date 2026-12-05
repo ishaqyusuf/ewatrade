@@ -70,6 +70,8 @@ export const suites = {
     "packages/ai/src/runtime-config.test.ts",
     "packages/events/src/policy.test.ts",
     "packages/events/src/storefront.test.ts",
+    "packages/domain-search/src/client.test.ts",
+    "packages/domain-search/src/handler.test.ts",
   ],
   // Standalone prototype outside the workspaces; nothing imports or deploys it.
   experiments: ["experiments/petrol-station/model.test.mjs"],
@@ -180,7 +182,7 @@ export function selectQuickPlan(files: string[]) {
       groups.add("mobile")
       groups.add("domain")
     } else if (
-      /^(apps\/api|packages\/(ai|auth|db|assistant|events|communications|notifications|utils|payments|catalog|errors|email|jobs|oversight|customer-messages|order-receipts|private-media|service-commerce|storefront-runtime|storefront-contracts|storefront-templates))\//.test(
+      /^(apps\/api|packages\/(ai|auth|db|assistant|events|communications|notifications|utils|payments|catalog|errors|email|jobs|domains|domain-search|oversight|customer-messages|order-receipts|private-media|service-commerce|storefront-runtime|storefront-contracts|storefront-templates))\//.test(
         file,
       )
     ) {
