@@ -103,6 +103,11 @@ formOnly(
     "storefront.cancelContentGeneration",
   ],
 )
+formOnly(
+  "platform",
+  "The business logo is an Owner/Admin Settings → Logo form: upload or photo, budgeted AI ideas and clean-up, side-by-side previews, then an explicit Use this logo. It adds no assistant tool, provider configuration or publication authority.",
+  ["businessLogo.*"],
+)
 
 // Catalog
 formOnly(

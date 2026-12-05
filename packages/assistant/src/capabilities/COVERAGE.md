@@ -6,10 +6,10 @@ Tickets refer to the Brain plan `.brain/plans/2026-10-09-assistant-business-oper
 
 ## Summary
 
-- Router procedures: 910 (707 merchant, 203 public/account/internal)
+- Router procedures: 915 (712 merchant, 203 public/account/internal)
 - Merchant supported by a capability: 190
 - Merchant planned: 143
-- Merchant form-only: 260
+- Merchant form-only: 265
 - Merchant excluded: 114
 - Capabilities: 175 (90 read, 1 draft, 84 write)
 
@@ -469,6 +469,11 @@ track conversational evaluation separately from these source test links.
 | `businessBanking.retryReportReceiptAssessment` | mutation | Owner/Admin only | sales | form_only | Manual bank instructions, customer reports and merchant receipt confirmation use the payment-link/review forms. Customer evidence never authorizes a payment; no model or WhatsApp payment approval is enabled. |
 | `businessBanking.reviewReport` | mutation | orders | sales | form_only | Manual bank instructions, customer reports and merchant receipt confirmation use the payment-link/review forms. Customer evidence never authorizes a payment; no model or WhatsApp payment approval is enabled. |
 | `businessBanking.saveBankDetails` | mutation | Owner/Admin only | sales | form_only | Manual bank instructions, customer reports and merchant receipt confirmation use the payment-link/review forms. Customer evidence never authorizes a payment; no model or WhatsApp payment approval is enabled. |
+| `businessLogo.activate` | mutation | Owner/Admin only | platform | form_only | The business logo is an Owner/Admin Settings → Logo form: upload or photo, budgeted AI ideas and clean-up, side-by-side previews, then an explicit Use this logo. It adds no assistant tool, provider configuration or publication authority. |
+| `businessLogo.cleanUp` | mutation | Owner/Admin only | platform | form_only | The business logo is an Owner/Admin Settings → Logo form: upload or photo, budgeted AI ideas and clean-up, side-by-side previews, then an explicit Use this logo. It adds no assistant tool, provider configuration or publication authority. |
+| `businessLogo.generate` | mutation | Owner/Admin only | platform | form_only | The business logo is an Owner/Admin Settings → Logo form: upload or photo, budgeted AI ideas and clean-up, side-by-side previews, then an explicit Use this logo. It adds no assistant tool, provider configuration or publication authority. |
+| `businessLogo.remove` | mutation | Owner/Admin only | platform | form_only | The business logo is an Owner/Admin Settings → Logo form: upload or photo, budgeted AI ideas and clean-up, side-by-side previews, then an explicit Use this logo. It adds no assistant tool, provider configuration or publication authority. |
+| `businessLogo.state` | query | Owner/Admin only | platform | form_only | The business logo is an Owner/Admin Settings → Logo form: upload or photo, budgeted AI ideas and clean-up, side-by-side previews, then an explicit Use this logo. It adds no assistant tool, provider configuration or publication authority. |
 | `businessNotifications.archive` | mutation | read | platform | form_only | Own alert preferences and receipt state stay in the personal inbox until a dedicated confirmed assistant flow is built. |
 | `businessNotifications.listMine` | query | read | platform | planned | S05 |
 | `businessNotifications.markAllRead` | mutation | read | platform | form_only | Own alert preferences and receipt state stay in the personal inbox until a dedicated confirmed assistant flow is built. |

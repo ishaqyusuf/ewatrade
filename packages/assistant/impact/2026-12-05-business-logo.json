@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "id": "2026-12-05-business-logo",
+  "tickets": ["H02"],
+  "summary": "Business logo studio: owners create a logo with AI or bring their own (photo or file) in Settings → Logo; the API derives standard files, stores them privately and serves the live logo publicly; storefronts show it in headers, tab icons, JSON-LD and the share card, and the dashboard shows it in the business switcher.",
+  "capabilities": [],
+  "procedures": [
+    {
+      "path": "businessLogo.activate",
+      "status": "form_only",
+      "reason": "Choosing the live logo is a visual decision made from side-by-side previews in Settings → Logo; no assistant tool."
+    },
+    {
+      "path": "businessLogo.cleanUp",
+      "status": "form_only",
+      "reason": "AI clean-up spends the monthly logo allowance and is started explicitly from the uploaded candidate in Settings → Logo."
+    },
+    {
+      "path": "businessLogo.generate",
+      "status": "form_only",
+      "reason": "AI ideas spend the monthly logo allowance and need the image grid to choose from; started explicitly in Settings → Logo."
+    },
+    {
+      "path": "businessLogo.remove",
+      "status": "form_only",
+      "reason": "Removing the logo changes every public website surface; done from the logo card with an Undo toast."
+    },
+    {
+      "path": "businessLogo.state",
+      "status": "form_only",
+      "reason": "Page state for Settings → Logo (candidates, previews, allowance); the assistant has no logo read."
+    }
+  ],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/business-logo.md"
+    },
+    {
+      "topic": "api",
+      "status": "local_only",
+      "path": ".brain/api/endpoints.md"
+    },
+    {
+      "topic": "capability",
+      "status": "updated",
+      "path": "packages/assistant/src/capabilities/COVERAGE.md"
+    },
+    {
+      "topic": "schema",
+      "status": "local_only",
+      "path": ".brain/database/schema.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "apps/api/src/business-logo/routes.test.ts",
+      "executed": true,
+      "result": "API logo service and route tests pass (12), including unknown ids/assets 404 and non-image upload bodies 415."
+    },
+    {
+      "kind": "test",
+      "path": "packages/storefront-runtime/src/brand-mark.test.tsx",
+      "executed": true,
+      "result": "storefront-runtime structured-data, brand-mark and projection tests pass (25)."
+    },
+    {
+      "kind": "test",
+      "path": ".brain/features/business-logo.md",
+      "executed": true,
+      "result": "Local QA browser run on 5 Dec 2026: upload, use, storefront header/favicons/JSON-LD/share card, remove and undo pass on FreshCare Demo (desktop and 390 px); real OpenAI generation not exercised."
+    }
+  ]
+}
