@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "2026-12-05-storefront-manifest",
+  "tickets": ["H02"],
+  "summary": "Storefronts serve a per-business web app manifest that uses the business logo's square files, or its initials icon.",
+  "noAssistantImpact": "Public storefront metadata only; no merchant procedure, capability or permission changes. Logo changes stay in the Settings → Logo form.",
+  "capabilities": [],
+  "procedures": [],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/business-logo.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "apps/storefront/src/components/storefront/storefront-metadata.test.ts",
+      "executed": true,
+      "result": "6 tests pass, including manifest icons with a logo (192/512/180) and the initials icon without one."
+    }
+  ]
+}
