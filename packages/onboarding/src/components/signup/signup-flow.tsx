@@ -6,6 +6,12 @@ import {
   normalizeStoreLink,
 } from "@ewatrade/utils/store-link"
 import { useCallback, useEffect, useRef, useState } from "react"
+import {
+  type DomainIntentCarry,
+  clearDomainIntentCarry,
+  resolveDomainIntentCarry,
+  storeLinkFromDomain,
+} from "../../lib/domain-intent-carry"
 import { phoneCountry as phoneCountryHint } from "../../lib/international-phone"
 import type { EligibleAgeBand } from "../../lib/signup-age"
 import { getMarketingUrl } from "../../lib/signup-navigation"
@@ -75,6 +81,9 @@ function AccountFirstSignup() {
   const [phoneCountry, setPhoneCountry] = useState("")
   const [link, setLink] = useState<StoreLinkCheck | null>(null)
   const [slugEdited, setSlugEdited] = useState(false)
+  // Domain-first signup: kept in this browser through the code step and
+  // reloads; /setup claims it once the account exists.
+  const [carry, setCarry] = useState<DomainIntentCarry | null>(null)
   const [step, setStep] = useState<"account" | "code">("account")
   const [code, setCode] = useState("")
   const [devCode, setDevCode] = useState<string | null>(null)
@@ -87,6 +96,30 @@ function AccountFirstSignup() {
     (value: StoreLinkCheck | null) => setLink(value),
     [],
   )
+  useEffect(() => {
+    const found = resolveDomainIntentCarry(window.location.search)
+    if (!found) return
+    setCarry(found)
+    const slug = storeLinkFromDomain(found.domain)
+    if (!slug) return
+    // The store link starts as the domain's name; typing the business name
+    // no longer replaces it. The link field still checks it and offers
+    // alternatives when it is taken.
+    setSlugEdited(true)
+    setAccount((current) => (current.slug ? current : { ...current, slug }))
+  }, [])
+  useEffect(() => {
+    const found = resolveDomainIntentCarry(window.location.search)
+    if (!found) return
+    setCarry(found)
+    const slug = storeLinkFromDomain(found.domain)
+    if (!slug) return
+    // The store link starts as the domain's name; typing the business name
+    // no longer replaces it. The link field still checks it and offers
+    // alternatives when it is taken.
+    setSlugEdited(true)
+    setAccount((current) => (current.slug ? current : { ...current, slug }))
+  }, [])
   useEffect(() => {
     const controller = new AbortController()
     fetch("/api/owner-signup", { cache: "no-store", signal: controller.signal })
@@ -249,6 +282,7 @@ function AccountFirstSignup() {
       name={account.businessName}
       slug={link?.slug ?? (isValidStoreLink(account.slug) ? account.slug : "")}
       step={step}
+      domain={carry?.domain}
     >
       <main className="signup-main owner-account">
         <h1>{step === "account" ? "Create your store" : "Enter the code"}</h1>
@@ -432,6 +466,8 @@ function AccountFirstSignup() {
                           setCode("")
                           setDevCode(null)
                           setLink(null)
+                          setCarry(null)
+                          clearDomainIntentCarry()
                         }
                       }}
                     />

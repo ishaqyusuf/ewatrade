@@ -1,10 +1,14 @@
 "use client"
 
+import { intentNeedsPayment } from "@/components/domain-intent/model"
+import { useSignupDomain } from "@/components/domain-intent/use-signup-domain"
 import { useTRPC } from "@/trpc/client"
 import {
   OwnerSignupFrame,
+  OwnerSignupIcon,
   StoreLinkField,
 } from "@ewatrade/onboarding/components/signup/signup-flow"
+import { storeLinkFromDomain } from "@ewatrade/onboarding/lib/domain-intent-carry"
 import { Input } from "@ewatrade/ui"
 import {
   type OwnerSetupDraft,
@@ -29,9 +33,31 @@ import { OwnerStoreStep } from "./store-step"
 import { OwnerTypeStep } from "./type-step"
 import { useOwnerDraft } from "./use-owner-draft"
 
+/**
+ * Domain-first signup ends on the domain payment page while the business
+ * still has an open domain to pay for; everyone else goes home.
+ */
+function useOwnerSetupDestination() {
+  const trpc = useTRPC()
+  const queryClient = useQueryClient()
+  return useCallback(async () => {
+    const intent = await queryClient
+      .fetchQuery({
+        ...trpc.domainIntent.current.queryOptions(undefined),
+        staleTime: 0,
+        retry: false,
+      })
+      .catch(() => null)
+    return intentNeedsPayment(intent)
+      ? `/setup/domain?intent=${encodeURIComponent(intent?.id ?? "")}`
+      : "/"
+  }, [queryClient, trpc])
+}
+
 export function OwnerSetupEntry() {
   const trpc = useTRPC()
   const query = useQuery(trpc.tenant.ownerSignupSetup.queryOptions())
+  const signupDomain = useSignupDomain()
   if (query.isPending)
     return (
       <main className="signup-main">
@@ -53,15 +79,34 @@ export function OwnerSetupEntry() {
         <a href="/login">Sign in again</a>
       </main>
     )
-  if (!query.data) return <StartOwnerSetup onPending={() => query.refetch()} />
-  return <OwnerSetupForm key={query.data.tenantId} setup={query.data} />
+  if (!query.data)
+    return (
+      <StartOwnerSetup
+        domain={signupDomain.domain}
+        onPending={() => query.refetch()}
+      />
+    )
+  return (
+    <OwnerSetupForm
+      key={query.data.tenantId}
+      setup={query.data}
+      domain={signupDomain.domain}
+      onFinished={signupDomain.clear}
+    />
+  )
 }
 
 /**
  * No pending setup: finished owners go Home; a business without a Store, or an
  * account without a business, starts the same type → group → store flow.
  */
-function StartOwnerSetup({ onPending }: { onPending: () => unknown }) {
+function StartOwnerSetup({
+  onPending,
+  domain,
+}: {
+  onPending: () => unknown
+  domain: string | null
+}) {
   const trpc = useTRPC()
   const router = useRouter()
   const [needsBusiness, setNeedsBusiness] = useState(false)
@@ -74,10 +119,20 @@ function StartOwnerSetup({ onPending }: { onPending: () => unknown }) {
     requestedSlug: string
   } | null>(null)
   const checkLink = useCallback((value: typeof link) => setLink(value), [])
+  const destination = useOwnerSetupDestination()
+  // Domain-first signup: the store link starts as the domain's name.
+  useEffect(() => {
+    if (!domain) return
+    const fromDomain = storeLinkFromDomain(domain)
+    if (!fromDomain) return
+    setSlugEdited(true)
+    setSlug((current) => current || fromDomain)
+  }, [domain])
   const start = useMutation(
     trpc.tenant.startOwnerSetup.mutationOptions({
       onSuccess(result) {
-        if (result.status === "complete") router.replace("/")
+        if (result.status === "complete")
+          void destination().then((path) => router.replace(path))
         else if (result.status === "pending") void onPending()
         else setNeedsBusiness(true)
       },
@@ -116,7 +171,12 @@ function StartOwnerSetup({ onPending }: { onPending: () => unknown }) {
       </main>
     )
   return (
-    <OwnerSignupFrame name={businessName} slug={link?.slug ?? ""} step="type">
+    <OwnerSignupFrame
+      name={businessName}
+      slug={link?.slug ?? ""}
+      step="type"
+      domain={domain}
+    >
       <main className="signup-main owner-account">
         <h1>Name your business</h1>
         {start.error && (
@@ -170,7 +230,15 @@ function StartOwnerSetup({ onPending }: { onPending: () => unknown }) {
   )
 }
 
-function OwnerSetupForm({ setup }: { setup: OwnerSetup }) {
+function OwnerSetupForm({
+  setup,
+  domain,
+  onFinished,
+}: {
+  setup: OwnerSetup
+  domain: string | null
+  onFinished: () => void
+}) {
   const [draft, setDraft] = useState<OwnerSetupDraft>(() =>
     initialOwnerDraft(setup),
   )
@@ -191,6 +259,7 @@ function OwnerSetupForm({ setup }: { setup: OwnerSetup }) {
   const [conflictBusinessId, setConflictBusinessId] = useState<string>()
   const clearConflict = useCallback(() => setConflictBusinessId(undefined), [])
   const storage = useOwnerDraft(draft)
+  const ownerSetupDestination = useOwnerSetupDestination()
   const trpc = useTRPC()
   const queryClient = useQueryClient()
   const router = useRouter()
@@ -244,6 +313,11 @@ function OwnerSetupForm({ setup }: { setup: OwnerSetup }) {
     setSubmitting(true)
     const result = await storage.complete()
     if (result.completed) {
+      // Decide where to go before the setup query refetches: an empty setup
+      // remounts the start branch, which sends finished owners home.
+      const destination = await ownerSetupDestination()
+      onFinished()
+      router.replace(destination)
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: trpc.tenant.ownerSignupSetup.queryKey(),
@@ -255,7 +329,6 @@ function OwnerSetupForm({ setup }: { setup: OwnerSetup }) {
           queryKey: trpc.tenant.businesses.queryKey(),
         }),
       ])
-      router.replace("/")
       router.refresh()
     } else {
       setSubmitting(false)
@@ -288,6 +361,16 @@ function OwnerSetupForm({ setup }: { setup: OwnerSetup }) {
       description={current?.description}
     >
       <main ref={main} tabIndex={-1} className="signup-main owner-setup-main">
+        {domain ? (
+          // Inside main: setup scrolls to it on each step, which would hide
+          // a note placed above it in the frame.
+          <p className="owner-ref-domain-note">
+            <OwnerSignupIcon name="lock" />
+            <span>
+              Your domain: <b>{domain}</b>
+            </span>
+          </p>
+        ) : null}
         <div className="owner-save-status">
           <output aria-live="polite">
             {storage.state === "saving"

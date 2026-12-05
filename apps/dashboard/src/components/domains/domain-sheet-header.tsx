@@ -14,6 +14,10 @@ const copy: Record<DomainSheetMode, { description: string; title: string }> = {
     title: "Web address",
     description: "Its status, store and renewal date.",
   },
+  pay: {
+    title: "Pay for your domain",
+    description: "Check the price, add the owner, then pay.",
+  },
   progress: {
     title: "Buying your web address",
     description: "You can close this. It carries on without you.",

@@ -24,7 +24,10 @@ export default async function DomainsSettingsPage() {
 
   return (
     <HydrateClient>
-      <DomainsDirectory freeAddress={storefrontUrl(ctx.tenant.slug)} />
+      <DomainsDirectory
+        freeAddress={storefrontUrl(ctx.tenant.slug)}
+        storeName={ctx.tenant.name}
+      />
     </HydrateClient>
   )
 }

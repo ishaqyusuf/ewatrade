@@ -24,6 +24,7 @@
     "./hooks/use-qa-form-fill.production": "./src/hooks/use-qa-form-fill.production.ts",
     "./hooks/use-zod-form": "./src/hooks/use-zod-form.ts",
     "./lib/dashboard-url": "./src/lib/dashboard-url.ts",
+    "./lib/domain-intent-carry": "./src/lib/domain-intent-carry.ts",
     "./lib/early-access-email": "./src/lib/early-access-email.ts",
     "./lib/early-access-onboarding": "./src/lib/early-access-onboarding.ts",
     "./lib/early-access-preview": "./src/lib/early-access-preview.ts",

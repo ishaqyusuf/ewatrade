@@ -27,6 +27,7 @@ export function OwnerSignupFrame({
   operatingModel,
   planId = "starter",
   step = "account",
+  domain,
 }: {
   children: ReactNode
   wide?: boolean
@@ -40,6 +41,8 @@ export function OwnerSignupFrame({
   operatingModel?: string
   planId?: string
   step?: "account" | "code" | "type" | "group" | "store" | "home"
+  /** Domain-first signup: the name they picked on the marketing site. */
+  domain?: string | null
 }) {
   const [theme, setTheme] = useState<"dark" | "light">("light")
   useEffect(() => {
@@ -125,6 +128,14 @@ export function OwnerSignupFrame({
                     </span>
                   ))}
                 </nav>
+              )}
+              {domain && step !== "home" && (
+                <p className="owner-ref-domain-note">
+                  <OwnerSignupIcon name="lock" />
+                  <span>
+                    Your domain: <b>{domain}</b>
+                  </span>
+                </p>
               )}
               {children}
             </div>

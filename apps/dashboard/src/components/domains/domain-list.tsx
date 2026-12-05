@@ -17,7 +17,14 @@ import { type DomainRow, domainRenews } from "./domain-status"
  * Every web address: the free ẸwáTrade one first (always on), then the
  * owner's own domains. A row opens that domain's sheet.
  */
-export function DomainList({ freeAddress }: { freeAddress: string }) {
+export function DomainList({
+  freeAddress,
+  extra,
+}: {
+  freeAddress: string
+  /** Rows after the free address, e.g. a saved domain waiting for payment. */
+  extra?: React.ReactNode
+}) {
   const trpc = useTRPC()
   const { setParams } = useDomainParams()
   const { data } = useSuspenseQuery(trpc.domains.list.queryOptions({}))
@@ -46,6 +53,7 @@ export function DomainList({ freeAddress }: { freeAddress: string }) {
           <HugeiconsIcon icon={Copy01Icon} className="size-4" />
         </Button>
       </li>
+      {extra}
       {domains.map((domain) => (
         <li key={domain.id}>
           <button

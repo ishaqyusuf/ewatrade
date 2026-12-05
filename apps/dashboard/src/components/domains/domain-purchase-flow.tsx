@@ -38,6 +38,12 @@ export function DomainPurchaseFlow({ store }: { store: Store }) {
     trpc.domains.checkAvailability.mutationOptions({
       onError: (mutationError) => setError(mutationError.message),
       onSuccess: (result) => {
+        if (result.status === "offline") {
+          setError(
+            "Domain search is offline right now. Try again in a minute, or save it from the Domains page and we’ll check it later.",
+          )
+          return
+        }
         if (
           !result.available ||
           !result.quote ||

@@ -8,6 +8,7 @@ export const domainSheetModes = [
   "connect",
   "details",
   "progress",
+  "pay",
 ] as const
 export type DomainSheetMode = (typeof domainSheetModes)[number]
 
@@ -16,6 +17,8 @@ export type DomainPurchaseStep = (typeof domainPurchaseSteps)[number]
 
 export const domainParams = {
   domainId: parseAsString,
+  /** Pay mode: the saved domain intent (domain-first signup). */
+  domainIntentId: parseAsString,
   domainMode: parseAsStringLiteral(domainSheetModes),
   domainOrderId: parseAsString,
   domainStep: parseAsStringLiteral(domainPurchaseSteps).withDefault("search"),
@@ -23,6 +26,7 @@ export const domainParams = {
 
 const resetParams = {
   domainId: null,
+  domainIntentId: null,
   domainMode: null,
   domainOrderId: null,
   domainStep: null,
@@ -30,6 +34,7 @@ const resetParams = {
 
 type DomainParamValues = Partial<{
   domainId: string | null
+  domainIntentId: string | null
   domainMode: DomainSheetMode | null
   domainOrderId: string | null
   domainStep: DomainPurchaseStep | null
@@ -40,6 +45,7 @@ export function useDomainParams() {
 
   return {
     domainId: params.domainId,
+    domainIntentId: params.domainIntentId,
     domainOrderId: params.domainOrderId,
     mode: params.domainMode,
     setParams: (values: DomainParamValues | null) =>
