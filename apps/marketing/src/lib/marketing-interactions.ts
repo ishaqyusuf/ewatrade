@@ -66,6 +66,7 @@ const channels = [
   "footer",
   "floating",
   "assistant_fab",
+  "domains",
 ] as const
 const statuses = [
   "opened",
@@ -128,6 +129,10 @@ const categories = [
   "sample",
   "general",
   "help",
+  "domains",
+  "new_business",
+  "existing_business",
+  "offline_continue",
 ] as const
 
 export type MarketingChannel = (typeof channels)[number]

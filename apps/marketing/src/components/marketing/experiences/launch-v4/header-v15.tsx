@@ -8,7 +8,14 @@ export function HeaderV15({
   signupEnabled,
   dark,
   onToggleTheme,
-}: { signupEnabled: boolean; dark: boolean; onToggleTheme: () => void }) {
+  anchorBase = "",
+}: {
+  signupEnabled: boolean
+  dark: boolean
+  onToggleTheme: () => void
+  /** "/" on pages other than home, so section links go back to home. */
+  anchorBase?: string
+}) {
   const [open, setOpen] = useState(false)
   const menu = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -37,7 +44,7 @@ export function HeaderV15({
           <a
             className="brand"
             {...marketingAttrs("navigation", "header", "home")}
-            href="#top"
+            href={anchorBase ? anchorBase : "#top"}
             aria-label="EwaTrade home"
           >
             <BrandMark />
@@ -53,12 +60,13 @@ export function HeaderV15({
                 ["Assistant", "assistant", "whatsapp"],
                 ["How it works", "journey", "journey"],
                 ["Features", "features", "features"],
+                ["Domains", "domains", "domains"],
                 ["Pricing", "pricing", "pricing"],
               ] as const
             ).map(([label, id, category]) => (
               <a
                 key={id}
-                href={`#${id}`}
+                href={`${anchorBase}#${id}`}
                 onClick={() => setOpen(false)}
                 {...marketingAttrs(
                   "navigation",

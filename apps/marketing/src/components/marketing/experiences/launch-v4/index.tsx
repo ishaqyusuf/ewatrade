@@ -1,10 +1,11 @@
 "use client"
+import { DomainSearchSection } from "@/components/domains/domain-search-section"
 import {
   captureMarketingClick,
   captureMarketingInteraction,
 } from "@/lib/marketing-interactions"
 import { useEvents } from "@ewatrade/events/client"
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { preload } from "react-dom"
 import type { MarketingExperienceProps } from "../../marketing-experience-contract"
 import { AssistantFab } from "./assistant-fab"
@@ -21,6 +22,7 @@ import {
 } from "./page-sections"
 import { PricingV15 } from "./pricing-v15"
 import { UseCasesV15 } from "./use-cases-v15"
+import { useMarketingTheme } from "./use-marketing-theme"
 import { Walkthrough } from "./walkthrough"
 import "./styles/base.css"
 import "./styles/product-ui.css"
@@ -30,38 +32,14 @@ import "./styles/integration.css"
 import "./styles/refinements.css"
 import "./styles/telegram.css"
 import "./styles/usecases.css"
-export function LaunchV4Landing({ signupEnabled }: MarketingExperienceProps) {
+export function LaunchV4Landing({
+  signupEnabled,
+  domainSearchEnabled = false,
+}: MarketingExperienceProps) {
   const { track } = useEvents()
   const engagedInputs = useRef(new WeakSet<Element>())
-  const [theme, setTheme] = useState<"light" | "dark">()
-  const [systemDark, setSystemDark] = useState(false)
+  const { dark, toggleTheme } = useMarketingTheme()
   const [walkRequest, setWalkRequest] = useState<{ index: number } | null>(null)
-  useEffect(() => {
-    const media = matchMedia("(prefers-color-scheme: dark)")
-    const syncSystem = () => setSystemDark(media.matches)
-    const syncSaved = () => {
-      try {
-        const saved = localStorage.getItem("ewatrade-marketing-theme")
-        setTheme(saved === "light" || saved === "dark" ? saved : undefined)
-      } catch {}
-    }
-    syncSystem()
-    syncSaved()
-    media.addEventListener("change", syncSystem)
-    window.addEventListener("storage", syncSaved)
-    return () => {
-      media.removeEventListener("change", syncSystem)
-      window.removeEventListener("storage", syncSaved)
-    }
-  }, [])
-  const dark = theme ? theme === "dark" : systemDark
-  function toggleTheme() {
-    const next = dark ? "light" : "dark"
-    setTheme(next)
-    try {
-      localStorage.setItem("ewatrade-marketing-theme", next)
-    } catch {}
-  }
   preload("/shop-v3/inter-latin.woff2", {
     as: "font",
     type: "font/woff2",
@@ -113,6 +91,7 @@ export function LaunchV4Landing({ signupEnabled }: MarketingExperienceProps) {
       <main id="main">
         <ChannelAnnouncement />
         <HeroV15 signupEnabled={signupEnabled} />
+        <DomainSearchSection enabled={domainSearchEnabled} />
         <UseCasesV15 />
         <Walkthrough request={walkRequest} />
         <FeatureSuite />

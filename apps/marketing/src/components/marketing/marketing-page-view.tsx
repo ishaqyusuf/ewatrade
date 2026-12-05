@@ -1,5 +1,6 @@
 import type { MarketingExperienceId } from "@/lib/marketing-experience"
 import { isMarketingSignupEnabled } from "@/lib/marketing-signup"
+import { isWebsiteDomainsLaunchApproved } from "@ewatrade/db/website-domains-launch-gate"
 import { MarketingExperience } from "./marketing-experience"
 
 type MarketingPageViewProps = {
@@ -11,6 +12,7 @@ export function MarketingPageView({ experience }: MarketingPageViewProps) {
     <MarketingExperience
       experience={experience}
       signupEnabled={isMarketingSignupEnabled()}
+      domainSearchEnabled={isWebsiteDomainsLaunchApproved()}
     />
   )
 }

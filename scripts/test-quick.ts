@@ -14,6 +14,7 @@ export const suites = {
   web: [
     "apps/dashboard/src/lib/inventory-quantity.test.ts",
     "apps/marketing/src/lib/signup-phone.test.ts",
+    "apps/marketing/src/components/domains/domain-search-state.test.ts",
     "apps/storefront/src/lib/service-display.test.ts",
     "apps/storefront/src/lib/service-request-selection.test.ts",
     "apps/storefront/src/lib/storefront-request-result.test.ts",

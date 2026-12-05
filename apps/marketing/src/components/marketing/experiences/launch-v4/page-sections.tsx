@@ -415,9 +415,12 @@ export function ClosingV15({ signupEnabled }: { signupEnabled: boolean }) {
 export function FooterV15({
   dark,
   onToggleTheme,
+  anchorBase = "",
 }: {
   dark: boolean
   onToggleTheme: () => void
+  /** "/" on pages other than home, so section links go back to home. */
+  anchorBase?: string
 }) {
   return (
     <footer className="site-footer" id="footer">
@@ -427,34 +430,34 @@ export function FooterV15({
             <h3>Features</h3>
             <a
               {...marketingAttrs("navigation", "footer", "storefront")}
-              href="#journey"
+              href={`${anchorBase}#journey`}
               data-jump-step="0"
             >
               Storefront
             </a>
             <a
               {...marketingAttrs("navigation", "footer", "orders")}
-              href="#journey"
+              href={`${anchorBase}#journey`}
               data-jump-step="2"
             >
               Orders
             </a>
             <a
               {...marketingAttrs("navigation", "footer", "quotes")}
-              href="#journey"
+              href={`${anchorBase}#journey`}
               data-jump-step="1"
             >
               Quotes &amp; services
             </a>
             <a
               {...marketingAttrs("navigation", "footer", "stock")}
-              href="#workspace"
+              href={`${anchorBase}#workspace`}
             >
               Stock &amp; customers
             </a>
             <a
               {...marketingAttrs("navigation", "footer", "reports")}
-              href="#journey"
+              href={`${anchorBase}#journey`}
               data-jump-step="4"
             >
               Reports
@@ -464,37 +467,37 @@ export function FooterV15({
             <h3>Product</h3>
             <a
               {...marketingAttrs("navigation", "footer", "journey")}
-              href="#journey"
+              href={`${anchorBase}#journey`}
             >
               How it works
             </a>
             <a
               {...marketingAttrs("navigation", "footer", "whatsapp")}
-              href="#assistant"
+              href={`${anchorBase}#assistant`}
             >
               WhatsApp
             </a>
             <a
               {...marketingAttrs("navigation", "footer", "telegram")}
-              href="#telegram"
+              href={`${anchorBase}#telegram`}
             >
               Telegram
             </a>
             <a
               {...marketingAttrs("navigation", "footer", "mobile")}
-              href="#mobile-preview"
+              href={`${anchorBase}#mobile-preview`}
             >
               Mobile app
             </a>
             <a
               {...marketingAttrs("navigation", "footer", "businesses")}
-              href="#businesses"
+              href={`${anchorBase}#businesses`}
             >
               Businesses
             </a>
             <a
               {...marketingAttrs("navigation", "footer", "pricing")}
-              href="#pricing"
+              href={`${anchorBase}#pricing`}
             >
               Pricing
             </a>
@@ -515,7 +518,7 @@ export function FooterV15({
             </a>
             <a
               {...marketingAttrs("navigation", "footer", "faq")}
-              href="#questions"
+              href={`${anchorBase}#questions`}
             >
               Questions
             </a>
@@ -573,7 +576,10 @@ export function FooterV15({
             Jawdah Poultry is an example business. All records shown are
             illustrative.
           </span>
-          <a {...marketingAttrs("navigation", "footer", "home")} href="#top">
+          <a
+            {...marketingAttrs("navigation", "footer", "home")}
+            href={`${anchorBase}#top`}
+          >
             Back to top ↑
           </a>
         </div>

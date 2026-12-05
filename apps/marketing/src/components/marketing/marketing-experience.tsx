@@ -31,8 +31,14 @@ type MarketingExperiencePropsWithId = MarketingExperienceProps & {
 export function MarketingExperience({
   experience,
   signupEnabled,
+  domainSearchEnabled,
 }: MarketingExperiencePropsWithId) {
   const Experience = marketingExperienceRegistry[experience]
 
-  return <Experience signupEnabled={signupEnabled} />
+  return (
+    <Experience
+      signupEnabled={signupEnabled}
+      domainSearchEnabled={domainSearchEnabled}
+    />
+  )
 }
