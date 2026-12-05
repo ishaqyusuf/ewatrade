@@ -40,6 +40,8 @@
     "qa:smoke:install-browser": "bun --env-file=/dev/null scripts/qa-smoke.ts install-browser",
     "qa:candidate": "bun --env-file=/dev/null scripts/qa-release.ts candidate",
     "agent:chat": "bun --env-file=/dev/null scripts/agent-chat.ts",
+    "domain-search:dev": "bun run --cwd packages/domain-search dev",
+    "domain-search:start": "bun run --cwd packages/domain-search start",
     "db:seed:category-suggestion-config": "node ./scripts/with-workspace-env.mjs bun run --cwd packages/db seed:category-suggestion-config",
     "build": "turbo build",
     "clean": "git clean -xdf node_modules",

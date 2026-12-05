@@ -152,7 +152,7 @@ describe("createDomainSearchClient", () => {
       results: [availability],
       status: "ok",
     } as never)
-    const call = calls[0]!
+    const call = calls[0] as Call
     expect(call.url).toBe("https://search.example.test/v1/check")
     const verified = await verifyDomainSearchSignature({
       body: String(call.init.body),
@@ -330,7 +330,7 @@ describe("createDomainSearchClient", () => {
       status: "ok",
       version: "1.0.0",
     })
-    expect(calls[0]!.init.method).toBe("GET")
-    expect(calls[0]!.init.body).toBeUndefined()
+    expect(calls[0]?.init.method).toBe("GET")
+    expect(calls[0]?.init.body).toBeUndefined()
   })
 })
