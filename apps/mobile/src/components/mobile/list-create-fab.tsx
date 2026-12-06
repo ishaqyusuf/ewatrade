@@ -2,12 +2,18 @@ import { Icon, type IconKeys } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { useColors } from "@/hooks/use-color"
 import { animateDock } from "@/lib/dock-motion"
+import {
+  useFloatingScrollFade,
+  useFloatingSearchOpen,
+} from "@/lib/floating-scroll-fade"
 import { cn } from "@/lib/utils"
 import { useEffect } from "react"
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withTiming,
 } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { getListCreateFabBottom } from "./list-create-fab-model"
@@ -45,6 +51,21 @@ export function ListCreateFab({
     sitsAboveDock,
   })
   const animatedBottom = useSharedValue(targetBottom)
+  // An open bottom search takes the row; its close button sits here instead.
+  const searchOpen = useFloatingSearchOpen((state) => state.openCount > 0)
+  const away = useSharedValue(searchOpen ? 1 : 0)
+  const fadeStyle = useFloatingScrollFade()
+
+  useEffect(() => {
+    away.value = reduceMotion
+      ? searchOpen
+        ? 1
+        : 0
+      : withTiming(searchOpen ? 1 : 0, {
+          duration: searchOpen ? 140 : 220,
+          easing: Easing.out(Easing.cubic),
+        })
+  }, [away, reduceMotion, searchOpen])
 
   useEffect(() => {
     // Same motion as the dock: down with the hide timing, up with its spring.
@@ -57,11 +78,13 @@ export function ListCreateFab({
 
   const animatedStyle = useAnimatedStyle(() => ({
     bottom: animatedBottom.value,
+    opacity: 1 - away.value,
+    transform: [{ scale: 1 - away.value * 0.4 }],
   }))
 
   return (
     <Animated.View
-      pointerEvents="box-none"
+      pointerEvents={searchOpen ? "none" : "box-none"}
       style={[
         {
           elevation: 10,
@@ -76,32 +99,34 @@ export function ListCreateFab({
         animatedStyle,
       ]}
     >
-      <Pressable
-        accessibilityLabel={accessibilityLabel}
-        accessibilityRole="button"
-        accessibilityState={{ disabled }}
-        className={cn(
-          "size-14 items-center justify-center",
-          tone === "gold"
-            ? "rounded-[18px] bg-gold"
-            : "rounded-full bg-primary",
-          disabled && "opacity-45",
-        )}
-        disabled={disabled}
-        haptic={!disabled}
-        onPress={onPress}
-        testID={testID}
-        transition
-      >
-        <Icon
-          className={
+      <Animated.View style={fadeStyle}>
+        <Pressable
+          accessibilityLabel={accessibilityLabel}
+          accessibilityRole="button"
+          accessibilityState={{ disabled }}
+          className={cn(
+            "size-14 items-center justify-center",
             tone === "gold"
-              ? "size-[24px] text-gold-foreground"
-              : "size-md text-primary-foreground"
-          }
-          name={icon}
-        />
-      </Pressable>
+              ? "rounded-[18px] bg-gold"
+              : "rounded-full bg-primary",
+            disabled && "opacity-45",
+          )}
+          disabled={disabled}
+          haptic={!disabled}
+          onPress={onPress}
+          testID={testID}
+          transition
+        >
+          <Icon
+            className={
+              tone === "gold"
+                ? "size-[24px] text-gold-foreground"
+                : "size-md text-primary-foreground"
+            }
+            name={icon}
+          />
+        </Pressable>
+      </Animated.View>
     </Animated.View>
   )
 }

@@ -21,7 +21,6 @@ import { useBusinessStore } from "@/store/businessStore"
 import { VariableContextProvider } from "nativewind"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { FlatList } from "react-native-css/components/FlatList"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { ActionButton } from "../action-button"
 import {
   ClassicCustomerBookFilter,
@@ -30,7 +29,6 @@ import {
 } from "../appearances/classic/customer-book-screen"
 import { MobileWorkflowChrome } from "../appearances/workflow-chrome"
 import { ListCreateFab } from "../list-create-fab"
-import { getListCreateFabFooterOffset } from "../list-create-fab-model"
 import {
   CustomerReturnablesCard,
   ReturnablesEntryRow,
@@ -110,7 +108,6 @@ export function CustomerBookContent(
   const [footerHeight, setFooterHeight] = useState(88)
   const scrollHide = useBottomSearchScroll()
   const searchFold = useSearchFold(search)
-  const insets = useSafeAreaInsets()
   const filterCounts = useMemo(
     () => ({
       all: customers.length,
@@ -398,14 +395,6 @@ export function CustomerBookContent(
               : creation.uncertain
                 ? "Review unconfirmed save"
                 : "Add customer"
-          }
-          bottomOffset={
-            scrollHide.hidden && !search
-              ? 0
-              : getListCreateFabFooterOffset({
-                  bottomInset: insets.bottom,
-                  footerHeight,
-                })
           }
           disabled={isOffline || creation.locked}
           icon="UserPlus"

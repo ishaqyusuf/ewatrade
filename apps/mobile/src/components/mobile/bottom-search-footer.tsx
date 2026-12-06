@@ -1,13 +1,12 @@
-import {
-  FloatingSearchField,
-  type SearchTrailingAction,
-} from "@/components/mobile/floating-search-field"
+import { FloatingSearchFab } from "@/components/mobile/floating-search-fab"
+import type { SearchTrailingAction } from "@/components/mobile/floating-search-field"
 import { useColors } from "@/hooks/use-color"
 import {
   DOCK_OPACITY_INPUT,
   DOCK_OPACITY_OUTPUT,
   animateDock,
 } from "@/lib/dock-motion"
+import { useFloatingScrollFade } from "@/lib/floating-scroll-fade"
 import { shouldShowListSearch } from "@/lib/list-pagination"
 import { useOperationalModeStore } from "@/store/operationalModeStore"
 import type { ReactNode } from "react"
@@ -31,8 +30,11 @@ export type BottomSearchFooterProps = {
    * It hides while the search is focused. */
   caption?: ReactNode
   children?: ReactNode
-  /** Optional step action card above the unchanged search pill. */
+  /** Optional step action card above the search row. */
   actionsAboveSearch?: boolean
+  /** false keeps the search open as a full field (a screen that is only a
+   * search). By default it rests as the bottom-left search FAB. */
+  collapsible?: boolean
   /** Slides the footer down out of view (see useBottomSearchScroll). It stays
    * visible while the search is focused or has text. */
   hidden?: boolean
@@ -43,6 +45,9 @@ export type BottomSearchFooterProps = {
   position?: "absolute" | "relative"
   label?: string
   layout?: "inline" | "stacked"
+  /** Raises the resting row (e.g. above the floating tab bar). It drops back
+   * while the field is focused, when the keyboard owns the bottom edge. */
+  lift?: number
   maxLength?: number
   localSearch?: boolean
   onChangeText: (value: string) => void
@@ -55,6 +60,7 @@ export type BottomSearchFooterProps = {
   searchTrailingAction?: SearchTrailingAction
   showDisabledOfflineSearch?: boolean
   searchVisible?: boolean
+  testID?: string
   totalCount: number
   value: string
   /** action-bar: step actions floating on the page background, with a little
@@ -66,6 +72,12 @@ export type BottomSearchFooterProps = {
 /** Space between the floating search and the safe-area bottom edge. */
 export const FLOATING_SEARCH_GAP = 10
 
+/** Bottom padding that seats the 52pt search FAB on the same centre line as
+ * a 56pt ListCreateFab (see getListCreateFabBottom). */
+export function getFloatingSearchRowPadding(bottomInset: number) {
+  return Math.max(bottomInset + 16, 24) + 2
+}
+
 export function BottomSearchFooter({
   accessibilityLabel,
   alwaysShowSearch = false,
@@ -74,6 +86,7 @@ export function BottomSearchFooter({
   caption,
   children,
   actionsAboveSearch = false,
+  collapsible = true,
   hidden = false,
   includeSafeArea = true,
   editable = true,
@@ -81,6 +94,7 @@ export function BottomSearchFooter({
   position = "absolute",
   label = "Search",
   layout = "stacked",
+  lift = 0,
   maxLength,
   localSearch = false,
   onChangeText,
@@ -91,6 +105,7 @@ export function BottomSearchFooter({
   searchTrailingAction,
   searchVisible = true,
   showDisabledOfflineSearch = false,
+  testID,
   totalCount,
   value,
   variant = "default",
@@ -101,6 +116,7 @@ export function BottomSearchFooter({
   const paddingBottom = includeSafeArea ? Math.max(insets.bottom, 8) : 8
   const reduceMotion = useReducedMotion()
   const [focused, setFocused] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const [height, setHeight] = useState(0)
 
   const effectiveSearchVisible =
@@ -112,6 +128,9 @@ export function BottomSearchFooter({
   const searchFocused = focused && effectiveSearchVisible
   const shouldHide = hidden && !searchFocused && !value
   const hiddenProgress = useSharedValue(shouldHide ? 1 : 0)
+  const liftValue = useSharedValue(lift)
+  // An open field stays fully opaque; the resting row dims while lists move.
+  const fadeStyle = useFloatingScrollFade(!searchFocused && !searchOpen)
   const onFocusChangeRef = useRef(onFocusChange)
   onFocusChangeRef.current = onFocusChange
 
@@ -124,6 +143,15 @@ export function BottomSearchFooter({
   }, [hiddenProgress, reduceMotion, shouldHide])
 
   useEffect(() => {
+    const target = searchFocused ? 0 : lift
+    liftValue.value = animateDock(
+      target,
+      target < liftValue.value,
+      reduceMotion,
+    )
+  }, [lift, liftValue, reduceMotion, searchFocused])
+
+  useEffect(() => {
     onFocusChangeRef.current?.(searchFocused)
   }, [searchFocused])
   useEffect(() => () => onFocusChangeRef.current?.(false), [])
@@ -134,7 +162,11 @@ export function BottomSearchFooter({
       DOCK_OPACITY_INPUT,
       DOCK_OPACITY_OUTPUT,
     ),
-    transform: [{ translateY: hiddenProgress.value * (height + 12) }],
+    transform: [
+      {
+        translateY: hiddenProgress.value * (height + 12) - liftValue.value,
+      },
+    ],
   }))
 
   useEffect(() => {
@@ -168,50 +200,62 @@ export function BottomSearchFooter({
       testID="bottom-search-footer"
     >
       {effectiveSearchVisible ? (
-        // Floating search: the pill and any step action float over the list
-        // with no bar behind them, so touches around them reach the list.
+        // Floating search: the bottom-left search FAB (or its open field) and
+        // any step action float over the list with no bar behind them, so
+        // touches around them reach the list.
         <Animated.View
           onLayout={onLayout}
           pointerEvents={shouldHide ? "none" : "box-none"}
           style={[
             {
               gap: 10,
-              paddingBottom: paddingBottom + FLOATING_SEARCH_GAP,
-              paddingHorizontal: 24,
+              paddingBottom: includeSafeArea
+                ? getFloatingSearchRowPadding(insets.bottom)
+                : 8 + FLOATING_SEARCH_GAP,
+              paddingHorizontal: 20,
             },
             slideStyle,
           ]}
         >
-          {caption && !searchFocused ? (
-            <View className="items-end" pointerEvents="none">
-              {caption}
-            </View>
-          ) : null}
-          <View
-            className={
-              layout === "inline" ? "flex-row items-center gap-2.5" : "gap-2.5"
-            }
+          <Animated.View
             pointerEvents="box-none"
+            style={[{ gap: 10 }, fadeStyle]}
           >
-            {actionsAboveSearch ? children : null}
-            <View className={layout === "inline" ? "min-w-0 flex-1" : ""}>
-              <FloatingSearchField
-                accessibilityLabel={accessibilityLabel || label}
-                autoFocus={autoFocus}
-                editable={editable && (!isOffline || localSearch)}
-                focused={searchFocused}
-                maxLength={maxLength}
-                onBlur={() => setFocused(false)}
-                onChangeText={onChangeText}
-                onFocus={() => setFocused(true)}
-                placeholder={placeholder}
-                focusRequest={searchFocusRequest}
-                trailingAction={searchTrailingAction}
-                value={value}
-              />
-            </View>
-            {actionsAboveSearch ? null : children}
-          </View>
+            {caption && !searchFocused ? (
+              <View className="items-end" pointerEvents="none">
+                {caption}
+              </View>
+            ) : null}
+            {children && (actionsAboveSearch || layout === "stacked") ? (
+              <View
+                className="gap-2.5"
+                pointerEvents={searchOpen && collapsible ? "none" : "box-none"}
+                style={{ opacity: searchOpen && collapsible ? 0 : 1 }}
+              >
+                {children}
+              </View>
+            ) : null}
+            <FloatingSearchFab
+              accessibilityLabel={accessibilityLabel || label}
+              autoFocus={autoFocus}
+              collapsible={collapsible}
+              editable={editable && (!isOffline || localSearch)}
+              focusRequest={searchFocusRequest}
+              maxLength={maxLength}
+              onChangeText={onChangeText}
+              onFocusChange={setFocused}
+              onOpenChange={setSearchOpen}
+              placeholder={placeholder}
+              testID={testID}
+              trailing={
+                children && layout === "inline" && !actionsAboveSearch
+                  ? children
+                  : undefined
+              }
+              trailingAction={searchTrailingAction}
+              value={value}
+            />
+          </Animated.View>
         </Animated.View>
       ) : (
         <Animated.View
@@ -222,6 +266,7 @@ export function BottomSearchFooter({
             // button on the page, never wrapped in a sheet-like card bar.
             { backgroundColor: colors.background },
             slideStyle,
+            fadeStyle,
           ]}
         >
           <View style={{ paddingBottom }}>

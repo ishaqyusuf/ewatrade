@@ -112,6 +112,9 @@ For search state inside a form, use `SearchFooterField` within the owning
 `SearchFooterScope`, with `SearchFooterSpacer` in the scroll content. Sheets keep
 their existing keyboard owner; Gorhom footer adapters reuse `BottomSearchFooter`
 with `keyboardOwner="sheet"` and `position="relative"`.
+Since 6 December 2026 the footer rests as the bottom-left `FloatingSearchFab`
+that opens into the field, and floating bottom chrome dims while lists scroll
+(`apps/mobile/DESIGN.md`, "Bottom-left search FAB and scroll fade").
 
 Reuse the existing shared-component verification. Do not add or repeat device,
 large-text, viewport or per-screen test passes simply to adopt this component.

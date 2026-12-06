@@ -90,6 +90,28 @@ form's search; the nearest `SearchFooterScope` places the same footer at its
 viewport edge. Add `SearchFooterSpacer` to that viewport's scroll content.
 Sheets retain one keyboard owner; their adapters render the same footer in
 sheet/relative mode. Existing tab search launchers expand into this footer.
+Superseded presentation (6 December 2026): the footer rests as the
+bottom-left search FAB described below.
+
+## Bottom-left search FAB and scroll fade — 6 December 2026
+
+Owner reference recording, 6 December 2026. `BottomSearchFooter` now rests as
+a round search FAB at the bottom left (`FloatingSearchFab`). Pressing it grows
+the circle from the left edge into the full search field above the keyboard;
+a round close button takes the right FAB's place, and any `ListCreateFab`
+steps aside while the field is open (`useFloatingSearchOpen`). Close clears the
+query and folds the field back; so does leaving an empty field. A screen that is
+only a search passes `collapsible={false}`. Step actions share the row
+(`layout="inline"`) or sit above it. A right FAB sits on the search FAB's centre
+line, with no footer offset. `TabSearchBubble` is the same FAB lifted above the
+tab bar.
+
+All floating bottom chrome dims to 32% while the focused list scrolls and
+returns 240 ms after it rests (`src/lib/floating-scroll-fade.ts`). An open
+field never dims. `useBottomSearchScroll` and `useBottomDockScroll` report
+scroll for every list wired to them; any other list with floating chrome passes
+`onScroll={noteFloatingScroll}` with `scrollEventThrottle={16}`. The search FAB
+and FABs no longer slide away on scroll. The tab bar keeps its Glide sink.
 
 Owner instruction: shared-component reuse does not require repeated per-screen,
 large-text or device testing. This migration receives source review only after

@@ -1,5 +1,6 @@
 import { View } from "@/components/ui/view"
 import { useQaAccelerator } from "@/hooks/use-qa-accelerator"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import {
   filterQaProfiles,
   groupQaProfiles,
@@ -67,6 +68,8 @@ export function QaBusinessesScreen({ onClose }: { onClose: () => void }) {
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         keyExtractor={(group) => group.business.id}
+        onScroll={noteFloatingScroll}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View className="px-5">{state ?? <QaProfilesEmpty qa={qa} />}</View>
