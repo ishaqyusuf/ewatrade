@@ -113,6 +113,14 @@ scroll for every list wired to them; any other list with floating chrome passes
 `onScroll={noteFloatingScroll}` with `scrollEventThrottle={16}`. The search FAB
 and FABs no longer slide away on scroll. The tab bar keeps its Glide sink.
 
+Owner direction, 6 December 2026: a screen's primary create action is the
+bottom-right `ListCreateFab`, not a pinned full-width bar or a top-of-list
+button. Shipments (New shipment), Suppliers (Add supplier) and Spending (Record
+expense) moved to it; Spending keeps its first-use hero button and shows the
+FAB only once records exist. Empty states point to "+". `autoFocus` on the
+search FAB waits for the row's width and the screen's opening transition
+(450 ms) before focusing, since Android ignores focus sent earlier.
+
 Owner instruction: shared-component reuse does not require repeated per-screen,
 large-text or device testing. This migration receives source review only after
 implementation; prior shared Search-screen verification is reused.

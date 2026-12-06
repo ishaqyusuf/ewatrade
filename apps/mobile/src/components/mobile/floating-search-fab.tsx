@@ -129,6 +129,20 @@ export function FloatingSearchFab({
     inputRef.current?.focus()
   }, [open])
 
+  // autoFocus opens the field at once but focuses only once the row has laid
+  // out: a field focused at width 0 inside a horizontal pager makes Android
+  // scroll the pager to reveal it, and an unsized field ignores focus (found
+  // on halaal's Contributions › Record payment, 6 Dec 2026).
+  const pendingAutoFocus = useRef(autoFocus)
+  useEffect(() => {
+    if (!pendingAutoFocus.current || rowWidth <= 0) return
+    pendingAutoFocus.current = false
+    // Wait out the screen's opening transition too: Android ignores a focus
+    // sent mid-push, so Global Search opened without its keyboard. Not
+    // cancelled by a later width change; the ref is null once unmounted.
+    setTimeout(() => inputRef.current?.focus(), 450)
+  }, [rowWidth])
+
   const expand = () => {
     focusOnOpen.current = true
     setRequestedOpen(true)
@@ -265,7 +279,6 @@ export function FloatingSearchFab({
             accessibilityLabel={accessibilityLabel}
             autoCapitalize="none"
             autoCorrect={false}
-            autoFocus={autoFocus}
             className={cn(largeText ? "h-16" : "h-[50px]", "text-base")}
             editable={editable}
             expand
