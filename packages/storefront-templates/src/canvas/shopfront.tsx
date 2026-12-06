@@ -2,11 +2,11 @@
 
 import { StorefrontBrandMark } from "@ewatrade/storefront-runtime/brand-mark"
 import { useOptionalStorefrontCommerce } from "@ewatrade/storefront-runtime/commerce/provider"
-import { productWhatsAppUrl } from "@ewatrade/storefront-runtime/links"
 import type { StorefrontClientSnapshot } from "@ewatrade/storefront-runtime/server"
 import type { CSSProperties, ReactNode } from "react"
 import type { StorefrontComposition } from "../../../storefront-contracts/src/manifest"
 import type { StorefrontBusinessLogo } from "../../../storefront-contracts/src/resources"
+import { storeFacts } from "../shared/store-facts"
 import { useTemplateActions } from "../shared/template-actions"
 import { useNavigation } from "../shared/template-host"
 import { onAccentColor, readableCanvasColors } from "../shared/theme"
@@ -59,19 +59,10 @@ export function shopfrontThemeStyle(theme: StorefrontComposition["theme"]) {
 }
 
 export function shopfrontFacts(snapshot: StorefrontClientSnapshot) {
-  const { catalog, commerce, contact } = snapshot.resources
-  const counts = catalog.offeringCounts ?? {
-    products: catalog.items.filter((item) => item.kind === "PRODUCT").length,
-    services: catalog.items.filter((item) => item.kind === "SERVICE").length,
-  }
-  const total = counts.products + counts.services
-  const knownEmpty = catalog.offeringCounts !== undefined
-  const offer =
-    counts.services && !counts.products
-      ? "services"
-      : counts.products && !counts.services
-        ? "products"
-        : "mixed"
+  const facts = storeFacts(snapshot)
+  const { total, known } = facts
+  // An unknown or empty store is worded as a general catalog.
+  const offer = facts.offer === "empty" ? "mixed" : facts.offer
   const noun =
     offer === "services"
       ? ["service", "services"]
@@ -80,30 +71,16 @@ export function shopfrontFacts(snapshot: StorefrontClientSnapshot) {
         : ["item", "items"]
   // A free-plan cap hides part of the store, so no total is claimed then.
   const countLabel =
-    total && !catalog.hasHiddenItems
+    total && !facts.hasHiddenItems
       ? `${total} ${total === 1 ? noun[0] : noun[1]}`
       : null
-  const fulfilment = commerce?.fulfilment ?? []
-  const pickup = fulfilment.includes("pickup")
-  const delivery = fulfilment.includes("delivery")
-  const fulfilmentLabel =
-    pickup && delivery
-      ? "Pickup & delivery"
-      : pickup
-        ? "Pickup"
-        : delivery
-          ? "Delivery"
-          : null
-  const { capabilities } = snapshot
-  const whatsapp =
-    capabilities.whatsappEnquiry.available &&
-    !!productWhatsAppUrl(contact.whatsAppPhone, "store", "https://store/")
-  const chat = capabilities.conversation.available
-  const requests =
-    counts.services > 0 &&
-    capabilities.serviceRequest.available &&
-    !!contact.serviceRequestEntry
-  const ordering = counts.products > 0 && !!commerce?.orderRequests.available
+  const { pickup, delivery, label: fulfilmentLabel } = facts.fulfilment
+  const {
+    whatsapp,
+    chat,
+    serviceRequests: requests,
+    orders: ordering,
+  } = facts.channels
   const confirm = offer === "services" ? "request" : "order"
   const steps: Step[] = [
     {
@@ -116,7 +93,7 @@ export function shopfrontFacts(snapshot: StorefrontClientSnapshot) {
       // Pages such as About load no catalog: an empty list there is unknown,
       // not empty, so only known counts may say nothing is listed yet.
       text:
-        total || !knownEmpty
+        total || !known
           ? "See what is available and what it costs."
           : `New ${offer === "mixed" ? "products and services" : offer} are being added.`,
     },
@@ -147,6 +124,7 @@ export function shopfrontFacts(snapshot: StorefrontClientSnapshot) {
       text: "Agree how you get it when you confirm.",
     })
   return {
+    store: facts,
     offer,
     countLabel,
     pickup,
