@@ -1,5 +1,6 @@
 import { ActionButton } from "@/components/mobile/action-button"
 import { FormField } from "@/components/mobile/form-field"
+import { ListCreateFab } from "@/components/mobile/list-create-fab"
 import { ListSkeleton } from "@/components/mobile/loading-skeletons"
 import { MoneyField } from "@/components/mobile/money-field"
 import { QaQuickFillButton } from "@/components/mobile/qa-quick-fill-button"
@@ -11,6 +12,7 @@ import { useAuthContext } from "@/hooks/use-auth"
 import { useColors } from "@/hooks/use-color"
 import { createExpenseFixture } from "@/internal-tooling/fixture-recipes"
 import { financeUtcDate } from "@/lib/finance-expense-input"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { getSessionGeneration } from "@/lib/session-store"
 import type { SharedDocument } from "@/lib/shared-document"
 import { cn } from "@/lib/utils"
@@ -355,18 +357,7 @@ function SpendingWorkspace({
                   value: recordCount === undefined ? "—" : String(recordCount),
                 },
               ]}
-            >
-              <View className="mt-4">
-                <ActionButton
-                  tone="cream"
-                  icon="Plus"
-                  disabled={!canSubmit}
-                  onPress={startRecording}
-                >
-                  Record expense
-                </ActionButton>
-              </View>
-            </HeroCard>
+            />
           )}
           {offline ? (
             <StatusBanner
@@ -654,105 +645,118 @@ function SpendingWorkspace({
       </>
     )
   return (
-    <FlatList
-      contentContainerClassName="px-[18px] pb-12"
-      keyboardShouldPersistTaps="handled"
-      data={loadedBills}
-      keyExtractor={(item) => item.id}
-      ListHeaderComponent={header}
-      refreshing={bills.isRefetching}
-      onRefresh={offline ? undefined : () => void bills.refetch()}
-      onEndReached={() => {
-        if (!offline && bills.hasNextPage && !bills.isFetchingNextPage)
-          void bills.fetchNextPage()
-      }}
-      onEndReachedThreshold={0.4}
-      ListEmptyComponent={
-        bills.isError || firstUse ? null : bills.isPending && !offline ? (
-          <ListSkeleton count={5} label="Loading spending" variant="ledger" />
-        ) : (
-          <Text className="py-6 text-muted-foreground">
-            {bills.isPending
-              ? "Reconnect to load spending."
-              : "No spending recorded. Record your first expense above."}
-          </Text>
-        )
-      }
-      renderItem={({ item, index }) => (
-        <View
-          className={cn(
-            "overflow-hidden bg-card px-3.5",
-            index === 0 && "rounded-t-[20px]",
-            index === loadedBills.length - 1 && "rounded-b-[20px]",
-          )}
-        >
-          <RecordRow
-            stackDetails
-            title={item.description}
-            meta={`${item.payeeName} · ${new Date(item.incurredAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}`}
-            amount={money(item.totalMinor)}
-            avatar={{ icon: "Receipt", tint: "rose" }}
-            status={
-              <StatusPill
-                label={
-                  item.status === "VOID"
-                    ? "Cancelled"
-                    : item.status === "PAID"
-                      ? "Paid"
-                      : `Owed ${money(item.outstandingMinor)}`
-                }
-                tone={
-                  item.status === "VOID"
-                    ? "muted"
-                    : item.status === "PAID"
-                      ? "ok"
-                      : "warn"
-                }
-              />
-            }
-            onPress={
-              command.pending
-                ? undefined
-                : () =>
-                    router.push({
-                      pathname: "/finance-expense/[billId]",
-                      params: { billId: item.id },
-                    } as Href)
-            }
-          />
-          {index === loadedBills.length - 1 ? null : <RowDivider />}
-        </View>
-      )}
-      ListFooterComponent={
-        <View className="gap-3 pt-3">
-          {bills.isFetchingNextPage ? (
-            <Text className="py-2 text-muted-foreground">
-              Loading more expenses…
+    <View className="flex-1">
+      <FlatList
+        contentContainerClassName="px-[18px] pb-32"
+        keyboardShouldPersistTaps="handled"
+        data={loadedBills}
+        onScroll={noteFloatingScroll}
+        scrollEventThrottle={16}
+        keyExtractor={(item) => item.id}
+        ListHeaderComponent={header}
+        refreshing={bills.isRefetching}
+        onRefresh={offline ? undefined : () => void bills.refetch()}
+        onEndReached={() => {
+          if (!offline && bills.hasNextPage && !bills.isFetchingNextPage)
+            void bills.fetchNextPage()
+        }}
+        onEndReachedThreshold={0.4}
+        ListEmptyComponent={
+          bills.isError || firstUse ? null : bills.isPending && !offline ? (
+            <ListSkeleton count={5} label="Loading spending" variant="ledger" />
+          ) : (
+            <Text className="py-6 text-muted-foreground">
+              {bills.isPending
+                ? "Reconnect to load spending."
+                : "No spending recorded. Tap + to record an expense."}
             </Text>
-          ) : null}
-          {firstUse ? null : (
-            <NudgeCard
-              icon="Lock"
-              tint="sky"
-              title="Posting periods"
-              sub="Lock dates after you close a month"
-              actionLabel="Open"
-              onAction={() => router.push("/finance-periods-modal" as Href)}
+          )
+        }
+        renderItem={({ item, index }) => (
+          <View
+            className={cn(
+              "overflow-hidden bg-card px-3.5",
+              index === 0 && "rounded-t-[20px]",
+              index === loadedBills.length - 1 && "rounded-b-[20px]",
+            )}
+          >
+            <RecordRow
+              stackDetails
+              title={item.description}
+              meta={`${item.payeeName} · ${new Date(item.incurredAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}`}
+              amount={money(item.totalMinor)}
+              avatar={{ icon: "Receipt", tint: "rose" }}
+              status={
+                <StatusPill
+                  label={
+                    item.status === "VOID"
+                      ? "Cancelled"
+                      : item.status === "PAID"
+                        ? "Paid"
+                        : `Owed ${money(item.outstandingMinor)}`
+                  }
+                  tone={
+                    item.status === "VOID"
+                      ? "muted"
+                      : item.status === "PAID"
+                        ? "ok"
+                        : "warn"
+                  }
+                />
+              }
+              onPress={
+                command.pending
+                  ? undefined
+                  : () =>
+                      router.push({
+                        pathname: "/finance-expense/[billId]",
+                        params: { billId: item.id },
+                      } as Href)
+              }
             />
-          )}
-          <View className="flex-row gap-2 px-0.5">
-            <Icon
-              className="mt-0.5 size-[14px]"
-              color={colors.mutedForeground}
-              name="Info"
-            />
-            <Text className="min-w-0 flex-1 text-xs text-muted-foreground">
-              Recorded finance entries only. Sales and customer payments are not
-              posted here yet.
-            </Text>
+            {index === loadedBills.length - 1 ? null : <RowDivider />}
           </View>
-        </View>
-      }
-    />
+        )}
+        ListFooterComponent={
+          <View className="gap-3 pt-3">
+            {bills.isFetchingNextPage ? (
+              <Text className="py-2 text-muted-foreground">
+                Loading more expenses…
+              </Text>
+            ) : null}
+            {firstUse ? null : (
+              <NudgeCard
+                icon="Lock"
+                tint="sky"
+                title="Posting periods"
+                sub="Lock dates after you close a month"
+                actionLabel="Open"
+                onAction={() => router.push("/finance-periods-modal" as Href)}
+              />
+            )}
+            <View className="flex-row gap-2 px-0.5">
+              <Icon
+                className="mt-0.5 size-[14px]"
+                color={colors.mutedForeground}
+                name="Info"
+              />
+              <Text className="min-w-0 flex-1 text-xs text-muted-foreground">
+                Recorded finance entries only. Sales and customer payments are
+                not posted here yet.
+              </Text>
+            </View>
+          </View>
+        }
+      />
+      {/* First use keeps the hero's own "Record first expense" button. */}
+      {firstUse ? null : (
+        <ListCreateFab
+          accessibilityLabel="Record expense"
+          disabled={!canSubmit}
+          onPress={startRecording}
+          testID="spending-record-expense-fab"
+        />
+      )}
+    </View>
   )
 }

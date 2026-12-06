@@ -1,4 +1,5 @@
 import { ActionButton } from "@/components/mobile/action-button"
+import { ListCreateFab } from "@/components/mobile/list-create-fab"
 import { DetailSkeleton } from "@/components/mobile/loading-skeletons"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Icon, type IconKeys } from "@/components/ui/icon"
@@ -7,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Text } from "@/components/ui/text"
 import { useColors } from "@/hooks/use-color"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import type { GreenTillTint } from "@/lib/green-till-theme"
 import { cn } from "@/lib/utils"
 import { useOperationalModeStore } from "@/store/operationalModeStore"
@@ -305,117 +307,123 @@ function SupplierDirectory({
     ? (query.data?.pages.flatMap((page) => page.data) ?? [])
     : []
   return (
-    <FlatList
-      style={{ flex: 1 }}
-      contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 48 }}
-      data={suppliers}
-      keyExtractor={(supplier) => supplier.id}
-      refreshing={query.isRefetching}
-      onRefresh={() => {
-        authority.runProtectedRead()
-      }}
-      onEndReached={() => {
-        if (visible && query.hasNextPage && !query.isFetchingNextPage)
-          void query.fetchNextPage()
-      }}
-      onEndReachedThreshold={0.4}
-      ListHeaderComponent={
-        <View className="gap-4 pb-1">
-          <ActionButton icon="Plus" onPress={onCreate}>
-            Add supplier
-          </ActionButton>
-          {offline ? (
-            <StatusBanner
-              title="Offline"
-              message="Supplier balances are hidden until a fresh online read is available."
-              tone="warning"
-            />
-          ) : null}
-          {query.isPending && !offline ? (
-            <Skeleton className="h-36 rounded-[20px]" />
-          ) : null}
-          {query.isError ? (
-            <StatusBanner
-              title="Suppliers unavailable"
-              message={query.error.message}
-              actionLabel="Try again"
-              onActionPress={() => {
-                authority.runProtectedRead()
-              }}
-              tone="destructive"
-            />
-          ) : null}
-          {query.isSuccess && visible && suppliers.length === 0 ? (
-            <StatusBanner
-              title="No suppliers yet"
-              message="Supplier accounts will appear here when they are added to this financial book."
-              tone="muted"
-            />
-          ) : null}
-          {suppliers.length ? (
-            <SectionHeader
-              title="Supplier accounts"
-              trailing={
-                <Text className="text-xs font-bold text-muted-foreground">
-                  {suppliers.length}
-                  {query.hasNextPage ? "+" : ""}
-                </Text>
-              }
-            />
-          ) : null}
-        </View>
-      }
-      renderItem={({ item, index }) => {
-        const last = index === suppliers.length - 1
-        return (
-          <View
-            className={cn(
-              "overflow-hidden bg-card px-3.5",
-              index === 0 && "rounded-t-[20px]",
-              last && "rounded-b-[20px]",
-            )}
-          >
-            <RecordRow
-              accessibilityLabel={`${item.name}, ${item.code}, open supplier statement`}
-              title={item.name}
-              meta={item.code}
-              avatar={{
-                initials: item.name
-                  .split(/\s+/)
-                  .map((part) => part[0])
-                  .slice(0, 2)
-                  .join("")
-                  .toUpperCase(),
-                tint: "amber",
-              }}
-              status={
-                <Icon
-                  className="size-[16px]"
-                  color={colors.mutedForeground}
-                  name="ChevronRight"
-                />
-              }
-              onPress={() => onSelect(item)}
-            />
-            {last ? null : <RowDivider />}
+    <View className="flex-1">
+      <FlatList
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 120 }}
+        data={suppliers}
+        onScroll={noteFloatingScroll}
+        scrollEventThrottle={16}
+        keyExtractor={(supplier) => supplier.id}
+        refreshing={query.isRefetching}
+        onRefresh={() => {
+          authority.runProtectedRead()
+        }}
+        onEndReached={() => {
+          if (visible && query.hasNextPage && !query.isFetchingNextPage)
+            void query.fetchNextPage()
+        }}
+        onEndReachedThreshold={0.4}
+        ListHeaderComponent={
+          <View className="gap-4 pb-1">
+            {offline ? (
+              <StatusBanner
+                title="Offline"
+                message="Supplier balances are hidden until a fresh online read is available."
+                tone="warning"
+              />
+            ) : null}
+            {query.isPending && !offline ? (
+              <Skeleton className="h-36 rounded-[20px]" />
+            ) : null}
+            {query.isError ? (
+              <StatusBanner
+                title="Suppliers unavailable"
+                message={query.error.message}
+                actionLabel="Try again"
+                onActionPress={() => {
+                  authority.runProtectedRead()
+                }}
+                tone="destructive"
+              />
+            ) : null}
+            {query.isSuccess && visible && suppliers.length === 0 ? (
+              <StatusBanner
+                title="No suppliers yet"
+                message="Tap + to add the first supplier account to this financial book."
+                tone="muted"
+              />
+            ) : null}
+            {suppliers.length ? (
+              <SectionHeader
+                title="Supplier accounts"
+                trailing={
+                  <Text className="text-xs font-bold text-muted-foreground">
+                    {suppliers.length}
+                    {query.hasNextPage ? "+" : ""}
+                  </Text>
+                }
+              />
+            ) : null}
           </View>
-        )
-      }}
-      ListFooterComponent={
-        visible && query.hasNextPage && !query.isFetchingNextPage ? (
-          <ActionButton
-            variant="outline"
-            isLoading={query.isFetchingNextPage}
-            onPress={() => {
-              authority.invalidate()
-              authority.runProtectedRead(query.fetchNextPage)
-            }}
-          >
-            Load more suppliers
-          </ActionButton>
-        ) : null
-      }
-    />
+        }
+        renderItem={({ item, index }) => {
+          const last = index === suppliers.length - 1
+          return (
+            <View
+              className={cn(
+                "overflow-hidden bg-card px-3.5",
+                index === 0 && "rounded-t-[20px]",
+                last && "rounded-b-[20px]",
+              )}
+            >
+              <RecordRow
+                accessibilityLabel={`${item.name}, ${item.code}, open supplier statement`}
+                title={item.name}
+                meta={item.code}
+                avatar={{
+                  initials: item.name
+                    .split(/\s+/)
+                    .map((part) => part[0])
+                    .slice(0, 2)
+                    .join("")
+                    .toUpperCase(),
+                  tint: "amber",
+                }}
+                status={
+                  <Icon
+                    className="size-[16px]"
+                    color={colors.mutedForeground}
+                    name="ChevronRight"
+                  />
+                }
+                onPress={() => onSelect(item)}
+              />
+              {last ? null : <RowDivider />}
+            </View>
+          )
+        }}
+        ListFooterComponent={
+          visible && query.hasNextPage && !query.isFetchingNextPage ? (
+            <ActionButton
+              variant="outline"
+              isLoading={query.isFetchingNextPage}
+              onPress={() => {
+                authority.invalidate()
+                authority.runProtectedRead(query.fetchNextPage)
+              }}
+            >
+              Load more suppliers
+            </ActionButton>
+          ) : null
+        }
+      />
+      <ListCreateFab
+        accessibilityLabel="Add supplier"
+        onPress={onCreate}
+        testID="suppliers-add-fab"
+      />
+    </View>
   )
 }
 

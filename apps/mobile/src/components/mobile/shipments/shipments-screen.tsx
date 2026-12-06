@@ -1,17 +1,13 @@
-import { ActionButton } from "@/components/mobile/action-button"
+import { ListCreateFab } from "@/components/mobile/list-create-fab"
 import { ListSkeleton } from "@/components/mobile/loading-skeletons"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Text } from "@/components/ui/text"
-import {
-  noteFloatingScroll,
-  useFloatingScrollFade,
-} from "@/lib/floating-scroll-fade"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { useTRPC } from "@/trpc/client"
 import { SHIPMENT_STATUS_LABELS } from "@ewatrade/utils/shipments"
 import { useQuery } from "@tanstack/react-query"
 import { type Href, useRouter } from "expo-router"
 import { ScrollView, View } from "react-native"
-import Animated from "react-native-reanimated"
 import {
   type FinanceWorkspace,
   FinanceWorkspaceGate,
@@ -31,7 +27,6 @@ function ShipmentList({ book }: FinanceWorkspace) {
   const trpc = useTRPC()
   const router = useRouter()
   const storeId = useCurrentStoreId()
-  const fadeStyle = useFloatingScrollFade()
   const list = useQuery(
     trpc.finance.shipments.list.queryOptions(
       { bookId: book.id, limit: 50 },
@@ -100,18 +95,17 @@ function ShipmentList({ book }: FinanceWorkspace) {
             </ListCard>
           ) : (
             <Text className="rounded-[20px] bg-card p-4 text-sm leading-6 text-muted-foreground">
-              No shipments yet. Add one when you order goods from a supplier.
+              No shipments yet. Tap + to add one when you order goods from a
+              supplier.
             </Text>
           )}
         </View>
       </ScrollView>
-      <View className="absolute inset-x-0 bottom-0 px-[18px] pb-8">
-        <Animated.View style={fadeStyle}>
-          <ActionButton icon="Plus" onPress={() => open("new")}>
-            New shipment
-          </ActionButton>
-        </Animated.View>
-      </View>
+      <ListCreateFab
+        accessibilityLabel="New shipment"
+        onPress={() => open("new")}
+        testID="shipments-new-fab"
+      />
     </View>
   )
 }
