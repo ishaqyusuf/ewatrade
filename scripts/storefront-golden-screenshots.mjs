@@ -19,7 +19,7 @@
  * Pixel baselines
  * ---------------
  * Only the flagship (catalog-v4@2.0.0) at 390 and 1280 px is pinned, home and
- * about for all 11 golden businesses. Each baseline is the full-page capture,
+ * about for all 12 golden businesses. Each baseline is the full-page capture,
  * cropped to the top 3000 CSS px, downscaled to half size and posterized to
  * 16-level colour steps, so the set stays
  * small (the report prints its size). A page fails when more than 0.1% of its
@@ -79,6 +79,7 @@ const FIXTURES = [
   "stock-and-variants",
   "light-brand",
   "dark-brand",
+  "tiny-shop",
 ]
 const PAGES = ["home", "about"]
 const VIEWPORTS = [

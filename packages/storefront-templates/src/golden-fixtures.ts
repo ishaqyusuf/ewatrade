@@ -25,6 +25,7 @@ export const GOLDEN_FIXTURE_NAMES = [
   "stock-and-variants",
   "light-brand",
   "dark-brand",
+  "tiny-shop",
 ] as const
 export type GoldenFixtureName = (typeof GOLDEN_FIXTURE_NAMES)[number]
 
@@ -391,8 +392,51 @@ function build(name: GoldenFixtureName): Omit<GoldenFixture, "name"> {
         capabilities: retailCapabilities,
         theme: { accent: "#1a1033", background: "#101010" },
       }
+    case "tiny-shop":
+      return {
+        purpose:
+          "A Tiny store: three priced products, no photos, pickup only, WhatsApp.",
+        resources: {
+          ...retail(
+            "Jawdah Feeds",
+            TINY_SHOP.map(([itemName, price, unit], index) =>
+              item({
+                id: `item-${index + 1}`,
+                name: itemName,
+                priceMinor: price,
+                category: null,
+                options: [
+                  {
+                    id: `item-${index + 1}-each`,
+                    name: "Standard",
+                    priceMinor: price,
+                    currencyCode: "NGN",
+                    availability: null,
+                    stock: "unknown",
+                    ...(unit ? { unit: { label: unit, scale: 0 } } : {}),
+                  },
+                ],
+              }),
+            ),
+            {},
+            {
+              description:
+                "Fresh eggs, broilers and day-old chicks from our farm in Barnawa, Kaduna.",
+            },
+          ),
+          commerce: { ...productCommerce, fulfilment: ["pickup"] },
+        },
+        capabilities: retailCapabilities,
+        theme: { accent: "#1f5c3a" },
+      }
   }
 }
+
+const TINY_SHOP = [
+  ["Crate of eggs", 450_000, "crate"],
+  ["Broiler chicken", 900_000, "bird"],
+  ["Day-old chicks", 85_000, null],
+] as const
 
 export function goldenFixture(name: GoldenFixtureName): GoldenFixture {
   return { name, ...build(name) }

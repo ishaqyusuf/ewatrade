@@ -439,6 +439,7 @@ function ServicePicker({
           <legend className="cv-sr">Choose a service</legend>
           {catalog.items.map((entry) => (
             <label key={entry.id} className="cv-pick">
+              {/* The native radio covers the whole row; the dot is drawn. */}
               <input
                 type="radio"
                 name={name}
@@ -446,6 +447,7 @@ function ServicePicker({
                 checked={picked === entry.id}
                 onChange={() => setPicked(entry.id)}
               />
+              <span className="cv-radio" aria-hidden="true" />
               <span className="cv-order-name">
                 <strong>{entry.name}</strong>
                 {itemMeta(entry) ? <small>{itemMeta(entry)}</small> : null}

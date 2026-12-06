@@ -358,6 +358,8 @@ export function ShopfrontHero({
     !cover &&
     categories.length >= 2 &&
     store.total >= 7 &&
+    // Mostly photo-less stores would get placeholder tiles: keep the hero plain.
+    store.photoCoverage >= 0.5 &&
     store.completeListing &&
     !store.hasHiddenItems &&
     items.length >= store.total
@@ -427,13 +429,23 @@ export function ShopfrontHero({
     </div>
   ) : null
   const chips = [
-    facts.pickup ? (
+    // Beside the Order card, whose head names the fulfilment, only the
+    // combined offer earns a chip.
+    order ? (
+      facts.pickup && facts.delivery ? (
+        <li key="both">
+          <ShopfrontIcon name="truck" />
+          {"Pickup & delivery"}
+        </li>
+      ) : null
+    ) : null,
+    facts.pickup && !order ? (
       <li key="pickup">
         <ShopfrontIcon name="pin" />
         Pickup
       </li>
     ) : null,
-    facts.delivery ? (
+    facts.delivery && !order ? (
       <li key="delivery">
         <ShopfrontIcon name="truck" />
         Delivery

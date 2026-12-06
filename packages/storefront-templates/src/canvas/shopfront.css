@@ -1165,7 +1165,9 @@
 .cv-shopfront .cv-order-name {
   flex: 1;
   min-width: 0;
+  min-height: 44px;
   display: grid;
+  align-content: center;
   gap: 1px;
   color: inherit;
   text-decoration: none;
@@ -1196,7 +1198,7 @@
 }
 .cv-shopfront .cv-order-cta {
   flex: none;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 14px;
 }
 .cv-shopfront .cv-sold {
@@ -1291,12 +1293,29 @@
 .cv-shopfront .cv-pick:hover {
   background: var(--cv-soft);
 }
+.cv-shopfront .cv-pick {
+  position: relative;
+}
 .cv-shopfront .cv-pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.cv-shopfront .cv-radio {
   flex: none;
   width: 20px;
   height: 20px;
-  margin: 0 0 0 4px;
-  accent-color: var(--cv-accent);
+  margin-left: 4px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px
+    color-mix(in srgb, var(--cv-ink) 35%, var(--cv-background));
+}
+.cv-shopfront .cv-pick input:checked + .cv-radio {
+  box-shadow: inset 0 0 0 6px var(--cv-accent);
 }
 .cv-shopfront .cv-order-empty {
   display: grid;
@@ -1434,8 +1453,10 @@
 }
 .cv-shopfront .cv-list-row > a {
   display: grid;
+  align-content: center;
   gap: 2px;
   min-width: 0;
+  min-height: 44px;
   color: inherit;
   text-decoration: none;
 }
@@ -1514,6 +1535,25 @@
     grid-column: 2;
     grid-row: 1 / span 2;
     min-width: 0;
+  }
+}
+@container cv (max-width: 360px) {
+  /* The narrowest phones: price under the name, the control beside both. */
+  .cv-shopfront .cv-order-list > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+  }
+  .cv-shopfront .cv-order-list > li > .cv-order-name {
+    grid-column: 1;
+  }
+  .cv-shopfront .cv-order-list > li > .cv-order-price {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .cv-shopfront .cv-order-list > li > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
   }
 }
 @container cv (min-width: 641px) and (max-width: 900px) {
