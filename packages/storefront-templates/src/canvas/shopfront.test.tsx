@@ -76,12 +76,15 @@ test("Catalog renders the shopfront with counted chips and service requests", ()
   const home = render(snapshot("mixed-catalog"))
   expect(home).toContain("cv-shopfront")
   expect(home).toContain("--cv-on-accent:#ffffff")
-  expect(home).toContain("Browse products")
+  expect(home).toContain("Shop all 40")
+  expect(home).toContain('aria-label="Shop by category"')
   expect(home).toMatch(/Fabrics<span>10<\/span>/)
   expect(home).toContain('class="cv-filter"')
   expect(home).toContain('aria-label="Enquire on WhatsApp"')
   const services = render(snapshot("services-only"))
-  expect(services).toContain('aria-label="Request Wash and fold (per bag)"')
+  // Five services: picked in the hero's Book a service card.
+  expect(services).toContain("Book a service")
+  expect(services).toMatch(/type="radio"[^>]*value="service-1"/)
   // The description mentions pickup; only the commerce flags make a chip.
   expect(services).not.toContain("Pickup</li>")
   expect(services).not.toContain("Pickup &amp; delivery ·")
@@ -106,7 +109,7 @@ test("no WhatsApp action when enquiries are not allowed", () => {
 
 test("an empty catalog is a tinted card without counts", () => {
   const html = render(snapshot("empty-catalog"))
-  expect(html).toContain('class="cv-empty"')
+  expect(html).toContain('class="cv-order cv-order-empty"')
   expect(html).toContain("Ask what&#x27;s coming")
   expect(html).not.toContain("Browse products")
   expect(html).not.toContain("0 products")
@@ -130,4 +133,108 @@ test("About, which loads no catalog, never claims the shop is empty", () => {
   expect(about.steps[0]?.text).toBe("See what is available and what it costs.")
   const empty = shopfrontFacts(snapshot("empty-catalog"))
   expect(empty.steps[0]?.text ?? "").not.toContain("See what is available")
+})
+
+/** A Jawdah-like Tiny store: three photo-less products, pickup, WhatsApp. */
+function jawdah(
+  patch: (value: StorefrontClientSnapshot) => StorefrontClientSnapshot = (
+    value,
+  ) => value,
+) {
+  return snapshot("single-item", undefined, (value) => {
+    const base = value.resources.catalog.items[0]
+    if (!base) throw new Error("Missing fixture item.")
+    const items = (
+      [
+        ["eggs", "Crate of eggs", 450_000],
+        ["broiler", "Broiler chicken", 900_000],
+        ["chicks", "Day-old chicks", 85_000],
+      ] as const
+    ).map(([id, name, price]) => {
+      const { photoUrl: _photo, photos: _photos, ...rest } = base
+      return {
+        ...rest,
+        id,
+        name,
+        category: null,
+        priceMinor: price,
+        options: [
+          {
+            id: `${id}-each`,
+            name: "Each",
+            priceMinor: price,
+            currencyCode: "NGN",
+            availability: null,
+            stock: "unknown" as const,
+          },
+        ],
+      }
+    })
+    return patch({
+      ...value,
+      resources: {
+        ...value.resources,
+        business: { ...value.resources.business, name: "Jawdah Feeds" },
+        catalog: {
+          ...value.resources.catalog,
+          items,
+          categories: [],
+          offeringCounts: { products: 3, services: 0 },
+        },
+        commerce: value.resources.commerce
+          ? { ...value.resources.commerce, fulfilment: ["pickup"] }
+          : undefined,
+      },
+    })
+  })
+}
+
+test("a Tiny store is ordered from the hero's Order card, not a Browse button", () => {
+  const html = render(jawdah())
+  expect(html).toContain("cv-hero-order")
+  expect(html).toContain('aria-label="Add Crate of eggs"')
+  expect(html).toContain("Order on WhatsApp")
+  expect(html).toContain("Send an order")
+  expect(html).toContain("Pickup</span>")
+  expect(html).toContain("Pick what you need")
+  // No grid beside it to scroll to, and no duplicate contact card.
+  for (const absent of [
+    "Browse products",
+    "Shop all",
+    'class="cv-grid',
+    'href="#collection"',
+    "Questions before",
+  ])
+    expect(html).not.toContain(absent)
+})
+
+test("without WhatsApp the order request is the primary action", () => {
+  const html = render(
+    jawdah((value) => ({
+      ...value,
+      capabilities: {
+        ...value.capabilities,
+        whatsappEnquiry: { available: false, reason: "Off." },
+      },
+    })),
+  )
+  expect(html).not.toContain("Order on WhatsApp")
+  expect(html).toMatch(/class="cv-btn cv-btn-solid cv-wide"[^>]*>Send an order/)
+  // Without order requests, the steppers only shape the WhatsApp draft.
+  const whatsappOnly = render(
+    jawdah((value) => ({
+      ...value,
+      resources: { ...value.resources, commerce: undefined },
+    })),
+  )
+  expect(whatsappOnly).toContain('aria-label="Add Day-old chicks"')
+  expect(whatsappOnly).toContain("Order on WhatsApp")
+  expect(whatsappOnly).not.toContain("Send an order")
+})
+
+test("Small and Full stores keep the hero and the grid", () => {
+  const html = render(snapshot("mixed-catalog"))
+  expect(html).not.toContain("cv-hero-order")
+  expect(html).toContain('class="cv-grid')
+  expect(html).toContain('href="#collection"')
 })

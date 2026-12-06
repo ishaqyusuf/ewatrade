@@ -76,12 +76,27 @@ describe("golden rules", () => {
   })
 
   test("an empty shop says so without a broken possessive", () => {
+    // Store-shape 02: the hero's card says it, with the WhatsApp ask when allowed.
     const visible = text(render(goldenFixture("empty-catalog"), "home"))
-    expect(visible).toContain("The collection is being prepared")
-    expect(visible).toContain(
+    expect(visible).toContain("First products are on the way")
+    expect(visible).toContain("Message us to hear what's coming and when.")
+    expect(visible).not.toContain("Search")
+    const quiet = goldenFixture("empty-catalog")
+    const offline = text(
+      render(
+        {
+          ...quiet,
+          capabilities: {
+            ...quiet.capabilities,
+            whatsappEnquiry: { available: false, reason: "Off." },
+          },
+        },
+        "home",
+      ),
+    )
+    expect(offline).toContain(
       "Check back soon for new pieces from Ada Fabrics.",
     )
-    expect(visible).not.toContain("Search")
   })
 
   test("small shops get no search, filters or sort; big ones do", () => {
@@ -95,9 +110,10 @@ describe("golden rules", () => {
       )
   })
 
-  test("a services-only business gets a Services heading and no stock filter", () => {
+  test("a small services-only business books from the hero, with no stock filter", () => {
     const visible = text(render(goldenFixture("services-only"), "home"))
-    expect(visible).toContain("Services")
+    expect(visible).toContain("Book a service")
+    expect(visible).toContain("How requests work")
     expect(visible).not.toContain("Products & services")
     expect(visible).not.toContain("Out of stock")
     expect(visible).toContain("Ask for price")
@@ -141,7 +157,8 @@ describe("golden rules", () => {
   })
 
   test("the heading names the one kind listed even without host counts", () => {
-    const base = goldenFixture("single-item")
+    // Eight items: a Small store, so the grid and its heading stay.
+    const base = goldenFixture("light-brand")
     const { offeringCounts: _counts, ...catalog } = base.resources.catalog
     const visible = text(
       render({ ...base, resources: { ...base.resources, catalog } }, "home"),

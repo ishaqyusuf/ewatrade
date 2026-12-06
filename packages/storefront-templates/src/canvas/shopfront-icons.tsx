@@ -50,6 +50,8 @@ const paths = {
   spark: (
     <path d="M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M6 18l2.5-2.5m7-7L18 6" />
   ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
 }
 
 export type ShopfrontIconName = keyof typeof paths

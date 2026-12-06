@@ -48,22 +48,26 @@ export function useQuickAddToBag(item: Item | null, optionId?: string) {
   const option = item ? quickAddOption(item, optionId) : null
   if (!commerce?.ordering || !item || !option) return null
   return () => {
-    const scale = option.unit?.scale ?? 0
-    const failure = commerce.addToBag({
-      itemId: item.id,
-      offeringId: option.id,
-      quantity: "1",
-      priceMinor: option.priceMinor,
-      currencyCode: option.currencyCode,
-      itemName: item.name.slice(0, 160),
-      optionName: item.options.length > 1 ? option.name.slice(0, 160) : "",
-      unitLabel: option.unit?.label ?? null,
-      scale,
-      photoUrl: option.photoUrl ?? item.photoUrl ?? null,
-      illustrationId: item.illustrationId,
-    })
+    const failure = commerce.addToBag(quickAddLine(item, option))
     if (!failure) commerce.setBagOpen(true)
     return failure
+  }
+}
+
+/** One of `option` as a bag line: what every one-tap add puts in the bag. */
+export function quickAddLine(item: Item, option: Item["options"][number]) {
+  return {
+    itemId: item.id,
+    offeringId: option.id,
+    quantity: "1",
+    priceMinor: option.priceMinor,
+    currencyCode: option.currencyCode,
+    itemName: item.name.slice(0, 160),
+    optionName: item.options.length > 1 ? option.name.slice(0, 160) : "",
+    unitLabel: option.unit?.label ?? null,
+    scale: option.unit?.scale ?? 0,
+    photoUrl: option.photoUrl ?? item.photoUrl ?? null,
+    illustrationId: item.illustrationId,
   }
 }
 

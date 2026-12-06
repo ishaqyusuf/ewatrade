@@ -116,6 +116,31 @@ export function productWhatsAppUrl(
   return url.toString().length <= 4096 ? url.toString() : null
 }
 
+/**
+ * A customer-controlled WhatsApp order draft: one line per picked item and the
+ * listed total when every price is known. Nothing is sent or stored here; the
+ * customer edits and sends the message themselves.
+ */
+export function orderWhatsAppUrl(
+  phone: string | null,
+  lines: readonly { name: string; quantity: string }[],
+  storeUrl: string,
+  total: string | null,
+) {
+  if (!phone || !/^\+[1-9]\d{6,14}$/.test(phone)) return null
+  if (!lines.length || lines.length > 20) return null
+  const entries = lines.map(
+    (line) =>
+      `${line.quantity.trim()} × ${line.name.replace(/\s+/g, " ").trim().slice(0, 160)}`,
+  )
+  const url = new URL(`https://wa.me/${phone.slice(1)}`)
+  url.searchParams.set(
+    "text",
+    `Hello, I’d like to order:\n${entries.join("\n")}${total ? `\nTotal: ${total}` : ""}\n${storeUrl}`,
+  )
+  return url.toString().length <= 4096 ? url.toString() : null
+}
+
 /** Selected IDs are hints; labels must come from this item's current public options. */
 export function itemWhatsAppUrl(
   phone: string | null,

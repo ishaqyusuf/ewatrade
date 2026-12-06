@@ -2,10 +2,16 @@
 
 import { StorefrontBrandMark } from "@ewatrade/storefront-runtime/brand-mark"
 import { useOptionalStorefrontCommerce } from "@ewatrade/storefront-runtime/commerce/provider"
+import { storefrontInitials } from "@ewatrade/storefront-runtime/presentation"
 import type { StorefrontClientSnapshot } from "@ewatrade/storefront-runtime/server"
 import type { CSSProperties, ReactNode } from "react"
 import type { StorefrontComposition } from "../../../storefront-contracts/src/manifest"
-import type { StorefrontBusinessLogo } from "../../../storefront-contracts/src/resources"
+import type {
+  PublicCatalogItem,
+  StorefrontBusinessLogo,
+  StorefrontCategory,
+} from "../../../storefront-contracts/src/resources"
+import { catalogListingHref } from "../shared/catalog-listing"
 import { storeFacts } from "../shared/store-facts"
 import { useTemplateActions } from "../shared/template-actions"
 import { useNavigation } from "../shared/template-host"
@@ -58,8 +64,22 @@ export function shopfrontThemeStyle(theme: StorefrontComposition["theme"]) {
   } as CSSProperties
 }
 
+/**
+ * Workshop store-shape 02: an Empty or Tiny store whose whole visible catalog
+ * is on this page is shopped from the hero's Order card instead of a grid.
+ */
+export function shopfrontOrderInHero(snapshot: StorefrontClientSnapshot) {
+  const facts = storeFacts(snapshot)
+  return (
+    (facts.band === "empty" || facts.band === "tiny") &&
+    facts.completeListing &&
+    snapshot.resources.catalog.items.length >= facts.total
+  )
+}
+
 export function shopfrontFacts(snapshot: StorefrontClientSnapshot) {
   const facts = storeFacts(snapshot)
+  const picking = shopfrontOrderInHero(snapshot)
   const { total, known } = facts
   // An unknown or empty store is worded as a general catalog.
   const offer = facts.offer === "empty" ? "mixed" : facts.offer
@@ -87,9 +107,11 @@ export function shopfrontFacts(snapshot: StorefrontClientSnapshot) {
       title:
         offer === "services"
           ? "Choose a service"
-          : offer === "products"
-            ? "Browse the products"
-            : "Browse the catalog",
+          : picking
+            ? "Pick what you need"
+            : offer === "products"
+              ? "Browse the products"
+              : "Browse the catalog",
       // Pages such as About load no catalog: an empty list there is unknown,
       // not empty, so only known counts may say nothing is listed yet.
       text:
@@ -136,6 +158,8 @@ export function shopfrontFacts(snapshot: StorefrontClientSnapshot) {
         : offer === "products"
           ? "Browse products"
           : "Browse the catalog",
+    stepsHeading:
+      offer === "services" ? "How requests work" : "How ordering works",
     // One step alone is no "how it works".
     steps: steps.length > 1 ? steps : [],
   }
@@ -201,6 +225,7 @@ export function ShopfrontHeader({
 }: {
   name: string
   logo?: StorefrontBusinessLogo | null
+  /** Pages worth a link: About drops out when it has nothing written to say. */
   pages: readonly { key: string }[]
   current: string
   domain: string
@@ -228,18 +253,21 @@ export function ShopfrontHeader({
             <strong>{name}</strong>
           </StorefrontBrandMark>
         </a>
-        <nav aria-label="Storefront pages">
-          {pages.map((entry) => (
-            <a
-              key={entry.key}
-              href={entry.key === "home" ? "/" : `/${entry.key}`}
-              aria-current={current === entry.key ? "page" : undefined}
-              onClick={go(entry.key)}
-            >
-              {entry.key === "home" ? "Home" : "About"}
-            </a>
-          ))}
-        </nav>
+        {/* Home alone is no navigation. */}
+        {pages.length > 1 ? (
+          <nav aria-label="Storefront pages">
+            {pages.map((entry) => (
+              <a
+                key={entry.key}
+                href={entry.key === "home" ? "/" : `/${entry.key}`}
+                aria-current={current === entry.key ? "page" : undefined}
+                onClick={go(entry.key)}
+              >
+                {entry.key === "home" ? "Home" : "About"}
+              </a>
+            ))}
+          </nav>
+        ) : null}
         <div className="cv-header-actions">
           <button
             type="button"
@@ -284,12 +312,26 @@ export function ShopfrontHeader({
   )
 }
 
+/** Items in a root category or any of its subcategories. */
+export function shopfrontCategoryItems(
+  items: readonly PublicCatalogItem[],
+  category: StorefrontCategory,
+) {
+  return items.filter(
+    (item) =>
+      item.category &&
+      (item.category.id === category.id ||
+        category.subcategories?.some((sub) => sub.id === item.category?.id)),
+  )
+}
+
 export function ShopfrontHero({
   snapshot,
   headline,
   tagline,
   cover,
   browse,
+  order,
   domain,
 }: {
   snapshot: StorefrontClientSnapshot
@@ -298,20 +340,82 @@ export function ShopfrontHero({
   cover: { url: string } | null
   /** The page lists the catalog, so Browse has somewhere to go. */
   browse: boolean
+  /** Store-shape 02: the Order card that replaces media and Browse on small stores. */
+  order?: ReactNode
   domain: string
 }) {
   const facts = shopfrontFacts(snapshot)
+  const { store } = facts
   const { enquiryHref } = useShopfrontEnquiry(domain)
-  const browsable = browse && snapshot.resources.catalog.items.length > 0
-  const photos = snapshot.resources.catalog.items
-    .filter((item) => item.photoUrl)
-    .slice(0, 3)
-  const media = cover ? (
+  const { items, categories } = snapshot.resources.catalog
+  const sold = store.allSoldOut
+  const browsable = !order && browse && items.length > 0 && !sold
+  const photos = items.filter((item) => item.photoUrl).slice(0, 3)
+  // Category tiles need every item loaded, so their counts are whole.
+  const tiles =
+    browse &&
+    !order &&
+    !cover &&
+    categories.length >= 2 &&
+    store.total >= 7 &&
+    store.completeListing &&
+    !store.hasHiddenItems &&
+    items.length >= store.total
+      ? categories.slice(0, 5).flatMap((category) => {
+          const listed = shopfrontCategoryItems(items, category)
+          return listed.length
+            ? [
+                {
+                  category,
+                  count: listed.length,
+                  photo: listed.find((item) => item.photoUrl)?.photoUrl,
+                },
+              ]
+            : []
+        })
+      : []
+  const noun =
+    facts.offer === "services"
+      ? ["service", "services"]
+      : facts.offer === "products"
+        ? ["product", "products"]
+        : ["item", "items"]
+  const media = order ? (
+    order
+  ) : cover ? (
     <div className="cv-mosaic cv-mosaic-1">
       <div className="cv-mosaic-tile">
         <img src={cover.url} alt="" width={1200} height={900} />
       </div>
     </div>
+  ) : tiles.length >= 2 ? (
+    <nav
+      className={`cv-cats cv-cats-${tiles.length}`}
+      aria-label="Shop by category"
+    >
+      {tiles.map(({ category, count, photo }) => (
+        <a
+          key={category.id}
+          className="cv-cat"
+          href={`${catalogListingHref(category.id)}#collection`}
+        >
+          <span className="cv-cat-img" aria-hidden="true">
+            {photo ? (
+              <img src={photo} alt="" loading="lazy" />
+            ) : (
+              <span className="sf-tile-initials">
+                {storefrontInitials(category.name)}
+              </span>
+            )}
+          </span>
+          <span className="cv-cat-text">
+            <strong>{category.name}</strong>
+            <small>{`${count} ${count === 1 ? noun[0] : noun[1]}`}</small>
+          </span>
+          <ShopfrontIcon name="arrow" />
+        </a>
+      ))}
+    </nav>
   ) : photos.length ? (
     // The same photos are named in the grid below, so these stay decorative.
     <div className={`cv-mosaic cv-mosaic-${photos.length}`} aria-hidden="true">
@@ -335,7 +439,8 @@ export function ShopfrontHero({
         Delivery
       </li>
     ) : null,
-    facts.countLabel ? (
+    // The Order card lists every item, and Shop all names the total.
+    facts.countLabel && !order && !tiles.length ? (
       <li key="count">
         <ShopfrontIcon name="spark" />
         {facts.countLabel}
@@ -343,20 +448,40 @@ export function ShopfrontHero({
     ) : null,
   ].filter(Boolean)
   return (
-    <div className={`cv-hero${media ? "" : " cv-hero-solo"}`}>
+    <div
+      className={`cv-hero${media ? "" : " cv-hero-solo"}${order ? " cv-hero-order" : ""}${tiles.length >= 2 ? " cv-hero-cats" : ""}`}
+    >
       <div className="cv-hero-copy">
+        {sold ? (
+          <div className="cv-soldout">
+            <p>
+              <strong>Everything is sold out right now.</strong>
+            </p>
+            {enquiryHref ? (
+              <WhatsAppLink
+                href={enquiryHref}
+                className="cv-btn"
+                label="Ask on WhatsApp when it's back"
+              >
+                Ask when it's back
+              </WhatsAppLink>
+            ) : null}
+          </div>
+        ) : null}
         {chips.length ? <ul className="cv-facts">{chips}</ul> : null}
         <h1>{headline}</h1>
         <p className="cv-lede">{tagline}</p>
-        {browsable || enquiryHref ? (
+        {!order && (browsable || (enquiryHref && !sold)) ? (
           <div className="cv-cta-row">
             {browsable ? (
               <a className="cv-btn cv-btn-solid" href="#collection">
-                {facts.browseLabel}
+                {facts.countLabel && store.total >= 2
+                  ? `Shop all ${store.total}`
+                  : facts.browseLabel}
                 <ShopfrontIcon name="arrow" />
               </a>
             ) : null}
-            {enquiryHref ? (
+            {enquiryHref && !sold ? (
               <WhatsAppLink
                 href={enquiryHref}
                 className="cv-btn cv-btn-line"
@@ -371,6 +496,29 @@ export function ShopfrontHero({
       {media}
     </div>
   )
+}
+
+/** "How ordering works", built only from the store's real channels. */
+export function ShopfrontSteps({
+  snapshot,
+}: { snapshot: StorefrontClientSnapshot }) {
+  const { steps, stepsHeading } = shopfrontFacts(snapshot)
+  return steps.length ? (
+    <div className="cv-steps">
+      <h2>{stepsHeading}</h2>
+      <ol>
+        {steps.map((step, index) => (
+          <li key={step.title}>
+            <span className="cv-step-number" aria-hidden="true">
+              {index + 1}
+            </span>
+            <h3>{step.title}</h3>
+            <p>{step.text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  ) : null
 }
 
 export function ShopfrontStory({
@@ -389,7 +537,6 @@ export function ShopfrontStory({
   /** Published pages leave out a story with nothing real to tell. */
   showStory: boolean
 }) {
-  const { steps } = shopfrontFacts(snapshot)
   const photo = snapshot.resources.catalog.items.find((item) => item.photoUrl)
   const media = cover ? (
     <img src={cover.url} alt="" width={1200} height={900} />
@@ -408,22 +555,7 @@ export function ShopfrontStory({
           {media ? <div className="cv-story-media">{media}</div> : null}
         </div>
       ) : null}
-      {steps.length ? (
-        <div className="cv-steps">
-          <h2>How ordering works</h2>
-          <ol>
-            {steps.map((step, index) => (
-              <li key={step.title}>
-                <span className="cv-step-number" aria-hidden="true">
-                  {index + 1}
-                </span>
-                <h3>{step.title}</h3>
-                <p>{step.text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      ) : null}
+      <ShopfrontSteps snapshot={snapshot} />
     </>
   )
 }

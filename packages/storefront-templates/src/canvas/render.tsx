@@ -11,7 +11,7 @@ import { MarketHallDetail } from "../market-hall/render"
 import { ServiceConciergeHeader } from "../service-concierge/render"
 import { TemplateActions, TemplateHost } from "../shared/commerce"
 import { onAccentColor, readableCanvasColors } from "../shared/theme"
-import { portableFamily, portableSectionKind } from "./catalog"
+import { portableFamily, portableSection, portableSectionKind } from "./catalog"
 import type { CanvasEditing } from "./copy"
 import { CanvasSection } from "./section"
 import { ShopfrontHeader, isShopfront } from "./shopfront"
@@ -59,6 +59,38 @@ export function canvasThemeStyle(
 }
 
 /**
+ * Whether About has anything the business wrote: its description, a story,
+ * a customer quote or a FAQ question that is not the template's filler.
+ */
+export function shopfrontAboutHasText(
+  snapshot: StorefrontClientSnapshot,
+): boolean {
+  if (snapshot.resources.business.description?.trim()) return true
+  const about = snapshot.composition.pages.find((page) => page.key === "about")
+  return !!about?.sections.some((section) => {
+    if (!section.visible) return false
+    const kind = portableSectionKind(section.type)
+    const written = (field: string) => {
+      const value = String(section.settings[field] ?? "").trim()
+      const filler = portableSection(section.type)?.fields.find(
+        (entry) => entry.key === field,
+      )?.default
+      return !!value && value !== String(filler ?? "").trim()
+    }
+    const numbered = ["one", "two", "three"]
+    return kind === "story"
+      ? written("tagline")
+      : kind === "quotes"
+        ? numbered.some((n) => written(`quote-${n}`))
+        : kind === "faq"
+          ? numbered.some(
+              (n) => written(`question-${n}`) || written(`answer-${n}`),
+            )
+          : false
+  })
+}
+
+/**
  * The template's own site frame: themed root, header, main and footer. Pages
  * fill it with sections; checkout, receipt and other feature pages fill it with
  * the shared journey, so they keep the store's brand. `current` is the active
@@ -94,7 +126,13 @@ export function CanvasChrome({
         <ShopfrontHeader
           name={resources.business.name}
           logo={resources.business.logo}
-          pages={composition.pages}
+          // Published pages drop an About with nothing written; the editor
+          // keeps it so the business can open the page and fill it in.
+          pages={
+            onPageChange || shopfrontAboutHasText(snapshot)
+              ? composition.pages
+              : composition.pages.filter((page) => page.key !== "about")
+          }
           current={current ?? ""}
           domain={domain}
           onPageChange={onPageChange}

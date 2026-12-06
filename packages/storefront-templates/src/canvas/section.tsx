@@ -26,11 +26,14 @@ import { Rotation, phraseKeys } from "./rotation"
 import {
   ShopfrontContact,
   ShopfrontHero,
+  ShopfrontSteps,
   ShopfrontStory,
   isShopfront,
   shopfrontFacts,
+  shopfrontOrderInHero,
 } from "./shopfront"
 import { ShopfrontCollection } from "./shopfront-collection"
+import { ShopfrontOrderCard } from "./shopfront-order"
 
 /** Shared section render: library previews, editor and published pages use the same markup. */
 export function CanvasSection({
@@ -77,25 +80,47 @@ export function CanvasSection({
   const cover = storefrontDesignAsset(section.settings.cover)
   const concierge = snapshot.composition.template.key === "service-concierge"
   const shopfront = isShopfront(snapshot.composition.template, source)
+  const pageSections =
+    snapshot.composition.pages.find((page) =>
+      page.sections.some((entry) => entry.id === section.id),
+    )?.sections ?? []
+  const onPage = (wanted: string) =>
+    pageSections.some(
+      (entry) => entry.visible && portableSectionKind(entry.type) === wanted,
+    )
+  // Store-shape 02: a small store is shopped from the hero's Order card, so
+  // the grid and the contact card beside it step aside. Library thumbnails
+  // load a slice of the catalog and keep the regular layout.
+  const orderInHero =
+    shopfront && !thumbnail && onPage("intro") && shopfrontOrderInHero(snapshot)
   let body: ReactNode
   if (shopfront && kind === "intro") {
-    const pageSections =
-      snapshot.composition.pages.find((page) =>
-        page.sections.some((entry) => entry.id === section.id),
-      )?.sections ?? []
     body = (
       <ShopfrontHero
         snapshot={snapshot}
         headline={copy("headline", business.name)}
         tagline={copy("tagline", business.description ?? "", true)}
         cover={cover ?? null}
-        browse={pageSections.some(
-          (entry) =>
-            entry.visible && portableSectionKind(entry.type) === "collection",
-        )}
+        browse={onPage("collection")}
+        order={
+          orderInHero ? (
+            <ShopfrontOrderCard
+              facts={shopfrontFacts(snapshot).store}
+              domain={domain}
+              syncUrl={syncUrl && !editing && !thumbnail}
+            />
+          ) : undefined
+        }
         domain={domain}
       />
     )
+  } else if (shopfront && orderInHero && kind === "collection") {
+    // The Order card lists the catalog; this slot says how ordering works.
+    const { steps, store } = shopfrontFacts(snapshot)
+    if (!steps.length || !store.total) return null
+    body = <ShopfrontSteps snapshot={snapshot} />
+  } else if (shopfront && orderInHero && kind === "contact" && !editing) {
+    return null
   } else if (shopfront && kind === "story") {
     const showStory = !(
       live &&

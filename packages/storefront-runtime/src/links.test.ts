@@ -2,6 +2,7 @@ import { expect, test } from "bun:test"
 import { storefrontActionSchema } from "../../storefront-contracts/src/actions"
 import {
   itemWhatsAppUrl,
+  orderWhatsAppUrl,
   productWhatsAppUrl,
   serviceRequestUrl,
   storefrontListingHref,
@@ -139,4 +140,40 @@ test("multiple option navigation carries every distinct public offering and refu
     ["two", "one"],
   ])
     expect(serviceRequestUrl(origin, entry, item, "one", choices)).toBeNull()
+})
+
+test("WhatsApp order drafts list each line and only a known total", () => {
+  const store = "https://jawdah.ewatrade.shop/"
+  const href = orderWhatsAppUrl(
+    "+2348031234567",
+    [
+      { name: "Crate of  eggs", quantity: "2" },
+      { name: "Day-old chicks", quantity: "10" },
+    ],
+    store,
+    "₦17,500",
+  )
+  if (!href) throw new Error("Expected an order draft")
+  expect(href.startsWith("https://wa.me/2348031234567?")).toBe(true)
+  expect(new URL(href).searchParams.get("text")).toBe(
+    `Hello, I’d like to order:\n2 × Crate of eggs\n10 × Day-old chicks\nTotal: ₦17,500\n${store}`,
+  )
+  const unknown = orderWhatsAppUrl(
+    "+2348031234567",
+    [{ name: "Broiler", quantity: "1" }],
+    store,
+    null,
+  )
+  expect(
+    new URL(unknown ?? "https://x").searchParams.get("text"),
+  ).not.toContain("Total")
+  expect(
+    orderWhatsAppUrl(
+      "08031234567",
+      [{ name: "A", quantity: "1" }],
+      store,
+      null,
+    ),
+  ).toBeNull()
+  expect(orderWhatsAppUrl("+2348031234567", [], store, null)).toBeNull()
 })
