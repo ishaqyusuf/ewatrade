@@ -1,7 +1,6 @@
 import { BottomSearchFooter } from "@/components/mobile/bottom-search-footer"
 import { EmptyState } from "@/components/mobile/empty-state"
 import { ListCreateFab } from "@/components/mobile/list-create-fab"
-import { getListCreateFabFooterOffset } from "@/components/mobile/list-create-fab-model"
 import { ListSkeleton } from "@/components/mobile/loading-skeletons"
 import { SearchFold, useSearchFold } from "@/components/mobile/search-fold"
 import { StatusBanner } from "@/components/mobile/status-banner"
@@ -19,7 +18,6 @@ import {
 } from "react-native"
 import { FlatList } from "react-native-css/components/FlatList"
 import { ScrollView } from "react-native-css/components/ScrollView"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
 import {
   ClassicWorkspaceHeader,
   ClassicWorkspaceRow,
@@ -198,7 +196,6 @@ export function BusinessSwitchContent({ onComplete }: SwitchProps) {
   const [footerHeight, setFooterHeight] = useState(88)
   const scrollHide = useBottomSearchScroll()
   const searchFold = useSearchFold(vm.search)
-  const insets = useSafeAreaInsets()
   const discovered = useRef(false)
   if (shouldShowListSearch(vm.businesses.length) || vm.search)
     discovered.current = true
@@ -230,14 +227,6 @@ export function BusinessSwitchContent({ onComplete }: SwitchProps) {
       ) : null}
       <ListCreateFab
         accessibilityLabel="Add a new business"
-        bottomOffset={
-          searchVisible && !(scrollHide.hidden && !vm.search)
-            ? getListCreateFabFooterOffset({
-                bottomInset: insets.bottom,
-                footerHeight,
-              })
-            : 0
-        }
         disabled={!vm.canCreate}
         onPress={vm.openCreate}
         testID="business-add-fab"

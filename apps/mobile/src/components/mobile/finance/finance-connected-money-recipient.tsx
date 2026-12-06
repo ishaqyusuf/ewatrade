@@ -10,6 +10,7 @@ import { StatusBanner } from "@/components/mobile/status-banner"
 import { useModal } from "@/components/ui/modal"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { useTRPC } from "@/trpc/client"
 import { useMutation } from "@tanstack/react-query"
 import { useState } from "react"
@@ -116,6 +117,8 @@ export function FinanceConnectedMoneyRecipient({
             value={search}
           />
           <FlatList
+            onScroll={noteFloatingScroll}
+            scrollEventThrottle={16}
             data={visible}
             keyExtractor={(bank) => bank.code}
             keyboardShouldPersistTaps="handled"

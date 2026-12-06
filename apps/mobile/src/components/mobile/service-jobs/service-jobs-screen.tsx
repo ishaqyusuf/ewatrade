@@ -7,13 +7,12 @@ import { Icon } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { View } from "@/components/ui/view"
 import { useBottomSearchScroll } from "@/hooks/use-bottom-search-scroll"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { VariableContextProvider } from "nativewind"
 import { useLayoutEffect, useRef, useState } from "react"
 import { Keyboard, type ScrollView } from "react-native"
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { ListCreateFab } from "../list-create-fab"
-import { getListCreateFabFooterOffset } from "../list-create-fab-model"
 import { useSearchFold } from "../search-fold"
 import { SearchFooterScope, SearchFooterSpacer } from "../search-footer-scope"
 import { ServiceAction } from "./service-action"
@@ -70,7 +69,6 @@ export function ServiceJobsContent(props: ServiceJobsProps = {}) {
   const [footerHeight, setFooterHeight] = useState(88)
   const scrollHide = useBottomSearchScroll()
   const searchFold = useSearchFold(model.search)
-  const insets = useSafeAreaInsets()
   const {
     creating,
     selectedJob,
@@ -260,6 +258,8 @@ export function ServiceJobsContent(props: ServiceJobsProps = {}) {
           >
             {creating || selectedJobId ? (
               <KeyboardAwareScrollView
+                onScroll={noteFloatingScroll}
+                scrollEventThrottle={16}
                 ref={scroll}
                 bottomOffset={12}
                 extraKeyboardSpace={0}
@@ -357,14 +357,6 @@ export function ServiceJobsContent(props: ServiceJobsProps = {}) {
                     isOfflineMode
                       ? "New service, needs a connection"
                       : "New service"
-                  }
-                  bottomOffset={
-                    scrollHide.hidden && !search
-                      ? 0
-                      : getListCreateFabFooterOffset({
-                          bottomInset: insets.bottom,
-                          footerHeight,
-                        })
                   }
                   disabled={isOfflineMode}
                   onPress={() => {

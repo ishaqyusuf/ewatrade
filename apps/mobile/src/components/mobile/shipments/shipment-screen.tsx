@@ -4,6 +4,10 @@ import { FormField } from "@/components/mobile/form-field"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
+import {
+  noteFloatingScroll,
+  useFloatingScrollFade,
+} from "@/lib/floating-scroll-fade"
 import { shipmentLineProgress } from "@/lib/shipment-line-progress"
 import { useTRPC } from "@/trpc/client"
 import { getCurrencySymbol } from "@ewatrade/utils"
@@ -28,6 +32,7 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { type Href, useRouter } from "expo-router"
 import { useState } from "react"
 import { ScrollView, View } from "react-native"
+import Animated from "react-native-reanimated"
 import { FinanceFormBody } from "../finance/finance-form-body"
 import {
   type FinanceWorkspace,
@@ -204,6 +209,7 @@ function RecordView({
   const [error, setError] = useState<string | null>(null)
   const confirm = useMutation(trpc.finance.shipments.confirm.mutationOptions())
   const reopen = useMutation(trpc.finance.shipments.reopen.mutationOptions())
+  const fadeStyle = useFloatingScrollFade()
   const expected = sum(d.lines, "expectedQuantity")
   const ended = d.status === "CANCELLED" || d.status === "CLOSED_SHORT"
   const received = sum(d.lines, "receivedQuantity")
@@ -239,6 +245,8 @@ function RecordView({
     <View className="flex-1">
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 140 }}
+        onScroll={noteFloatingScroll}
+        scrollEventThrottle={16}
       >
         <View className="gap-4">
           <Text className="text-sm text-muted-foreground">
@@ -355,29 +363,31 @@ function RecordView({
           ) : null}
         </View>
       </ScrollView>
-      <View className="absolute inset-x-0 bottom-0 gap-2 px-[18px] pb-8">
-        {draft ? (
-          <ActionButton
-            isLoading={confirm.isPending}
-            onPress={() => void run("confirm")}
-          >
-            Confirm shipment
-          </ActionButton>
-        ) : null}
-        {open && canReopen ? (
-          <ActionButton
-            variant="outline"
-            isLoading={reopen.isPending}
-            onPress={() => void run("reopen")}
-          >
-            Reopen to edit
-          </ActionButton>
-        ) : null}
-        {open ? (
-          <ActionButton icon="Download" onPress={() => onStep("arrival")}>
-            Record arrival
-          </ActionButton>
-        ) : null}
+      <View className="absolute inset-x-0 bottom-0 px-[18px] pb-8">
+        <Animated.View style={[{ gap: 8 }, fadeStyle]}>
+          {draft ? (
+            <ActionButton
+              isLoading={confirm.isPending}
+              onPress={() => void run("confirm")}
+            >
+              Confirm shipment
+            </ActionButton>
+          ) : null}
+          {open && canReopen ? (
+            <ActionButton
+              variant="outline"
+              isLoading={reopen.isPending}
+              onPress={() => void run("reopen")}
+            >
+              Reopen to edit
+            </ActionButton>
+          ) : null}
+          {open ? (
+            <ActionButton icon="Download" onPress={() => onStep("arrival")}>
+              Record arrival
+            </ActionButton>
+          ) : null}
+        </Animated.View>
       </View>
     </View>
   )

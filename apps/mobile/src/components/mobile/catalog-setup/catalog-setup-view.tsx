@@ -13,6 +13,7 @@ import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { useAuthContext } from "@/hooks/use-auth"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import {
   findCatalogOptionSuggestion,
   getCatalogOptionValueHint,
@@ -186,7 +187,12 @@ export function CatalogSetupView({ model }: { model: CatalogSetupModel }) {
     )
   if (!kind) {
     return (
-      <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
+      <ScrollView
+        onScroll={noteFloatingScroll}
+        scrollEventThrottle={16}
+        className="flex-1"
+        keyboardShouldPersistTaps="handled"
+      >
         <View className="flex-1 px-[18px] pt-2">
           <View className="pb-3.5">
             <HeroCard
@@ -320,6 +326,8 @@ export function CatalogSetupView({ model }: { model: CatalogSetupModel }) {
           visible={helperPickerOpen}
         />
         <KeyboardAwareScrollView
+          onScroll={noteFloatingScroll}
+          scrollEventThrottle={16}
           ref={scrollRef}
           enabled={
             editors.length === 0 && !unitEditorDraft && !helperPickerOpen

@@ -2,11 +2,16 @@ import { ActionButton } from "@/components/mobile/action-button"
 import { ListSkeleton } from "@/components/mobile/loading-skeletons"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Text } from "@/components/ui/text"
+import {
+  noteFloatingScroll,
+  useFloatingScrollFade,
+} from "@/lib/floating-scroll-fade"
 import { useTRPC } from "@/trpc/client"
 import { SHIPMENT_STATUS_LABELS } from "@ewatrade/utils/shipments"
 import { useQuery } from "@tanstack/react-query"
 import { type Href, useRouter } from "expo-router"
 import { ScrollView, View } from "react-native"
+import Animated from "react-native-reanimated"
 import {
   type FinanceWorkspace,
   FinanceWorkspaceGate,
@@ -26,6 +31,7 @@ function ShipmentList({ book }: FinanceWorkspace) {
   const trpc = useTRPC()
   const router = useRouter()
   const storeId = useCurrentStoreId()
+  const fadeStyle = useFloatingScrollFade()
   const list = useQuery(
     trpc.finance.shipments.list.queryOptions(
       { bookId: book.id, limit: 50 },
@@ -45,6 +51,8 @@ function ShipmentList({ book }: FinanceWorkspace) {
     <View className="flex-1">
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 120 }}
+        onScroll={noteFloatingScroll}
+        scrollEventThrottle={16}
       >
         <View className="gap-4">
           <Text className="text-sm text-muted-foreground">
@@ -98,9 +106,11 @@ function ShipmentList({ book }: FinanceWorkspace) {
         </View>
       </ScrollView>
       <View className="absolute inset-x-0 bottom-0 px-[18px] pb-8">
-        <ActionButton icon="Plus" onPress={() => open("new")}>
-          New shipment
-        </ActionButton>
+        <Animated.View style={fadeStyle}>
+          <ActionButton icon="Plus" onPress={() => open("new")}>
+            New shipment
+          </ActionButton>
+        </Animated.View>
       </View>
     </View>
   )

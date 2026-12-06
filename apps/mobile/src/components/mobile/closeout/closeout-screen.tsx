@@ -15,6 +15,7 @@ import { StatusBanner } from "@/components/mobile/status-banner"
 import type { WorkflowModalChromeProps } from "@/components/mobile/workflow-modal-screen"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { VariableContextProvider } from "nativewind"
 import { useState } from "react"
 import type { ScrollViewProps } from "react-native"
@@ -35,6 +36,8 @@ export function CloseoutContent(props: CloseoutContentProps) {
     <VariableContextProvider value={{ "--closeout-footer": footerHeight + 24 }}>
       <View className="flex-1 bg-background">
         <FlatList
+          onScroll={noteFloatingScroll}
+          scrollEventThrottle={16}
           className="flex-1"
           contentContainerClassName="grow px-[18px] pb-[var(--closeout-footer)]"
           data={completed ? [] : model.lines}

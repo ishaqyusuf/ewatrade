@@ -11,7 +11,6 @@ import {
 import { BottomSearchFooter } from "@/components/mobile/bottom-search-footer"
 import { EmptyState } from "@/components/mobile/empty-state"
 import { ListCreateFab } from "@/components/mobile/list-create-fab"
-import { getListCreateFabFooterOffset } from "@/components/mobile/list-create-fab-model"
 import { isAllSelected } from "@/components/mobile/list-selection/list-selection-model"
 import {
   SelectionActionBar,
@@ -649,14 +648,6 @@ export function CatalogItemsContent({
         <ListCreateFab
           tone="gold"
           accessibilityLabel="Add catalog item"
-          bottomOffset={
-            showBottomSearch && !(scrollHide.hidden && !query)
-              ? getListCreateFabFooterOffset({
-                  bottomInset: insets.bottom,
-                  footerHeight,
-                })
-              : 0
-          }
           disabled={isOffline || !canEdit}
           onPress={openAdd}
           testID="catalog-add-fab"

@@ -695,8 +695,6 @@ export function OrdersScreen() {
           onChangeText={setQuery}
           onFocusChange={searchFold.onFocusChange}
           placeholder="Search order, customer or item"
-          // Add order shows while the tab bar is hidden; sit beside it.
-          rightInset={isDockHidden ? 68 : 0}
           testID="orders-search-button"
           value={query}
         />

@@ -10,6 +10,10 @@ import { Pressable } from "@/components/ui/pressable"
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
+import {
+  noteFloatingScroll,
+  useFloatingScrollFade,
+} from "@/lib/floating-scroll-fade"
 import { useTRPC } from "@/trpc/client"
 import { formatMinorMoney } from "@ewatrade/utils"
 import { useInfiniteQuery } from "@tanstack/react-query"
@@ -19,6 +23,7 @@ import {
   Modal as NativeModal,
   View as NativeView,
 } from "react-native"
+import Animated from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 export type LinkOption = {
@@ -51,6 +56,8 @@ export function LinkBarcodeScreen({
   const insets = useSafeAreaInsets()
   const [search, setSearch] = useState("")
   const [searchFocused, setSearchFocused] = useState(false)
+  // The resting search dims while the list moves; never while in use.
+  const searchFadeStyle = useFloatingScrollFade(!searchFocused && !search)
   const query = useDeferredValue(search.trim())
   const [pick, setPick] = useState<LinkOption | null>(null)
   const [error, setError] = useState("")
@@ -141,6 +148,8 @@ export function LinkBarcodeScreen({
       >
         <View className="flex-1">
           <FlatList
+            onScroll={noteFloatingScroll}
+            scrollEventThrottle={16}
             contentContainerStyle={{
               gap: 12,
               paddingBottom: insets.bottom + 96,
@@ -288,16 +297,18 @@ export function LinkBarcodeScreen({
               right: 16,
             }}
           >
-            <FloatingSearchField
-              accessibilityLabel="Search goods by name"
-              focused={searchFocused}
-              maxLength={80}
-              onBlur={() => setSearchFocused(false)}
-              onChangeText={setSearch}
-              onFocus={() => setSearchFocused(true)}
-              placeholder="Search goods"
-              value={search}
-            />
+            <Animated.View style={searchFadeStyle}>
+              <FloatingSearchField
+                accessibilityLabel="Search goods by name"
+                focused={searchFocused}
+                maxLength={80}
+                onBlur={() => setSearchFocused(false)}
+                onChangeText={setSearch}
+                onFocus={() => setSearchFocused(true)}
+                placeholder="Search goods"
+                value={search}
+              />
+            </Animated.View>
           </NativeView>
           {pick ? (
             <LinkConfirm

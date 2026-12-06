@@ -3,6 +3,7 @@ import { ClassicSellingUnitFields } from "@/components/mobile/appearances/classi
 import { MobileWorkflowChrome } from "@/components/mobile/appearances/workflow-chrome"
 import { BottomSearchFooter } from "@/components/mobile/bottom-search-footer"
 import { useModal } from "@/components/ui/modal"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import {
   type CatalogUnitRelationDirection,
   transposeCatalogUnitRelation,
@@ -70,6 +71,8 @@ export function SellingUnitEditor({
                 }
               >
                 <KeyboardAwareScrollView
+                  onScroll={noteFloatingScroll}
+                  scrollEventThrottle={16}
                   enabled={!referencePickerOpen}
                   className="flex-1"
                   bottomOffset={footerHeight + 12}

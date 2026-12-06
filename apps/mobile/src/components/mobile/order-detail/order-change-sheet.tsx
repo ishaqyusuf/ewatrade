@@ -29,6 +29,7 @@ import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import type { GreenTillTint } from "@/lib/green-till-theme"
 import { ORDER_PAYMENT_METHODS } from "@/lib/order-action-sheet-model"
 import { formatOrderDetailMoney as formatMinorMoney } from "@/lib/order-detail-dispatch-docket"
@@ -292,6 +293,8 @@ function ChangeMenu({
               : "unpaid"
   return (
     <BottomSheetKeyboardAwareScrollView
+      onScroll={noteFloatingScroll}
+      scrollEventThrottle={16}
       bottomOffset={24}
       keyboardShouldPersistTaps="handled"
     >
@@ -494,6 +497,8 @@ function FormShell({
     >
       <SearchFooterScope>
         <BottomSheetKeyboardAwareScrollView
+          onScroll={noteFloatingScroll}
+          scrollEventThrottle={16}
           bottomOffset={24}
           extraKeyboardSpace={24}
           keyboardShouldPersistTaps="handled"

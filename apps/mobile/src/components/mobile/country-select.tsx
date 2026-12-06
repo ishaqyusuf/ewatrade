@@ -10,6 +10,7 @@ import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useColors } from "@/hooks/use-color"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { cn } from "@/lib/utils"
 import {
   type Country,
@@ -120,6 +121,8 @@ export function CountrySelect({
           />
 
           <FlatList<Country>
+            onScroll={noteFloatingScroll}
+            scrollEventThrottle={16}
             contentContainerStyle={{ paddingBottom: 24 }}
             data={countries}
             ListFooterComponent={<SearchFooterSpacer />}

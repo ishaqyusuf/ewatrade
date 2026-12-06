@@ -382,6 +382,8 @@ export function GlobalSearchScreen() {
         accessibilityLabel="Search the workspace"
         alwaysShowSearch
         autoFocus
+        // This screen is only a search: the field stays open.
+        collapsible={false}
         hidden={scrollHide.hidden}
         maxLength={160}
         onHeightChange={setFooterHeight}

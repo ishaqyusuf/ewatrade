@@ -12,6 +12,7 @@ import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useColorScheme } from "@/hooks/use-color"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
 import { VariableContextProvider } from "nativewind"
 import { useEffect, useRef, useState } from "react"
@@ -53,6 +54,8 @@ export function UnitConversionContent(props: ConversionProps) {
     >
       <View className="flex-1 bg-background">
         <KeyboardAwareScrollView
+          onScroll={noteFloatingScroll}
+          scrollEventThrottle={16}
           ref={scroll}
           className="flex-1"
           bottomOffset={footerHeight + 12}

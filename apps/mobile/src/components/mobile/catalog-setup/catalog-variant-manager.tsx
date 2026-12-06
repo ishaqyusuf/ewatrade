@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/icon"
 import { Modal } from "@/components/ui/modal"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet"
 import { VariableContextProvider } from "nativewind"
 import { useMemo, useState } from "react"
@@ -131,6 +132,8 @@ export function CatalogVariantManager(props: CatalogVariantManagerProps) {
           >
             <View className="flex-1">
               <KeyboardAwareScrollView
+                onScroll={noteFloatingScroll}
+                scrollEventThrottle={16}
                 key={model.editorExpanded ? "details" : "basics"}
                 className="flex-1"
                 bottomOffset={footerHeight + 12}

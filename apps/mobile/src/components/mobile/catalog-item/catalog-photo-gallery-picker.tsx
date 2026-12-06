@@ -11,6 +11,7 @@ import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { useColors } from "@/hooks/use-color"
 import { uploadMobileCatalogPhoto } from "@/lib/catalog-photo-upload"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { useTRPC } from "@/trpc/client"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
 import {
@@ -444,6 +445,8 @@ function GalleryPicker({
       }
     >
       <ScrollView
+        onScroll={noteFloatingScroll}
+        scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           gap: 14,

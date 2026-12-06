@@ -351,11 +351,9 @@ export function StaffInviteContent({ onComplete }: StaffInviteProps) {
           {showFab ? (
             <ListCreateFab
               accessibilityLabel="Invite staff"
-              bottomOffset={
-                showSearch && !(scrollHide.hidden && !vm.search)
-                  ? footerHeight
-                  : 0
-              }
+              // The search FAB shares this row; only the stacked "Check
+              // directory" action above it needs the FAB lifted clear.
+              bottomOffset={showSearch && recovery ? footerHeight : 0}
               disabled={!vm.canOpenInvite}
               onPress={invitation.present}
               testID="staff-add-fab"

@@ -1,6 +1,7 @@
 import { Icon } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { animateDock } from "@/lib/dock-motion"
+import { useFloatingScrollFade } from "@/lib/floating-scroll-fade"
 import { useEffect } from "react"
 import { View } from "react-native"
 import { useKeyboardState } from "react-native-keyboard-controller"
@@ -56,6 +57,8 @@ export function ScrollToTopButton({
     }) + LINE_OFFSET
   const bottom = useSharedValue(targetBottom)
   const progress = useSharedValue(shown ? 1 : 0)
+  // Dims with the rest of the floating bottom chrome while the list moves.
+  const fadeStyle = useFloatingScrollFade()
 
   useEffect(() => {
     bottom.value = animateDock(
@@ -104,32 +107,34 @@ export function ScrollToTopButton({
         pointerEvents={shown ? "auto" : "none"}
         style={faceStyle}
       >
-        {/* A real 44 point touch target (hitSlop cannot reach past a parent's
-            bounds) around the 40 point circle; overflow stays visible for
-            the circle's shadow. */}
-        <Pressable
-          accessibilityLabel="Scroll to top"
-          accessibilityRole="button"
-          allowOverflow
-          className="size-11 items-center justify-center"
-          haptic
-          noRipple
-          onPress={onPress}
-          testID={testID}
-          transition
-        >
-          <View
-            style={{
-              ...surface,
-              alignItems: "center",
-              height: SIZE,
-              justifyContent: "center",
-              width: SIZE,
-            }}
+        <Animated.View style={fadeStyle}>
+          {/* A real 44 point touch target (hitSlop cannot reach past a parent's
+              bounds) around the 40 point circle; overflow stays visible for
+              the circle's shadow. */}
+          <Pressable
+            accessibilityLabel="Scroll to top"
+            accessibilityRole="button"
+            allowOverflow
+            className="size-11 items-center justify-center"
+            haptic
+            noRipple
+            onPress={onPress}
+            testID={testID}
+            transition
           >
-            <Icon className="size-[19px] text-foreground" name="ArrowUp" />
-          </View>
-        </Pressable>
+            <View
+              style={{
+                ...surface,
+                alignItems: "center",
+                height: SIZE,
+                justifyContent: "center",
+                width: SIZE,
+              }}
+            >
+              <Icon className="size-[19px] text-foreground" name="ArrowUp" />
+            </View>
+          </Pressable>
+        </Animated.View>
       </Animated.View>
     </Animated.View>
   )

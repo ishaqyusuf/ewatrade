@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { useColorScheme, useColors } from "@/hooks/use-color"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { shouldShowListSearch } from "@/lib/list-pagination"
 import {
   findBusinessProfile,
@@ -209,6 +210,8 @@ export function CatalogSetupHelperPicker({
             />
           ) : null}
           <FlatList
+            onScroll={noteFloatingScroll}
+            scrollEventThrottle={16}
             className="flex-1"
             contentContainerClassName="pb-[var(--helper-bottom)]"
             ListFooterComponent={<SearchFooterSpacer />}

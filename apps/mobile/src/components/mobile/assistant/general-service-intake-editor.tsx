@@ -8,6 +8,7 @@ import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useAuthContext } from "@/hooks/use-auth"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { useTRPC } from "@/trpc/client"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
 import type { GeneralAction } from "@ewatrade/assistant/general/contracts"
@@ -213,6 +214,8 @@ function IntakeEditor({
   return (
     <BottomSheetInputProvider>
       <BottomSheetKeyboardAwareScrollView
+        onScroll={noteFloatingScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={{ gap: 16, padding: 18, paddingBottom: 32 }}
       >
         <Text className="text-sm text-muted-foreground">

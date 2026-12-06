@@ -18,6 +18,7 @@ import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useColorScheme, useColors } from "@/hooks/use-color"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { GREEN_TILL_THEME, type GreenTillTint } from "@/lib/green-till-theme"
 import { cn } from "@/lib/utils"
 import { formatMinorMoney, minorToMajorInput } from "@ewatrade/utils"
@@ -116,6 +117,8 @@ export function ClassicSaleCheckout({
         />
       </View>
       <KeyboardAwareScrollView
+        onScroll={noteFloatingScroll}
+        scrollEventThrottle={16}
         className="flex-1"
         bottomOffset={actionsHeight + 12}
         extraKeyboardSpace={0}

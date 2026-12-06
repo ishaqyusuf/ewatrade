@@ -9,6 +9,7 @@ import {
 import type { useModal } from "@/components/ui/modal"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { useState } from "react"
 import { ScrollView } from "react-native"
 import {
@@ -123,6 +124,8 @@ export function ConversionBalanceChooser({
     >
       <SearchFooterScope>
         <ScrollView
+          onScroll={noteFloatingScroll}
+          scrollEventThrottle={16}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: 18, paddingBottom: 32 }}

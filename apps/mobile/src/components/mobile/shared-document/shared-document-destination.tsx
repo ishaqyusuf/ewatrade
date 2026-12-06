@@ -5,6 +5,7 @@ import { StatusBanner } from "@/components/mobile/status-banner"
 import { Icon } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { getSession, getSessionGeneration } from "@/lib/session-store"
 import type { SharedDocument } from "@/lib/shared-document"
 import {
@@ -42,6 +43,8 @@ export function SharedDestinationLayout({
       <SharedDocumentBar title={title} onBack={onBack} disabled={busy} />
       <SharedFileLabel document={document} />
       <ScrollView
+        onScroll={noteFloatingScroll}
+        scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ gap: 12, paddingBottom: 16 }}
       >
@@ -86,6 +89,8 @@ export function SharedTargetPicker({
       <SharedDocumentBar title={title} onBack={onBack} />
       <SharedFileLabel document={document} />
       <ScrollView
+        onScroll={noteFloatingScroll}
+        scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ gap: 8, paddingBottom: footerHeight }}
       >

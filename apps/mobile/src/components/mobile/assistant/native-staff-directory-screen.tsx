@@ -2,6 +2,7 @@ import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useAuthContext } from "@/hooks/use-auth"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { getMobileRoleLabel } from "@/lib/mobile-roles"
 import { useTRPC } from "@/trpc/client"
 import {
@@ -131,6 +132,8 @@ function DirectoryPage({ target, onOpen }: Props) {
   return (
     <SearchFooterScope>
       <ScrollView
+        onScroll={noteFloatingScroll}
+        scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{ gap: 16, padding: 18, paddingBottom: 36 }}

@@ -10,6 +10,7 @@ import type { useModal } from "@/components/ui/modal"
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { useEffect, useState } from "react"
 import { ScrollView } from "react-native"
 import {
@@ -132,6 +133,8 @@ export function StockBalanceChooser({
           />
         ) : null}
         <ScrollView
+          onScroll={noteFloatingScroll}
+          scrollEventThrottle={16}
           contentContainerStyle={{
             padding: 18,
             paddingTop: 4,

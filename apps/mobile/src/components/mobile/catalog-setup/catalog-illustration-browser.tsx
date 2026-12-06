@@ -5,6 +5,7 @@ import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useColors } from "@/hooks/use-color"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { cn } from "@/lib/utils"
 import { CATALOG_CATEGORY_PRESETS } from "@ewatrade/utils/catalog-category-presets"
 import { getCatalogIllustrations } from "@ewatrade/utils/catalog-illustrations"
@@ -144,6 +145,8 @@ export function CatalogIllustrationBrowser({
         </View>
       </View>
       <ScrollView
+        onScroll={noteFloatingScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingBottom: footerHeight + 24,
           paddingHorizontal: 18,

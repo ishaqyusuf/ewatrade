@@ -11,8 +11,6 @@ type TabSearchBubbleProps = {
   /** Reports search focus, e.g. to fold the screen's top card (useSearchFold). */
   onFocusChange?: (focused: boolean) => void
   placeholder: string
-  /** @deprecated The search FAB now sits bottom-left, clear of right FABs. */
-  rightInset?: number
   testID?: string
   value: string
 }

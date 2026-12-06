@@ -56,6 +56,20 @@ export function noteFloatingScroll() {
   restTimer = setTimeout(settle, REST_DELAY_MS)
 }
 
+/**
+ * Composes noteFloatingScroll with a list's own onScroll handler. Without one
+ * it returns noteFloatingScroll itself.
+ */
+export function withFloatingScroll<Event>(
+  onScroll?: ((event: Event) => void) | null,
+): (event: Event) => void {
+  if (!onScroll) return noteFloatingScroll
+  return (event) => {
+    noteFloatingScroll()
+    onScroll(event)
+  }
+}
+
 /** Brings the chrome back at once, e.g. when a screen loses focus. */
 export function resetFloatingScroll() {
   if (restTimer) clearTimeout(restTimer)

@@ -13,6 +13,7 @@ import { StepTransition } from "@/components/ui/step-transition"
 import { Text } from "@/components/ui/text"
 import { useBottomSearchScroll } from "@/hooks/use-bottom-search-scroll"
 import { useGrowthIntent } from "@/hooks/use-growth-intent"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { useTRPC } from "@/trpc/client"
 import { listBusinessProfiles } from "@ewatrade/utils"
 import { useQuery } from "@tanstack/react-query"
@@ -172,6 +173,8 @@ export function NewBusinessOnboardingScreen() {
             />
           ) : (
             <KeyboardAwareScrollView
+              onScroll={noteFloatingScroll}
+              scrollEventThrottle={16}
               ref={scrollRef}
               key={model.step}
               className="flex-1"

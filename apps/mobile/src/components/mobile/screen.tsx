@@ -1,5 +1,6 @@
 import { useColors } from "@/hooks/use-color"
 import { useScrollEdgeFeedback } from "@/hooks/use-scroll-edge-feedback"
+import { withFloatingScroll } from "@/lib/floating-scroll-fade"
 import { cn } from "@/lib/utils"
 import type { ReactElement, ReactNode } from "react"
 import {
@@ -78,9 +79,10 @@ export function MobileScreen({
               enabled={keyboardAutoScrollEnabled}
               keyboardDismissMode="interactive"
               keyboardShouldPersistTaps="handled"
-              onScroll={onScroll}
+              // Its search footer (SearchFooterScope) dims while this scrolls.
+              onScroll={withFloatingScroll(onScroll)}
               refreshControl={refreshControl}
-              scrollEventThrottle={onScroll ? 16 : undefined}
+              scrollEventThrottle={16}
             >
               <View className={cn("min-h-full px-6 py-6", contentClassName)}>
                 {children}

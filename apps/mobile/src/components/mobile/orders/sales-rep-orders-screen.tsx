@@ -9,6 +9,7 @@ import {
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useOrderVisibility } from "@/hooks/use-order-visibility"
+import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
 import { useTRPC } from "@/trpc/client"
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { useRouter } from "expo-router"
@@ -36,6 +37,8 @@ export function SalesRepOrdersScreen() {
   return (
     <MobileScreen scroll={false} testID="your-sales-screen">
       <FlatList
+        onScroll={noteFloatingScroll}
+        scrollEventThrottle={16}
         data={rows}
         keyExtractor={(order) => order.id}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
