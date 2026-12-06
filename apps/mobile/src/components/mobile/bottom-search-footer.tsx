@@ -72,6 +72,12 @@ export type BottomSearchFooterProps = {
 /** Space between the floating search and the safe-area bottom edge. */
 export const FLOATING_SEARCH_GAP = 10
 
+/** Gap between the open search field and the keyboard top. Measured from the
+ * owner's reference recording (6 Dec 2026): 49px at 2.625x, about 18pt.
+ * Before this the row kept its resting padding (safe area + 18) on top of
+ * the keyboard, about 42pt on a gesture-nav Android phone. */
+export const FLOATING_SEARCH_KEYBOARD_GAP = 18
+
 /** Bottom padding that seats the 52pt search FAB on the same centre line as
  * a 56pt ListCreateFab (see getListCreateFabBottom). */
 export function getFloatingSearchRowPadding(bottomInset: number) {
@@ -183,11 +189,23 @@ export function BottomSearchFooter({
     onHeightChange?.(event.nativeEvent.layout.height)
   }
 
+  const searchRowPadding = includeSafeArea
+    ? getFloatingSearchRowPadding(insets.bottom)
+    : 8 + FLOATING_SEARCH_GAP
   const FooterContainer = keyboardOwner === "sheet" ? View : KeyboardStickyView
   return (
     <FooterContainer
       {...(keyboardOwner === "screen"
-        ? { offset: { closed: -bottomOffset, opened: 0 } }
+        ? {
+            offset: {
+              closed: -bottomOffset,
+              // The row's resting padding already lifts it off the bottom
+              // edge; with the keyboard up, keep only the reference gap.
+              opened: effectiveSearchVisible
+                ? searchRowPadding - FLOATING_SEARCH_KEYBOARD_GAP
+                : 0,
+            },
+          }
         : {})}
       pointerEvents="box-none"
       style={{
@@ -209,9 +227,7 @@ export function BottomSearchFooter({
           style={[
             {
               gap: 10,
-              paddingBottom: includeSafeArea
-                ? getFloatingSearchRowPadding(insets.bottom)
-                : 8 + FLOATING_SEARCH_GAP,
+              paddingBottom: searchRowPadding,
               paddingHorizontal: 20,
             },
             slideStyle,
