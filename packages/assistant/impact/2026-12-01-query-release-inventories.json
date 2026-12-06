@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "id": "2026-12-01-query-release-inventories",
+  "tickets": [
+    "H01",
+    "H02"
+  ],
+  "summary": "Refresh the Production-based candidate’s source inventories for procedures already present at its base. The assistant test gates require these classifications before release.",
+  "capabilities": [],
+  "procedures": [
+    {
+      "path": "businessAlerts.list",
+      "status": "form_only",
+      "reason": "Phone alert inbox and device registration belong to the signed-in member’s app controls."
+    },
+    {
+      "path": "businessAlerts.markRead",
+      "status": "form_only",
+      "reason": "Phone alert inbox and device registration belong to the signed-in member’s app controls."
+    },
+    {
+      "path": "businessAlerts.registerDevice",
+      "status": "form_only",
+      "reason": "Phone alert inbox and device registration belong to the signed-in member’s app controls."
+    },
+    {
+      "path": "businessAlerts.unreadCount",
+      "status": "form_only",
+      "reason": "Phone alert inbox and device registration belong to the signed-in member’s app controls."
+    },
+    {
+      "path": "businessAlerts.unregisterDevice",
+      "status": "form_only",
+      "reason": "Phone alert inbox and device registration belong to the signed-in member’s app controls."
+    },
+    {
+      "path": "inventory.lowStockLevel",
+      "status": "form_only",
+      "reason": "The Inventory page owns the saved display threshold. The registered running-low read uses it."
+    },
+    {
+      "path": "storefront.status",
+      "status": "form_only",
+      "reason": "Storefront Studio owns status and publication review."
+    },
+    {
+      "path": "storefrontRequests.cancel",
+      "status": "form_only",
+      "reason": "Staff review this customer request in the Website requests inbox under its existing authorization."
+    },
+    {
+      "path": "storefrontRequests.complete",
+      "status": "form_only",
+      "reason": "Staff review this customer request in the Website requests inbox under its existing authorization."
+    },
+    {
+      "path": "storefrontRequests.createPaymentLink",
+      "status": "form_only",
+      "reason": "Staff review this customer request in the Website requests inbox under its existing authorization."
+    },
+    {
+      "path": "storefrontRequests.markReady",
+      "status": "form_only",
+      "reason": "Staff review this customer request in the Website requests inbox under its existing authorization."
+    },
+    {
+      "path": "storefrontRequests.notifyByEmail",
+      "status": "form_only",
+      "reason": "Staff review this customer request in the Website requests inbox under its existing authorization."
+    },
+    {
+      "path": "storefrontRequests.orderAllowance",
+      "status": "form_only",
+      "reason": "Staff review this customer request in the Website requests inbox under its existing authorization."
+    },
+    {
+      "path": "storefrontRequests.service",
+      "status": "form_only",
+      "reason": "Staff review this customer request in the Website requests inbox under its existing authorization."
+    },
+    {
+      "path": "storefrontRequests.share",
+      "status": "form_only",
+      "reason": "Staff review this customer request in the Website requests inbox under its existing authorization."
+    }
+  ],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/api-query-performance.md"
+    },
+    {
+      "topic": "capability",
+      "status": "updated",
+      "path": "packages/assistant/src/capabilities/COVERAGE.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "run",
+      "path": "apps/api/scripts/assistant-coverage.ts",
+      "executed": true,
+      "result": "The coverage freshness check passed on the isolated candidate."
+    },
+    {
+      "kind": "run",
+      "path": "scripts/assistant-whatsapp-coverage.ts",
+      "executed": true,
+      "result": "The freshness check matched 171 GENERAL rows and three workflow/media rows."
+    }
+  ],
+  "noAssistantImpact": "These coverage rules and generated inventories describe the procedures and capabilities present in the Production base. Runtime dispatch, authority, and rollout flags are unchanged."
+}
