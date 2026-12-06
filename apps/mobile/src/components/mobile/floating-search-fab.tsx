@@ -223,12 +223,17 @@ export function FloatingSearchFab({
           accessibilityElementsHidden={open}
           accessibilityLabel={accessibilityLabel}
           accessibilityRole="button"
-          className="h-full items-center justify-center"
           disabled={open}
           haptic
           importantForAccessibility={open ? "no-hide-descendants" : "auto"}
           onPress={expand}
-          style={{ width: size - 2 }}
+          // Style only: react-native-css drops className beside a style.
+          style={{
+            alignItems: "center",
+            height: "100%",
+            justifyContent: "center",
+            width: size - 2,
+          }}
           testID={testID}
         >
           <Icon
