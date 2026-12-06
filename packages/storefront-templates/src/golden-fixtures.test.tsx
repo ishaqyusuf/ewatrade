@@ -100,11 +100,17 @@ describe("golden rules", () => {
   })
 
   test("small shops get no search, filters or sort; big ones do", () => {
-    for (const name of ["single-item", "free-plan-limit"] as const)
+    // Store shape: search, filters and sort wait for a Full store (20+).
+    for (const name of [
+      "single-item",
+      "free-plan-limit",
+      "no-photos",
+      "light-brand",
+    ] as const)
       expect(text(render(goldenFixture(name), "home"))).not.toContain(
         "Sort Default order",
       )
-    for (const name of ["mixed-catalog", "large-catalog", "no-photos"] as const)
+    for (const name of ["mixed-catalog", "large-catalog"] as const)
       expect(text(render(goldenFixture(name), "home"))).toContain(
         "Sort Default order",
       )

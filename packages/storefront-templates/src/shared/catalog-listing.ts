@@ -35,12 +35,14 @@ type ListingCatalog = {
 export function catalogListingShowsControls(
   catalog: ListingCatalog,
   active: boolean,
+  /** A template may wait for a bigger catalog (the canvas shopfront: Full, 20+). */
+  minItems = LISTING_CONTROLS_MIN_ITEMS,
 ) {
   if (active || catalog.nextCursor) return true
   const total = catalog.offeringCounts
     ? catalog.offeringCounts.products + catalog.offeringCounts.services
     : 0
-  return Math.max(total, catalog.items.length) >= LISTING_CONTROLS_MIN_ITEMS
+  return Math.max(total, catalog.items.length) >= minItems
 }
 
 /** Stock filters mean nothing to a business that only lists services. */

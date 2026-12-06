@@ -7,6 +7,7 @@ import {
   catalogListingHref,
   catalogListingPathHref,
   catalogListingQuery,
+  catalogListingShowsControls,
   pruneListingFormData,
 } from "./catalog-listing"
 import { detailHistoryChange } from "./commerce"
@@ -113,4 +114,16 @@ test("history sync only acts when the open detail differs from the URL item", ()
   expect(detailHistoryChange(null, "p1")).toBe(true)
   expect(detailHistoryChange("p1", "p1")).toBe(false)
   expect(detailHistoryChange("p1", "p2")).toBe(true)
+})
+
+test("listing controls wait for a template's own minimum", () => {
+  const catalog = {
+    items: Array.from({ length: 12 }, () => ({ kind: "PRODUCT" as const })),
+    nextCursor: null,
+    offeringCounts: { products: 12, services: 0 },
+  }
+  expect(catalogListingShowsControls(catalog, false)).toBe(true)
+  expect(catalogListingShowsControls(catalog, false, 20)).toBe(false)
+  // An applied search always keeps its controls so it can be cleared.
+  expect(catalogListingShowsControls(catalog, true, 20)).toBe(true)
 })

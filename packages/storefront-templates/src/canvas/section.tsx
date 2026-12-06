@@ -303,6 +303,7 @@ export function CanvasSection({
         : String(section.settings.heading)
     body = shopfront ? (
       <ShopfrontCollection
+        snapshot={snapshot}
         syncUrl={syncUrl && !editing && !thumbnail}
         domain={domain}
         heading={collectionHeading}

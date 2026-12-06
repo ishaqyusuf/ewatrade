@@ -238,3 +238,50 @@ test("Small and Full stores keep the hero and the grid", () => {
   expect(html).toContain('class="cv-grid')
   expect(html).toContain('href="#collection"')
 })
+
+test("a photo-light catalog lists rows instead of placeholder tiles", () => {
+  const rows = render(snapshot("no-photos"))
+  expect(rows).toContain('class="cv-list"')
+  expect(rows).not.toContain('class="cv-grid')
+  expect(rows).toContain("Ankara tote bag")
+  // Two of three items photographed: still a grid.
+  expect(render(snapshot("mixed-catalog"))).toContain('class="cv-grid')
+})
+
+test("a fully sold-out store says so once, not on every card", () => {
+  const html = render(
+    snapshot("light-brand", undefined, (value) => ({
+      ...value,
+      resources: {
+        ...value.resources,
+        catalog: {
+          ...value.resources.catalog,
+          items: value.resources.catalog.items.map((item) => ({
+            ...item,
+            availability: "OUT_OF_STOCK" as const,
+          })),
+        },
+      },
+    })),
+  )
+  expect(html.match(/Everything is sold out right now/g)?.length).toBe(1)
+  expect(html).toContain("Ask when it&#x27;s back")
+  expect(html).not.toContain(">Out of stock<")
+  expect(html).not.toContain("Shop all")
+  expect(html).toContain("cv-card-sold")
+})
+
+test("About leaves the nav when nothing is written for it; initials stand in for a logo", () => {
+  const bare = snapshot("light-brand", undefined, (value) => ({
+    ...value,
+    resources: {
+      ...value.resources,
+      business: { ...value.resources.business, description: null },
+    },
+  }))
+  const html = render(bare)
+  expect(html).not.toContain('href="/about"')
+  expect(html).not.toContain('aria-label="Storefront pages"')
+  expect(render(snapshot("light-brand"))).toContain('href="/about"')
+  expect(html).toContain("AF")
+})
