@@ -1,19 +1,16 @@
 import { ActionButton } from "@/components/mobile/action-button"
-import { MobileWorkflowChrome } from "@/components/mobile/appearances/workflow-chrome"
-import { BottomSearchFooter } from "@/components/mobile/bottom-search-footer"
 import {
   type CapturedPhoto,
   DockedPhotoCamera,
 } from "@/components/mobile/docked-photo-camera"
-import { SectionHeader, StatusPill } from "@/components/mobile/green-till/kit"
+import { StatusPill } from "@/components/mobile/green-till/kit"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Icon } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
-import { useColorScheme, useColors } from "@/hooks/use-color"
-import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
+import { useColors } from "@/hooks/use-color"
 import { useTRPC } from "@/trpc/client"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
 import { minorToMajorInput } from "@ewatrade/utils"
@@ -22,7 +19,14 @@ import * as Crypto from "expo-crypto"
 import * as ImagePicker from "expo-image-picker"
 import { useRouter } from "expo-router"
 import { Fragment, useEffect, useMemo, useRef, useState } from "react"
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller"
+import {
+  FLAT_GUTTER,
+  FlatBanner,
+  FlatDivider,
+  FlatScreen,
+  FlatSection,
+  FlatTotal,
+} from "../flat"
 import { FinishShoppingSheet } from "./finish-shopping-sheet"
 import {
   type ReceiptDraft,
@@ -90,7 +94,6 @@ export function ReceiptEntryScreen({
   const [photo, setPhoto] = useState<ReceiptPhoto>({ state: "none" })
   const [cameraOpen, setCameraOpen] = useState(false)
   const [error, setError] = useState("")
-  const [footerHeight, setFooterHeight] = useState(88)
   const commandId = useRef(Crypto.randomUUID()).current
   const cameraShown = useRef(false)
   // An OPEN trip (the cart pushes before finishing) asks "Finish shopping?" here.
@@ -250,161 +253,11 @@ export function ReceiptEntryScreen({
     trip && (trip.status === "RECONCILED" || trip.status === "CANCELLED")
 
   return (
-    <MobileWorkflowChrome
-      backLabel="Back to the cart"
-      closeLabel="Close receipt entry"
-      hideHeader={false}
-      keyboardBottomOffset={0}
-      onBack={close}
-      onClose={close}
-      title="Enter receipt"
-    >
-      <View className="flex-1 bg-background">
-        <KeyboardAwareScrollView
-          bottomOffset={footerHeight + 12}
-          className="flex-1"
-          disableScrollOnKeyboardHide
-          extraKeyboardSpace={0}
-          keyboardDismissMode="interactive"
-          keyboardShouldPersistTaps="handled"
-        >
-          <View className="px-4 pt-1">
-            {detail.isPending ? (
-              <View className="gap-3 pt-2">
-                <Skeleton className="h-16 rounded-[20px]" />
-                <Skeleton className="h-40 rounded-[20px]" />
-                <Skeleton className="h-28 rounded-[20px]" />
-              </View>
-            ) : detail.isError ? (
-              <StatusBanner
-                actionLabel="Try again"
-                message={detail.error.message}
-                onActionPress={() => void detail.refetch()}
-                title="The trip could not load"
-                tone="warning"
-              />
-            ) : closed ? (
-              <StatusBanner
-                message={
-                  trip?.status === "RECONCILED"
-                    ? "This trip’s receipt is already saved. The owner can reopen it to make changes."
-                    : "This trip was cancelled."
-                }
-                title={
-                  trip?.status === "RECONCILED"
-                    ? "Receipt saved"
-                    : "Trip cancelled"
-                }
-                tone="muted"
-              />
-            ) : (
-              <>
-                <ReceiptPhotoRow
-                  onRemove={() => setPhoto({ state: "none" })}
-                  onRetake={() => setCameraOpen(true)}
-                  onRetry={() =>
-                    photo.state === "failed"
-                      ? void upload(photo.image, photo.clientPhotoId)
-                      : undefined
-                  }
-                  photo={photo}
-                />
-
-                {missing.length ? (
-                  <>
-                    <SectionHeader
-                      title={
-                        stillMissing
-                          ? `Needs a price (${stillMissing})`
-                          : "Prices added"
-                      }
-                    />
-                    <LineCard>
-                      {missing.map((line) => {
-                        const entry = draft[line.id]
-                        const effective = effectiveReceiptLine(line, entry)
-                        return (
-                          <MissingPriceRow
-                            currency={currency}
-                            entry={entry}
-                            key={line.id}
-                            line={line}
-                            onChange={(patch) => setEntry(line.id, patch)}
-                            quantity={effective.quantity}
-                          />
-                        )
-                      })}
-                    </LineCard>
-                  </>
-                ) : null}
-
-                {rest.length ? (
-                  <>
-                    <SectionHeader
-                      title={
-                        missing.length ? "Check the rest" : "Check the items"
-                      }
-                    />
-                    <LineCard>
-                      {rest.map((line) => (
-                        <CheckRow
-                          currency={currency}
-                          entry={draft[line.id]}
-                          expanded={expanded === line.id}
-                          key={line.id}
-                          line={line}
-                          onChange={(patch) => setEntry(line.id, patch)}
-                          onToggle={() =>
-                            setExpanded((current) =>
-                              current === line.id ? null : line.id,
-                            )
-                          }
-                        />
-                      ))}
-                    </LineCard>
-                  </>
-                ) : null}
-
-                {!lines.length ? (
-                  <StatusBanner
-                    className="mt-4"
-                    message="Nothing was added to this cart. Enter the receipt total to save the trip."
-                    title="Empty cart"
-                    tone="muted"
-                  />
-                ) : null}
-
-                <SectionHeader title="Totals" />
-                <TotalsCard
-                  currency={currency}
-                  onTotalChange={setTotal}
-                  receiptTotalMinor={receiptTotalMinor}
-                  summary={summary}
-                  totalText={receiptTotalText}
-                />
-                {error ? (
-                  <StatusBanner
-                    className="mt-4"
-                    message={error}
-                    title="Not saved yet"
-                    tone="warning"
-                  />
-                ) : null}
-                <View style={{ height: footerHeight + 28 }} />
-              </>
-            )}
-          </View>
-        </KeyboardAwareScrollView>
-        {!closed && detail.isSuccess ? (
-          <BottomSearchFooter
-            accessibilityLabel="Receipt actions"
-            onChangeText={() => undefined}
-            onHeightChange={setFooterHeight}
-            placeholder=""
-            searchVisible={false}
-            totalCount={0}
-            value=""
-          >
+    <>
+      <FlatScreen
+        closeLabel="Back to the cart"
+        footer={
+          !closed && detail.isSuccess ? (
             <ActionButton
               disabled={!action.enabled || photoBusy || photoFailed}
               icon={summary.differenceMinor === 0 ? "Check" : undefined}
@@ -420,9 +273,162 @@ export function ReceiptEntryScreen({
                   ? "Retry or remove the photo"
                   : action.label}
             </ActionButton>
-          </BottomSearchFooter>
-        ) : null}
-      </View>
+          ) : undefined
+        }
+        keyboard
+        onClose={close}
+        sub={trip?.mall.name}
+        title="Receipt"
+      >
+        <View className="pt-1">
+          {detail.isPending ? (
+            <View className="gap-3 px-[18px] pt-2">
+              <Skeleton className="h-16 rounded-[20px]" />
+              <Skeleton className="h-40 rounded-[20px]" />
+              <Skeleton className="h-28 rounded-[20px]" />
+            </View>
+          ) : detail.isError ? (
+            <StatusBanner
+              className="mx-[18px]"
+              actionLabel="Try again"
+              message={detail.error.message}
+              onActionPress={() => void detail.refetch()}
+              title="The trip could not load"
+              tone="warning"
+            />
+          ) : closed ? (
+            <StatusBanner
+              className="mx-[18px]"
+              message={
+                trip?.status === "RECONCILED"
+                  ? "This trip’s receipt is already saved. The owner can reopen it to make changes."
+                  : "This trip was cancelled."
+              }
+              title={
+                trip?.status === "RECONCILED"
+                  ? "Receipt saved"
+                  : "Trip cancelled"
+              }
+              tone="muted"
+            />
+          ) : (
+            <>
+              <FlatTotal
+                amount={formatShoppingMoney(summary.pricedTotalMinor, currency)}
+                label="Cart total"
+                sub={
+                  receiptTotalMinor !== null
+                    ? `Receipt ${formatShoppingMoney(receiptTotalMinor, currency)}`
+                    : summary.missingCount
+                      ? `${summary.missingCount} price${summary.missingCount === 1 ? "" : "s"} to add`
+                      : `${summary.itemCount} item${summary.itemCount === 1 ? "" : "s"}`
+                }
+              />
+              {summary.differenceMinor !== null &&
+              receiptTotalMinor !== null ? (
+                <FlatBanner
+                  icon={
+                    summary.differenceMinor === 0
+                      ? "CircleCheck"
+                      : "TriangleAlert"
+                  }
+                  tone={summary.differenceMinor === 0 ? "ok" : "warn"}
+                >
+                  {describeReceiptDifference(summary.differenceMinor, currency)}
+                </FlatBanner>
+              ) : null}
+              <ReceiptPhotoRow
+                onRemove={() => setPhoto({ state: "none" })}
+                onRetake={() => setCameraOpen(true)}
+                onRetry={() =>
+                  photo.state === "failed"
+                    ? void upload(photo.image, photo.clientPhotoId)
+                    : undefined
+                }
+                photo={photo}
+              />
+
+              {missing.length ? (
+                <>
+                  <FlatSection
+                    title={
+                      stillMissing
+                        ? `Needs a price (${stillMissing})`
+                        : "Prices added"
+                    }
+                  />
+                  <LineCard>
+                    {missing.map((line) => {
+                      const entry = draft[line.id]
+                      const effective = effectiveReceiptLine(line, entry)
+                      return (
+                        <MissingPriceRow
+                          currency={currency}
+                          entry={entry}
+                          key={line.id}
+                          line={line}
+                          onChange={(patch) => setEntry(line.id, patch)}
+                          quantity={effective.quantity}
+                        />
+                      )
+                    })}
+                  </LineCard>
+                </>
+              ) : null}
+
+              {rest.length ? (
+                <>
+                  <FlatSection
+                    title={
+                      missing.length ? "Check the rest" : "Check the items"
+                    }
+                  />
+                  <LineCard>
+                    {rest.map((line) => (
+                      <CheckRow
+                        currency={currency}
+                        entry={draft[line.id]}
+                        expanded={expanded === line.id}
+                        key={line.id}
+                        line={line}
+                        onChange={(patch) => setEntry(line.id, patch)}
+                        onToggle={() =>
+                          setExpanded((current) =>
+                            current === line.id ? null : line.id,
+                          )
+                        }
+                      />
+                    ))}
+                  </LineCard>
+                </>
+              ) : null}
+
+              {!lines.length ? (
+                <StatusBanner
+                  className="mx-[18px] mt-4"
+                  message="Nothing was added to this cart. Enter the receipt total to save the trip."
+                  title="Empty cart"
+                  tone="muted"
+                />
+              ) : null}
+
+              <FlatSection title="Till total" />
+              <TillTotalRow
+                currency={currency}
+                onTotalChange={setTotal}
+                totalText={receiptTotalText}
+              />
+              {error ? (
+                <View style={{ marginTop: 12 }}>
+                  <FlatBanner icon="TriangleAlert" tone="warn">
+                    {`Not saved yet. ${error}`}
+                  </FlatBanner>
+                </View>
+              ) : null}
+            </>
+          )}
+        </View>
+      </FlatScreen>
       {trip?.status === "OPEN" ? (
         <FinishShoppingSheet
           cartTotalMinor={summary.pricedTotalMinor}
@@ -449,22 +455,20 @@ export function ReceiptEntryScreen({
         onClose={() => setCameraOpen(false)}
         open={cameraOpen}
       />
-    </MobileWorkflowChrome>
+    </>
   )
 }
 
 function LineCard({ children }: { children: React.ReactNode[] }) {
   return (
-    <View className="rounded-[20px] bg-card shadow-sm">
-      <View className="overflow-hidden rounded-[20px]">
-        {children.map((child, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: rows keep cart order
-          <Fragment key={index}>
-            {index > 0 ? <View className="mx-3.5 h-px bg-border" /> : null}
-            {child}
-          </Fragment>
-        ))}
-      </View>
+    <View>
+      {children.map((child, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: rows keep cart order
+        <Fragment key={index}>
+          {index > 0 ? <FlatDivider inset={FLAT_GUTTER + 44 + 12} /> : null}
+          {child}
+        </Fragment>
+      ))}
     </View>
   )
 }
@@ -493,7 +497,7 @@ function ReceiptPhotoRow({
             ? (photo.error ?? "Didn’t upload")
             : `Taken ${photo.takenAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
   return (
-    <View className="mt-2 flex-row items-center gap-3 rounded-[20px] bg-card px-3.5 py-3 shadow-sm">
+    <View className="flex-row items-center gap-3 px-[18px] py-3">
       <ShoppingThumb
         icon="Receipt"
         label="Receipt photo"
@@ -571,7 +575,7 @@ function MissingPriceRow({
 }) {
   const name = lineName(line)
   return (
-    <View className="flex-row items-center gap-3 px-3.5 py-3">
+    <View className="flex-row items-center gap-3 px-[18px] py-3">
       <ShoppingThumb label={name} photoId={line.product.photoId} />
       <View className="min-w-0 flex-1 gap-1.5">
         <Text className="text-base font-bold text-foreground" numberOfLines={2}>
@@ -624,7 +628,7 @@ function CheckRow({
         accessibilityHint="Change the price or count the till charged"
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        className="flex-row items-center gap-3 px-3.5 py-3"
+        className="flex-row items-center gap-3 px-[18px] py-3"
         haptic
         onPress={onToggle}
       >
@@ -655,7 +659,7 @@ function CheckRow({
         />
       </Pressable>
       {expanded ? (
-        <View className="gap-3 px-3.5 pb-3.5">
+        <View className="gap-3 px-[18px] pb-3.5">
           <View className="flex-row items-center justify-between gap-3">
             <View>
               <Text className="text-sm font-bold text-foreground">
@@ -695,80 +699,28 @@ function CheckRow({
   )
 }
 
-function TotalsCard({
-  summary,
+function TillTotalRow({
   totalText,
-  receiptTotalMinor,
   currency,
   onTotalChange,
 }: {
-  summary: ReturnType<typeof summarizeReceipt>
   totalText: string
-  receiptTotalMinor: number | null
   currency: string
   onTotalChange: (value: string) => void
 }) {
-  const difference = summary.differenceMinor
-  const palette = GREEN_TILL_THEME[useColorScheme().colorScheme]
   return (
-    <View className="rounded-[20px] bg-card shadow-sm">
-      <View className="flex-row items-center justify-between gap-3 px-3.5 py-3.5">
-        <Text className="text-base font-semibold text-muted-foreground">
-          Cart total
-        </Text>
-        <View className="items-end">
-          <Text className="text-base font-extrabold tabular-nums text-foreground">
-            {formatShoppingMoney(summary.pricedTotalMinor, currency)}
-          </Text>
-          {summary.missingCount ? (
-            <Text className="text-xs text-muted-foreground">
-              {`${summary.missingCount} without price`}
-            </Text>
-          ) : null}
-        </View>
-      </View>
-      <View className="mx-3.5 h-px bg-border" />
-      <View className="flex-row items-center justify-between gap-3 px-3.5 py-3">
-        <Text className="text-base font-semibold text-muted-foreground">
-          Receipt total
-        </Text>
-        <CompactMoneyInput
-          accessibilityLabel="Receipt total"
-          currencyCode={currency}
-          onChangeValue={onTotalChange}
-          testID="shopping-receipt-total"
-          value={totalText}
-          wide
-        />
-      </View>
-      {difference !== null && receiptTotalMinor !== null ? (
-        <>
-          <View className="mx-3.5 h-px bg-border" />
-          <View
-            accessibilityLiveRegion="polite"
-            className="flex-row items-center gap-2 px-3.5 py-3.5"
-          >
-            <Icon
-              className="size-[18px]"
-              color={
-                difference === 0
-                  ? palette.mintForeground
-                  : palette.amberForeground
-              }
-              name={difference === 0 ? "CircleCheck" : "TriangleAlert"}
-            />
-            <Text
-              className={
-                difference === 0
-                  ? "text-base font-bold text-tint-mint-foreground"
-                  : "text-base font-bold text-tint-amber-foreground"
-              }
-            >
-              {describeReceiptDifference(difference, currency)}
-            </Text>
-          </View>
-        </>
-      ) : null}
+    <View className="flex-row items-center justify-between gap-3 px-[18px] py-3">
+      <Text className="text-[16px] font-bold text-foreground">
+        Total on the receipt
+      </Text>
+      <CompactMoneyInput
+        accessibilityLabel="Receipt total"
+        currencyCode={currency}
+        onChangeValue={onTotalChange}
+        testID="shopping-receipt-total"
+        value={totalText}
+        wide
+      />
     </View>
   )
 }
