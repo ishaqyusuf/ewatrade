@@ -1,14 +1,14 @@
-import { MobileWorkflowChrome } from "@/components/mobile/appearances/workflow-chrome"
 import { Text } from "@/components/ui/text"
 import type { ReactNode } from "react"
 import { View } from "react-native"
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { FlatScreen } from "./flat"
 
 /**
  * Full-screen step of the Shopping join flow (anything that types is full
- * screen, never a sheet): workflow chrome, a heading and lede, the fields,
- * and the actions floating plainly at the bottom.
+ * screen, never a sheet), flat (Workshop scan-to-join 02 v2): plain top bar,
+ * a heading and lede, the fields, and the actions under them on the same
+ * surface.
  */
 export function ShoppingFormScreen({
   title = "",
@@ -19,6 +19,7 @@ export function ShoppingFormScreen({
   closeLabel = "Close",
   trailing,
   footer,
+  banner,
   children,
 }: {
   title?: string
@@ -29,47 +30,44 @@ export function ShoppingFormScreen({
   closeLabel?: string
   trailing?: ReactNode
   footer?: ReactNode
+  /** Full-width strip under the lede (an info or error banner). */
+  banner?: ReactNode
   children?: ReactNode
 }) {
   const insets = useSafeAreaInsets()
   return (
-    <MobileWorkflowChrome
-      backLabel="Back"
-      closeLabel={closeLabel}
-      hideHeader={false}
-      keyboardBottomOffset={24}
-      onBack={onBack}
-      onClose={onClose ?? (() => undefined)}
+    <FlatScreen
+      closeLabel={onBack ? "Back" : closeLabel}
+      keyboard
+      kind={onBack ? "back" : "close"}
+      onClose={onBack ?? onClose ?? (() => undefined)}
       title={title}
       trailing={trailing}
     >
-      <KeyboardAwareScrollView
-        bottomOffset={24}
-        contentContainerStyle={{
-          flexGrow: 1,
-          paddingBottom: insets.bottom + 16,
-          paddingHorizontal: 20,
-          paddingTop: 8,
-        }}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={{ gap: 6 }}>
+      <View style={{ flexGrow: 1, paddingBottom: insets.bottom }}>
+        <View style={{ gap: 6, paddingHorizontal: 18, paddingTop: 10 }}>
           <Text
             accessibilityRole="header"
-            className="text-[26px] font-extrabold tracking-[-0.6px] [-rn-line-height:32] text-foreground"
+            className="text-[26px] font-extrabold tracking-[-0.5px] [-rn-line-height:32] text-foreground"
           >
             {heading}
           </Text>
           {lede ? (
-            <Text className="text-[15px] [-rn-line-height:22] text-muted-foreground">
+            <Text className="text-[16px] [-rn-line-height:22] text-muted-foreground">
               {lede}
             </Text>
           ) : null}
         </View>
-        <View style={{ gap: 14, marginTop: 22 }}>{children}</View>
-        <View style={{ flexGrow: 1, minHeight: 20 }} />
-        {footer ? <View style={{ gap: 8 }}>{footer}</View> : null}
-      </KeyboardAwareScrollView>
-    </MobileWorkflowChrome>
+        {banner ? <View style={{ marginTop: 16 }}>{banner}</View> : null}
+        <View style={{ gap: 14, marginTop: 18, paddingHorizontal: 18 }}>
+          {children}
+        </View>
+        {footer ? (
+          <View style={{ gap: 4, paddingHorizontal: 18, paddingTop: 22 }}>
+            {footer}
+          </View>
+        ) : null}
+      </View>
+    </FlatScreen>
   )
 }

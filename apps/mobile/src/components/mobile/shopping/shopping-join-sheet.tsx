@@ -1,7 +1,6 @@
 import { ActionButton } from "@/components/mobile/action-button"
 import { BusinessLogoMark } from "@/components/mobile/business-logo/business-logo-mark"
 import { SignupLegalChoices } from "@/components/mobile/sign-up/signup-legal-choices"
-import { Icon } from "@/components/ui/icon"
 import { Modal, useModal } from "@/components/ui/modal"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
@@ -14,6 +13,7 @@ import { BottomSheetView } from "@gorhom/bottom-sheet"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useRouter } from "expo-router"
 import { useEffect, useRef, useState } from "react"
+import { FlatLead, FlatRow, FlatRows, useFlatColors } from "./flat"
 import { shoppingErrorCode } from "./shopping-errors"
 import type { ResolvedShoppingCode } from "./shopping-scan-screen"
 
@@ -55,6 +55,7 @@ export function ShoppingJoinSheet({
   onCancel: () => void
 }) {
   const modal = useModal()
+  const flat = useFlatColors()
   const router = useRouter()
   const trpc = useTRPC()
   const auth = useAuthContext()
@@ -198,28 +199,48 @@ export function ShoppingJoinSheet({
               </View>
             }
           />
-          <View className="min-w-0 flex-1 items-start gap-1">
+          <View className="min-w-0 flex-1">
             <Text
               accessibilityRole="header"
-              className="text-[19px] font-extrabold tracking-[-0.4px] [-rn-line-height:24] text-foreground"
+              className="text-[20px] font-extrabold tracking-[-0.2px] [-rn-line-height:26] text-foreground"
               numberOfLines={2}
             >
               {business.name}
             </Text>
-            <View className="flex-row items-center gap-1 rounded-full bg-tint-lilac px-2 py-0.5">
-              <Icon
-                className="size-[12px] text-tint-lilac-foreground"
-                name="ShoppingBag"
-              />
-              <Text className="text-xs font-bold text-tint-lilac-foreground">
-                Shopping access
-              </Text>
-            </View>
+            <Text className="text-[14px] [-rn-line-height:20] text-muted-foreground">
+              Shopping access
+            </Text>
           </View>
         </View>
-        <Text className="text-sm [-rn-line-height:21] text-muted-foreground">
-          {`Record shopping trips for ${business.name}: malls, items and prices. No sales, stock or money.`}
-        </Text>
+        <View
+          style={{
+            borderBottomColor: flat.line,
+            borderBottomWidth: 1,
+            borderTopColor: flat.line,
+            borderTopWidth: 1,
+          }}
+        >
+          <FlatRows>
+            <FlatRow
+              gutter={0}
+              lead={<FlatLead icon="Check" tone="mint" />}
+              minHeight={48}
+              title="Pick a mall and start a trip"
+            />
+            <FlatRow
+              gutter={0}
+              lead={<FlatLead icon="Check" tone="mint" />}
+              minHeight={48}
+              title="Scan items and record prices"
+            />
+            <FlatRow
+              gutter={0}
+              lead={<FlatLead icon="Lock" tone="muted" />}
+              minHeight={48}
+              title="No sales, stock or money"
+            />
+          </FlatRows>
+        </View>
 
         {auth.isAuthenticated ? null : (
           <View className="gap-2">
@@ -285,6 +306,7 @@ export function ShoppingJoinSheet({
         <View className="gap-1.5">
           {error?.signIn ? (
             <ActionButton
+              tone="gold"
               onPress={() => {
                 leaving.current = true
                 modal.dismiss()
@@ -295,6 +317,7 @@ export function ShoppingJoinSheet({
             </ActionButton>
           ) : (
             <ActionButton
+              tone="gold"
               disabled={!canJoin}
               isLoading={pending}
               loadingLabel="Joining"

@@ -11,6 +11,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { CameraView, scanFromURLAsync, useCameraPermissions } from "expo-camera"
 import { File } from "expo-file-system"
 import * as Haptics from "expo-haptics"
+import { LinearGradient } from "expo-linear-gradient"
 import { useRouter } from "expo-router"
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
@@ -197,7 +198,12 @@ export function ShoppingScanScreen({
     return (
       <ShoppingPasteLink
         onBack={scanAgain}
-        onSubmit={(token) => void check(token)}
+        onSubmit={(token) => {
+          // A pasted link leaves the camera flow, so its result (or the join
+          // sheet) isn't hidden behind "Camera is off".
+          setCameraFlow(false)
+          void check(token)
+        }}
       />
     )
 
@@ -271,87 +277,75 @@ export function ShoppingScanScreen({
         ) : null}
       </NativeView>
 
-      {!refused && !problem ? (
-        <NativeView
-          pointerEvents="none"
-          style={[styles.title, { top: insets.top + 70 }]}
-        >
-          <Text className="text-center text-lg font-extrabold text-cream">
-            Scan a code
-          </Text>
-        </NativeView>
-      ) : null}
-
       {cameraFlow && !refused ? <Reticle color={tone} /> : null}
 
-      <NativeView
-        pointerEvents="box-none"
-        style={[styles.bottom, { paddingBottom: insets.bottom + 16 }]}
-      >
-        {refused ? (
-          <ProblemCard
-            icon="CameraOff"
-            iconClassName="bg-tint-rose"
-            iconColorClassName="text-tint-rose-foreground"
-            title="Camera is off for ẸwáTrade"
-            body="Turn it on in Settings, or paste the link you were sent."
-            primaryLabel={
-              permission?.canAskAgain ? "Allow camera" : "Open Settings"
-            }
-            onPrimary={() =>
-              permission?.canAskAgain
-                ? void requestPermission().catch(() => {})
-                : void Linking.openSettings()
-            }
-            onPaste={() => setPhase({ kind: "paste" })}
-          />
-        ) : problem ? (
-          <ProblemCard
-            icon={PROBLEM_ICON[problem.kind]}
-            iconClassName={PROBLEM_TINT[problem.kind]}
-            iconColorClassName={PROBLEM_TINT_FG[problem.kind]}
-            title={problem.title}
-            body={problem.body}
-            primaryLabel={
-              problem.action === "retry" ? "Try again" : "Scan again"
-            }
-            onPrimary={() => {
-              if (
-                problem.action === "retry" &&
-                phase.kind === "problem" &&
-                phase.token
-              )
-                void check(phase.token)
-              else scanAgain()
-            }}
-            onPaste={() => setPhase({ kind: "paste" })}
-          />
-        ) : phase.kind === "checking" ? (
-          <Pill>
-            <ActivityIndicator color={onCamera} size="small" />
-            <Text className="text-[13px] font-bold text-cream">
-              Checking the code…
-            </Text>
-          </Pill>
-        ) : phase.kind === "scanning" ? (
-          <View className="items-center gap-3">
-            <Pill>
-              <Text className="text-[13px] font-bold text-cream">
-                {reading ? "Reading the photo…" : "Point at the QR code"}
+      {phase.kind === "join" ? null : (
+        <CameraFoot bottom={insets.bottom}>
+          {refused ? (
+            <FootMessage
+              body="Turn it on in Settings, or paste the link you were sent."
+              icon="CameraOff"
+              iconColor={CAMERA_TONE.rose}
+              onPaste={() => setPhase({ kind: "paste" })}
+              onPrimary={() =>
+                permission?.canAskAgain
+                  ? void requestPermission().catch(() => {})
+                  : void Linking.openSettings()
+              }
+              primaryLabel={
+                permission?.canAskAgain ? "Allow camera" : "Open Settings"
+              }
+              title="Camera is off"
+            />
+          ) : problem ? (
+            <FootMessage
+              body={problem.body}
+              icon={PROBLEM_ICON[problem.kind]}
+              iconColor={CAMERA_TONE[PROBLEM_TONE[problem.kind]]}
+              onPaste={() => setPhase({ kind: "paste" })}
+              onPrimary={() => {
+                if (
+                  problem.action === "retry" &&
+                  phase.kind === "problem" &&
+                  phase.token
+                )
+                  void check(phase.token)
+                else scanAgain()
+              }}
+              primaryLabel={
+                problem.action === "retry" ? "Try again" : "Scan again"
+              }
+              title={problem.title}
+            />
+          ) : phase.kind === "checking" ? (
+            <>
+              <View className="flex-row items-center gap-2">
+                <ActivityIndicator color="#FFFFFF" size="small" />
+                <Text className="text-[22px] font-extrabold tracking-[-0.2px] [-rn-line-height:28] text-white">
+                  Checking the code…
+                </Text>
+              </View>
+              <Text className="text-[15px] [-rn-line-height:22] text-white/80">
+                This takes a second.
               </Text>
-            </Pill>
-            <Pressable
-              accessibilityRole="button"
-              className="min-h-11 flex-row items-center gap-2 rounded-full bg-overlay px-4"
-              haptic
-              onPress={() => setPhase({ kind: "paste" })}
-            >
-              <Icon className="size-[16px]" color={onCamera} name="Link" />
-              <Text className="text-sm font-bold text-cream">Paste a link</Text>
-            </Pressable>
-          </View>
-        ) : null}
-      </NativeView>
+            </>
+          ) : phase.kind === "scanning" ? (
+            <>
+              <Text
+                accessibilityRole="header"
+                className="text-[22px] font-extrabold tracking-[-0.2px] [-rn-line-height:28] text-white"
+              >
+                {reading ? "Reading the photo…" : "Scan a code"}
+              </Text>
+              <Text className="mb-2.5 text-[15px] [-rn-line-height:22] text-white/80">
+                A shop’s code on its banner or counter, or the access code a
+                business gave you.
+              </Text>
+              <GhostButton onPress={() => setPhase({ kind: "paste" })} solo />
+            </>
+          ) : null}
+        </CameraFoot>
+      )}
 
       {phase.kind === "join" ? (
         <ShoppingJoinSheet
@@ -372,21 +366,119 @@ const PROBLEM_ICON: Record<ShoppingScanProblem["kind"], IconKeys> = {
   other: "TriangleAlert",
   revoked: "Ban",
 }
-const PROBLEM_TINT: Record<ShoppingScanProblem["kind"], string> = {
-  busy: "bg-tint-amber",
-  disabled: "bg-tint-sky",
-  invalid: "bg-tint-rose",
-  offline: "bg-tint-amber",
-  other: "bg-tint-rose",
-  revoked: "bg-tint-amber",
+/** Icon tone per problem, over the dark camera fade. */
+const PROBLEM_TONE: Record<
+  ShoppingScanProblem["kind"],
+  keyof typeof CAMERA_TONE
+> = {
+  busy: "warn",
+  disabled: "sky",
+  invalid: "rose",
+  offline: "warn",
+  other: "rose",
+  revoked: "warn",
 }
-const PROBLEM_TINT_FG: Record<ShoppingScanProblem["kind"], string> = {
-  busy: "text-tint-amber-foreground",
-  disabled: "text-tint-sky-foreground",
-  invalid: "text-tint-rose-foreground",
-  offline: "text-tint-amber-foreground",
-  other: "text-tint-rose-foreground",
-  revoked: "text-tint-amber-foreground",
+const CAMERA_TONE = { rose: "#F5A3B4", sky: "#A9C8F7", warn: "#F6C56A" }
+
+/** Dark fade at the bottom of the camera that carries the words and actions. */
+function CameraFoot({
+  bottom,
+  children,
+}: {
+  bottom: number
+  children: React.ReactNode
+}) {
+  return (
+    <NativeView pointerEvents="box-none" style={styles.bottom}>
+      <LinearGradient
+        colors={["rgba(5,7,11,0)", "rgba(5,7,11,0.88)", "rgba(5,7,11,0.88)"]}
+        locations={[0, 0.38, 1]}
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+      />
+      <NativeView
+        accessibilityLiveRegion="polite"
+        style={{
+          gap: 6,
+          paddingBottom: bottom + 24,
+          paddingHorizontal: 20,
+          paddingTop: 60,
+        }}
+      >
+        {children}
+      </NativeView>
+    </NativeView>
+  )
+}
+
+function FootMessage({
+  body,
+  icon,
+  iconColor,
+  onPaste,
+  onPrimary,
+  primaryLabel,
+  title,
+}: {
+  body: string
+  icon: IconKeys
+  iconColor: string
+  onPaste: () => void
+  onPrimary: () => void
+  primaryLabel: string
+  title: string
+}) {
+  return (
+    <>
+      <View className="flex-row items-start gap-2">
+        <View className="mt-[3px]">
+          <Icon className="size-[22px]" color={iconColor} name={icon} />
+        </View>
+        <Text
+          accessibilityRole="header"
+          className="min-w-0 flex-1 text-[22px] font-extrabold tracking-[-0.2px] [-rn-line-height:28] text-white"
+        >
+          {title}
+        </Text>
+      </View>
+      <Text className="mb-2.5 text-[15px] [-rn-line-height:22] text-white/80">
+        {body}
+      </Text>
+      <View className="flex-row items-center gap-2.5">
+        <GhostButton onPress={onPaste} />
+        <View className="flex-1">
+          <ActionButton onPress={onPrimary} tone="gold">
+            {primaryLabel}
+          </ActionButton>
+        </View>
+      </View>
+    </>
+  )
+}
+
+/** Translucent "Paste a link" button over the camera. */
+function GhostButton({
+  onPress,
+  solo = false,
+}: {
+  onPress: () => void
+  solo?: boolean
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      className={
+        solo
+          ? "min-h-11 flex-row items-center gap-2 self-start rounded-full bg-white/15 px-4"
+          : "min-h-[50px] flex-row items-center gap-2 rounded-[14px] bg-white/15 px-4"
+      }
+      haptic
+      onPress={onPress}
+    >
+      <Icon className="size-[17px]" color="#FFFFFF" name="Link" />
+      <Text className="text-[15px] font-bold text-white">Paste a link</Text>
+    </Pressable>
+  )
 }
 
 function RoundButton({
@@ -414,70 +506,6 @@ function RoundButton({
     >
       <Icon className="size-[22px]" color={color} name={icon} />
     </Pressable>
-  )
-}
-
-function Pill({ children }: { children: React.ReactNode }) {
-  return (
-    <View className="min-h-9 flex-row items-center gap-2 rounded-full bg-overlay px-3.5">
-      {children}
-    </View>
-  )
-}
-
-function ProblemCard({
-  body,
-  icon,
-  iconClassName,
-  iconColorClassName,
-  onPaste,
-  onPrimary,
-  primaryLabel,
-  title,
-}: {
-  body: string
-  icon: IconKeys
-  iconClassName: string
-  iconColorClassName: string
-  onPaste: () => void
-  onPrimary: () => void
-  primaryLabel: string
-  title: string
-}) {
-  return (
-    <View
-      accessibilityLiveRegion="polite"
-      className="w-full gap-4 rounded-[24px] bg-card p-4"
-    >
-      <View className="flex-row gap-3">
-        <View
-          className={`size-11 items-center justify-center rounded-2xl ${iconClassName}`}
-        >
-          <Icon className={`size-[20px] ${iconColorClassName}`} name={icon} />
-        </View>
-        <View className="min-w-0 flex-1 gap-1">
-          <Text
-            accessibilityRole="header"
-            className="text-base font-extrabold [-rn-line-height:22] text-foreground"
-          >
-            {title}
-          </Text>
-          <Text className="text-sm [-rn-line-height:20] text-muted-foreground">
-            {body}
-          </Text>
-        </View>
-      </View>
-      <View className="flex-row gap-2.5">
-        <View className="flex-1">
-          <ActionButton variant="outline" onPress={onPaste}>
-            Paste a link
-          </ActionButton>
-        </View>
-        <View className="flex-1">
-          <ActionButton onPress={onPrimary}>{primaryLabel}</ActionButton>
-        </View>
-      </View>
-    </View>
   )
 }
 
@@ -530,7 +558,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
   },
-  title: { position: "absolute", left: 0, right: 0 },
   reticleWrap: {
     ...StyleSheet.absoluteFillObject,
     alignItems: "center",
@@ -542,7 +569,5 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    alignItems: "center",
-    paddingHorizontal: 16,
   },
 })

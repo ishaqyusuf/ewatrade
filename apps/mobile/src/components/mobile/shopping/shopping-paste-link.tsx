@@ -38,7 +38,7 @@ export function ShoppingPasteLink({
       lede="From WhatsApp, a text or an email."
       onBack={onBack}
       footer={
-        <ActionButton disabled={!link.trim()} onPress={submit}>
+        <ActionButton disabled={!link.trim()} onPress={submit} tone="gold">
           Continue
         </ActionButton>
       }

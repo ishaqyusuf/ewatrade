@@ -4,7 +4,6 @@ import { AuthDivider, AuthMethodButton } from "@/components/mobile/auth-header"
 import { FormField } from "@/components/mobile/form-field"
 import { OtpInput } from "@/components/mobile/otp-input"
 import { PhoneField } from "@/components/mobile/phone-field"
-import { StatusBanner } from "@/components/mobile/status-banner"
 import { Icon } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
@@ -21,6 +20,7 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { useRouter } from "expo-router"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { BackHandler } from "react-native"
+import { FlatBanner, FlatScreen } from "./flat"
 import { shoppingErrorCode } from "./shopping-errors"
 import { ShoppingFormScreen } from "./shopping-form-screen"
 import { SHOPPING_HOME } from "./shopping-join-sheet"
@@ -352,24 +352,39 @@ export function ShoppingSecureScreen({ from }: { from?: string }) {
     </Pressable>
   )
   const banner = error ? (
-    <StatusBanner icon="TriangleAlert" message={error} tone="destructive" />
+    <FlatBanner icon="TriangleAlert" tone="danger">
+      {error}
+    </FlatBanner>
   ) : null
 
   if (step.kind === "done")
     return (
-      <ShoppingFormScreen
-        heading="Access secured"
-        lede={`On a new phone, sign in with ${step.id}. ${businessName} and your trips come with you.`}
-        onClose={leave}
-        footer={<ActionButton onPress={leave}>Start shopping</ActionButton>}
+      <FlatScreen
+        footer={
+          <ActionButton onPress={leave} tone="gold">
+            Start shopping
+          </ActionButton>
+        }
+        scroll={false}
       >
-        <View className="size-16 items-center justify-center rounded-3xl bg-tint-mint">
-          <Icon
-            className="size-[30px] text-tint-mint-foreground"
-            name="ShieldCheck"
-          />
+        <View className="flex-1 items-center justify-center gap-1.5 px-7 pb-5 pt-7">
+          <View className="mb-2 size-[72px] items-center justify-center rounded-full bg-tint-mint">
+            <Icon
+              className="size-[34px] text-tint-mint-foreground"
+              name="ShieldCheck"
+            />
+          </View>
+          <Text
+            accessibilityRole="header"
+            className="text-center text-[24px] font-extrabold [-rn-line-height:30] text-foreground"
+          >
+            Access secured
+          </Text>
+          <Text className="max-w-[300px] text-center text-[16px] [-rn-line-height:22] text-muted-foreground">
+            {`On a new phone, sign in with ${step.id}. ${businessName} and your trips come with you.`}
+          </Text>
         </View>
-      </ShoppingFormScreen>
+      </FlatScreen>
     )
 
   if (step.kind === "code")
@@ -396,10 +411,21 @@ export function ShoppingSecureScreen({ from }: { from?: string }) {
         }
         onBack={back}
         trailing={later}
+        banner={
+          <>
+            <FlatBanner icon="User" tone="info">
+              {channel === "email"
+                ? `Enter the password for ${address}. We’ll add ${businessName} and your trips to it.`
+                : `We’ll send a WhatsApp code to ${address} to sign in, then add ${businessName} and your trips to it.`}
+            </FlatBanner>
+            {banner}
+          </>
+        }
         footer={
           channel === "email" ? (
             <>
               <ActionButton
+                tone="gold"
                 disabled={password.length === 0}
                 isLoading={pending}
                 loadingLabel="Signing in"
@@ -420,26 +446,13 @@ export function ShoppingSecureScreen({ from }: { from?: string }) {
               isLoading={pending}
               loadingLabel="Sending code"
               onPress={sendSignInCode}
+              tone="gold"
             >
               Send WhatsApp code
             </ActionButton>
           )
         }
       >
-        <View className="rounded-2xl bg-card px-4 py-3">
-          <Text className="text-[15px] font-bold text-foreground">
-            {address}
-          </Text>
-        </View>
-        <StatusBanner
-          icon="User"
-          message={
-            channel === "email"
-              ? `Enter its password. We’ll add ${businessName} and your trips to it.`
-              : `We’ll send a WhatsApp code to sign in, then add ${businessName} and your trips to it.`
-          }
-          tone="primary"
-        />
         {channel === "email" ? (
           <FormField
             autoCapitalize="none"
@@ -455,7 +468,6 @@ export function ShoppingSecureScreen({ from }: { from?: string }) {
             variant="green-gate"
           />
         ) : null}
-        {banner}
         <ActionButton
           variant="ghost"
           onPress={() => {
@@ -481,6 +493,7 @@ export function ShoppingSecureScreen({ from }: { from?: string }) {
       onClose={leave}
       closeLabel="Close"
       trailing={later}
+      banner={banner}
     >
       {channel === "email" ? (
         <>
@@ -518,13 +531,12 @@ export function ShoppingSecureScreen({ from }: { from?: string }) {
           variant="green-gate"
         />
       )}
-      {banner}
       <ActionButton
         disabled={!formReady}
         isLoading={pending}
         loadingLabel="Sending code"
         onPress={continueForm}
-        trailingIcon="ArrowRight"
+        tone="gold"
       >
         Continue
       </ActionButton>
@@ -590,8 +602,10 @@ function CodeStep({
       heading="Enter the code"
       lede={`We sent a 6-digit code to ${whatsApp ? "WhatsApp " : ""}${address}.`}
       onBack={onBack}
+      banner={error}
       footer={
         <ActionButton
+          tone="gold"
           disabled={code.length !== 6}
           isLoading={pending}
           loadingLabel="Checking"
@@ -607,7 +621,6 @@ function CodeStep({
         value={code}
         variant="green-till"
       />
-      {error}
       {wait > 0 ? (
         <Text className="text-sm text-muted-foreground">
           {`Didn’t get it? Send again in 0:${String(wait).padStart(2, "0")}`}
