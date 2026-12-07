@@ -103,14 +103,13 @@ test("a photo is hashed natively in one read", async () => {
   expect(wholeReads).toBe(1)
 })
 
-test("a video is hashed in chunks and matches the whole-file digest", async () => {
+test("a video is hashed natively in one read too", async () => {
   const expected = fileOf("file:///video.mp4", 13 * MB + 123)
   expect(await digestOrderAttachmentFile("file:///video.mp4")).toEqual({
     contentDigest: expected,
     sizeBytes: 13 * MB + 123,
   })
-  expect(wholeReads).toBe(0)
-  expect(events).toEqual(["close"])
+  expect(wholeReads).toBe(1)
 })
 
 test("an API upload streams the file from disk", async () => {

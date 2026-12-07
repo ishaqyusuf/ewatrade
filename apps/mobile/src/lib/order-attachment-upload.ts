@@ -30,7 +30,6 @@ function authHeaders() {
   }
 }
 
-const HASH_CHUNK_BYTES = 4 * 1024 * 1024
 /** Vercel Blob needs parts of at least 5 MB, except the last. */
 const DIRECT_PART_BYTES = 8 * 1024 * 1024
 
@@ -54,38 +53,21 @@ function hex(bytes: Uint8Array) {
 }
 
 /**
- * The SHA-256 the server checks an upload against, without keeping the file
- * in memory. The server names its storage key by this digest before any bytes
- * arrive, so it has to be known first. Photos and PDFs (10 MB at most) use the
- * native digest on one read; videos (up to 100 MB) are hashed 4 MB at a time.
+ * The SHA-256 the server checks an upload against. The server names its
+ * storage key by this digest before any bytes arrive, so it has to be known
+ * first. The file is read once and hashed natively; the bytes are dropped
+ * before the upload, which streams from disk. Hashing in JS in chunks kept
+ * memory lower but took minutes for a 20 MB video on Hermes and froze the app.
  */
 export async function digestOrderAttachmentFile(uri: string) {
   const file = new File(uri)
   const sizeBytes = file.size
-  const handle =
-    sizeBytes > ORDER_ATTACHMENT_MAX_BYTES ? openHandle(file) : null
-  if (!handle) {
-    // Android's native digest accepts typed arrays, not a bare ArrayBuffer.
-    const digest = await Crypto.digest(
-      Crypto.CryptoDigestAlgorithm.SHA256,
-      await file.bytes(),
-    )
-    return { contentDigest: hex(new Uint8Array(digest)), sizeBytes }
-  }
-  const { sha256 } = await import("@noble/hashes/sha2.js")
-  const hash = sha256.create()
-  try {
-    for (;;) {
-      const chunk = handle.readBytes(HASH_CHUNK_BYTES)
-      if (chunk.byteLength === 0) break
-      hash.update(chunk)
-      // Let the UI breathe between chunks of a long video.
-      await new Promise((resolve) => setTimeout(resolve, 0))
-    }
-  } finally {
-    handle.close()
-  }
-  return { contentDigest: hex(hash.digest()), sizeBytes }
+  // Android's native digest accepts typed arrays, not a bare ArrayBuffer.
+  const digest = await Crypto.digest(
+    Crypto.CryptoDigestAlgorithm.SHA256,
+    await file.bytes(),
+  )
+  return { contentDigest: hex(new Uint8Array(digest)), sizeBytes }
 }
 
 function uploadError(body: unknown) {
