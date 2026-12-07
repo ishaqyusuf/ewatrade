@@ -15,6 +15,8 @@ import * as Crypto from "expo-crypto"
 import { useRouter } from "expo-router"
 import { useState } from "react"
 import { ScrollView } from "react-native"
+import { overviewRow } from "../product-reviews/product-reviews-model"
+import { useReviewOverview } from "../product-reviews/use-product-reviews"
 import { PublishStoreSheet, usePublishStoreSheet } from "./publish-store-sheet"
 import { StoreAddressRow } from "./store-link-actions"
 import { storefrontStatusCopy, useStorefrontStatus } from "./storefront-status"
@@ -37,6 +39,7 @@ export function OnlineStoreContent() {
     text: string
   } | null>(null)
   const publishSheet = usePublishStoreSheet()
+  const reviews = useReviewOverview({ enabled: owner })
   const initialize = useMutation(trpc.storefront.initialize.mutationOptions())
   const publish = useMutation(trpc.storefront.publish.mutationOptions())
   const busy = initialize.isPending || publish.isPending
@@ -212,6 +215,19 @@ export function OnlineStoreContent() {
                 : "Website requests"
             }
           />
+          <ReviewsRow
+            overview={reviews.data}
+            onPress={() =>
+              router.push(
+                reviews.data?.toAnswer
+                  ? {
+                      pathname: "/product-reviews",
+                      params: { filter: "to_answer" },
+                    }
+                  : "/product-reviews",
+              )
+            }
+          />
           <RecordRow
             avatar={{ icon: "Package", tint: "muted" }}
             meta={
@@ -257,6 +273,26 @@ export function OnlineStoreContent() {
         onPublish={() => void publishNow()}
       />
     </>
+  )
+}
+
+/** Reviews: low ratings waiting for a reply lead, then the average. */
+function ReviewsRow({
+  overview,
+  onPress,
+}: {
+  overview: Parameters<typeof overviewRow>[0]
+  onPress: () => void
+}) {
+  const row = overviewRow(overview)
+  return (
+    <RecordRow
+      avatar={{ icon: "Star", tint: row.attention ? "amber" : "muted" }}
+      meta={row.meta}
+      onPress={onPress}
+      testID="online-store-reviews"
+      title={row.title}
+    />
   )
 }
 

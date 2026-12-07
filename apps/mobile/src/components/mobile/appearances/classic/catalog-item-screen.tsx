@@ -23,6 +23,7 @@ import {
   SectionHeader,
   StatusPill,
 } from "@/components/mobile/green-till/kit"
+import { ItemReviewsSection } from "@/components/mobile/product-reviews/item-reviews-section"
 import { QueryRefreshControl } from "@/components/mobile/query-refresh-control"
 import { MobileScreen } from "@/components/mobile/screen"
 import { StatusBanner } from "@/components/mobile/status-banner"
@@ -435,6 +436,9 @@ export function ClassicCatalogItemOverview({
       ) : null}
       {storeId && canEditImages && !returnable && !internalUse ? (
         <CatalogItemStorefrontCard item={item} storeId={storeId} />
+      ) : null}
+      {product && !offline && !cachedAt ? (
+        <ItemReviewsSection catalogItemId={item.id} />
       ) : null}
       <View>
         <SectionHeader title="About" />
