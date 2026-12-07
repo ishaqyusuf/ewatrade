@@ -351,7 +351,7 @@ export function ShoppingHomeScreen() {
                 key={trip.id}
                 lead={<FlatLead icon="Receipt" />}
                 onPress={() => openTrip(trip)}
-                sub={`${when(trip.startedAt)} · ${trip.itemCount} items${access.canManage ? ` · ${trip.shopper.name}` : ""}`}
+                sub={`${when(trip.startedAt)} · ${trip.itemCount} item${trip.itemCount === 1 ? "" : "s"}${access.canManage ? ` · ${trip.shopper.name}` : ""}`}
                 title={trip.mall.name}
               />
             ))}
