@@ -411,7 +411,8 @@ model ShopOrderLine {
   orderId        String
   /// Client-generated line id (offline idempotency).
   clientLineId   String
-  offeringId     String
+  /// Null for an item the shop doesn't list (the cashier prices it).
+  offeringId     String?
   barcode        String?
   name           String
   detail         String?

@@ -309,6 +309,11 @@ export type ShopOrderCommand =
       /** Scanned barcode, or an offering picked from a list. */
       barcode?: string
       offeringId?: string
+      /**
+       * The shopper chose to add a barcode the shop doesn't list (or scanned
+       * it offline): recorded without an offering or price for the cashier.
+       */
+      unlisted?: boolean
     }
   | {
       kind: "setQuantity"
@@ -418,6 +423,24 @@ export async function applyShopOrderCommand(
           barcode: command.barcode,
           offeringId: command.offeringId,
         })
+        if (!row && command.unlisted && command.barcode) {
+          line = await tx.shopOrderLine.create({
+            data: {
+              tenantId: order.tenantId,
+              orderId: order.id,
+              clientLineId,
+              offeringId: null,
+              barcode: command.barcode.trim(),
+              name: "Item not on the shop's list",
+              detail: null,
+              unitName: "item",
+              quantity: qty,
+              unitPriceMinor: null,
+            },
+            select: lineSelect,
+          })
+          break
+        }
         if (!row)
           throw new ShoppingError(
             "ITEM_NOT_FOUND",

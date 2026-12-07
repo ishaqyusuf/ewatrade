@@ -285,6 +285,32 @@ check(
         where: { orderId, commandId: unknownCommand },
       }),
     ).toBe(0)
+    // "Add" on an item the shop doesn't list: no offering, no price.
+    const unlistedLine = id("line")
+    const unlisted = await applyShopOrderCommand(db, {
+      ...shopper,
+      command: {
+        kind: "add",
+        commandId: id("cmd"),
+        clientLineId: unlistedLine,
+        quantity: 1,
+        barcode: b.milk,
+        unlisted: true,
+      },
+    })
+    expect(unlisted.line).toMatchObject({
+      offeringId: null,
+      barcode: b.milk,
+      unitPriceMinor: null,
+    })
+    await applyShopOrderCommand(db, {
+      ...shopper,
+      command: {
+        kind: "remove",
+        commandId: id("cmd"),
+        clientLineId: unlistedLine,
+      },
+    })
     await applyShopOrderCommand(db, {
       ...shopper,
       command: {

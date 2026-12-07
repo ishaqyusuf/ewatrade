@@ -239,6 +239,8 @@ const orderCommand = z.discriminatedUnion("kind", [
       quantity,
       barcode: z.string().trim().min(1).max(120).optional(),
       offeringId: z.string().min(1).max(64).optional(),
+      /** Add a barcode the shop doesn't list, for the cashier to price. */
+      unlisted: z.literal(true).optional(),
     })
     .strict(),
   z
