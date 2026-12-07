@@ -1,5 +1,9 @@
 import { detectServiceCommerceMediaMimeType } from "@ewatrade/service-commerce"
 import { assertQaProviderAllowed } from "@ewatrade/utils/qa-provider-policy"
+import {
+  attachmentThumbnailStoragePath,
+  createAttachmentThumbnailStore,
+} from "./attachment-thumbnails"
 import { createLocalTestPrivateObjectPort } from "./local-test-object-port"
 import {
   type PrivateObjectDescriptor,
@@ -146,6 +150,10 @@ export function createAssistantAttachmentStorage(
         throw new PrivateObjectStorageError("INTEGRITY_MISMATCH")
     },
   })
+  const thumbnails = createAttachmentThumbnailStore({
+    port: config.port,
+    configured: config.configured,
+  })
   const descriptor = (
     target: AssistantAttachmentTarget,
   ): PrivateObjectDescriptor<string> => ({
@@ -171,6 +179,27 @@ export function createAssistantAttachmentStorage(
       })
       return { storagePath: object.storagePath }
     },
+    /** Tile thumbnail beside the original; null until one is written. */
+    readThumbnail(input: {
+      target: AssistantAttachmentTarget
+      abortSignal?: AbortSignal
+    }) {
+      return thumbnails.read({
+        originalPath: assistantAttachmentStoragePath(input.target),
+        abortSignal: input.abortSignal,
+      })
+    },
+    writeThumbnail(input: {
+      target: AssistantAttachmentTarget
+      bytes: Uint8Array
+      abortSignal?: AbortSignal
+    }) {
+      return thumbnails.write({
+        originalPath: assistantAttachmentStoragePath(input.target),
+        bytes: input.bytes,
+        abortSignal: input.abortSignal,
+      })
+    },
     read(input: {
       target: AssistantAttachmentTarget
       abortSignal?: AbortSignal
@@ -180,14 +209,18 @@ export function createAssistantAttachmentStorage(
         abortSignal: input.abortSignal,
       })
     },
-    remove(input: {
+    /** Removes the photo's tile thumbnail first, then the original. */
+    async remove(input: {
       target: AssistantAttachmentTarget
       abortSignal?: AbortSignal
     }) {
-      return objects.remove({
-        object: descriptor(input.target),
-        abortSignal: input.abortSignal,
-      })
+      const object = descriptor(input.target)
+      if (attachmentThumbnailStoragePath(object.storagePath))
+        await thumbnails.remove({
+          originalPath: object.storagePath,
+          abortSignal: input.abortSignal,
+        })
+      return objects.remove({ object, abortSignal: input.abortSignal })
     },
   }
 }

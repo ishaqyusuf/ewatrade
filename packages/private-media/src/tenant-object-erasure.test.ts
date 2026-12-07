@@ -14,11 +14,18 @@ import {
 } from "./tenant-object-erasure"
 
 const path = `orders/attachments/tenant/order/attachment/${"a".repeat(64)}.jpg`
+const thumbnail = `orders/attachments/tenant/order/attachment/${"a".repeat(64)}.thumb.webp`
 
 function memoryPort(
-  behavior: { ignoreDelete?: boolean; failDelete?: boolean } = {},
+  behavior: {
+    ignoreDelete?: boolean
+    failDelete?: boolean
+    withThumbnail?: boolean
+    keep?: string
+  } = {},
 ) {
   const objects = new Map<string, Uint8Array>([[path, new Uint8Array([1])]])
+  if (behavior.withThumbnail) objects.set(thumbnail, new Uint8Array([2]))
   const deletes: string[] = []
   const port: PrivateObjectPort<string> = {
     async put() {
@@ -42,7 +49,7 @@ function memoryPort(
       deletes.push(key)
       if (behavior.failDelete)
         throw new Error("provider said token=secret https://x")
-      if (!behavior.ignoreDelete) objects.delete(key)
+      if (!behavior.ignoreDelete && behavior.keep !== key) objects.delete(key)
     },
   }
   const resolved: TenantErasurePort = {
@@ -66,12 +73,44 @@ describe("Tenant object eraser", () => {
     expect(await createTenantObjectEraser(fake.resolve)(target)).toEqual({
       ok: true,
     })
-    expect(fake.deletes).toEqual([path])
+    expect(fake.deletes).toEqual([thumbnail, path])
     expect(fake.objects.size).toBe(0)
     // An already-missing object is the idempotent retry after uncertain success.
     expect(await createTenantObjectEraser(fake.resolve)(target)).toEqual({
       ok: true,
     })
+  })
+
+  test("a photo attachment's tile thumbnail is deleted and verified first", async () => {
+    const fake = memoryPort({ withThumbnail: true })
+    expect(await createTenantObjectEraser(fake.resolve)(target)).toEqual({
+      ok: true,
+    })
+    expect(fake.deletes).toEqual([thumbnail, path])
+    expect(fake.objects.size).toBe(0)
+  })
+
+  test("a thumbnail that stays readable keeps the original for a retry", async () => {
+    const fake = memoryPort({ withThumbnail: true, keep: thumbnail })
+    expect(await createTenantObjectEraser(fake.resolve)(target)).toEqual({
+      ok: false,
+      code: "STILL_PRESENT",
+    })
+    expect(fake.deletes).toEqual([thumbnail])
+    expect(fake.objects.has(path)).toBe(true)
+  })
+
+  test("objects without a thumbnail shape delete only themselves", async () => {
+    const receipt = `finance/receipts/tenant/${"a".repeat(64)}.jpg`
+    const fake = memoryPort()
+    fake.objects.set(receipt, new Uint8Array([3]))
+    expect(
+      await createTenantObjectEraser(fake.resolve)({
+        ...target,
+        storagePath: receipt,
+      }),
+    ).toEqual({ ok: true })
+    expect(fake.deletes).toEqual([receipt])
   })
 
   test("a delete that leaves bytes readable is never success", async () => {
@@ -140,6 +179,14 @@ describe("Tenant object eraser", () => {
         allowOverwrite: false,
         cacheControlMaxAge: 60,
         contentType: "image/jpeg",
+      })
+      await local.port.put(thumbnail, new Uint8Array([3]), {
+        access: "private",
+        abortSignal: AbortSignal.timeout(1000),
+        addRandomSuffix: false,
+        allowOverwrite: false,
+        cacheControlMaxAge: 60,
+        contentType: "image/webp",
       })
       const erase = createTenantObjectEraser((provider, classification) =>
         provider === "local_test" && classification === "QA" ? local : null,

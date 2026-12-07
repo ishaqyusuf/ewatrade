@@ -1,3 +1,4 @@
+import { attachmentThumbnailStoragePath } from "./attachment-thumbnails"
 import { createLocalTestPrivateObjectPort } from "./local-test-object-port"
 import {
   type PrivateObjectPort,
@@ -64,7 +65,8 @@ function safePath(path: string) {
 
 /**
  * Deletes one exact recorded object and then requires an actual not-found
- * read. The recorded store pin must match the configured store; a credential
+ * read. A photo attachment's unrecorded tile thumbnail (derived from the
+ * original's path) is deleted and verified absent first. The recorded store pin must match the configured store; a credential
  * change never redirects a delete. Provider error text is never returned.
  */
 export function createTenantObjectEraser(resolve: TenantErasurePortResolver) {
@@ -81,18 +83,26 @@ export function createTenantObjectEraser(resolve: TenantErasurePortResolver) {
       return { ok: false, code: "STORAGE_UNAVAILABLE" }
     if (resolved.storeId !== target.storageStoreId)
       return { ok: false, code: "STORE_PIN_MISMATCH" }
+    const remove = resolved.port.delete
+    const paths = [
+      attachmentThumbnailStoragePath(target.storagePath),
+      target.storagePath,
+    ].filter((path): path is string => path !== null)
     try {
-      await resolved.port.delete(target.storagePath, {
-        abortSignal: privateObjectOperationSignal(),
-      })
-      const remaining = await resolved.port.get(target.storagePath, {
-        access: "private",
-        useCache: false,
-        abortSignal: privateObjectOperationSignal(),
-      })
-      if (!remaining) return { ok: true }
-      void remaining.stream.cancel().catch(() => undefined)
-      return { ok: false, code: "STILL_PRESENT" }
+      for (const path of paths) {
+        await remove.call(resolved.port, path, {
+          abortSignal: privateObjectOperationSignal(),
+        })
+        const remaining = await resolved.port.get(path, {
+          access: "private",
+          useCache: false,
+          abortSignal: privateObjectOperationSignal(),
+        })
+        if (!remaining) continue
+        void remaining.stream.cancel().catch(() => undefined)
+        return { ok: false, code: "STILL_PRESENT" }
+      }
+      return { ok: true }
     } catch {
       return { ok: false, code: "STORAGE_UNAVAILABLE" }
     }

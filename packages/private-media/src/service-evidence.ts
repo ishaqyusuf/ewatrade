@@ -1,4 +1,5 @@
 import { assertQaProviderAllowed } from "@ewatrade/utils/qa-provider-policy"
+import { createAttachmentThumbnailStore } from "./attachment-thumbnails"
 import { createLocalTestPrivateObjectPort } from "./local-test-object-port"
 import {
   type PrivateObjectDescriptor,
@@ -103,6 +104,10 @@ export function createServiceEvidenceStorage(
         throw new PrivateObjectStorageError("INTEGRITY_MISMATCH")
     },
   })
+  const thumbnails = createAttachmentThumbnailStore({
+    port: config.port,
+    configured: config.configured,
+  })
   const descriptor = (
     target: ServiceEvidenceFileTarget,
   ): PrivateObjectDescriptor<string> => ({
@@ -126,6 +131,27 @@ export function createServiceEvidenceStorage(
         abortSignal: input.abortSignal,
       })
       return { storagePath: object.storagePath }
+    },
+    /** Tile thumbnail beside the original; null until one is written. */
+    readThumbnail(input: {
+      target: ServiceEvidenceFileTarget
+      abortSignal?: AbortSignal
+    }) {
+      return thumbnails.read({
+        originalPath: serviceEvidenceStoragePath(input.target),
+        abortSignal: input.abortSignal,
+      })
+    },
+    writeThumbnail(input: {
+      target: ServiceEvidenceFileTarget
+      bytes: Uint8Array
+      abortSignal?: AbortSignal
+    }) {
+      return thumbnails.write({
+        originalPath: serviceEvidenceStoragePath(input.target),
+        bytes: input.bytes,
+        abortSignal: input.abortSignal,
+      })
     },
     read(input: {
       target: ServiceEvidenceFileTarget

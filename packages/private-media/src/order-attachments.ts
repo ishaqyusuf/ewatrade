@@ -1,5 +1,6 @@
 import { detectServiceCommerceMediaMimeType } from "@ewatrade/service-commerce"
 import { assertQaProviderAllowed } from "@ewatrade/utils/qa-provider-policy"
+import { createAttachmentThumbnailStore } from "./attachment-thumbnails"
 import { createLocalTestPrivateObjectPort } from "./local-test-object-port"
 import {
   type PrivateObjectDescriptor,
@@ -123,6 +124,10 @@ export function createOrderAttachmentStorage(
         throw new PrivateObjectStorageError("INTEGRITY_MISMATCH")
     },
   })
+  const thumbnails = createAttachmentThumbnailStore({
+    port: config.port,
+    configured: config.configured,
+  })
   const descriptor = (
     target: OrderAttachmentTarget,
   ): PrivateObjectDescriptor<string> => ({
@@ -147,6 +152,27 @@ export function createOrderAttachmentStorage(
         abortSignal: input.abortSignal,
       })
       return { storagePath: object.storagePath }
+    },
+    /** Tile thumbnail beside the original; null until one is written. */
+    readThumbnail(input: {
+      target: OrderAttachmentTarget
+      abortSignal?: AbortSignal
+    }) {
+      return thumbnails.read({
+        originalPath: orderAttachmentStoragePath(input.target),
+        abortSignal: input.abortSignal,
+      })
+    },
+    writeThumbnail(input: {
+      target: OrderAttachmentTarget
+      bytes: Uint8Array
+      abortSignal?: AbortSignal
+    }) {
+      return thumbnails.write({
+        originalPath: orderAttachmentStoragePath(input.target),
+        bytes: input.bytes,
+        abortSignal: input.abortSignal,
+      })
     },
     read(input: { target: OrderAttachmentTarget; abortSignal?: AbortSignal }) {
       return objects.read({
