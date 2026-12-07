@@ -3,14 +3,10 @@ import {
   type CapturedPhoto,
   DockedPhotoCamera,
 } from "@/components/mobile/docked-photo-camera"
-import { HeroCard } from "@/components/mobile/green-till/hero-card"
-import { SectionHeader } from "@/components/mobile/green-till/kit"
+import { StatusPill } from "@/components/mobile/green-till/kit"
 import { FinishShoppingSheet } from "@/components/mobile/shopping/receipt/finish-shopping-sheet"
-import { StatusBanner } from "@/components/mobile/status-banner"
-import { Icon } from "@/components/ui/icon"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
-import { useColors } from "@/hooks/use-color"
 import { useTRPCClient } from "@/trpc/client"
 import * as ImagePicker from "expo-image-picker"
 import { Redirect, useRouter } from "expo-router"
@@ -24,12 +20,12 @@ import {
 } from "react"
 import { View as NativeView, ScrollView } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { FlatBanner, FlatEmpty, FlatTotal, useFlatColors } from "../flat"
 import {
   type CatalogEntry,
   type LocalLine,
   activeLines,
   formatShoppingMinor,
-  missingPriceText,
   productName,
   resolveScan,
   summarizeCart,
@@ -139,7 +135,7 @@ export function catalogEntryKey(entry: CatalogEntry) {
 export function CartScreen({ localTripId }: { localTripId: string }) {
   const router = useRouter()
   const client = useTRPCClient()
-  const colors = useColors()
+  const colors = useFlatColors()
   const insets = useSafeAreaInsets()
   const { scopeKey, access, hydrated } = useShoppingAccess()
   const scope = useShoppingScopeState(scopeKey)
@@ -399,76 +395,74 @@ export function CartScreen({ localTripId }: { localTripId: string }) {
   }
 
   const offline = syncStatus === "offline" && waiting > 0
-  const pill = waiting
-    ? {
-        label: offline ? `Offline · ${waiting} waiting` : `${waiting} waiting`,
-        tone: offline ? ("offline" as const) : ("busy" as const),
-      }
-    : { label: "Synced", tone: "synced" as const }
+  const pill = waiting ? (
+    <StatusPill
+      label={offline ? `Offline · ${waiting} waiting` : `${waiting} waiting`}
+      tone="warn"
+    />
+  ) : null
+  const totalSub = `${summary.itemCount} item${summary.itemCount === 1 ? "" : "s"}${
+    summary.missingPriceLineCount
+      ? ` · ${summary.missingPriceLineCount} without price`
+      : ""
+  }`
 
   const lineList = lines.length ? (
-    <>
-      <SectionHeader title="In the cart" />
-      <View className="overflow-hidden rounded-[20px] bg-card shadow-sm">
-        {lines.map((line, index) => (
-          <CartLineRow
-            currencyCode={currencyCode}
-            divider={index > 0}
-            highlighted={highlight === line.clientLineId}
-            key={line.clientLineId}
-            line={line}
-            localUri={photoUri(line.product.localPhotoId)}
-            onPress={() => setLineId(line.clientLineId)}
-            onQuantity={(next) => setQuantity(line, next)}
-          />
-        ))}
-      </View>
-    </>
-  ) : (
-    <View className="items-center gap-2 px-6 py-10">
-      <Icon className="size-[36px] text-muted-foreground" name="BarcodeScan" />
-      <Text className="text-lg font-extrabold text-foreground">
-        Nothing in the cart yet
-      </Text>
-      <Text className="text-center text-base [-rn-line-height:22] text-muted-foreground">
-        Tap Scan and point at the barcode of the first item you pick.
-      </Text>
+    <View>
+      {lines.map((line, index) => (
+        <CartLineRow
+          currencyCode={currencyCode}
+          divider={index > 0}
+          highlighted={highlight === line.clientLineId}
+          key={line.clientLineId}
+          line={line}
+          localUri={photoUri(line.product.localPhotoId)}
+          onPress={() => setLineId(line.clientLineId)}
+          onQuantity={(next) => setQuantity(line, next)}
+        />
+      ))}
     </View>
+  ) : (
+    <FlatEmpty
+      icon="BarcodeScan"
+      message="Tap Scan and point at the barcode of the first item you pick."
+      title="Nothing in the cart yet"
+    />
   )
 
   const banners = (
     <>
       {offline ? (
-        <StatusBanner
-          message={`${waiting} change${waiting === 1 ? " is" : "s are"} saved on this phone and will sync when you're back online.`}
-          title="You're offline"
-          tone="warning"
-        />
+        <FlatBanner icon="WifiOff" tone="warn">
+          {`You're offline. ${waiting} change${waiting === 1 ? " is" : "s are"} saved on this phone and will send when you're back.`}
+        </FlatBanner>
       ) : null}
       {trip.syncError ? (
-        <StatusBanner
-          message={trip.syncError}
-          title="This trip couldn't sync"
-          tone="destructive"
-        />
+        <FlatBanner icon="TriangleAlert" tone="danger">
+          {`This trip couldn't sync. ${trip.syncError}`}
+        </FlatBanner>
       ) : null}
       {scope.notices.length ? (
-        <View className="gap-2">
-          <StatusBanner
-            message={scope.notices.join("\n")}
-            title="Some changes weren't saved"
-            tone="warning"
-          />
-          <ActionButton
-            onPress={() => dismissNotices(scopeKey)}
-            variant="ghost"
-          >
-            Dismiss
-          </ActionButton>
-        </View>
+        <FlatBanner
+          action={
+            <ActionButton
+              onPress={() => dismissNotices(scopeKey)}
+              size="sm"
+              variant="ghost"
+            >
+              Dismiss
+            </ActionButton>
+          }
+          icon="TriangleAlert"
+          tone="warn"
+        >
+          {`Some changes weren't saved.\n${scope.notices.join("\n")}`}
+        </FlatBanner>
       ) : null}
       {photoError ? (
-        <StatusBanner message={photoError} tone="destructive" />
+        <FlatBanner icon="AlertCircle" tone="danger">
+          {photoError}
+        </FlatBanner>
       ) : null}
     </>
   )
@@ -559,31 +553,32 @@ export function CartScreen({ localTripId }: { localTripId: string }) {
 
   if (scanning)
     return (
-      <View style={{ backgroundColor: colors.background, flex: 1 }}>
+      <View style={{ backgroundColor: colors.surface, flex: 1 }}>
         <View style={{ flex: 1, paddingTop: insets.top + 8 }}>
-          <View className="flex-row items-center justify-between gap-3 px-[18px] pb-2">
+          <View className="flex-row items-end justify-between gap-3 px-[18px] pb-3">
             <View className="min-w-0 flex-1">
               <Text
-                className="text-xl font-extrabold tabular-nums text-foreground"
+                className="text-[14px] font-bold [-rn-line-height:20] text-muted-foreground"
+                numberOfLines={1}
+              >
+                {trip.mallName}
+              </Text>
+              <Text
+                className="text-[26px] font-extrabold tracking-[-0.8px] tabular-nums [-rn-line-height:32] text-foreground"
                 numberOfLines={1}
               >
                 {formatShoppingMinor(summary.pricedTotalMinor, currencyCode)}
               </Text>
-              <Text className="text-sm text-muted-foreground" numberOfLines={1}>
-                {`${trip.mallName} · ${missingPriceText(summary)}`}
-              </Text>
             </View>
-            <Text className="text-sm font-bold text-muted-foreground">
-              {`${summary.itemCount} item${summary.itemCount === 1 ? "" : "s"}`}
+            <Text
+              className="pb-1 text-[14px] font-bold text-muted-foreground"
+              numberOfLines={1}
+            >
+              {totalSub}
             </Text>
           </View>
-          <ScrollView
-            contentContainerStyle={{
-              gap: 12,
-              paddingBottom: 16,
-              paddingHorizontal: 18,
-            }}
-          >
+          <View style={{ backgroundColor: colors.line, height: 1 }} />
+          <ScrollView contentContainerStyle={{ gap: 0, paddingBottom: 16 }}>
             {banners}
             {lineList}
           </ScrollView>
@@ -591,8 +586,10 @@ export function CartScreen({ localTripId }: { localTripId: string }) {
         <NativeView style={{ height: "50%" }}>
           <Suspense
             fallback={
-              <View className="flex-1 items-center justify-center rounded-t-[24px] bg-card">
-                <StatusBanner message="Opening camera…" tone="default" />
+              <View className="flex-1 items-center justify-center bg-card">
+                <Text className="text-[15px] text-muted-foreground">
+                  Opening camera…
+                </Text>
               </View>
             }
           >
@@ -609,9 +606,10 @@ export function CartScreen({ localTripId }: { localTripId: string }) {
     )
 
   return (
-    <View style={{ backgroundColor: colors.background, flex: 1 }}>
+    <View style={{ backgroundColor: colors.surface, flex: 1 }}>
       <ShoppingScreen
         closeLabel="Back to trips"
+        flush
         footer={
           <View className="flex-row gap-2.5">
             <View className="flex-1">
@@ -644,36 +642,24 @@ export function CartScreen({ localTripId }: { localTripId: string }) {
           </View>
         }
         onClose={back}
+        sub={offline ? `Offline · ${waiting} waiting` : undefined}
         testID="shopping-cart"
         title={trip.mallName}
       >
-        {banners}
-        <HeroCard
+        <FlatTotal
           amount={formatShoppingMinor(summary.pricedTotalMinor, currencyCode)}
           label="Cart total"
-          pill={pill}
-          stats={[
-            { label: "Items", value: String(summary.itemCount) },
-            { label: "Lines", value: String(summary.lineCount) },
-            {
-              label: "Started",
-              value: new Date(trip.startedAt).toLocaleTimeString("en-GB", {
-                hour: "numeric",
-                minute: "2-digit",
-              }),
-            },
-          ]}
-          sub={missingPriceText(summary)}
+          sub={totalSub}
+          trailing={pill}
         />
+        {banners}
         {lineList}
         {lines.length ? (
-          <View className="mt-2 gap-2">
+          <View style={{ gap: 10, paddingHorizontal: 18, paddingTop: 18 }}>
             {finishError ? (
-              <StatusBanner
-                message={finishError}
-                title="Not ready to finish"
-                tone="warning"
-              />
+              <FlatBanner icon="TriangleAlert" tone="warn">
+                {`Not ready to finish. ${finishError}`}
+              </FlatBanner>
             ) : null}
             <ActionButton
               icon="Receipt"

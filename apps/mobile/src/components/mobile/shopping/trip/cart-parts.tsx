@@ -1,4 +1,3 @@
-import { StatusPill } from "@/components/mobile/green-till/kit"
 import { Icon } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
@@ -7,6 +6,7 @@ import { useColorScheme, useColors } from "@/hooks/use-color"
 import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
 import { useEffect } from "react"
 import { View as NativeView } from "react-native"
+import { FLAT_GUTTER, FlatDivider, useFlatColors } from "../flat"
 import {
   type LocalLine,
   formatShoppingMinor,
@@ -23,6 +23,7 @@ export function MiniStepper({
   min = 1,
   size = 34,
   removeAtMin = false,
+  outlined = false,
 }: {
   value: number
   onChange: (next: number) => void
@@ -31,8 +32,11 @@ export function MiniStepper({
   size?: number
   /** At the minimum the − button removes the line instead. */
   removeAtMin?: boolean
+  /** Flat rows: hairline-ringed buttons with no fill. */
+  outlined?: boolean
 }) {
   const colors = useColors()
+  const flat = useFlatColors()
   const atMin = value <= min
   const button = (
     kind: "minus" | "plus",
@@ -54,8 +58,10 @@ export function MiniStepper({
       onPress={onPress}
       style={{
         alignItems: "center",
-        backgroundColor: colors.muted,
+        backgroundColor: outlined ? "transparent" : colors.muted,
+        borderColor: outlined ? flat.line : "transparent",
         borderRadius: size / 2,
+        borderWidth: 1,
         height: size,
         justifyContent: "center",
         opacity: disabled ? 0.4 : 1,
@@ -72,7 +78,11 @@ export function MiniStepper({
     </Pressable>
   )
   return (
-    <View className="flex-row items-center gap-2">
+    <View
+      className={
+        outlined ? "flex-row items-center" : "flex-row items-center gap-2"
+      }
+    >
       {button("minus", () => onChange(value - 1), atMin && !removeAtMin)}
       <Text
         accessibilityLabel={`Quantity ${value}`}
@@ -102,83 +112,78 @@ export function CartLineRow({
   onQuantity: (next: number) => void
   divider: boolean
 }) {
-  const colors = useColors()
+  const colors = useFlatColors()
   const total = lineTotalMinor(line)
   const name = productName(line.product)
   return (
     <Pressable
       accessibilityLabel={`${name}, ${line.quantity}`}
       accessibilityRole="button"
-      className="flex-row items-center gap-3 px-3.5 py-3"
+      className="w-full"
       haptic
       onPress={onPress}
+      rippleColor="foreground"
+      rippleOpacity={0.06}
     >
-      {highlighted ? (
+      {({ pressed }) => (
         <NativeView
-          pointerEvents="none"
           style={{
-            backgroundColor: colors.accent,
-            bottom: 0,
-            left: 0,
-            position: "absolute",
-            right: 0,
-            top: 0,
+            alignItems: "center",
+            backgroundColor: pressed
+              ? colors.muted
+              : highlighted
+                ? colors.highlight
+                : "transparent",
+            flexDirection: "row",
+            gap: 12,
+            paddingHorizontal: FLAT_GUTTER,
+            paddingVertical: 12,
           }}
-        />
-      ) : null}
-      {divider ? (
-        <NativeView
-          pointerEvents="none"
-          style={{
-            backgroundColor: colors.border,
-            height: 1,
-            left: 14,
-            position: "absolute",
-            right: 14,
-            top: 0,
-          }}
-        />
-      ) : null}
-      <ProductThumb localUri={localUri} product={line.product} size={48} />
-      <View className="min-w-0 flex-1 gap-0.5">
-        <Text
-          className={
-            line.product.name
-              ? "text-[15px] font-bold [-rn-line-height:20] text-foreground"
-              : "text-[15px] font-bold italic [-rn-line-height:20] text-muted-foreground"
-          }
-          numberOfLines={2}
         >
-          {name}
-        </Text>
-        {line.unitPriceMinor === null ? (
-          <View className="flex-row">
-            <StatusPill label="Price not listed" tone="warn" />
+          {divider ? <FlatDivider inset={82} position="top" /> : null}
+          <ProductThumb localUri={localUri} product={line.product} size={52} />
+          <View className="min-w-0 flex-1">
+            <Text
+              className={
+                line.product.name
+                  ? "text-[16px] font-bold [-rn-line-height:22] text-foreground"
+                  : "text-[16px] font-bold italic [-rn-line-height:22] text-muted-foreground"
+              }
+              numberOfLines={2}
+            >
+              {name}
+            </Text>
+            {line.unitPriceMinor === null ? (
+              <Text className="text-[14px] font-bold [-rn-line-height:20] text-tint-amber-foreground">
+                Price not listed
+              </Text>
+            ) : (
+              <Text className="text-[14px] tabular-nums [-rn-line-height:20] text-muted-foreground">
+                {`${formatShoppingMinor(line.unitPriceMinor, currencyCode)} each`}
+              </Text>
+            )}
           </View>
-        ) : (
-          <Text className="text-xs tabular-nums [-rn-line-height:18] text-muted-foreground">
-            {`${formatShoppingMinor(line.unitPriceMinor, currencyCode)} each`}
-          </Text>
-        )}
-      </View>
-      <View className="items-end gap-1.5">
-        <Text
-          className={
-            total === null
-              ? "text-[15px] font-extrabold tabular-nums text-muted-foreground"
-              : "text-[15px] font-extrabold tabular-nums text-foreground"
-          }
-        >
-          {total === null ? "—" : formatShoppingMinor(total, currencyCode)}
-        </Text>
-        <MiniStepper
-          label={name}
-          onChange={onQuantity}
-          removeAtMin
-          size={30}
-          value={line.quantity}
-        />
-      </View>
+          <View className="items-end gap-1.5">
+            <Text
+              className={
+                total === null
+                  ? "text-[16px] font-extrabold tabular-nums [-rn-line-height:22] text-muted-foreground"
+                  : "text-[16px] font-extrabold tabular-nums [-rn-line-height:22] text-foreground"
+              }
+            >
+              {total === null ? "—" : formatShoppingMinor(total, currencyCode)}
+            </Text>
+            <MiniStepper
+              label={name}
+              onChange={onQuantity}
+              outlined
+              removeAtMin
+              size={34}
+              value={line.quantity}
+            />
+          </View>
+        </NativeView>
+      )}
     </Pressable>
   )
 }
