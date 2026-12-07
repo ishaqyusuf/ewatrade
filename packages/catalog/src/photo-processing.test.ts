@@ -21,9 +21,11 @@ describe("Catalog image processing", () => {
       contentType: "image/png",
     })
     expect([result.display.width, result.display.height]).toEqual([1600, 800])
+    expect([result.card.width, result.card.height]).toEqual([640, 320])
     expect([result.thumbnail.width, result.thumbnail.height]).toEqual([
       320, 160,
     ])
+    expect(result.card.sizeBytes).toBeLessThan(result.display.sizeBytes)
     for (const photo of Object.values(result)) {
       expect(photo.contentType).toBe("image/webp")
       expect(photo.contentDigest).toBe(

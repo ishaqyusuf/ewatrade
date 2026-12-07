@@ -9,7 +9,7 @@ import sharp, { type Sharp } from "sharp"
 export const CATALOG_PHOTO_PROCESSING_VERSION = `v1-${createHash("sha256")
   .update(
     JSON.stringify({
-      settings: "catalog-webp-1600-82-3-320-76-2-heic-worker-v1",
+      settings: "catalog-webp-1600-82-3-640-78-3-320-76-2-heic-worker-v2",
       heif: "1.23.2",
       platform: process.platform,
       architecture: process.arch,
@@ -47,6 +47,13 @@ export interface ProcessedCatalogPhoto {
   sizeBytes: number
   width: number
   height: number
+}
+
+/** Display bytes are what review verdicts pin; card/thumbnail derive from them. */
+export interface ProcessedCatalogPhotoSet {
+  display: ProcessedCatalogPhoto
+  card: ProcessedCatalogPhoto
+  thumbnail: ProcessedCatalogPhoto
 }
 
 let active = 0
@@ -146,10 +153,7 @@ export async function processCatalogPhoto(input: {
   contentType: CatalogPhotoSourceType
   signal?: AbortSignal
   heicWorkerUrl?: URL
-}): Promise<{
-  display: ProcessedCatalogPhoto
-  thumbnail: ProcessedCatalogPhoto
-}> {
+}): Promise<ProcessedCatalogPhotoSet> {
   if (active >= 4)
     throw new CatalogPhotoProcessingError("PHOTO_PROCESSING_BUSY")
   const bytes = new Uint8Array(input.bytes)
@@ -216,6 +220,19 @@ export async function processCatalogPhoto(input: {
       .timeout({ seconds: 5 })
     const display = await displayPipeline.toBuffer({ resolveWithObject: true })
     if (signal.aborted) throw new CatalogPhotoProcessingError("INVALID_PHOTO")
+    // Display settings stay byte-identical: reviewed public verdicts pin its digest.
+    const cardPipeline = sharp(display.data)
+      .resize({
+        width: 640,
+        height: 640,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .webp({ quality: 78, effort: 3 })
+      .timeout({ seconds: 5 })
+    pipelines.push(cardPipeline)
+    const card = await cardPipeline.toBuffer({ resolveWithObject: true })
+    if (signal.aborted) throw new CatalogPhotoProcessingError("INVALID_PHOTO")
     const thumbnailPipeline = sharp(display.data)
       .resize({
         width: 320,
@@ -236,6 +253,7 @@ export async function processCatalogPhoto(input: {
         display.info.width,
         display.info.height,
       ),
+      card: derivative(card.data, card.info.width, card.info.height),
       thumbnail: derivative(
         thumbnail.data,
         thumbnail.info.width,

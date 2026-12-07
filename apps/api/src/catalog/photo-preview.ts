@@ -1,3 +1,4 @@
+import { isCatalogPhotoVariant } from "@ewatrade/catalog/photo-contracts"
 import {
   CatalogAiError,
   readCatalogAiSuggestionTarget,
@@ -10,8 +11,33 @@ import type { OpenAPIHono } from "@hono/zod-openapi"
 import { catalogPhotoMetadataSchema } from "../schemas/catalog-photos"
 import { createTRPCContext, resolveProtectedTenantContext } from "../trpc/init"
 import { catalogPhotoActorScope } from "./photo-access"
-import { loadCatalogPhotoDelivery } from "./photo-delivery"
+import {
+  type CatalogPhotoDelivery,
+  loadCatalogPhotoDelivery,
+} from "./photo-delivery"
 import { catalogPhotoHttpError } from "./photo-http-errors"
+
+/** An asset ID is bound to one source digest at intent time, so its preview
+ * bytes never change; a signed-in browser may keep them privately for a day.
+ * Every request (and 304) still passes fresh authorization. */
+function previewResponse(
+  photo: CatalogPhotoDelivery,
+  ifNoneMatch: string | undefined,
+) {
+  const headers = {
+    "Content-Type": "image/webp",
+    "Cache-Control": "private, max-age=86400",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Disposition": "inline",
+    Vary: "Cookie, Authorization",
+    ETag: `"${photo.contentDigest}"`,
+  }
+  if (!photo.bytes || ifNoneMatch === headers.ETag)
+    return new Response(null, { status: 304, headers })
+  return new Response(Buffer.from(photo.bytes), {
+    headers: { ...headers, "Content-Length": String(photo.sizeBytes) },
+  })
+}
 
 export function registerCatalogPhotoPreviewRoutes(app: OpenAPIHono) {
   app.get("/api/catalog/photos/:assetId/preview", async (context) => {
@@ -22,7 +48,7 @@ export function registerCatalogPhotoPreviewRoutes(app: OpenAPIHono) {
         storeId: context.req.query("storeId"),
       })
       const variant = context.req.query("variant") ?? "display"
-      if (!parsed.success || (variant !== "display" && variant !== "thumbnail"))
+      if (!parsed.success || !isCatalogPhotoVariant(variant))
         return context.json({ error: "Invalid photo preview." }, 400)
       const ctx = await resolveProtectedTenantContext(
         await createTRPCContext(undefined, context),
@@ -30,10 +56,12 @@ export function registerCatalogPhotoPreviewRoutes(app: OpenAPIHono) {
       const scope = catalogPhotoActorScope(ctx, parsed.data.storeId)
       const lookup = { ...scope, assetId: parsed.data.assetId }
       const target = await getCatalogPhotoReadTarget(ctx.db, lookup)
-      const processed = await loadCatalogPhotoDelivery(
+      const photo = await loadCatalogPhotoDelivery(
         ctx.db,
         target,
+        variant,
         context.req.raw.signal,
+        { ifNoneMatch: context.req.header("If-None-Match") },
       )
       // Revocation/removal during provider/decoder work must not release bytes.
       const freshContext = await resolveProtectedTenantContext(
@@ -59,17 +87,7 @@ export function registerCatalogPhotoPreviewRoutes(app: OpenAPIHono) {
         current.photo.storagePath !== target.photo.storagePath
       )
         throw new CatalogPhotoError("PHOTO_NOT_FOUND", "Photo not found.")
-      const photo = processed[variant]
-      return new Response(Buffer.from(photo.bytes), {
-        headers: {
-          "Content-Type": "image/webp",
-          "Content-Length": String(photo.sizeBytes),
-          "Cache-Control": "private, no-store",
-          "X-Content-Type-Options": "nosniff",
-          "Content-Disposition": "inline",
-          Vary: "Cookie, Authorization",
-        },
-      })
+      return previewResponse(photo, context.req.header("If-None-Match"))
     } catch (error) {
       return catalogPhotoHttpError(error)
     }
@@ -89,7 +107,7 @@ export function registerCatalogAiSuggestionPreviewRoutes(app: OpenAPIHono) {
         storeId: context.req.query("storeId"),
       })
       const variant = context.req.query("variant") ?? "thumbnail"
-      if (!parsed.success || (variant !== "display" && variant !== "thumbnail"))
+      if (!parsed.success || !isCatalogPhotoVariant(variant))
         return context.json({ error: "Invalid photo preview." }, 400)
       const ctx = await resolveProtectedTenantContext(
         await createTRPCContext(undefined, context),
@@ -103,10 +121,12 @@ export function registerCatalogAiSuggestionPreviewRoutes(app: OpenAPIHono) {
         assetId: parsed.data.assetId,
         dataClassification: tenant.dataClassification,
       })
-      const processed = await loadCatalogPhotoDelivery(
+      const photo = await loadCatalogPhotoDelivery(
         ctx.db,
         target,
+        variant,
         context.req.raw.signal,
+        { ifNoneMatch: context.req.header("If-None-Match") },
       )
       // Removal during decoder work must not release bytes.
       const current = await readCatalogAiSuggestionTarget(ctx.db, {
@@ -115,17 +135,7 @@ export function registerCatalogAiSuggestionPreviewRoutes(app: OpenAPIHono) {
       })
       if (current.photo.contentDigest !== target.photo.contentDigest)
         throw new CatalogPhotoError("PHOTO_NOT_FOUND", "Photo not found.")
-      const photo = processed[variant]
-      return new Response(Buffer.from(photo.bytes), {
-        headers: {
-          "Content-Type": "image/webp",
-          "Content-Length": String(photo.sizeBytes),
-          "Cache-Control": "private, no-store",
-          "X-Content-Type-Options": "nosniff",
-          "Content-Disposition": "inline",
-          Vary: "Cookie, Authorization",
-        },
-      })
+      return previewResponse(photo, context.req.header("If-None-Match"))
     } catch (error) {
       if (error instanceof CatalogAiError)
         return context.json({ error: "Photo not found." }, 404)

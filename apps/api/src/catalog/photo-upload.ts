@@ -1,6 +1,7 @@
 import { CatalogPhotoStorageError } from "@ewatrade/catalog/photo-contracts"
 import {
   CatalogPhotoProcessingError,
+  type ProcessedCatalogPhotoSet,
   processCatalogPhoto,
 } from "@ewatrade/catalog/photo-processing"
 import { createLocalQaCatalogPhotoReviewProvider } from "@ewatrade/catalog/photo-qa-review"
@@ -14,6 +15,7 @@ import { recordCatalogPhotoVerdict } from "@ewatrade/db/catalog-photo-lifecycle"
 import {
   CatalogPhotoError,
   getCatalogPhotoMetadata,
+  getCatalogPhotoReadTarget,
   getCatalogPhotoUploadTarget,
   recordVerifiedCatalogPhotoUpload,
 } from "@ewatrade/db/catalog-photos"
@@ -26,6 +28,7 @@ import { catalogPhotoMetadataSchema } from "../schemas/catalog-photos"
 import { createTRPCContext, resolveProtectedTenantContext } from "../trpc/init"
 import { catalogPhotoTRPCError } from "../trpc/routers/catalog-photos"
 import { catalogPhotoActorScope } from "./photo-access"
+import { storeCatalogPhotoDerivatives } from "./photo-delivery"
 
 export function registerCatalogPhotoUploadRoutes(app: OpenAPIHono) {
   app.put("/api/catalog/photos/:assetId/upload", async (context) => {
@@ -46,12 +49,13 @@ export function registerCatalogPhotoUploadRoutes(app: OpenAPIHono) {
         assetId: parsed.data.assetId,
       })
       const storage = createCatalogPhotoStorageForScope(target.scope)
+      let processed: ProcessedCatalogPhotoSet | undefined
       const result = await uploadCatalogPhoto({
         request: context.req.raw,
         target,
         storage,
         validate: async (photo) => {
-          await processCatalogPhoto(photo)
+          processed = await processCatalogPhoto(photo)
         },
         complete: async (photo) => {
           const uploaded = await recordVerifiedCatalogPhotoUpload(
@@ -80,6 +84,22 @@ export function registerCatalogPhotoUploadRoutes(app: OpenAPIHono) {
           })
         },
       })
+      // Keep the validation output as the delivery cache, so the first view
+      // (usually right after upload) does not decode the original again.
+      if (processed && target.scope.dataClassification === "LIVE")
+        await getCatalogPhotoReadTarget(ctx.db, {
+          ...scope,
+          assetId: parsed.data.assetId,
+        })
+          .then((readTarget) =>
+            storeCatalogPhotoDerivatives(
+              ctx.db,
+              readTarget,
+              processed as ProcessedCatalogPhotoSet,
+              context.req.raw.signal,
+            ),
+          )
+          .catch(() => undefined)
       // The verified receipt is already committed. A dispatch failure must not
       // turn a successful upload into a failed client command; recovery scans it.
       if (target.scope.dataClassification === "LIVE")

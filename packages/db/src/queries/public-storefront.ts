@@ -291,9 +291,18 @@ export type PublicItemProjection = {
   platformListed?: boolean
 }
 
-/** Same-origin path of the existing public photo route; the host proxies it to the API. */
-export function publicCatalogPhotoPath(storeId: string, assetId: string) {
-  return `/api/catalog/public/stores/${encodeURIComponent(storeId)}/photos/${encodeURIComponent(assetId)}`
+/** Same-origin path of the existing public photo route; the host proxies it to
+ * the API. `v` pins the reviewed display digest, so a matching response is
+ * immutable for browsers; add `variant=card|thumbnail` for smaller sizes. */
+export function publicCatalogPhotoPath(
+  storeId: string,
+  assetId: string,
+  displayDigest?: string | null,
+) {
+  const path = `/api/catalog/public/stores/${encodeURIComponent(storeId)}/photos/${encodeURIComponent(assetId)}`
+  return displayDigest && /^[a-f0-9]{64}$/.test(displayDigest)
+    ? `${path}?v=${displayDigest.slice(0, 16)}`
+    : path
 }
 
 /**
@@ -339,7 +348,11 @@ function publicPhotoAssetSelect(storeId: string, platformListed = false) {
     },
     orderBy: [{ sortOrder: "asc" as const }, { id: "asc" as const }],
     take: 8,
-    select: { id: true, ...catalogPhotoUsageSelect },
+    select: {
+      id: true,
+      reviewDisplayDigest: true,
+      ...catalogPhotoUsageSelect,
+    },
   }
 }
 
@@ -455,6 +468,11 @@ function publicItemReader(
     }
     const photos = (item.photoAssets ?? []).map((photo) => ({
       id: photo.id,
+      url: publicCatalogPhotoPath(
+        store.id,
+        photo.id,
+        photo.reviewDisplayDigest,
+      ),
       usage: catalogPhotoUsage(photo),
     }))
     const generalPhotos = photos.filter((photo) => photo.usage.includes(null))
@@ -465,9 +483,7 @@ function publicItemReader(
       )
       return {
         id: offering.id,
-        ...(optionPhoto
-          ? { photoUrl: publicCatalogPhotoPath(store.id, optionPhoto.id) }
-          : {}),
+        ...(optionPhoto ? { photoUrl: optionPhoto.url } : {}),
         name: publicStorefrontOptionName(
           offering.variant.name,
           offering.name,
@@ -531,9 +547,7 @@ function publicItemReader(
         (item.kind === "SERVICE"
           ? "ill-generic-service"
           : "ill-generic-product"),
-      ...(photo
-        ? { photoUrl: publicCatalogPhotoPath(store.id, photo.id) }
-        : {}),
+      ...(photo ? { photoUrl: photo.url } : {}),
       ...publicOptionPrice(itemOptions, store.currencyCode),
       storefrontPolicy: {
         unavailable: item.storefrontPolicies?.[0]?.unavailable ?? false,
@@ -550,7 +564,7 @@ function publicItemReader(
         ? {
             photos: generalPhotos.map((asset) => ({
               id: asset.id,
-              url: publicCatalogPhotoPath(store.id, asset.id),
+              url: asset.url,
               alt: item.name,
             })),
           }

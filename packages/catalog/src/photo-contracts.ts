@@ -83,7 +83,25 @@ export class CatalogPhotoStorageError extends Error {
   }
 }
 
-export type CatalogPhotoVariant = "display" | "thumbnail"
+/** Long-edge bounds: display 1600 (detail/zoom), card 640 (grid cards on 2x
+ * screens), thumbnail 320 (lists/avatars). All are WebP derived from display. */
+export const CATALOG_PHOTO_VARIANT_MAX_EDGE = {
+  display: 1600,
+  card: 640,
+  thumbnail: 320,
+} as const
+export type CatalogPhotoVariant = keyof typeof CATALOG_PHOTO_VARIANT_MAX_EDGE
+export const CATALOG_PHOTO_VARIANTS = [
+  "display",
+  "card",
+  "thumbnail",
+] as const satisfies readonly CatalogPhotoVariant[]
+
+export function isCatalogPhotoVariant(
+  value: unknown,
+): value is CatalogPhotoVariant {
+  return CATALOG_PHOTO_VARIANTS.some((variant) => variant === value)
+}
 export type CatalogPhotoDerivative = {
   assetId: string
   tenantId: string
@@ -119,7 +137,7 @@ export function catalogPhotoDerivativePath(
     ) ||
     !/^[a-f0-9]{64}$/.test(photo.sourceDigest) ||
     !/^v1-[a-f0-9]{64}$/.test(photo.processingVersion) ||
-    (photo.variant !== "display" && photo.variant !== "thumbnail")
+    !isCatalogPhotoVariant(photo.variant)
   )
     throw new CatalogPhotoStorageError(
       "INVALID_PHOTO",

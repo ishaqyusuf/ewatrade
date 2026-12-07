@@ -21,6 +21,13 @@ export function catalogPhotoHttpError(error: unknown) {
   else throw error
   return Response.json(
     { error: mapped.message },
-    { status, headers: { "Cache-Control": "private, no-store" } },
+    {
+      status,
+      headers: {
+        "Cache-Control": "private, no-store",
+        // Only source decoding is capped; a short retry normally succeeds.
+        ...(status === 429 ? { "Retry-After": "1" } : {}),
+      },
+    },
   )
 }

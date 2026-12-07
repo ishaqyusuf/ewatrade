@@ -261,3 +261,14 @@ test("low-stock counts appear only when the published design opts in", async () 
     on.selects[0]?.offerings?.select.productUnitOffering.select,
   ).toMatchObject({ inventoryUnitId: true })
 })
+
+test("a reviewed display digest versions the public photo path for immutable caching", () => {
+  const digest = "a1".repeat(32)
+  expect(publicCatalogPhotoPath("store_1", "asset_1", digest)).toBe(
+    `/api/catalog/public/stores/store_1/photos/asset_1?v=${digest.slice(0, 16)}`,
+  )
+  // A malformed digest never reaches the URL.
+  expect(publicCatalogPhotoPath("store_1", "asset_1", "not-a-digest")).toBe(
+    "/api/catalog/public/stores/store_1/photos/asset_1",
+  )
+})

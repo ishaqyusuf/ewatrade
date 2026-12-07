@@ -2,6 +2,7 @@ import { createPrivateObjectStorage } from "@ewatrade/private-media/object-stora
 import { createVercelPrivateObjectPort } from "@ewatrade/private-media/vercel-blob"
 import { assertQaProviderAllowed } from "@ewatrade/utils/qa-provider-policy"
 import {
+  CATALOG_PHOTO_VARIANT_MAX_EDGE,
   type CatalogPhotoDerivative,
   type CatalogPhotoScope,
   CatalogPhotoStorageError,
@@ -9,8 +10,9 @@ import {
 } from "./photo-contracts"
 
 export function validateCatalogPhotoDerivative(photo: CatalogPhotoDerivative) {
-  const limit = photo.variant === "display" ? 1600 : 320
+  const limit = CATALOG_PHOTO_VARIANT_MAX_EDGE[photo.variant]
   if (
+    !limit ||
     photo.storagePath !== catalogPhotoDerivativePath(photo) ||
     !/^store_[a-zA-Z0-9]+$/.test(photo.storageStoreId) ||
     !/^[a-f0-9]{64}$/.test(photo.contentDigest) ||

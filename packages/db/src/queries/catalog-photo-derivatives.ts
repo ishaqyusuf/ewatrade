@@ -1,14 +1,20 @@
 import { randomUUID } from "node:crypto"
 import {
+  CATALOG_PHOTO_VARIANTS,
   type CatalogPhotoDerivative,
   type CatalogPhotoScope,
+  type CatalogPhotoVariant,
   type CatalogStoredPhoto,
+  isCatalogPhotoVariant,
 } from "@ewatrade/catalog/photo-contracts"
 import { validateCatalogPhotoDerivative } from "@ewatrade/catalog/photo-derivatives"
 import { Prisma, type PrismaClient } from "../../generated/prisma/client"
 
 const options = { maxWait: 10_000, timeout: 30_000 } as const
 const provenance = "catalog-derivative-v1"
+// One complete set per processing version; at most four versions per asset.
+const setSize = CATALOG_PHOTO_VARIANTS.length
+const maxRowsPerAsset = 4 * setSize
 export type CatalogPhotoCacheTarget = {
   photo: CatalogStoredPhoto
   scope: CatalogPhotoScope
@@ -31,10 +37,7 @@ function receipt(row: {
   width: number
   height: number
 }): CatalogPhotoDerivative {
-  if (
-    (row.variant !== "display" && row.variant !== "thumbnail") ||
-    row.contentType !== "image/webp"
-  )
+  if (!isCatalogPhotoVariant(row.variant) || row.contentType !== "image/webp")
     throw new Error("Invalid Catalog derivative receipt.")
   const result: CatalogPhotoDerivative = {
     ...row,
@@ -63,29 +66,32 @@ export async function readCatalogPhotoDerivativeReceipts(
       readyAt: { not: null },
       leaseToken: null,
     },
-    take: 3,
+    take: setSize + 1,
   })
-  if (rows.length !== 2) return null
-  const display = rows.find((row) => row.variant === "display")
-  const thumbnail = rows.find((row) => row.variant === "thumbnail")
-  if (
-    !display ||
-    !thumbnail ||
-    display.displayDigest !== thumbnail.displayDigest
-  )
-    return null
-  return { display: receipt(display), thumbnail: receipt(thumbnail) }
+  // Sets from an older processing version lack variants; they are a cache miss.
+  if (rows.length !== setSize) return null
+  const set = {} as Record<CatalogPhotoVariant, CatalogPhotoDerivative>
+  for (const variant of CATALOG_PHOTO_VARIANTS) {
+    const row = rows.find((entry) => entry.variant === variant)
+    if (!row || row.displayDigest !== rows[0]?.displayDigest) return null
+    set[variant] = receipt(row)
+  }
+  return set
 }
 
 /** Inventory both immutable identities BEFORE provider work. Tenant then asset
- * locks serialize with deletion inventory/removal. Maximum four codec versions.
+ * locks serialize with deletion inventory/removal. Maximum four codec versions
+ * (one display/card/thumbnail set each).
  * Pending rows are cleanup receipts even after process crash or unknown put. */
 export async function reserveCatalogPhotoDerivatives(
   db: PrismaClient,
   target: CatalogPhotoCacheTarget,
   photos: CatalogPhotoDerivative[],
 ) {
-  if (photos.length !== 2 || new Set(photos.map((p) => p.variant)).size !== 2)
+  if (
+    photos.length !== setSize ||
+    new Set(photos.map((p) => p.variant)).size !== setSize
+  )
     return false
   const display = photos.find((photo) => photo.variant === "display")
   if (
@@ -114,9 +120,9 @@ export async function reserveCatalogPhotoDerivatives(
     if (!asset) return false
     const rows = await tx.catalogPhotoDerivative.findMany({
       where: { assetId: asset.id },
-      take: 9,
+      take: maxRowsPerAsset + 1,
     })
-    if (rows.length > 8) return false
+    if (rows.length > maxRowsPerAsset) return false
     let added = 0
     for (const photo of photos) {
       if (
@@ -138,7 +144,7 @@ export async function reserveCatalogPhotoDerivatives(
           return false
       } else added++
     }
-    if (rows.length + added > 8) return false
+    if (rows.length + added > maxRowsPerAsset) return false
     const deadline = new Date(Date.now() + 180_000)
     for (const photo of photos) {
       const previous = rows.find((row) => row.storagePath === photo.storagePath)
