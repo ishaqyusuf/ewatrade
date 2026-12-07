@@ -165,26 +165,62 @@ export async function uploadOrderAttachmentDirect(input: {
   await uploader.complete(parts)
 }
 
-/** Authenticated image source for expo-image; bytes are never cached publicly. */
-export function orderAttachmentSource(attachmentId: string) {
+type PrivateVariant = "thumbnail" | "original"
+
+/**
+ * Authenticated image source for expo-image. Bytes are immutable per id
+ * (stored under their digest), and the server sends them private for a day,
+ * so the cache key leaves out the token. Tiles ask for the ~320 px WebP
+ * thumbnail (photos only); viewers keep the original.
+ */
+function privateMediaSource(
+  kind: string,
+  path: string,
+  id: string,
+  variant: PrivateVariant,
+) {
   return {
-    uri: `${getBaseUrl()}/api/orders/attachments/${encodeURIComponent(attachmentId)}/content`,
+    uri: `${getBaseUrl()}${path}/${encodeURIComponent(id)}/content${variant === "thumbnail" ? "?variant=thumbnail" : ""}`,
     headers: authHeaders(),
+    cacheKey: `${kind}:${id}:${variant}`,
   }
+}
+
+/** An order photo, PDF or video; only the business's team can load it. */
+export function orderAttachmentSource(
+  attachmentId: string,
+  variant: PrivateVariant = "original",
+) {
+  return privateMediaSource(
+    "order",
+    "/api/orders/attachments",
+    attachmentId,
+    variant,
+  )
 }
 
 /** A private Service job photo; only the business's team can load it. */
-export function serviceEvidenceSource(evidenceId: string) {
-  return {
-    uri: `${getBaseUrl()}/api/services/evidence/${encodeURIComponent(evidenceId)}/content`,
-    headers: authHeaders(),
-  }
+export function serviceEvidenceSource(
+  evidenceId: string,
+  variant: PrivateVariant = "original",
+) {
+  return privateMediaSource(
+    "service",
+    "/api/services/evidence",
+    evidenceId,
+    variant,
+  )
 }
 
 /** A photo sent in an assistant chat; only its sender can load it. */
-export function chatAttachmentSource(attachmentId: string) {
-  return {
-    uri: `${getBaseUrl()}/api/assistant/attachments/${encodeURIComponent(attachmentId)}/content`,
-    headers: authHeaders(),
-  }
+export function chatAttachmentSource(
+  attachmentId: string,
+  variant: PrivateVariant = "original",
+) {
+  return privateMediaSource(
+    "assistant",
+    "/api/assistant/attachments",
+    attachmentId,
+    variant,
+  )
 }

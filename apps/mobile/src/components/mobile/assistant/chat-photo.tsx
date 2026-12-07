@@ -54,7 +54,7 @@ export function ChatPhotoThumb({ attachmentId }: { attachmentId: string }) {
       cachePolicy="memory"
       contentFit="cover"
       onError={() => setBroken(true)}
-      source={chatAttachmentSource(attachmentId)}
+      source={chatAttachmentSource(attachmentId, "thumbnail")}
       style={{ borderRadius: 12, height: 64, width: 64 }}
     />
   )

@@ -1,3 +1,4 @@
+import { catalogPhotoCacheKey } from "@/components/mobile/catalog-item/saved-photo-preview"
 import { CatalogIllustrationPreview } from "@/components/mobile/catalog-setup/catalog-illustration-library"
 import { Icon } from "@/components/ui/icon"
 import { Text } from "@/components/ui/text"
@@ -61,6 +62,7 @@ export function CatalogAvatar({
         name={name}
         source={{
           uri: `${getBaseUrl()}/api/catalog/photos/${encodeURIComponent(media.assetId)}/preview?storeId=${encodeURIComponent(media.storeId)}&variant=thumbnail`,
+          cacheKey: catalogPhotoCacheKey(media.assetId, "thumbnail"),
           headers: {
             "x-app-authorization": `Bearer ${token}`,
             "x-tenant-slug": profile.businessSlug,
@@ -93,7 +95,7 @@ function CatalogAvatarImage({
   source,
   name,
 }: {
-  source: { uri: string; headers?: Record<string, string> }
+  source: { uri: string; headers?: Record<string, string>; cacheKey?: string }
   name: string
 }) {
   const [failed, setFailed] = useState(false)
@@ -105,8 +107,9 @@ function CatalogAvatarImage({
       source={source}
       style={{ width: 42, height: 42 }}
       contentFit="cover"
-      cachePolicy="none"
-      recyclingKey={source.uri}
+      cachePolicy="memory-disk"
+      recyclingKey={source.cacheKey ?? source.uri}
+      transition={150}
       onError={() => setFailed(true)}
     />
   )

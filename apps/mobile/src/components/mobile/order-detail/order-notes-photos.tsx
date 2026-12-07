@@ -389,9 +389,15 @@ export function OrderNotesAndPhotos({
                         }
                       >
                         <Image
+                          cachePolicy="memory-disk"
                           contentFit="cover"
-                          source={orderAttachmentSource(attachment.id)}
+                          recyclingKey={attachment.id}
+                          source={orderAttachmentSource(
+                            attachment.id,
+                            "thumbnail",
+                          )}
                           style={{ borderRadius: 12, height: 64, width: 64 }}
+                          transition={150}
                         />
                       </Pressable>
                     ),

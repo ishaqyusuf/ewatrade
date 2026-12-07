@@ -10,6 +10,7 @@ import { findCatalogIllustration } from "@ewatrade/utils/catalog-illustrations"
 import { useMutation } from "@tanstack/react-query"
 import { Image } from "expo-image"
 import { useRef, useState } from "react"
+import { catalogPhotoCacheKey } from "../catalog-item/saved-photo-preview"
 import {
   CatalogIllustrationLibrary,
   CatalogIllustrationPreview,
@@ -36,6 +37,7 @@ export function GeneralProductThumb({
           <Image
             source={{
               uri: `${getBaseUrl()}/api/catalog/photos/${encodeURIComponent(payload.photoAssetId)}/preview?storeId=${encodeURIComponent(storeId)}&variant=thumbnail`,
+              cacheKey: catalogPhotoCacheKey(payload.photoAssetId, "thumbnail"),
               headers: {
                 "x-app-authorization": `Bearer ${session.token}`,
                 "x-tenant-slug": session.profile.businessSlug ?? "",
@@ -44,7 +46,8 @@ export function GeneralProductThumb({
             }}
             style={{ width: "100%", height: "100%" }}
             contentFit="cover"
-            cachePolicy="none"
+            cachePolicy="memory-disk"
+            transition={150}
             accessibilityLabel={payload.name}
           />
         </View>
