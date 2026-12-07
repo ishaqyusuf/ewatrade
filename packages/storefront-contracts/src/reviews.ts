@@ -192,7 +192,14 @@ export type PublicProductReviewPage = {
 export type OwnProductReviewState =
   | { kind: "signed-out" }
   | { kind: "not-eligible" }
-  | { kind: "can-review"; optionName: string }
+  | {
+      kind: "can-review"
+      optionName: string
+      /** When the order was ready or completed (ISO). */
+      boughtAt: string
+      /** Customer-facing order reference. */
+      orderRef: string
+    }
   | {
       kind: "reviewed"
       review: PublicProductReview & {
@@ -200,6 +207,35 @@ export type OwnProductReviewState =
         hidden: { reason: ProductReviewHideReason; note: string | null } | null
       }
     }
+
+/** One product page load: the public list and, when signed in, the customer's own state. */
+export type StorefrontProductReviews = {
+  page: PublicProductReviewPage
+  own: OwnProductReviewState
+}
+
+/** Account page: "Your reviews" and "Waiting for your review". */
+export type StorefrontReviewAccount = {
+  reviews: {
+    id: string
+    catalogItemId: string
+    itemName: string
+    rating: number
+    title: string | null
+    body: string | null
+    revision: number
+    createdAt: string
+    hidden: { reason: ProductReviewHideReason; note: string | null } | null
+    reply: boolean
+  }[]
+  waiting: {
+    catalogItemId: string
+    itemName: string
+    optionName: string
+    orderRef: string
+    fulfilledAt: string
+  }[]
+}
 
 export function summaryAverage(sum: number, count: number) {
   return count > 0 ? Math.round((sum / count) * 10) / 10 : null

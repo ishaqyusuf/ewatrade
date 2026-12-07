@@ -1,6 +1,11 @@
 import { z } from "zod"
 import type { StorefrontOrderLineIssue } from "./orders"
 import type { PublicStockState } from "./resources"
+import type {
+  ProductReviewWrite,
+  StorefrontProductReviews,
+  StorefrontReviewAccount,
+} from "./reviews"
 
 /**
  * Host-supplied commerce boundary. The storefront app passes server actions; Studio
@@ -74,6 +79,26 @@ export type StorefrontCommerceAdapter = {
    * `receipt` file (JPEG, PNG, WebP or PDF up to 4 MB). Idempotent per payment.
    */
   claimPayment?(form: FormData): Promise<CommerceResult>
+  /**
+   * Product reviews (verified buyers only). Absent in Studio previews; every call
+   * re-derives the business from the host and the customer from the session.
+   */
+  reviews?: {
+    load(input: {
+      catalogItemId: string
+      optionName?: string | null
+      stars?: number | null
+      cursor?: string | null
+    }): Promise<CommerceResult<StorefrontProductReviews>>
+    save(
+      input: ProductReviewWrite,
+    ): Promise<CommerceResult<{ reviewId: string; revision: number }>>
+    remove(input: {
+      reviewId: string
+      expectedRevision: number
+    }): Promise<CommerceResult>
+    account(): Promise<CommerceResult<{ account: StorefrontReviewAccount }>>
+  }
   /** After WhatsApp OTP: open one of the verified number's own requests by reference. */
   findRequest(input: {
     reference: string

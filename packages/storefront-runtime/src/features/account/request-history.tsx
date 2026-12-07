@@ -17,7 +17,7 @@ import {
 } from "@ewatrade/ui"
 import { Logout01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { useEffect, useRef, useState } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
 
 import { useStorefrontCommerce } from "../../commerce/provider"
 
@@ -43,7 +43,15 @@ const stageLabel: Record<string, string> = {
 
 export function StorefrontRequestHistory({
   account,
-}: { account: Extract<AccountView, { signedIn: true }> }) {
+  lead,
+  after,
+}: {
+  account: Extract<AccountView, { signedIn: true }>
+  /** Shown under the account header (e.g. "Waiting for your review"). */
+  lead?: ReactNode
+  /** Shown after the request history (e.g. "Your reviews"). */
+  after?: ReactNode
+}) {
   const { adapter, href, navigate } = useStorefrontCommerce()
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -97,6 +105,7 @@ export function StorefrontRequestHistory({
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       ) : null}
+      {lead}
       <FindRequest account={account} />
       {account.linkable.length ? (
         <Alert className="sf-feature-note">
@@ -177,6 +186,7 @@ export function StorefrontRequestHistory({
           </CommerceLink>
         </Empty>
       )}
+      {after}
     </div>
   )
 }

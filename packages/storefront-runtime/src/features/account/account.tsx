@@ -2,6 +2,7 @@
 
 import type { AccountView } from "@ewatrade/storefront-contracts/customer"
 import { StorefrontFeatureFrame } from "../frame"
+import { WaitingForReview, YourReviews, useReviewAccount } from "../reviews"
 import { StorefrontRequestHistory } from "./request-history"
 import { StorefrontSignIn } from "./sign-in-form"
 export type { AccountView } from "@ewatrade/storefront-contracts/customer"
@@ -11,13 +12,28 @@ export function StorefrontAccount({ account }: { account: AccountView }) {
       <section className="sf-feature-section">
         <div className="sf-feature-wrap sf-feature-narrow">
           {account.signedIn ? (
-            <StorefrontRequestHistory account={account} />
+            <SignedInAccount account={account} />
           ) : (
             <StorefrontSignIn account={account} />
           )}
         </div>
       </section>
     </StorefrontFeatureFrame>
+  )
+}
+
+function SignedInAccount({
+  account,
+}: {
+  account: Extract<AccountView, { signedIn: true }>
+}) {
+  const reviews = useReviewAccount(true)
+  return (
+    <StorefrontRequestHistory
+      account={account}
+      lead={<WaitingForReview account={reviews} />}
+      after={<YourReviews account={reviews} />}
+    />
   )
 }
 

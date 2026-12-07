@@ -1,5 +1,6 @@
 import { catalogPublicPhotoProviderFilter } from "@ewatrade/catalog/photo-qa-policy"
 import { STOREFRONT_RESOURCE_LIMITS } from "@ewatrade/storefront-contracts/resources"
+import { summaryAverage } from "@ewatrade/storefront-contracts/reviews"
 import {
   isHostedPreviewQaStorefrontHost,
   isLocalStorefrontPreviewHost,
@@ -346,6 +347,18 @@ function publicPhotoAssetSelect(storeId: string, platformListed = false) {
 const PAGE_READ_CHUNK = 25
 
 /** The one public item select + projection, shared by every public catalog read. */
+/** Published reviews only (the summary never counts hidden ones). */
+function publicItemRating(
+  kind: string,
+  summary: { reviewCount: number; ratingSum: number } | null,
+) {
+  if (kind !== "PRODUCT" || !summary || summary.reviewCount < 1) return {}
+  const average = summaryAverage(summary.ratingSum, summary.reviewCount)
+  return average === null
+    ? {}
+    : { rating: { average, count: summary.reviewCount } }
+}
+
 function publicItemReader(
   tenantId: string,
   store: { id: string; currencyCode: string },
@@ -374,6 +387,8 @@ function publicItemReader(
       select: { illustrationId: true },
     },
     product: { select: { lowStockLevel: true } },
+    // One batched relation read for the page, never a query per item.
+    productReviewSummary: { select: { reviewCount: true, ratingSum: true } },
     offerings: {
       where: offeringWhere,
       orderBy: [{ sortOrder: "asc" as const }, { id: "asc" as const }],
@@ -544,6 +559,7 @@ function publicItemReader(
         ? ("OUT_OF_STOCK" as const)
         : publicItemAvailability(itemOptions),
       options: itemOptions,
+      ...publicItemRating(item.kind, item.productReviewSummary),
     }
   }
   return { select, projectItem }

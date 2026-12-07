@@ -9,6 +9,7 @@ import {
   type PublicProductReviewPage,
   REVIEW_PAGE_SIZE,
   REVIEW_WINDOW_DAYS,
+  type StorefrontReviewAccount,
   productReviewDeleteSchema,
   productReviewHideSchema,
   productReviewReplySchema,
@@ -343,6 +344,18 @@ const publicSelect = {
   merchantReply: true,
   merchantRepliedAt: true,
   customer: { select: { displayName: true } },
+  // "Edited" means the buyer's latest write was an edit; business replies and
+  // hides also bump the revision, so the revision alone can't say it.
+  auditEvents: {
+    where: {
+      action: {
+        in: ["PUBLISHED", "EDITED"] as ("PUBLISHED" | "EDITED")[],
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 1,
+    select: { action: true },
+  },
 } as const
 
 type PublicRow = {
@@ -356,6 +369,7 @@ type PublicRow = {
   merchantReply: string | null
   merchantRepliedAt: Date | null
   customer: { displayName: string | null }
+  auditEvents: { action: string }[]
 }
 
 function publicReview(row: PublicRow): PublicProductReview {
@@ -367,7 +381,7 @@ function publicReview(row: PublicRow): PublicProductReview {
     reviewer: reviewerDisplayName(row.customer.displayName),
     optionName: row.optionName,
     createdAt: row.createdAt.toISOString(),
-    edited: row.revision > 1,
+    edited: row.auditEvents[0]?.action === "EDITED",
     reply:
       row.merchantReply && row.merchantRepliedAt
         ? { text: row.merchantReply, at: row.merchantRepliedAt.toISOString() }
@@ -485,8 +499,16 @@ export async function getOwnProductReviewState(
     customerId: input.customerId,
     catalogItemId: input.catalogItemId,
   })
-  return eligibility.eligible && eligibility.optionName
-    ? { kind: "can-review", optionName: eligibility.optionName }
+  return eligibility.eligible &&
+    eligibility.optionName &&
+    eligibility.fulfilledAt &&
+    eligibility.orderRef
+    ? {
+        kind: "can-review",
+        optionName: eligibility.optionName,
+        boughtAt: eligibility.fulfilledAt.toISOString(),
+        orderRef: eligibility.orderRef,
+      }
     : { kind: "not-eligible" }
 }
 
@@ -673,28 +695,59 @@ export async function deleteOwnProductReview(
   })
 }
 
-export type CustomerReviewAccount = {
-  reviews: {
-    id: string
-    catalogItemId: string
-    itemName: string
-    itemSlug: string
-    rating: number
-    title: string | null
-    createdAt: string
-    hidden: { reason: ProductReviewHideReason; note: string | null } | null
-    reply: boolean
-  }[]
-  waiting: {
-    catalogItemId: string
-    itemName: string
-    itemSlug: string
-    optionName: string
-    fulfilledAt: string
-  }[]
+export type CustomerReviewAccount = StorefrontReviewAccount
+
+type WaitingRow = {
+  catalogItemId: string
+  itemName: string
+  optionName: string
+  orderRef: string
+  fulfilledAt: Date
 }
 
-/** Account page: "Your reviews" and "Waiting for your review" (online purchases). */
+/** Completed shop or WhatsApp orders matched by the account's verified phone or email (D1). */
+async function shopWaiting(
+  db: DbClient,
+  input: { tenantId: string; customerId: string },
+  since: Date,
+): Promise<WaitingRow[]> {
+  const customer = await db.storefrontCustomer.findFirst({
+    where: { id: input.customerId, tenantId: input.tenantId },
+    select: { phoneE164: true, emailNormalized: true },
+  })
+  const phones = reviewPhoneCandidates(customer?.phoneE164)
+  const email = customer?.emailNormalized ?? null
+  if (!phones.length && !email) return []
+  return db.$queryRaw<WaitingRow[]>`
+    SELECT DISTINCT ON (o."catalogItemId") o."catalogItemId", ci."name" AS "itemName",
+      o."name" AS "optionName", co."orderNumber" AS "orderRef",
+      co."completedAt" AS "fulfilledAt"
+    FROM "CommercialOrder" co
+    JOIN "CommercialOrderLine" col ON col."orderId" = co."id"
+    JOIN "SellableOffering" o ON o."id" = col."offeringId"
+    JOIN "CatalogItem" ci ON ci."id" = o."catalogItemId" AND ci."tenantId" = co."tenantId"
+    LEFT JOIN "Customer" c ON c."tenantId" = co."tenantId" AND c."id" = co."customerId"
+    WHERE co."tenantId" = ${input.tenantId}
+      AND co."status" = 'COMPLETED'
+      AND co."completedAt" >= ${since}
+      AND ci."status" = 'ACTIVE' AND ci."kind" = 'PRODUCT'
+      AND (
+        regexp_replace(COALESCE(co."customerPhone", ''), '[^0-9+]', '', 'g') IN (${Prisma.join(phones.length ? phones : ["-"])})
+        OR c."normalizedPhone" IN (${Prisma.join(phones.length ? phones : ["-"])})
+        OR lower(trim(COALESCE(co."customerEmail", ''))) = ${email ?? "-"}
+        OR c."normalizedEmail" = ${email ?? "-"}
+      )
+      AND (SELECT COALESCE(SUM(pr."quantity"), 0) FROM "ProductReturn" pr
+           WHERE pr."orderLineId" = col."id") < col."quantity"
+      AND NOT EXISTS (
+        SELECT 1 FROM "ProductReview" r
+        WHERE r."tenantId" = co."tenantId" AND r."catalogItemId" = o."catalogItemId"
+          AND r."customerId" = ${input.customerId} AND r."status" <> 'REMOVED_BY_CUSTOMER')
+    ORDER BY o."catalogItemId", co."completedAt" DESC
+    LIMIT 20`
+}
+
+/** Account page: "Your reviews" and "Waiting for your review" (online and shop purchases). */
 export async function getCustomerReviewAccount(
   db: DbClient,
   input: { tenantId: string; customerId: string; now?: Date },
@@ -702,7 +755,7 @@ export async function getCustomerReviewAccount(
   const since = new Date(
     (input.now ?? new Date()).getTime() - REVIEW_WINDOW_DAYS * DAY_MS,
   )
-  const [reviews, waiting] = await Promise.all([
+  const [reviews, online, shop] = await Promise.all([
     db.productReview.findMany({
       where: {
         tenantId: input.tenantId,
@@ -716,25 +769,27 @@ export async function getCustomerReviewAccount(
         catalogItemId: true,
         rating: true,
         title: true,
+        body: true,
+        revision: true,
         createdAt: true,
         status: true,
         hiddenReason: true,
         hiddenNote: true,
         merchantReply: true,
-        catalogItem: { select: { name: true, slug: true } },
+        catalogItem: { select: { name: true } },
       },
     }),
     db.$queryRaw<
       {
         catalogItemId: string
         itemName: string
-        itemSlug: string
         optionName: string
+        orderRef: string
         fulfilledAt: Date
       }[]
     >`
       SELECT DISTINCT ON (l."catalogItemId") l."catalogItemId", ci."name" AS "itemName",
-        ci."slug" AS "itemSlug", l."optionName",
+        l."optionName", r."reference" AS "orderRef",
         COALESCE(r."readyAt", co."completedAt") AS "fulfilledAt"
       FROM "StorefrontOrderRequest" r
       JOIN "StorefrontOrderRequestLine" l ON l."requestId" = r."id"
@@ -753,15 +808,25 @@ export async function getCustomerReviewAccount(
             AND pr."customerId" = r."customerId" AND pr."status" <> 'REMOVED_BY_CUSTOMER')
       ORDER BY l."catalogItemId", "fulfilledAt" DESC
       LIMIT 20`,
+    shopWaiting(db, input, since),
   ])
+  // One row per product: the most recent purchase, online or in the shop.
+  const waiting = [
+    ...new Map(
+      [...online, ...shop]
+        .sort((a, b) => a.fulfilledAt.getTime() - b.fulfilledAt.getTime())
+        .map((row) => [row.catalogItemId, row]),
+    ).values(),
+  ].slice(0, 20)
   return {
     reviews: reviews.map((row) => ({
       id: row.id,
       catalogItemId: row.catalogItemId,
       itemName: row.catalogItem.name,
-      itemSlug: row.catalogItem.slug,
       rating: row.rating,
       title: row.title,
+      body: row.body,
+      revision: row.revision,
       createdAt: row.createdAt.toISOString(),
       hidden:
         row.status === "HIDDEN" && row.hiddenReason

@@ -92,6 +92,17 @@ export const publicCatalogItemSchema = z
     isFromPrice: z.boolean(),
     availability,
     options: z.array(publicCatalogOptionSchema),
+    /**
+     * Published review average and count, products with at least one review only.
+     * Joined in the catalog read; templates show it when reviews are on.
+     */
+    rating: z
+      .object({
+        average: z.number().min(1).max(5),
+        count: z.number().int().positive(),
+      })
+      .strict()
+      .optional(),
   })
   .strict()
 export type PublicCatalogItem = z.infer<typeof publicCatalogItemSchema>

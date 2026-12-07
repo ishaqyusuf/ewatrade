@@ -18,7 +18,7 @@ import { Input } from "@ewatrade/ui/input"
 import { ToggleGroup, ToggleGroupItem } from "@ewatrade/ui/toggle-group"
 import { ArrowLeft01Icon, WhatsappIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { useId, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import {
   addDays,
   dateInZone,
@@ -34,6 +34,12 @@ import {
 } from "../commerce/model"
 import { useStorefrontCommerce } from "../commerce/provider"
 import { CommerceGallery } from "./gallery"
+import {
+  ProductRatingLink,
+  ProductReviews,
+  ReviewWrite,
+  useProductReviews,
+} from "./reviews"
 
 export { QuantityStepper } from "./quantity-stepper"
 import { QuantityStepper } from "./quantity-stepper"
@@ -47,8 +53,24 @@ export function ProductDetail({ item }: { item: PublicCatalogItem }) {
 }
 
 function ProductDetailBody({ item }: { item: PublicCatalogItem }) {
-  const { snapshot, ordering, addToBag, setBagOpen, href, preview, bag } =
-    useStorefrontCommerce()
+  const {
+    snapshot,
+    ordering,
+    addToBag,
+    setBagOpen,
+    href,
+    preview,
+    bag,
+    refresh,
+  } = useStorefrontCommerce()
+  const reviews = useProductReviews(item.id)
+  const [writing, setWriting] = useState(false)
+  // Account links open the write page directly: `?item=…&review=write`.
+  useEffect(() => {
+    if (preview) return
+    if (new URLSearchParams(window.location.search).get("review") === "write")
+      setWriting(true)
+  }, [preview])
   const firstAvailable =
     item.options.find((option) => option.stock !== "out_of_stock") ??
     item.options[0]
@@ -68,6 +90,31 @@ function ProductDetailBody({ item }: { item: PublicCatalogItem }) {
   const option =
     item.options.find((entry) => entry.id === optionId) ?? firstAvailable
   if (!option) return null
+  const own = reviews.data?.own
+  const closeWrite = async (saved: boolean) => {
+    // Load the saved review first, so the page never flashes the old one.
+    if (saved) await reviews.reload()
+    setWriting(false)
+    const url = new URL(window.location.href)
+    if (url.searchParams.has("review")) {
+      url.searchParams.delete("review")
+      window.history.replaceState(window.history.state, "", url)
+    }
+    // The rating near the price comes from the page's server data.
+    if (saved) refresh()
+    requestAnimationFrame(() =>
+      document.getElementById("reviews")?.scrollIntoView(),
+    )
+  }
+  if (writing && own && (own.kind === "can-review" || own.kind === "reviewed"))
+    return (
+      <ReviewWrite
+        item={item}
+        own={own}
+        onClose={() => void closeWrite(false)}
+        onSaved={() => closeWrite(true)}
+      />
+    )
   const scale = option.unit?.scale ?? 0
   const unit = option.unit?.label ?? null
   const stock = stockWording(option.stock, option.lowStockQuantity)
@@ -180,6 +227,7 @@ function ProductDetailBody({ item }: { item: PublicCatalogItem }) {
               </>
             )}
           </p>
+          <ProductRatingLink item={item} />
           {item.description ? (
             <p className="sf-feature-lead sf-feature-product__desc">
               {item.description}
@@ -395,6 +443,11 @@ function ProductDetailBody({ item }: { item: PublicCatalogItem }) {
           ) : null}
         </div>
       </div>
+      <ProductReviews
+        item={item}
+        state={reviews}
+        onWrite={() => setWriting(true)}
+      />
     </article>
   )
 }

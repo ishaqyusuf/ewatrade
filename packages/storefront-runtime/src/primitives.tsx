@@ -2,6 +2,7 @@ import { Badge } from "@ewatrade/ui/badge"
 import { getCatalogIllustrationSvg } from "@ewatrade/utils/catalog-illustration-artwork"
 import type { PublicCatalogItem } from "../../storefront-contracts/src/resources"
 
+import { StorefrontCardRating } from "./features/reviews"
 import { StorefrontPhoto } from "./photo"
 import { formatStorefrontItemPrice, storefrontInitials } from "./presentation"
 
@@ -134,6 +135,7 @@ export function StorefrontPrice({
       {item.options.length > 1 ? (
         <span className="sf-price-meta">{item.options.length} options</span>
       ) : null}
+      <StorefrontCardRating item={item} />
     </div>
   )
 }

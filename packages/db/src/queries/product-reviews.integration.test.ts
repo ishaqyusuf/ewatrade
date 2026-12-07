@@ -275,6 +275,14 @@ check(
       source: "SHOP_ORDER",
       commercialOrderId: shopId,
     })
+    // Shop purchases also wait on the account page (D1).
+    const saniWaiting = await getCustomerReviewAccount(db, {
+      tenantId,
+      customerId: sani,
+    })
+    expect(
+      saniWaiting.waiting.find((w) => w.catalogItemId === item.catalogItemId),
+    ).toMatchObject({ optionName: item.name, orderRef: expect.any(String) })
 
     // Refunded (fully returned) line no longer counts.
     const efe = await customer("Efe Ugo", "+2348059990002")
@@ -344,6 +352,7 @@ check(
     expect(page.reviews.find((r) => r.id === first.reviewId)?.body).toBe(
       "Size 44 runs small. See",
     )
+    expect(page.reviews.every((r) => !r.edited)).toBe(true)
     await expect(
       submitProductReview(db, {
         tenantId,
@@ -373,6 +382,21 @@ check(
       average: 3,
       stars: [1, 0, 0, 0, 1],
     })
+    expect(page.reviews.find((r) => r.id === first.reviewId)?.edited).toBe(true)
+    // A business reply bumps the revision but is not a buyer edit.
+    await replyToProductReview(db, {
+      tenantId,
+      actorUserId: staff.userId,
+      reply: {
+        reviewId: saniReview.reviewId,
+        expectedRevision: saniReview.revision,
+        reply: "Thank you, Sani.",
+      },
+    })
+    page = await listPublicProductReviews(db, key)
+    expect(
+      page.reviews.find((r) => r.id === saniReview.reviewId),
+    ).toMatchObject({ edited: false, reply: { text: "Thank you, Sani." } })
 
     // Business: to answer → reply → hide (needs reason) → buyer sees hidden → show again.
     let inbox = await listMerchantProductReviews(db, {

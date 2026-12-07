@@ -2,6 +2,7 @@
 
 import { CommerceLink } from "./navigation"
 
+import { StorefrontCardRating } from "@ewatrade/storefront-runtime/features/reviews"
 import { storefrontItemHref } from "@ewatrade/storefront-runtime/links"
 import {
   StorefrontArtwork,
@@ -714,6 +715,7 @@ function ProductCard({ item }: { item: PublicCatalogItem }) {
           {item.options.length > 1 ? (
             <span>{item.options.length} options</span>
           ) : null}
+          <StorefrontCardRating item={item} />
         </p>
       </div>
     </article>

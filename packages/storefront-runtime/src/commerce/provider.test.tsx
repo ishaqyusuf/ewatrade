@@ -122,6 +122,7 @@ test("preview respects explicit disabled order policy even when products exist",
       version: 1,
       accounts: { enabled: false },
       catalog: { showLowStockCounts: false },
+      reviews: { enabled: true, showOnCards: true },
       orders: { enabled: false, fulfilment: ["pickup"] },
     },
   }

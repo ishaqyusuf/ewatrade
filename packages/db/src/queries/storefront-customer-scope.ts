@@ -63,6 +63,8 @@ export function createStorefrontCustomerScopeResolver(
       storeId: site.storeId,
       businessName: storefront.name,
       countryCode: store.countryCode ?? "NG",
+      /** Product reviews switch from Studio Features (on by default, D4). */
+      reviews: config.reviews,
       allowNewLogin:
         config.accounts.enabled &&
         Boolean(

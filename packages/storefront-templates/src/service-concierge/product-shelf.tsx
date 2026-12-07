@@ -1,6 +1,7 @@
 "use client"
 
 import type { PublicCatalogItem } from "@ewatrade/storefront-contracts"
+import { StorefrontCardRating } from "@ewatrade/storefront-runtime/features/reviews"
 import {
   handleStorefrontItemClick,
   storefrontItemHref,
@@ -60,6 +61,7 @@ export function ProductShelf({
               </ItemContent>
               <ItemActions className="sc-shelf-price">
                 <span className="sc-price">{itemPriceLabel(item)}</span>
+                <StorefrontCardRating item={item} />
                 {availabilityLabel(item.availability) ? (
                   <span className="sc-availability">
                     {availabilityLabel(item.availability)}

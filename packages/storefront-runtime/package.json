@@ -27,6 +27,7 @@
     "./features/bag": "./src/features/bag.tsx",
     "./features/checkout": "./src/features/checkout.tsx",
     "./features/product": "./src/features/product.tsx",
+    "./features/reviews": "./src/features/reviews.tsx",
     "./features/service": "./src/features/service.tsx",
     "./features/gallery": "./src/features/gallery.tsx",
     "./features/actions": "./src/features/actions.tsx",
