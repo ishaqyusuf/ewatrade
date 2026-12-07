@@ -2,6 +2,17 @@
 
 import type { PlatformCatalogItem } from "@/lib/platform-catalog"
 import { type ReactNode, useState } from "react"
+import {
+  PLATFORM_MAIN_SIZES,
+  platformPhotoProps,
+  platformThumbnailProps,
+} from "./photo"
+
+const main = {
+  size: "display",
+  sizes: PLATFORM_MAIN_SIZES,
+  priority: true,
+} as const
 
 /** Main photo plus thumbnails; the artwork tile stands in when there are no photos. */
 export function PlatformGallery({
@@ -22,7 +33,7 @@ export function PlatformGallery({
         <div className="tile pd-main" data-tone="stone">
           <img
             className="tile-photo"
-            src={optionPhotoUrl}
+            {...platformPhotoProps(optionPhotoUrl, main)}
             alt={item.name}
             onError={() => setFailedOption(optionPhotoUrl)}
           />
@@ -34,7 +45,14 @@ export function PlatformGallery({
   return (
     <div className="gallery">
       <div className="tile pd-main" data-tone="stone">
-        <img className="tile-photo" src={current?.url} alt={item.name} />
+        {current ? (
+          <img
+            key={current.id}
+            className="tile-photo"
+            {...platformPhotoProps(current.url, main)}
+            alt={item.name}
+          />
+        ) : null}
       </div>
       {photos.length > 1 ? (
         <fieldset className="thumbs">
@@ -49,7 +67,11 @@ export function PlatformGallery({
               onClick={() => setIndex(photoIndex)}
             >
               <div className="tile" data-tone="stone">
-                <img className="tile-photo" src={photo.url} alt="" />
+                <img
+                  className="tile-photo"
+                  {...platformThumbnailProps(photo.url)}
+                  alt=""
+                />
               </div>
             </button>
           ))}
