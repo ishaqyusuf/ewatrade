@@ -1,13 +1,18 @@
 import { Icon } from "@/components/ui/icon"
 import { hexToRgba } from "@ewatrade/utils/colors"
-import { type ReactNode, useEffect, useState } from "react"
+import {
+  type ReactNode,
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from "react"
 import { Text, type TextStyle, View } from "react-native"
 import Animated, {
   Easing,
   FadeIn,
   FadeInRight,
   FadeInUp,
-  ReduceMotion,
   ZoomIn,
   cancelAnimation,
   useAnimatedStyle,
@@ -52,25 +57,31 @@ const ease = Easing.bezier(0.2, 0.8, 0.2, 1)
 // Art is an illustration with fixed geometry: cap text scaling inside it.
 const ART_FONT_CAP = 1.15
 
-function slideIn(direction: 1 | -1, delay: number) {
-  const base = direction === 1 ? FadeInRight : FadeIn
-  return base
-    .delay(delay)
-    .duration(420)
-    .easing(ease)
-    .reduceMotion(ReduceMotion.System)
-}
-function popIn(delay: number) {
-  return ZoomIn.delay(delay)
-    .duration(420)
-    .easing(Easing.out(Easing.back(1.6)))
-    .reduceMotion(ReduceMotion.System)
-}
-function riseIn(delay: number) {
-  return FadeInUp.delay(delay)
-    .duration(550)
-    .easing(ease)
-    .reduceMotion(ReduceMotion.System)
+/**
+ * Reduce Motion: the final state at once. `ReduceMotion.System` alone still
+ * waits out each entering delay, so staged items would pop in late.
+ */
+const ReducedArt = createContext(false)
+
+function useEntering() {
+  const reduced = useContext(ReducedArt)
+  return {
+    slideIn(direction: 1 | -1, delay: number) {
+      if (reduced) return undefined
+      const base = direction === 1 ? FadeInRight : FadeIn
+      return base.delay(delay).duration(420).easing(ease)
+    },
+    popIn(delay: number) {
+      if (reduced) return undefined
+      return ZoomIn.delay(delay)
+        .duration(420)
+        .easing(Easing.out(Easing.back(1.6)))
+    },
+    riseIn(delay: number) {
+      if (reduced) return undefined
+      return FadeInUp.delay(delay).duration(550).easing(ease)
+    },
+  }
 }
 
 function ArtText({
@@ -91,6 +102,14 @@ export function WelcomeStepArt({
   step,
   ...props
 }: ArtProps & { step: WelcomeStepKey }) {
+  return (
+    <ReducedArt.Provider value={props.reduced}>
+      <StepArt step={step} {...props} />
+    </ReducedArt.Provider>
+  )
+}
+
+function StepArt({ step, ...props }: ArtProps & { step: WelcomeStepKey }) {
   if (step === "run") return <RunArt {...props} />
   if (step === "store") return <StoreArt {...props} />
   if (step === "assist") return <AssistArt {...props} />
@@ -118,13 +137,14 @@ const BARS = [36, 52, 30, 64, 46, 72, 100]
 const DAYS = ["M", "T", "W", "T", "F", "S", "Today"]
 
 function RunArt({ colors, reduced, direction }: ArtProps) {
+  const enter = useEntering()
   const ink = colors.ink
   return (
     <View style={{ flex: 1, paddingHorizontal: 24, paddingTop: 18 }}>
-      <Animated.View entering={slideIn(direction, 0)}>
+      <Animated.View entering={enter.slideIn(direction, 0)}>
         <ArtText style={label(ink)}>Example · Today’s sales</ArtText>
       </Animated.View>
-      <Animated.View entering={slideIn(direction, 60)}>
+      <Animated.View entering={enter.slideIn(direction, 60)}>
         <CountUp
           reduced={reduced}
           to={184500}
@@ -195,7 +215,7 @@ function RunArt({ colors, reduced, direction }: ArtProps) {
         ].map(([value, caption], index) => (
           <Animated.View
             key={caption}
-            entering={slideIn(direction, 700 + index * 80)}
+            entering={enter.slideIn(direction, 700 + index * 80)}
             style={{
               flex: 1,
               minWidth: 0,
@@ -319,15 +339,16 @@ const PRODUCTS = [
 ] as const
 
 function StoreArt({ colors, reduced, direction }: ArtProps) {
+  const enter = useEntering()
   const ink = colors.ink
   return (
     <View style={{ flex: 1 }}>
       <View style={{ paddingHorizontal: 24, paddingTop: 18 }}>
-        <Animated.View entering={slideIn(direction, 0)}>
+        <Animated.View entering={enter.slideIn(direction, 0)}>
           <ArtText style={label(ink)}>Your store link</ArtText>
         </Animated.View>
         <Animated.View
-          entering={slideIn(direction, 40)}
+          entering={enter.slideIn(direction, 40)}
           style={{ flexDirection: "row", alignItems: "center", marginTop: 8 }}
         >
           <Icon
@@ -349,7 +370,7 @@ function StoreArt({ colors, reduced, direction }: ArtProps) {
           {PRODUCTS.map((product, index) => (
             <Animated.View
               key={product.name}
-              entering={slideIn(direction, 520 + index * 90)}
+              entering={enter.slideIn(direction, 520 + index * 90)}
               style={{
                 flexDirection: "row",
                 alignItems: "center",
@@ -392,7 +413,7 @@ function StoreArt({ colors, reduced, direction }: ArtProps) {
         </View>
       </View>
       <Animated.View
-        entering={riseIn(1500)}
+        entering={enter.riseIn(1500)}
         style={{
           position: "absolute",
           left: 0,
@@ -513,6 +534,7 @@ function Caret({ color }: { color: string }) {
 /* ---------- 3 · WhatsApp assistant: the chat on the field, then Sale recorded ---------- */
 
 function AssistArt({ colors, reduced, direction }: ArtProps) {
+  const enter = useEntering()
   const ink = colors.ink
   const [typing, setTyping] = useState(false)
   useEffect(() => {
@@ -527,7 +549,7 @@ function AssistArt({ colors, reduced, direction }: ArtProps) {
   return (
     <View style={{ flex: 1, paddingHorizontal: 24, paddingTop: 18 }}>
       <Animated.View
-        entering={slideIn(direction, 0)}
+        entering={enter.slideIn(direction, 0)}
         style={{
           flexDirection: "row",
           alignItems: "center",
@@ -586,7 +608,7 @@ function AssistArt({ colors, reduced, direction }: ArtProps) {
         </Bubble>
       </View>
       <Animated.View
-        entering={popIn(3300)}
+        entering={enter.popIn(3300)}
         style={{
           flexDirection: "row",
           alignItems: "center",
@@ -630,11 +652,12 @@ function Bubble({
   from: "user" | "assistant"
   time: string
 }) {
+  const enter = useEntering()
   const user = from === "user"
   const ink = user ? colors.waInk : colors.foreground
   return (
     <Animated.View
-      entering={popIn(delay)}
+      entering={enter.popIn(delay)}
       style={{
         alignSelf: user ? "flex-end" : "flex-start",
         maxWidth: "86%",
@@ -669,9 +692,10 @@ function Bubble({
 }
 
 function TypingDots({ colors }: { colors: WelcomeArtColors }) {
+  const enter = useEntering()
   return (
     <Animated.View
-      entering={popIn(0)}
+      entering={enter.popIn(0)}
       style={{
         alignSelf: "flex-start",
         flexDirection: "row",
@@ -725,14 +749,15 @@ const QR_SIZE = 148
 const QR_PATH = sampleQrPath("freshmart-lekki")
 
 function ShopArt({ colors, reduced, direction }: ArtProps) {
+  const enter = useEntering()
   const ink = colors.ink
   return (
     <View style={{ flex: 1, paddingHorizontal: 24, paddingTop: 18 }}>
-      <Animated.View entering={slideIn(direction, 0)}>
+      <Animated.View entering={enter.slideIn(direction, 0)}>
         <ArtText style={label(ink)}>Shop code</ArtText>
       </Animated.View>
       <Animated.View
-        entering={slideIn(direction, 60)}
+        entering={enter.slideIn(direction, 60)}
         style={{
           width: QR_SIZE,
           height: QR_SIZE,
@@ -757,7 +782,7 @@ function ShopArt({ colors, reduced, direction }: ArtProps) {
         }}
       >
         <Animated.View
-          entering={popIn(1500)}
+          entering={enter.popIn(1500)}
           style={{
             flexDirection: "row",
             alignItems: "center",
@@ -818,7 +843,7 @@ function ShopArt({ colors, reduced, direction }: ArtProps) {
           </View>
         </Animated.View>
         <Animated.View
-          entering={popIn(2000)}
+          entering={enter.popIn(2000)}
           style={{
             flexDirection: "row",
             alignItems: "center",
