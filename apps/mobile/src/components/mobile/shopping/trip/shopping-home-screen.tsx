@@ -1,27 +1,28 @@
 import { ActionButton } from "@/components/mobile/action-button"
-import { HeroCard } from "@/components/mobile/green-till/hero-card"
-import {
-  ListCard,
-  RecordRow,
-  SectionHeader,
-  StatusPill,
-  ToggleRow,
-} from "@/components/mobile/green-till/kit"
+import { StatusPill, ToggleRow } from "@/components/mobile/green-till/kit"
 import { ListCreateFab } from "@/components/mobile/list-create-fab"
 import { ShoppingSecureReminderSheet } from "@/components/mobile/shopping/shopping-secure-reminder-sheet"
 import { ShoppingSignOutButton } from "@/components/mobile/shopping/shopping-sign-out"
-import { StatusBanner } from "@/components/mobile/status-banner"
-import { Icon } from "@/components/ui/icon"
-import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
-import { useColors } from "@/hooks/use-color"
 import { useTRPC } from "@/trpc/client"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
 import { useIsFocused } from "@react-navigation/native"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useFocusEffect, useRouter } from "expo-router"
-import { useCallback, useEffect, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useState } from "react"
+import {
+  FlatAvatar,
+  FlatBanner,
+  FlatEmpty,
+  FlatHomeHeader,
+  FlatIconButton,
+  FlatLead,
+  FlatRow,
+  FlatRowEnd,
+  FlatRows,
+  FlatSection,
+} from "../flat"
 import {
   formatShoppingMinor,
   missingPriceText,
@@ -81,7 +82,6 @@ function initials(name: string) {
 export function ShoppingHomeScreen() {
   const router = useRouter()
   const trpc = useTRPC()
-  const colors = useColors()
   const queryClient = useQueryClient()
   const { scopeKey, userId, access, ready, error, refetch } =
     useShoppingAccess()
@@ -130,100 +130,75 @@ export function ShoppingHomeScreen() {
   const businessName = access?.businessName ?? "Shopping"
   const currencyCode = access?.currencyCode ?? "NGN"
   const header = (
-    <View className="flex-row items-center gap-3">
-      {router.canGoBack() ? (
-        <View className="rounded-full bg-card shadow-sm">
-          <Pressable
-            accessibilityLabel="Close Shopping"
-            accessibilityRole="button"
-            className="size-11 items-center justify-center rounded-full"
-            haptic
+    <FlatHomeHeader
+      lead={
+        router.canGoBack() ? (
+          <FlatIconButton
+            icon="ChevronLeft"
+            label="Close Shopping"
             onPress={close}
-          >
-            <Icon
-              className="size-[20px]"
-              color={colors.foreground}
-              name="ChevronLeft"
-            />
-          </Pressable>
-        </View>
-      ) : (
-        <View className="size-11 items-center justify-center rounded-full bg-primary">
-          <Text className="text-sm font-extrabold text-primary-foreground">
-            {initials(businessName)}
-          </Text>
-        </View>
-      )}
-      <View className="min-w-0 flex-1">
-        <Text
-          accessibilityRole="header"
-          className="text-xl font-extrabold tracking-tight [-rn-line-height:26] text-foreground"
-        >
-          Shopping
-        </Text>
-        <Text
-          className="text-sm [-rn-line-height:20] text-muted-foreground"
-          numberOfLines={1}
-        >
-          {businessName}
-        </Text>
-      </View>
-      {/* Nothing to go back to: this is a Shopping runner's only screen, so
-          it carries their sign-out. */}
-      {router.canGoBack() ? null : (
-        <ShoppingSignOutButton
-          businessName={businessName}
-          waiting={pendingCount(scope)}
-        />
-      )}
-    </View>
+          />
+        ) : (
+          <FlatAvatar initials={initials(businessName)} />
+        )
+      }
+      sub={businessName}
+      title="Shopping"
+      trailing={
+        // Nothing to go back to: this is a Shopping runner's only screen, so
+        // it carries their sign-out.
+        router.canGoBack() ? null : (
+          <ShoppingSignOutButton
+            businessName={businessName}
+            waiting={pendingCount(scope)}
+          />
+        )
+      }
+    />
+  )
+
+  const screen = (children: ReactNode) => (
+    <ShoppingScreen
+      closeLabel="Close Shopping"
+      flush
+      header={header}
+      onClose={close}
+      title="Shopping"
+    >
+      {children}
+    </ShoppingScreen>
   )
 
   if (!ready)
-    return (
-      <ShoppingScreen
-        closeLabel="Close Shopping"
-        header={header}
-        onClose={close}
-        title="Shopping"
-      >
-        <StatusBanner message="Loading Shopping…" tone="muted" />
-      </ShoppingScreen>
+    return screen(
+      <Text className="px-[18px] pt-4 text-[15px] text-muted-foreground">
+        Loading Shopping…
+      </Text>,
     )
 
   if (!access)
-    return (
-      <ShoppingScreen
-        closeLabel="Close Shopping"
-        header={header}
-        onClose={close}
-        title="Shopping"
-      >
-        <StatusBanner
-          message={error ?? "Shopping could not load. Check your connection."}
-          title="Shopping isn't available"
-          tone="warning"
-        />
-        <ActionButton
-          icon="RefreshCw"
-          onPress={() => void refetch()}
-          variant="outline"
-        >
-          Try again
-        </ActionButton>
-      </ShoppingScreen>
+    return screen(
+      <View style={{ gap: 16, paddingTop: 8 }}>
+        <FlatBanner icon="WifiOff" tone="warn">
+          {error ?? "Shopping could not load. Check your connection."}
+        </FlatBanner>
+        <View style={{ paddingHorizontal: 18 }}>
+          <ActionButton
+            icon="RefreshCw"
+            onPress={() => void refetch()}
+            variant="outline"
+          >
+            Try again
+          </ActionButton>
+        </View>
+      </View>,
     )
 
   if (!access.enabled || !access.canRecord)
-    return (
-      <ShoppingScreen
-        closeLabel="Close Shopping"
-        header={header}
-        onClose={close}
-        title="Shopping"
-      >
+    return screen(
+      <View style={{ gap: 12, paddingTop: 8 }}>
         {access.canManage ? (
-          <View className="rounded-[20px] bg-card px-3.5 shadow-sm">
+          <View style={{ paddingHorizontal: 18 }}>
             <ToggleRow
               disabled={setEnabled.isPending}
               icon={{ name: "Store", tint: "sky" }}
@@ -234,20 +209,22 @@ export function ShoppingHomeScreen() {
             />
           </View>
         ) : (
-          <StatusBanner
+          <FlatEmpty
+            icon="Store"
             message={
               access.enabled
                 ? "Ask the business owner to give you Shopping access."
                 : "Shopping isn't switched on for this business yet. Ask the owner."
             }
             title="Shopping is off"
-            tone="muted"
           />
         )}
         {setEnabled.error ? (
-          <StatusBanner message={setEnabled.error.message} tone="destructive" />
+          <FlatBanner icon="AlertCircle" tone="danger">
+            {setEnabled.error.message}
+          </FlatBanner>
         ) : null}
-      </ShoppingScreen>
+      </View>,
     )
 
   const summary = open ? summarizeCart(open.lines) : null
@@ -271,130 +248,120 @@ export function ShoppingHomeScreen() {
   }
 
   if (!open && trips.isSuccess && past.length === 0)
-    return (
-      <ShoppingScreen
-        closeLabel="Close Shopping"
-        header={header}
-        onClose={close}
-        title="Shopping"
-      >
-        <View className="flex-1 items-center justify-center gap-3 px-4 pb-16">
-          <View className="size-[72px] items-center justify-center rounded-full bg-accent">
-            <Icon className="size-[32px] text-foreground" name="Store" />
-          </View>
-          <Text className="text-xl font-extrabold text-foreground">
-            No trips yet
-          </Text>
-          <Text className="text-center text-base [-rn-line-height:22] text-muted-foreground">
-            {"Pick the mall you're in, then scan each item as you shop."}
-          </Text>
-          <View className="mt-2 self-stretch">
-            <ActionButton
-              icon="Plus"
-              onPress={startTrip}
-              testID="shopping-start-trip"
-              tone="gold"
-            >
-              Start a trip
-            </ActionButton>
-          </View>
-        </View>
-      </ShoppingScreen>
+    return screen(
+      <FlatEmpty
+        actionIcon="Plus"
+        actionLabel="Start a trip"
+        icon="ShoppingBag"
+        message="Pick the mall you're in, then scan each item as you shop."
+        onAction={startTrip}
+        testID="shopping-start-trip"
+        title="No trips yet"
+      />,
     )
+
+  const startedAt = open
+    ? new Date(open.startedAt).toLocaleTimeString("en-GB", {
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : ""
 
   return (
     <View style={{ flex: 1 }}>
       <ShoppingScreen
         closeLabel="Close Shopping"
+        flush
         header={header}
         onClose={close}
         title="Shopping"
       >
         {open && summary ? (
-          <HeroCard
-            amount={formatShoppingMinor(
-              summary.pricedTotalMinor,
-              open.currencyCode,
-            )}
-            cta={{
-              label: "Resume trip",
-              onPress: () =>
-                router.push(shoppingCartHref(open.localTripId) as never),
-              testID: "shopping-resume-trip",
-            }}
-            label="Shopping now"
-            pill={
-              waiting
-                ? {
-                    label:
-                      syncStatus === "offline"
-                        ? `Offline · ${waiting} waiting`
-                        : `${waiting} waiting`,
-                    tone: syncStatus === "offline" ? "offline" : "busy",
-                  }
-                : { label: "Synced", tone: "synced" }
-            }
-            stats={[
-              { label: "Items", value: String(summary.itemCount) },
-              {
-                label: "No price",
-                value: String(summary.missingPriceLineCount),
-                accent: summary.missingPriceLineCount > 0,
-              },
-              {
-                label: "Started",
-                value: new Date(open.startedAt).toLocaleTimeString("en-GB", {
-                  hour: "numeric",
-                  minute: "2-digit",
-                }),
-              },
-            ]}
-            sub={`${open.mallName}\n${missingPriceText(summary)}`}
-          />
+          <>
+            <FlatSection first title="Open trip" />
+            <FlatRow
+              accessibilityHint="Opens the cart"
+              accessibilityLabel={`Resume trip at ${open.mallName}, ${formatShoppingMinor(summary.pricedTotalMinor, open.currencyCode)}`}
+              end={
+                <FlatRowEnd
+                  amount={formatShoppingMinor(
+                    summary.pricedTotalMinor,
+                    open.currencyCode,
+                  )}
+                >
+                  {waiting ? (
+                    <StatusPill
+                      label={
+                        syncStatus === "offline"
+                          ? `Offline · ${waiting} waiting`
+                          : `${waiting} waiting`
+                      }
+                      tone="warn"
+                    />
+                  ) : summary.missingPriceLineCount ? (
+                    <StatusPill label={missingPriceText(summary)} tone="warn" />
+                  ) : null}
+                </FlatRowEnd>
+              }
+              lead={<FlatLead icon="Store" tone="gold" />}
+              onPress={() =>
+                router.push(shoppingCartHref(open.localTripId) as never)
+              }
+              sub={`Started ${startedAt} · ${summary.itemCount} ${summary.itemCount === 1 ? "item" : "items"}`}
+              testID="shopping-resume-trip"
+              title={open.mallName}
+            />
+          </>
         ) : null}
         {open?.syncError ? (
-          <StatusBanner
-            message={open.syncError}
-            title="This trip couldn't sync"
-            tone="warning"
-          />
+          <FlatBanner icon="TriangleAlert" tone="warn">
+            {`This trip couldn't sync. ${open.syncError}`}
+          </FlatBanner>
         ) : null}
-        <SectionHeader
+        <FlatSection
           actionLabel={access.canManage ? "See all" : undefined}
+          first={!open}
           onAction={() => router.push("/shopping/trips" as never)}
           title="Past trips"
         />
         {trips.isError && !trips.data ? (
-          <StatusBanner
-            message="Past trips show when you're back online."
-            tone="muted"
-          />
+          <Text className="px-[18px] text-[15px] text-muted-foreground">
+            Past trips show when you're back online.
+          </Text>
         ) : trips.isPending ? (
-          <StatusBanner message="Loading trips…" tone="muted" />
+          <Text className="px-[18px] text-[15px] text-muted-foreground">
+            Loading trips…
+          </Text>
         ) : past.length ? (
-          <ListCard>
+          <FlatRows>
             {past.map((trip) => (
-              <RecordRow
+              <FlatRow
                 accessibilityLabel={`${trip.mall.name}, ${when(trip.startedAt)}`}
-                amount={formatShoppingMinor(
-                  trip.receiptTotalMinor ?? trip.pricedTotalMinor,
-                  trip.currencyCode,
-                )}
-                avatar={{ icon: "Store", tint: "sky" }}
+                chevron={false}
+                end={
+                  <FlatRowEnd
+                    amount={formatShoppingMinor(
+                      trip.receiptTotalMinor ?? trip.pricedTotalMinor,
+                      trip.currencyCode,
+                    )}
+                  >
+                    {tripStatus(trip, trip.currencyCode)}
+                  </FlatRowEnd>
+                }
                 key={trip.id}
-                meta={`${when(trip.startedAt)} · ${trip.itemCount} items${access.canManage ? ` · ${trip.shopper.name}` : ""}`}
+                lead={<FlatLead icon="Receipt" />}
                 onPress={() => openTrip(trip)}
-                status={tripStatus(trip, trip.currencyCode)}
+                sub={`${when(trip.startedAt)} · ${trip.itemCount} items${access.canManage ? ` · ${trip.shopper.name}` : ""}`}
                 title={trip.mall.name}
               />
             ))}
-          </ListCard>
+          </FlatRows>
         ) : (
-          <Text className="text-sm text-muted-foreground">
+          <Text className="px-[18px] text-[15px] text-muted-foreground">
             Finished trips show here.
           </Text>
         )}
-        <View style={{ height: 72 }} />
+        <View style={{ height: 88 }} />
       </ShoppingScreen>
       <ListCreateFab
         accessibilityLabel="Start a trip"
