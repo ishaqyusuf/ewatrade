@@ -3,7 +3,7 @@ import {
   ORDER_ATTACHMENT_TYPES,
   ORDER_VIDEO_MAX_BYTES,
   ORDER_VIDEO_TYPES,
-  readOrderAttachmentFile,
+  digestOrderAttachmentFile,
   uploadOrderAttachment,
   uploadOrderAttachmentDirect,
 } from "@/lib/order-attachment-upload"
@@ -199,18 +199,20 @@ export function useOrderActivity(orderId: string, isOffline: boolean) {
     setError(null)
     Keyboard.dismiss()
     try {
-      const read = await Promise.all(
-        files.map(async (file) => ({
-          file,
-          ...(await readOrderAttachmentFile(file.uri)),
-        })),
-      )
+      // One file at a time: each is hashed and dropped before the next, and
+      // uploads stream from disk, so a post never holds six files at once.
+      const read: (OrderActivityDraftFile & {
+        contentDigest: string
+        sizeBytes: number
+      })[] = []
+      for (const file of files)
+        read.push({ ...file, ...(await digestOrderAttachmentFile(file.uri)) })
       const entry = await addMutation.mutateAsync({
-        attachments: read.map(({ file, contentDigest, sizeBytes }) => ({
-          contentDigest,
+        attachments: read.map((file) => ({
+          contentDigest: file.contentDigest,
           contentType: file.mimeType,
           fileName: file.fileName,
-          sizeBytes,
+          sizeBytes: file.sizeBytes,
         })),
         body: body.trim() || undefined,
         clientActivityId: clientActivityId.current,
@@ -220,7 +222,7 @@ export function useOrderActivity(orderId: string, isOffline: boolean) {
       for (const item of read) {
         const index = pending.findIndex(
           (attachment) =>
-            attachment.contentType === item.file.mimeType &&
+            attachment.contentType === item.mimeType &&
             attachment.sizeBytes === item.sizeBytes,
         )
         const attachment = index >= 0 ? pending.splice(index, 1)[0] : undefined
@@ -230,18 +232,18 @@ export function useOrderActivity(orderId: string, isOffline: boolean) {
         })
         if (route.mode === "direct") {
           await uploadOrderAttachmentDirect({
-            buffer: item.buffer,
             clientToken: route.clientToken,
             contentType: route.contentType,
             onProgress: setProgress,
             pathname: route.pathname,
+            uri: item.uri,
           })
           await confirmUpload.mutateAsync({ attachmentId: attachment.id })
         } else
           await uploadOrderAttachment({
-            buffer: item.buffer,
-            contentType: item.file.mimeType,
+            contentType: item.mimeType,
             path: route.path,
+            uri: item.uri,
           })
       }
       setBody("")

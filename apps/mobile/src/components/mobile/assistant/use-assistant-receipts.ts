@@ -1,17 +1,15 @@
-import { getBaseUrl } from "@/lib/base-url"
 import {
   ORDER_ATTACHMENT_MAX_BYTES,
-  readOrderAttachmentFile,
+  digestOrderAttachmentFile,
+  uploadOrderAttachment,
 } from "@/lib/order-attachment-upload"
 import { prepareImageForUpload } from "@/lib/prepare-image-for-upload"
-import { getSession } from "@/lib/session-store"
 import { useTRPC } from "@/trpc/client"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import * as Crypto from "expo-crypto"
 import * as DocumentPicker from "expo-document-picker"
 import { File } from "expo-file-system"
 import * as ImagePicker from "expo-image-picker"
-import { fetch } from "expo/fetch"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { CapturedPhoto } from "../docked-photo-camera"
 import {
@@ -46,36 +44,6 @@ const refusal: Record<string, string> = {
 
 /** Longest edge sent to the assistant; the photo reader downsizes past this. */
 const PHOTO_EDGE = ASSISTANT_ATTACHMENT_LIMITS.photo.edge
-
-async function uploadBytes(path: string, buffer: ArrayBuffer, type: string) {
-  const session = getSession()
-  if (!session?.token || !session.profile.businessSlug)
-    throw new Error("Sign in again before sending files.")
-  // Hermes has no AbortSignal.timeout.
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 90_000)
-  const response = await fetch(`${getBaseUrl()}${path}`, {
-    body: buffer,
-    headers: {
-      "Content-Type": type,
-      "x-app-authorization": `Bearer ${session.token}`,
-      "x-tenant-slug": session.profile.businessSlug,
-      ...(session.profile.storeId
-        ? { "x-store-id": session.profile.storeId }
-        : {}),
-      "x-trpc-source": "mobile",
-    },
-    method: "PUT",
-    signal: controller.signal,
-  }).finally(() => clearTimeout(timer))
-  if (response.ok) return
-  const body: unknown = await response.json().catch(() => null)
-  throw new Error(
-    body && typeof body === "object" && "error" in body
-      ? String(body.error)
-      : "The file didn't upload. Try again.",
-  )
-}
 
 /** Receipt photos and PDFs for the business chat: pick, upload, wait until read. */
 export function useAssistantReceipts(
@@ -225,17 +193,17 @@ export function useAssistantReceipts(
         ? ASSISTANT_ATTACHMENT_COPY.pdfTooLarge
         : ASSISTANT_ATTACHMENT_COPY.photoTooLarge
     try {
-      const read = await readOrderAttachmentFile(file.uri)
-      if (!current()) return
       // The server counts every page; this refuses an obviously long PDF
-      // before it uploads.
+      // (5 MB at most) before it uploads.
       if (
         check?.ok &&
         check.kind === "pdf" &&
-        (countPdfPages(new Uint8Array(read.buffer)) ?? 0) >
+        (countPdfPages(await new File(file.uri).bytes()) ?? 0) >
           ASSISTANT_ATTACHMENT_LIMITS.pdf.maxPages
       )
         return failed(tooLarge)
+      const read = await digestOrderAttachmentFile(file.uri)
+      if (!current()) return
       const intent = await createIntent.mutateAsync({
         clientRequestId: localId,
         contentDigest: read.contentDigest,
@@ -252,7 +220,11 @@ export function useAssistantReceipts(
             : (refusal[intent.reason] ?? "This file can't be sent."),
         )
       update(localId, { attachmentId: intent.attachment.id })
-      await uploadBytes(intent.uploadPath, read.buffer, file.mimeType)
+      await uploadOrderAttachment({
+        contentType: file.mimeType,
+        path: intent.uploadPath,
+        uri: file.uri,
+      })
       update(localId, { phase: "reading" })
     } catch (error) {
       failed(error instanceof Error ? error.message : "Upload failed.")

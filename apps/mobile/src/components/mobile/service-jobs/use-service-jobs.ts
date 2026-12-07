@@ -7,7 +7,7 @@ import {
 import { LIST_PAGE_SIZE, shouldShowListSearch } from "@/lib/list-pagination"
 import { canManageMobileOperations, isSalesRepRole } from "@/lib/mobile-roles"
 import {
-  readOrderAttachmentFile,
+  digestOrderAttachmentFile,
   uploadOrderAttachment,
 } from "@/lib/order-attachment-upload"
 import { prepareImageForUpload } from "@/lib/prepare-image-for-upload"
@@ -786,7 +786,7 @@ export function useServiceJobs(focusedJob?: FocusedServiceJob) {
         },
       ],
       execute: async () => {
-        const file = await readOrderAttachmentFile(uri)
+        const file = await digestOrderAttachmentFile(uri)
         if (file.sizeBytes > JOB_PHOTO_MAX_BYTES)
           throw new Error("This photo is too large. Choose one under 4 MB.")
         const route = await photoUploadMutation.mutateAsync({
@@ -799,11 +799,7 @@ export function useServiceJobs(focusedJob?: FocusedServiceJob) {
           sizeBytes: file.sizeBytes,
         })
         if (!route.uploaded)
-          await uploadOrderAttachment({
-            path: route.path,
-            buffer: file.buffer,
-            contentType,
-          })
+          await uploadOrderAttachment({ path: route.path, uri, contentType })
         return acceptedAction("Photo uploaded. Only your team can see it.")
       },
     })

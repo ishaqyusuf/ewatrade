@@ -12,7 +12,7 @@ import { useDebounce } from "@/hooks/use-debounce"
 import { useOrderPaymentAccount } from "@/hooks/use-order-payment-account"
 import { canRecordOrderPayment } from "@/lib/order-action-eligibility"
 import {
-  readOrderAttachmentFile,
+  digestOrderAttachmentFile,
   uploadOrderAttachment,
   uploadOrderAttachmentDirect,
 } from "@/lib/order-attachment-upload"
@@ -181,7 +181,7 @@ function PaymentTarget({
   const format = (value: number) => formatMinorMoney(value, order.currencyCode)
 
   async function attach(paymentId: string, guard: () => void) {
-    const bytes = await readOrderAttachmentFile(document.uri)
+    const bytes = await digestOrderAttachmentFile(document.uri)
     guard()
     if (bytes.sizeBytes !== document.size)
       throw new Error("This file changed. Share it again.")
@@ -221,7 +221,7 @@ function PaymentTarget({
             pathname: route.pathname,
             clientToken: route.clientToken,
             contentType: route.contentType,
-            buffer: bytes.buffer,
+            uri: document.uri,
             onProgress: () => {},
           })
         } catch (failure) {
@@ -241,7 +241,7 @@ function PaymentTarget({
       } else {
         await uploadOrderAttachment({
           path: route.path,
-          buffer: bytes.buffer,
+          uri: document.uri,
           contentType: document.contentType,
         })
       }
