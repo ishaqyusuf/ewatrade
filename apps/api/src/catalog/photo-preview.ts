@@ -8,6 +8,7 @@ import {
   getCatalogPhotoReadTarget,
 } from "@ewatrade/db/catalog-photos"
 import type { OpenAPIHono } from "@hono/zod-openapi"
+import type { Context } from "hono"
 import { catalogPhotoMetadataSchema } from "../schemas/catalog-photos"
 import { createTRPCContext, resolveProtectedTenantContext } from "../trpc/init"
 import { catalogPhotoActorScope } from "./photo-access"
@@ -20,10 +21,7 @@ import { catalogPhotoHttpError } from "./photo-http-errors"
 /** An asset ID is bound to one source digest at intent time, so its preview
  * bytes never change; a signed-in browser may keep them privately for a day.
  * Every request (and 304) still passes fresh authorization. */
-function previewResponse(
-  photo: CatalogPhotoDelivery,
-  ifNoneMatch: string | undefined,
-) {
+function previewResponse(context: Context, photo: CatalogPhotoDelivery) {
   const headers = {
     "Content-Type": "image/webp",
     "Cache-Control": "private, max-age=86400",
@@ -32,7 +30,10 @@ function previewResponse(
     Vary: "Cookie, Authorization",
     ETag: `"${photo.contentDigest}"`,
   }
-  if (!photo.bytes || ifNoneMatch === headers.ETag)
+  // Hono merges context headers over a returned Response, so replace the
+  // request-wide no-store (kept for early error returns) explicitly.
+  context.header("Cache-Control", headers["Cache-Control"])
+  if (!photo.bytes || context.req.header("If-None-Match") === headers.ETag)
     return new Response(null, { status: 304, headers })
   return new Response(Buffer.from(photo.bytes), {
     headers: { ...headers, "Content-Length": String(photo.sizeBytes) },
@@ -87,7 +88,7 @@ export function registerCatalogPhotoPreviewRoutes(app: OpenAPIHono) {
         current.photo.storagePath !== target.photo.storagePath
       )
         throw new CatalogPhotoError("PHOTO_NOT_FOUND", "Photo not found.")
-      return previewResponse(photo, context.req.header("If-None-Match"))
+      return previewResponse(context, photo)
     } catch (error) {
       return catalogPhotoHttpError(error)
     }
@@ -135,7 +136,7 @@ export function registerCatalogAiSuggestionPreviewRoutes(app: OpenAPIHono) {
       })
       if (current.photo.contentDigest !== target.photo.contentDigest)
         throw new CatalogPhotoError("PHOTO_NOT_FOUND", "Photo not found.")
-      return previewResponse(photo, context.req.header("If-None-Match"))
+      return previewResponse(context, photo)
     } catch (error) {
       if (error instanceof CatalogAiError)
         return context.json({ error: "Photo not found." }, 404)

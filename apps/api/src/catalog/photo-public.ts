@@ -15,7 +15,7 @@ import { catalogPhotoHttpError } from "./photo-http-errors"
 export function publicCatalogPhotoCacheHeaders(
   version: string | undefined,
   displayDigest: string,
-): Record<string, string> {
+): { "Cache-Control": string; "CDN-Cache-Control": string } {
   if (version && version.length >= 12 && displayDigest.startsWith(version))
     return {
       "Cache-Control": "public, max-age=31536000, immutable",
@@ -70,6 +70,9 @@ export function registerCatalogPublicPhotoRoutes(app: OpenAPIHono) {
           "X-Content-Type-Options": "nosniff",
           ETag: `"${photo.contentDigest}"`,
         }
+        // Hono merges context headers over a returned Response, so replace the
+        // request-wide no-store (kept for early error returns) explicitly.
+        context.header("Cache-Control", headers["Cache-Control"])
         // Every 304 still passes the complete publication/verdict gates.
         if (
           !photo.bytes ||

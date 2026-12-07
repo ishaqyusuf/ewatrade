@@ -128,7 +128,7 @@ describe("private attachment media", () => {
     expect(response.headers.get("etag")).toBe(`"${digest}.t1"`)
     expect(response.headers.get("vary")).toBe("Cookie, Authorization")
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(
-      stored as Uint8Array,
+      new Uint8Array(stored as Uint8Array),
     )
   })
 
@@ -138,7 +138,9 @@ describe("private attachment media", () => {
     expect(response.status).toBe(200)
     expect(response.headers.get("content-type")).toBe("image/webp")
     expect(fake.writes).toHaveLength(1)
-    expect(new Uint8Array(await response.arrayBuffer())).toEqual(fake.writes[0])
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(
+      new Uint8Array(fake.writes[0] as Uint8Array),
+    )
   })
 
   test("falls back to the original for revalidation when rendering fails", async () => {
