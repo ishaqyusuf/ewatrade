@@ -442,7 +442,7 @@ export function CatalogImagesEditor({
                   assetId={id}
                   storeId={storeId}
                   name={`Image ${index + 1} of ${facts.name}`}
-                  variant="thumbnail"
+                  variant="card"
                 />
               </Pressable>
               {label ? (

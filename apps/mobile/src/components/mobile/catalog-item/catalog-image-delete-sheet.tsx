@@ -69,7 +69,7 @@ export function CatalogImageDeleteSheet({
                 assetId={target.id}
                 storeId={storeId}
                 name={itemName}
-                variant="thumbnail"
+                variant="card"
                 contentFit="contain"
               />
             ) : (
