@@ -1,27 +1,25 @@
 import {
   SHOPPING_TRIPS_PERMISSION,
   ShoppingError,
-  listShoppingTrips,
   readShoppingAccess,
   setShoppingEnabled,
 } from "@ewatrade/db/shopping"
 import { z } from "zod"
 import { mapShopping } from "../../shopping/errors"
-import { shoppingProcedure, tripViewer } from "../../shopping/procedures"
 import { createTRPCRouter, protectedProcedure } from "../init"
 import {
   shoppingCodesRouter,
   shoppingPeopleRouter,
   shoppingSecureRouter,
 } from "./shopping-join"
-
-const id = z.string().min(1).max(64)
-const tripStatus = z.enum([
-  "OPEN",
-  "AWAITING_RECEIPT",
-  "RECONCILED",
-  "CANCELLED",
-])
+import {
+  shoppingExportRouter,
+  shoppingMallsRouter,
+  shoppingPhotosRouter,
+  shoppingPricesRouter,
+  shoppingProductsRouter,
+  shoppingTripsRouter,
+} from "./shopping-trips"
 
 /** Owner/admin switch; readable and writable while Shopping is still off. */
 const settingsRouter = createTRPCRouter({
@@ -44,31 +42,6 @@ const settingsRouter = createTRPCRouter({
           actorUserId: ctx.session.user.id,
         })
       }),
-    ),
-})
-
-const tripsRouter = createTRPCRouter({
-  list: shoppingProcedure
-    .input(
-      z
-        .object({
-          status: tripStatus.optional(),
-          mallId: id.optional(),
-          shopperUserId: id.optional(),
-          cursor: id.optional(),
-          limit: z.number().int().min(1).max(100).optional(),
-        })
-        .strict()
-        .optional(),
-    )
-    .query(({ ctx, input }) =>
-      mapShopping(() =>
-        listShoppingTrips(ctx.db, {
-          tenantId: ctx.shopping.tenantId,
-          viewer: tripViewer(ctx.shopping),
-          ...input,
-        }),
-      ),
     ),
 })
 
@@ -100,5 +73,10 @@ export const shoppingRouter = createTRPCRouter({
   codes: shoppingCodesRouter,
   people: shoppingPeopleRouter,
   secure: shoppingSecureRouter,
-  trips: tripsRouter,
+  malls: shoppingMallsRouter,
+  trips: shoppingTripsRouter,
+  products: shoppingProductsRouter,
+  prices: shoppingPricesRouter,
+  photos: shoppingPhotosRouter,
+  export: shoppingExportRouter,
 })

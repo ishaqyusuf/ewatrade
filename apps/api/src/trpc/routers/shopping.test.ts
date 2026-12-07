@@ -160,3 +160,71 @@ test("a runner with shopping.trips cannot see or reissue the access code, or lis
       shoppingCode: "SHOPPING_OWNER_ONLY",
     })
 })
+
+test("trip, product, photo and price procedures all sit behind the switch", async () => {
+  const owner = caller({ role: "OWNER", shoppingTrips: false, enabled: false })
+  for (const run of [
+    () => owner.caller.shopping.malls.list(),
+    () => owner.caller.shopping.trips.open({ mallId: "mall" }),
+    () =>
+      owner.caller.shopping.products.lookup({
+        barcode: "5000112637922",
+        mallId: "mall",
+      }),
+    () =>
+      owner.caller.shopping.prices.record({
+        mallId: "mall",
+        productId: "product",
+        priceMinor: 100,
+      }),
+    () =>
+      owner.caller.shopping.photos.createIntent({
+        kind: "PRODUCT",
+        contentType: "image/jpeg",
+        sizeBytes: 10,
+        contentDigest: "a".repeat(64),
+      }),
+    () => owner.caller.shopping.export.products(),
+  ])
+    expect(await refusal(run)).toEqual({
+      code: "PRECONDITION_FAILED",
+      shoppingCode: "SHOPPING_NOT_ENABLED",
+    })
+})
+
+test("a runner cannot reopen a reconciled trip or export the price book", async () => {
+  const runner = caller({ role: "MEMBER", shoppingTrips: true, enabled: true })
+  for (const run of [
+    () => runner.caller.shopping.trips.reopen({ tripId: "trip" }),
+    () => runner.caller.shopping.export.products(),
+    () => runner.caller.shopping.export.prices(),
+  ])
+    expect(await refusal(run)).toEqual({
+      code: "FORBIDDEN",
+      shoppingCode: "SHOPPING_OWNER_ONLY",
+    })
+})
+
+test("an add command needs exactly one of productId or newProduct", async () => {
+  const runner = caller({ role: "MEMBER", shoppingTrips: true, enabled: true })
+  const command = {
+    kind: "add" as const,
+    commandId: "command-0001",
+    clientLineId: "line-00001",
+    quantity: 1,
+  }
+  for (const extra of [
+    {},
+    { productId: "product", newProduct: { clientProductId: "product-0001" } },
+  ])
+    expect(
+      (
+        await refusal(() =>
+          runner.caller.shopping.trips.command({
+            tripId: "trip",
+            command: { ...command, ...extra },
+          }),
+        )
+      ).code,
+    ).toBe("BAD_REQUEST")
+})

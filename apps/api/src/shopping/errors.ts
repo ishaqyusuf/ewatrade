@@ -1,6 +1,7 @@
 import { ShoppingError, type ShoppingErrorCode } from "@ewatrade/db/shopping"
 import { ruleRejectedError } from "@ewatrade/errors"
 import { TRPCError } from "@trpc/server"
+import { getHTTPStatusCodeFromError } from "@trpc/server/http"
 
 type TRPCCode = ConstructorParameters<typeof TRPCError>[0]["code"]
 
@@ -42,6 +43,13 @@ export function shoppingTRPCError(error: unknown): never {
       cause: ruleRejectedError(error, `shopping.${error.code}`),
     })
   throw error
+}
+
+/** HTTP status for a shopping refusal on the plain (non-tRPC) photo routes. */
+export function shoppingHttpStatus(error: ShoppingError) {
+  return getHTTPStatusCodeFromError(
+    new TRPCError({ code: trpcCodes[error.code], message: error.message }),
+  )
 }
 
 export async function mapShopping<T>(operation: () => Promise<T>) {

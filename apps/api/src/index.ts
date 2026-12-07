@@ -74,6 +74,7 @@ import { registerStoreConversationAttachmentRoutes } from "./service-commerce/co
 import { registerServiceCommerceMediaDeliveryRoutes } from "./service-commerce/media-delivery"
 import { registerServiceCommerceMediaUploadRoutes } from "./service-commerce/media-upload"
 import { registerServiceEvidencePhotoRoutes } from "./service-commerce/service-evidence-photo-routes"
+import { registerShoppingPhotoRoutes } from "./shopping/photo-routes"
 import { registerStaffInvitationResendWebhook } from "./staff/resend-webhook"
 import { createTRPCContext } from "./trpc/init"
 import { appRouter } from "./trpc/routers/_app"
@@ -261,6 +262,7 @@ registerAssistantAttachmentRoutes(app)
 registerAssistantPrivateExportRoute(app)
 registerOrderAttachmentRoutes(app)
 registerServiceEvidencePhotoRoutes(app)
+registerShoppingPhotoRoutes(app)
 registerVoiceGatewayRoutes(app)
 registerGeneralAssistantChatRoutes(app)
 registerAssistantChannelTurnRoute(app)
