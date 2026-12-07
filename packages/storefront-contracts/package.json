@@ -17,7 +17,8 @@
     "./receipt": "./src/receipt.ts",
     "./routes": "./src/routes.ts",
     "./features": "./src/features.ts",
-    "./lifecycle": "./src/lifecycle.ts"
+    "./lifecycle": "./src/lifecycle.ts",
+    "./reviews": "./src/reviews.ts"
   },
   "dependencies": {
     "zod": "catalog:"

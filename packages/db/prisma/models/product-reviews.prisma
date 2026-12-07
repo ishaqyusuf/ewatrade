@@ -1,0 +1,113 @@
+/// How the reviewer proved they bought the product.
+enum ProductReviewSource {
+  /// A fulfilled storefront order request linked to the signed-in customer.
+  ONLINE_ORDER
+  /// A completed shop or WhatsApp order matched by the customer's verified phone or email.
+  SHOP_ORDER
+}
+
+enum ProductReviewStatus {
+  PUBLISHED
+  /// Hidden by the business with a listed reason. The buyer still sees it, marked hidden.
+  HIDDEN
+  REMOVED_BY_CUSTOMER
+}
+
+/// Fixed list (owner decision D3): a business may only hide for these reasons.
+enum ProductReviewHideReason {
+  ABUSIVE
+  SPAM
+  PERSONAL_INFORMATION
+  NOT_ABOUT_PRODUCT
+  /// Needs a note.
+  OTHER
+}
+
+enum ProductReviewAuditAction {
+  PUBLISHED
+  EDITED
+  REMOVED_BY_CUSTOMER
+  HIDDEN
+  UNHIDDEN
+  REPLIED
+  REPLY_EDITED
+  REPLY_REMOVED
+}
+
+/// One review per verified buyer per product. The business can reply and hide,
+/// never edit the buyer's words.
+model ProductReview {
+  id                      String                     @id @default(cuid())
+  tenantId                String
+  /// Store of the order that proved the purchase.
+  storeId                 String
+  catalogItemId           String
+  customerId              String
+  source                  ProductReviewSource
+  sourceOrderRequestId    String?
+  sourceCommercialOrderId String?
+  /// Option the buyer bought (snapshot), shown as "bought <option>".
+  optionName              String
+  rating                  Int
+  title                   String?
+  body                    String?
+  status                  ProductReviewStatus        @default(PUBLISHED)
+  hiddenReason            ProductReviewHideReason?
+  hiddenNote              String?
+  hiddenByUserId          String?
+  hiddenAt                DateTime?
+  merchantReply           String?
+  merchantReplyByUserId   String?
+  merchantRepliedAt       DateTime?
+  /// Compare-and-set revision for every customer or business write.
+  revision                Int                        @default(1)
+  /// Last client operation id, so a repeated submit is a no-op.
+  clientOperationId       String?
+  createdAt               DateTime                   @default(now())
+  updatedAt               DateTime                   @updatedAt
+  tenant                  Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  catalogItem             CatalogItem                @relation(fields: [tenantId, catalogItemId], references: [tenantId, id], onDelete: Cascade)
+  customer                StorefrontCustomer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  auditEvents             ProductReviewAuditEvent[]
+
+  @@unique([tenantId, catalogItemId, customerId])
+  @@index([tenantId, catalogItemId, status, createdAt])
+  @@index([tenantId, status, createdAt])
+  @@index([customerId, createdAt])
+}
+
+/// Every publish, edit, hide, unhide, reply and delete. Hides must stay traceable.
+model ProductReviewAuditEvent {
+  id              String                   @id @default(cuid())
+  tenantId        String
+  reviewId        String
+  action          ProductReviewAuditAction
+  actorUserId     String?
+  actorCustomerId String?
+  hiddenReason    ProductReviewHideReason?
+  /// SHA-256 of the review's public text before and after the change.
+  beforeHash      String?
+  afterHash       String?
+  createdAt       DateTime                 @default(now())
+  review          ProductReview            @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@index([reviewId, createdAt])
+  @@index([tenantId, action, createdAt])
+}
+
+/// Published reviews only, updated in the same transaction as every review write.
+model ProductReviewSummary {
+  tenantId      String
+  catalogItemId String
+  reviewCount   Int      @default(0)
+  ratingSum     Int      @default(0)
+  star1         Int      @default(0)
+  star2         Int      @default(0)
+  star3         Int      @default(0)
+  star4         Int      @default(0)
+  star5         Int      @default(0)
+  updatedAt     DateTime @updatedAt
+  catalogItem   CatalogItem @relation(fields: [tenantId, catalogItemId], references: [tenantId, id], onDelete: Cascade)
+
+  @@id([tenantId, catalogItemId])
+}

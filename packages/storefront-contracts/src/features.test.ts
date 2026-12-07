@@ -20,6 +20,7 @@ test("legacy normalization turns on pickup order requests for every template", (
     version: 1,
     accounts: { enabled: true },
     catalog: { showLowStockCounts: false },
+    reviews: { enabled: true, showOnCards: true },
     orders: { enabled: true, fulfilment: ["pickup"] },
   })
   for (const key of ["retail-editorial", "catalog-v4", "service-desk"])

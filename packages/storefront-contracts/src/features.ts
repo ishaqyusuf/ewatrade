@@ -10,6 +10,11 @@ export const storefrontFeatureConfigSchema = z
       .object({ showLowStockCounts: z.boolean() })
       .strict()
       .default({ showLowStockCounts: false }),
+    /** Owner decision D4: reviews are on unless the business turns them off. */
+    reviews: z
+      .object({ enabled: z.boolean(), showOnCards: z.boolean() })
+      .strict()
+      .default({ enabled: true, showOnCards: true }),
     orders: z
       .object({
         enabled: z.boolean(),
@@ -80,6 +85,7 @@ export function readStorefrontFeatureConfig(
     version: 1,
     accounts: { enabled: accounts },
     catalog: { showLowStockCounts: legacyLowStockCountsEnabled(composition) },
+    reviews: { enabled: true, showOnCards: true },
     orders: { enabled: fulfilment.length > 0, fulfilment },
   }
 }

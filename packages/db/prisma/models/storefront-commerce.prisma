@@ -256,6 +256,7 @@ model StorefrontCustomer {
   sessions        StorefrontCustomerSession[]
   orderRequests   StorefrontOrderRequest[]
   serviceContexts StorefrontServiceRequestContext[]
+  productReviews  ProductReview[]
 
   @@unique([tenantId, emailNormalized])
   @@unique([tenantId, phoneE164])
