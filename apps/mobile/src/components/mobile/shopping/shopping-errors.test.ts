@@ -32,13 +32,22 @@ describe("shopping scan problems", () => {
     expect(kind("SOMETHING_NEW")).toBe("other")
   })
 
-  test("a revoked code keeps the server's plain message", () => {
+  test("a revoked code says what to do, not the title again", () => {
     expect(
       shoppingScanProblem({
         kind: "error",
         error: refusal("CODE_REVOKED", "This code was switched off."),
       }).body,
-    ).toBe("This code was switched off.")
+    ).toBe("Ask the business for their new code.")
+  })
+
+  test("an expired code keeps the server's plain message", () => {
+    expect(
+      shoppingScanProblem({
+        kind: "error",
+        error: refusal("CODE_EXPIRED", "This code has expired."),
+      }).body,
+    ).toBe("This code has expired.")
   })
 
   test("a transport failure is the offline state and retries", () => {

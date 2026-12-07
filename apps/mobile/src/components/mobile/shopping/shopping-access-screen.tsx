@@ -234,7 +234,7 @@ export function ShoppingAccessScreen() {
                 <ShoppingCodePoster
                   ref={poster}
                   businessName={businessName}
-                  codeHint={`CODE · ${code.data.tokenHint.toUpperCase()}`}
+                  codeHint={`CODE · ${code.data.tokenHint}`}
                   url={code.data.url}
                   width={posterWidth}
                 />
@@ -352,7 +352,7 @@ export function ShoppingAccessScreen() {
       <ConfirmSheet
         open={revoking}
         onClose={() => setRevoking(false)}
-        title={`Switch off code ${code.data?.tokenHint.toUpperCase() ?? ""}?`}
+        title={`Switch off code ${code.data?.tokenHint ?? ""}?`}
         body="It stops working now and you get a new code to share."
         confirmLabel="Switch off and issue new"
         onConfirm={() => reissue.mutate(undefined)}

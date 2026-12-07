@@ -87,6 +87,13 @@ export function shoppingScanProblem(
         action: "scan",
       }
     case "CODE_REVOKED":
+      // The server's message repeats the title; say what to do instead.
+      return {
+        kind: "revoked",
+        title: "This code was switched off",
+        body: "Ask the business for their new code.",
+        action: "scan",
+      }
     case "CODE_EXPIRED":
     case "CODE_USED_UP":
     case "CODE_INACTIVE":
