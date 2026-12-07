@@ -7,6 +7,7 @@
     "./business-day": "./src/business-day.ts",
     "./catalog-image-editor": "./src/catalog-image-editor.ts",
     "./catalog-ai-images": "./src/catalog-ai-images.ts",
+    "./catalog-photo-sources": "./src/catalog-photo-sources.ts",
     "./payment-report-notification-policy": "./src/payment-report-notification-policy.ts",
     "./catalog-options": "./src/catalog-options.ts",
     "./catalog-attention": "./src/catalog-attention.ts",
