@@ -2,6 +2,7 @@
 
 import { StorefrontBrandMark } from "@ewatrade/storefront-runtime/brand-mark"
 import { useOptionalStorefrontCommerce } from "@ewatrade/storefront-runtime/commerce/provider"
+import { storefrontPhotoProps } from "@ewatrade/storefront-runtime/photo-sources"
 import { storefrontInitials } from "@ewatrade/storefront-runtime/presentation"
 import type { StorefrontClientSnapshot } from "@ewatrade/storefront-runtime/server"
 import type { CSSProperties, ReactNode } from "react"
@@ -403,7 +404,7 @@ export function ShopfrontHero({
         >
           <span className="cv-cat-img" aria-hidden="true">
             {photo ? (
-              <img src={photo} alt="" loading="lazy" />
+              <img {...storefrontPhotoProps(photo)} alt="" />
             ) : (
               <span className="sf-tile-initials">
                 {storefrontInitials(category.name)}
@@ -423,7 +424,14 @@ export function ShopfrontHero({
     <div className={`cv-mosaic cv-mosaic-${photos.length}`} aria-hidden="true">
       {photos.map((item) => (
         <div className="cv-mosaic-tile" key={item.id}>
-          <img src={item.photoUrl ?? ""} alt="" loading="lazy" />
+          <img
+            {...storefrontPhotoProps(item.photoUrl ?? "", {
+              // The hero: one photo fills it, several share a mosaic.
+              slot: photos.length === 1 ? "feature" : "card",
+              priority: true,
+            })}
+            alt=""
+          />
         </div>
       ))}
     </div>
@@ -553,7 +561,10 @@ export function ShopfrontStory({
   const media = cover ? (
     <img src={cover.url} alt="" width={1200} height={900} />
   ) : photo?.photoUrl ? (
-    <img src={photo.photoUrl} alt={photo.name} loading="lazy" />
+    <img
+      {...storefrontPhotoProps(photo.photoUrl, { slot: "feature" })}
+      alt={photo.name}
+    />
   ) : null
   return (
     <>

@@ -81,6 +81,7 @@ export function CommerceItemDialog({
             currentOption?.photoUrl ||
             selected.photoUrl ? (
               <StorefrontArtwork
+                slot="detail"
                 item={selected}
                 optionPhotoUrl={currentOption?.photoUrl}
               />

@@ -85,6 +85,7 @@ export function BagLines({
               onClick={() => setBagOpen(false)}
             >
               <StorefrontArtwork
+                slot="thumb"
                 item={{
                   id: line.itemId,
                   name: line.itemName,

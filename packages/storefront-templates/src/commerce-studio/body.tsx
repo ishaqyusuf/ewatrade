@@ -278,7 +278,8 @@ function Hero({ section }: { section: SectionInstance }) {
               src={photo.photoUrl}
               alt={sectionText(section, "image-alt", photo.name)}
               className="cs-photo"
-              fetchPriority="high"
+              slot="feature"
+              priority
               fallback={
                 <StorefrontArtwork
                   item={{ ...photo, photoUrl: undefined, availability: null }}
@@ -292,7 +293,7 @@ function Hero({ section }: { section: SectionInstance }) {
             href={href(storefrontItemHref(feature.id))}
             aria-label={`View ${feature.name}`}
           >
-            <StorefrontArtwork item={feature} />
+            <StorefrontArtwork item={feature} slot="feature" priority />
             <span className="cs-hero__caption">{feature.name}</span>
           </CommerceLink>
         ) : null}
@@ -454,7 +455,10 @@ function FeatureItem({ item }: { item: PublicCatalogItem }) {
         tabIndex={-1}
         aria-hidden="true"
       >
-        <StorefrontArtwork item={{ ...item, availability: null }} />
+        <StorefrontArtwork
+          item={{ ...item, availability: null }}
+          slot="feature"
+        />
       </CommerceLink>
       <div className="cs-feature__body">
         <h3 className="cs-title">
@@ -912,7 +916,7 @@ function Story({
               src={chosen.photoUrl}
               alt={sectionText(section, "image-alt", chosen.name)}
               className="cs-photo"
-              loading="lazy"
+              slot="feature"
               fallback={
                 <StorefrontArtwork
                   item={{ ...chosen, photoUrl: undefined, availability: null }}
@@ -921,7 +925,10 @@ function Story({
             />
           ) : (
             // No public photo yet: the item's catalog artwork, decorative only.
-            <StorefrontArtwork item={{ ...chosen, availability: null }} />
+            <StorefrontArtwork
+              item={{ ...chosen, availability: null }}
+              slot="feature"
+            />
           )}
         </figure>
         {prose}

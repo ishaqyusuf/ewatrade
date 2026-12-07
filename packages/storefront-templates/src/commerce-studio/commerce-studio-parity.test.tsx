@@ -227,7 +227,7 @@ test("hero photo comes only from a public product; alt is merchant text or the i
   )
   expect(html).toContain('data-media="photo"')
   expect(html).toMatch(
-    /<img src="\/qa-photo\/p1.webp" alt="Baskets drying in the morning sun"/,
+    /<img class="cs-photo" src="\/qa-photo\/p1.webp" loading="eager" decoding="async" fetchPriority="high" alt="Baskets drying in the morning sun"/,
   )
   expect(html).not.toContain("cs-hero__caption")
   hero.settings["image-alt"] = ""

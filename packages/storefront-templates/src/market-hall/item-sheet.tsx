@@ -85,6 +85,7 @@ export function ItemSheet({
             <div className="mh-sheet-scroll">
               <div className="mh-sheet-art">
                 <StorefrontArtwork
+                  slot="detail"
                   item={selected}
                   optionPhotoUrl={currentOption?.photoUrl}
                 />

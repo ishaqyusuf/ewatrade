@@ -49,7 +49,7 @@ export function BoardRow({ item }: { item: PublicCatalogItem }) {
       }}
     >
       <ItemMedia variant="image" className="mh-thumb">
-        <StorefrontArtwork item={item} />
+        <StorefrontArtwork item={item} slot="thumb" />
       </ItemMedia>
       <ItemContent>
         <ItemTitle>{item.name}</ItemTitle>

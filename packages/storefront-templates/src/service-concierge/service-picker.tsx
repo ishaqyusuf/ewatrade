@@ -74,7 +74,7 @@ export function ServicePicker({
             <FieldLabel key={item.id} htmlFor={`${ids}-${item.id}`}>
               <Field orientation="horizontal">
                 <div className="sc-art">
-                  <StorefrontArtwork item={item} />
+                  <StorefrontArtwork item={item} slot="thumb" />
                 </div>
                 <FieldContent>
                   <FieldTitle>{item.name}</FieldTitle>

@@ -70,6 +70,7 @@ export function DetailDialog({
           {detail ? (
             <div className="sc-detail">
               <StorefrontArtwork
+                slot="detail"
                 item={detail}
                 optionPhotoUrl={
                   detailIds.length === 1

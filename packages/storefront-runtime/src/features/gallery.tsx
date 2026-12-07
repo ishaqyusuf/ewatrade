@@ -5,6 +5,10 @@ import { Button } from "@ewatrade/ui/button"
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { type KeyboardEvent, useEffect, useRef, useState } from "react"
+import {
+  STOREFRONT_PHOTO_RETRY_MS,
+  storefrontPhotoProps,
+} from "../photo-sources"
 import { StorefrontArtwork } from "../primitives"
 
 type GalleryPhoto = { id: string; url: string; alt: string }
@@ -22,35 +26,61 @@ export function galleryPhotos(
     : []
 }
 
-/** An image that reports a failed load, including errors before hydration. */
+/**
+ * An image that reports a failed load, including errors before hydration. The
+ * first failure is retried once after a second (a busy server answers 429).
+ */
 function GalleryImage({
   photo,
   alt,
   className,
-  eager,
+  main,
   onFail,
 }: {
   photo: GalleryPhoto
   alt: string
   className: string
-  eager?: boolean
+  /** The stage photo (eager, high priority); otherwise a 72px thumbnail. */
+  main?: boolean
   onFail(id: string): void
 }) {
   const image = useRef<HTMLImageElement>(null)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-check only when the source changes.
+  const [attempt, setAttempt] = useState<"first" | "waiting" | "retry">("first")
+  const fail = () => {
+    if (attempt === "first") setAttempt("waiting")
+    else if (attempt === "retry") onFail(photo.id)
+  }
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-check only when the source or attempt changes.
   useEffect(() => {
     const current = image.current
-    if (current?.complete && current.naturalWidth === 0) onFail(photo.id)
-  }, [photo.url])
+    if (current?.complete && current.naturalWidth === 0) fail()
+  }, [photo.url, attempt === "retry"])
+  useEffect(() => {
+    if (attempt !== "waiting") return
+    const timer = setTimeout(
+      () => setAttempt("retry"),
+      STOREFRONT_PHOTO_RETRY_MS,
+    )
+    return () => clearTimeout(timer)
+  }, [attempt])
   return (
     <img
+      key={attempt === "retry" ? "retry" : "first"}
       ref={image}
-      src={photo.url}
-      alt={alt}
       className={className}
-      loading={eager ? "eager" : "lazy"}
-      decoding="async"
-      onError={() => onFail(photo.id)}
+      {...storefrontPhotoProps(
+        photo.url,
+        main
+          ? {
+              slot: "detail",
+              sizes: "(min-width: 64rem) 36rem, 100vw",
+              priority: true,
+            }
+          : { slot: "thumb", sizes: "72px" },
+      )}
+      alt={alt}
+      style={attempt === "waiting" ? { visibility: "hidden" } : undefined}
+      onError={fail}
     />
   )
 }
@@ -102,7 +132,7 @@ export function CommerceGallery({
             photo={photo}
             alt={item.name}
             className="sf-feature-gallery__photo"
-            eager
+            main
             onFail={fail}
           />
         </div>
@@ -136,7 +166,7 @@ export function CommerceGallery({
           photo={photo}
           alt={`${item.name}, photo ${current + 1} of ${total}`}
           className="sf-feature-gallery__photo"
-          eager
+          main
           onFail={fail}
         />
         <Button

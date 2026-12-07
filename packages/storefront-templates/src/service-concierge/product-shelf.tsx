@@ -50,7 +50,7 @@ export function ProductShelf({
             >
               <ItemMedia>
                 <div className="sc-art">
-                  <StorefrontArtwork item={item} />
+                  <StorefrontArtwork item={item} slot="thumb" />
                 </div>
               </ItemMedia>
               <ItemContent>

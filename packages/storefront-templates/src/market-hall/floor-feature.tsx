@@ -40,7 +40,7 @@ export function FloorFeature({
         aria-labelledby={`${ids}-feature`}
       >
         <ItemDetailLink item={feature} className="mh-plinth-art">
-          <StorefrontArtwork item={feature} />
+          <StorefrontArtwork item={feature} slot="feature" />
         </ItemDetailLink>
         <div className="mh-plinth-body">
           <h2 id={`${ids}-feature`}>

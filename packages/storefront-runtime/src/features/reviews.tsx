@@ -605,7 +605,7 @@ export function ReviewWrite({
       </h1>
       <div className="sf-review-write__item">
         <span className="sf-review-write__thumb">
-          <StorefrontArtwork item={item} />
+          <StorefrontArtwork item={item} slot="thumb" />
         </span>
         <span>
           <strong>

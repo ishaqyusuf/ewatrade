@@ -82,7 +82,13 @@ test("product photos render with artwork kept as the failure fallback", () => {
       }}
     />,
   )
-  expect(html).toContain('src="/api/catalog/public/stores/s/photos/p"')
+  // Grid cards fetch at most the card size; the browser picks by `sizes`.
+  const path = "/api/catalog/public/stores/s/photos/p"
+  expect(html).toContain(`src="${path}?variant=card"`)
+  expect(html).toContain(
+    `srcSet="${path}?variant=thumbnail 320w, ${path}?variant=card 640w"`,
+  )
+  expect(html).toContain('loading="lazy" decoding="async"')
   expect(html).toContain('alt="Item a"')
   // Broken only once the browser finished with no pixels; lazy pending is fine.
   expect(photoImageBroken({ complete: true, naturalWidth: 0 })).toBe(true)
@@ -101,8 +107,28 @@ test("selected option artwork takes precedence over the main item photo", () => 
     renderToStaticMarkup(
       <StorefrontArtwork item={entry} optionPhotoUrl={assigned} />,
     ),
-  ).toContain(`src="${assigned}"`)
+  ).toContain(`src="${assigned}?variant=card"`)
   expect(renderToStaticMarkup(<StorefrontArtwork item={entry} />)).toContain(
-    `src="${entry.photoUrl}"`,
+    `src="${entry.photoUrl}?variant=card"`,
   )
+})
+
+test("detail slots offer every size, eager only when asked", () => {
+  const html = renderToStaticMarkup(
+    <StorefrontArtwork
+      item={{
+        ...item("a"),
+        photoUrl: "/api/catalog/public/stores/s/photos/p?v=1",
+      }}
+      slot="detail"
+      priority
+    />,
+  )
+  expect(html).toContain(
+    'src="/api/catalog/public/stores/s/photos/p?v=1&amp;variant=display"',
+  )
+  expect(html).toContain("variant=display 1600w")
+  expect(html).toContain('sizes="(min-width: 48rem) 32rem, 100vw"')
+  expect(html).toContain('loading="eager"')
+  expect(html).toContain('fetchPriority="high"')
 })

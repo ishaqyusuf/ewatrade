@@ -11,6 +11,7 @@
     "./react": "./src/react.tsx",
     "./presentation": "./src/presentation.ts",
     "./primitives": "./src/primitives.tsx",
+    "./photo-sources": "./src/photo-sources.ts",
     "./brand-mark": "./src/brand-mark.tsx",
     "./links": "./src/links.ts",
     "./projection": "./src/projection.ts",

@@ -4,9 +4,15 @@ import type { PublicCatalogItem } from "../../storefront-contracts/src/resources
 
 import { StorefrontCardRating } from "./features/reviews"
 import { StorefrontPhoto } from "./photo"
+import type { StorefrontPhotoSlot } from "./photo-sources"
 import { formatStorefrontItemPrice, storefrontInitials } from "./presentation"
 
 export { StorefrontPhoto } from "./photo"
+export {
+  STOREFRONT_PHOTO_SLOTS,
+  type StorefrontPhotoSlot,
+  storefrontPhotoProps,
+} from "./photo-sources"
 
 export function StorefrontAttribution() {
   return (
@@ -36,11 +42,20 @@ export function availabilityLabel(
 export function StorefrontArtwork({
   item,
   optionPhotoUrl,
+  slot = "card",
+  sizes,
+  priority = false,
 }: {
   item: Pick<PublicCatalogItem, "id" | "name" | "illustrationId"> &
     Partial<Pick<PublicCatalogItem, "availability" | "kind">> &
     Pick<PublicCatalogItem, "photoUrl">
   optionPhotoUrl?: string
+  /** Where the tile sits: picks the largest photo size and the `sizes` hint. */
+  slot?: StorefrontPhotoSlot
+  /** Overrides the slot's `sizes` hint. */
+  sizes?: string
+  /** Above the fold: eager with high fetch priority. */
+  priority?: boolean
 }) {
   const tones = ["sand", "sage", "clay", "mist", "stone", "plum"]
   const hash = [...item.id].reduce(
@@ -73,7 +88,9 @@ export function StorefrontArtwork({
       src={item.photoUrl}
       alt={item.name}
       className="sf-product-photo"
-      loading="lazy"
+      slot={slot}
+      sizes={sizes}
+      priority={priority}
       fallback={artwork}
     />
   ) : (
@@ -90,7 +107,9 @@ export function StorefrontArtwork({
           src={optionPhotoUrl}
           alt={item.name}
           className="sf-product-photo"
-          loading="lazy"
+          slot={slot}
+          sizes={sizes}
+          priority={priority}
           fallback={generalPhoto}
         />
       ) : (

@@ -504,6 +504,7 @@ export function StorefrontCatalog({
           {selected ? (
             <>
               <StorefrontArtwork
+                slot="detail"
                 item={selected}
                 optionPhotoUrl={photoOption?.photoUrl}
               />
