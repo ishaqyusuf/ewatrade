@@ -24,6 +24,7 @@ import * as Crypto from "expo-crypto"
 import { Image } from "expo-image"
 import { useEffect, useRef, useState } from "react"
 import {
+  FlatList,
   Modal as RNModal,
   ScrollView,
   View,
@@ -346,32 +347,36 @@ function GalleryPicker({
     </Pressable>
   )
 
-  const section = (
+  // The grid is virtualized as rows of three, so a long "Show more" list
+  // only keeps the visible tiles mounted. Titles span the full width.
+  const rows: GalleryRow[] = []
+  const addSection = (
     title: string | null,
     list: CatalogGalleryEntry[],
     withUpload = false,
-  ) =>
-    list.length || withUpload ? (
-      <View className="gap-2.5">
-        {title ? (
-          <Text
-            accessibilityRole="header"
-            className="text-xs font-bold uppercase tracking-[1.1px] text-muted-foreground"
-          >
-            {title}
-          </Text>
-        ) : null}
-        <View
-          className="flex-row flex-wrap gap-2"
-          onLayout={(event) =>
-            setGridWidth(Math.floor(event.nativeEvent.layout.width))
-          }
-        >
-          {withUpload ? uploadTile : null}
-          {list.map(tile)}
-        </View>
-      </View>
-    ) : null
+  ) => {
+    if (!list.length && !withUpload) return
+    if (title)
+      rows.push({ key: `title:${title}`, kind: "title", title, top: 14 })
+    const cells: GalleryCell[] = withUpload ? ["upload", ...list] : list
+    for (let start = 0; start < cells.length; start += 3)
+      rows.push({
+        key: `row:${title ?? ""}:${start}`,
+        kind: "row",
+        cells: cells.slice(start, start + 3),
+        top: start ? 8 : title ? 10 : 14,
+      })
+  }
+  const showGrid =
+    !gallery.isPending && !gallery.isError && !(!entries.length && filtered)
+  if (showGrid) {
+    addSection(matches.length ? "Best matches" : null, matches)
+    addSection(
+      matches.length ? "All images" : null,
+      rest,
+      Boolean(item) && !filtered,
+    )
+  }
 
   const currentStore =
     stores.find((store) => store.id === storeId)?.name ?? "This store"
@@ -444,95 +449,118 @@ function GalleryPicker({
         )
       }
     >
-      <ScrollView
+      <FlatList
+        data={rows}
+        keyExtractor={(row) => row.key}
+        onLayout={(event) =>
+          setGridWidth(Math.floor(event.nativeEvent.layout.width) - 32)
+        }
         onScroll={noteFloatingScroll}
         scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          gap: 14,
-          paddingBottom: 24,
-          paddingHorizontal: 16,
-        }}
-      >
-        <Text className="text-sm text-muted-foreground">
-          {!item
-            ? "Business photos, ready for any item."
-            : count
-              ? `${count} selected · up to ${available} for ${item.name}`
-              : `Pick up to ${available} for ${item.name}.`}
-        </Text>
-        <SearchFooterField
-          localSearch
-          accessibilityLabel="Search My images"
-          placeholder="Search titles, categories, items"
-          value={search}
-          onChangeText={setSearch}
-        />
-        {stores.length > 1 ? (
-          <View accessibilityRole="radiogroup" className="flex-row gap-2">
-            {chip("store", currentStore, scope === "store", () =>
-              setScope("store"),
-            )}
-            {chip("all", "All stores", scope === "all", () => setScope("all"))}
-          </View>
-        ) : null}
-        {categories.length || category ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            accessibilityLabel="Category"
-            contentContainerStyle={{ gap: 8 }}
-          >
-            {chip("all", "All", category === null, () => setCategory(null))}
-            {[
-              ...categories.map((value) => value.name),
-              ...(category &&
-              !categories.some((value) => value.name === category)
-                ? [category]
-                : []),
-            ].map((name) =>
-              chip(name, name, category === name, () => setCategory(name)),
-            )}
-          </ScrollView>
-        ) : null}
-        {draft.error ? (
-          <StatusBanner tone="warning" message={draft.error} />
-        ) : null}
-        {gallery.isPending ? (
-          <StatusBanner tone="default" message="Loading My images…" />
-        ) : gallery.isError ? (
-          <View className="gap-3">
-            <StatusBanner tone="warning" message={gallery.error.message} />
-            <ActionButton
-              variant="outline"
-              onPress={() => void gallery.refetch()}
-            >
-              Try again
-            </ActionButton>
-          </View>
-        ) : !entries.length && filtered ? (
-          <View className="items-center gap-2 px-4 py-10">
-            <Text className="text-center text-base font-bold text-foreground">
-              {query
-                ? `No images match “${query}”`
-                : "No images in this category"}
+        contentContainerStyle={{ paddingBottom: 24, paddingHorizontal: 16 }}
+        initialNumToRender={6}
+        maxToRenderPerBatch={4}
+        windowSize={5}
+        renderItem={({ item: row }) =>
+          row.kind === "title" ? (
+            <View style={{ marginTop: row.top }}>
+              <Text
+                accessibilityRole="header"
+                className="text-xs font-bold uppercase tracking-[1.1px] text-muted-foreground"
+              >
+                {row.title}
+              </Text>
+            </View>
+          ) : (
+            <View style={{ flexDirection: "row", gap: 8, marginTop: row.top }}>
+              {row.cells.map((cell) =>
+                cell === "upload" ? uploadTile : tile(cell),
+              )}
+            </View>
+          )
+        }
+        ListHeaderComponent={
+          <View style={{ gap: 14 }}>
+            <Text className="text-sm text-muted-foreground">
+              {!item
+                ? "Business photos, ready for any item."
+                : count
+                  ? `${count} selected · up to ${available} for ${item.name}`
+                  : `Pick up to ${available} for ${item.name}.`}
             </Text>
-            <Text className="text-center text-sm text-muted-foreground">
-              {`Search titles, categories and item names${scope === "store" && stores.length > 1 ? ", or try All stores" : ""}.`}
-            </Text>
-            <ActionButton
-              variant="outline"
-              onPress={() => {
-                setSearch("")
-                setCategory(null)
-              }}
-            >
-              Clear filters
-            </ActionButton>
-          </View>
-        ) : (
-          <>
-            {!entries.length ? (
+            <SearchFooterField
+              localSearch
+              accessibilityLabel="Search My images"
+              placeholder="Search titles, categories, items"
+              value={search}
+              onChangeText={setSearch}
+            />
+            {stores.length > 1 ? (
+              <View accessibilityRole="radiogroup" className="flex-row gap-2">
+                {chip("store", currentStore, scope === "store", () =>
+                  setScope("store"),
+                )}
+                {chip("all", "All stores", scope === "all", () =>
+                  setScope("all"),
+                )}
+              </View>
+            ) : null}
+            {categories.length || category ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                accessibilityLabel="Category"
+                contentContainerStyle={{ gap: 8 }}
+              >
+                {chip("all", "All", category === null, () => setCategory(null))}
+                {[
+                  ...categories.map((value) => value.name),
+                  ...(category &&
+                  !categories.some((value) => value.name === category)
+                    ? [category]
+                    : []),
+                ].map((name) =>
+                  chip(name, name, category === name, () => setCategory(name)),
+                )}
+              </ScrollView>
+            ) : null}
+            {draft.error ? (
+              <StatusBanner tone="warning" message={draft.error} />
+            ) : null}
+            {gallery.isPending ? (
+              <StatusBanner tone="default" message="Loading My images…" />
+            ) : gallery.isError ? (
+              <View className="gap-3">
+                <StatusBanner tone="warning" message={gallery.error.message} />
+                <ActionButton
+                  variant="outline"
+                  onPress={() => void gallery.refetch()}
+                >
+                  Try again
+                </ActionButton>
+              </View>
+            ) : !entries.length && filtered ? (
+              <View className="items-center gap-2 px-4 py-10">
+                <Text className="text-center text-base font-bold text-foreground">
+                  {query
+                    ? `No images match “${query}”`
+                    : "No images in this category"}
+                </Text>
+                <Text className="text-center text-sm text-muted-foreground">
+                  {`Search titles, categories and item names${scope === "store" && stores.length > 1 ? ", or try All stores" : ""}.`}
+                </Text>
+                <ActionButton
+                  variant="outline"
+                  onPress={() => {
+                    setSearch("")
+                    setCategory(null)
+                  }}
+                >
+                  Clear filters
+                </ActionButton>
+              </View>
+            ) : !entries.length ? (
               <View className="items-center gap-2 px-4 py-6">
                 <Text className="text-center text-base font-bold text-foreground">
                   No business images yet
@@ -543,26 +571,26 @@ function GalleryPicker({
                 </Text>
               </View>
             ) : null}
-            {section(matches.length ? "Best matches" : null, matches)}
-            {section(
-              matches.length ? "All images" : null,
-              rest,
-              Boolean(item) && !filtered,
-            )}
-            {gallery.hasNextPage ? (
-              <ActionButton
-                variant="outline"
-                isLoading={gallery.isFetchingNextPage}
-                loadingLabel="Loading…"
-                onPress={() => void gallery.fetchNextPage()}
-              >
-                Show more
-              </ActionButton>
+          </View>
+        }
+        ListFooterComponent={
+          <>
+            {showGrid && gallery.hasNextPage ? (
+              <View style={{ marginTop: 14 }}>
+                <ActionButton
+                  variant="outline"
+                  isLoading={gallery.isFetchingNextPage}
+                  loadingLabel="Loading…"
+                  onPress={() => void gallery.fetchNextPage()}
+                >
+                  Show more
+                </ActionButton>
+              </View>
             ) : null}
+            <SearchFooterSpacer />
           </>
-        )}
-        <SearchFooterSpacer />
-      </ScrollView>
+        }
+      />
       <UploadSourceSheet
         open={sourceOpen}
         onClose={() => setSourceOpen(false)}
@@ -595,6 +623,11 @@ function GalleryPicker({
     </MobileWorkflowChrome>
   )
 }
+
+type GalleryCell = CatalogGalleryEntry | "upload"
+type GalleryRow =
+  | { key: string; kind: "title"; title: string; top: number }
+  | { key: string; kind: "row"; cells: GalleryCell[]; top: number }
 
 function UploadSourceSheet({
   open,

@@ -52,6 +52,7 @@ import {
   Keyboard,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  Platform,
   useWindowDimensions,
 } from "react-native"
 import { FlatList } from "react-native-css/components/FlatList"
@@ -299,6 +300,12 @@ export function CatalogItemsContent({
         contentContainerClassName="grow pt-[var(--catalog-list-top)] pb-[var(--catalog-list-bottom)]"
         data={rows}
         keyExtractor={(item) => item.id}
+        // Rows change height with text size and details, so no getItemLayout.
+        // A smaller window keeps fewer photo rows decoded on low-memory phones.
+        initialNumToRender={10}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS === "android"}
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={scrollToTop.onContentSizeChange}
