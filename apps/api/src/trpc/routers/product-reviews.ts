@@ -42,6 +42,7 @@ const readProcedure = protectedProcedure.use(({ ctx, next }) => {
     ctx: {
       reviews: {
         tenantId: ctx.tenantContext.tenant.id,
+        businessName: ctx.tenantContext.tenant.name,
         canManage: canManageTenant(current),
       },
     },
@@ -97,7 +98,9 @@ const revisionInput = z
 export const productReviewsRouter = createTRPCRouter({
   /** Online store page row and the Reviews page header. */
   overview: readProcedure.query(async ({ ctx }) => ({
-    ...(await getMerchantReviewOverview(ctx.db, ctx.reviews)),
+    ...(await getMerchantReviewOverview(ctx.db, {
+      tenantId: ctx.reviews.tenantId,
+    })),
     canManage: ctx.reviews.canManage,
   })),
 
@@ -133,7 +136,11 @@ export const productReviewsRouter = createTRPCRouter({
           code: "NOT_FOUND",
           message: "This review isn't available.",
         })
-      return { review, canManage: ctx.reviews.canManage }
+      return {
+        review,
+        canManage: ctx.reviews.canManage,
+        businessName: ctx.reviews.businessName,
+      }
     }),
 
   /** Catalog item Reviews tab/section. */

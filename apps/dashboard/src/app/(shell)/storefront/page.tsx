@@ -7,6 +7,8 @@ import {
 import { storefrontSetupChecklist } from "@/lib/storefront-setup-checklist"
 import { getActiveTenant } from "@/lib/tenant"
 import { canManageTenant, normalizeRole } from "@ewatrade/auth/roles"
+import { prisma } from "@ewatrade/db"
+import { getMerchantReviewOverview } from "@ewatrade/db/queries"
 import { RETAIL_OPS_SUBSCRIPTION_PLANS } from "@ewatrade/db/subscription-plans"
 import { isWebsiteDomainsLaunchApproved } from "@ewatrade/db/website-domains-launch-gate"
 import { redirect } from "next/navigation"
@@ -53,7 +55,7 @@ export default async function OnlineStorePage({
   const domainsEnabled = isWebsiteDomainsLaunchApproved()
   const itemLimit = storefrontItemLimit(ctx.tenant.planFeatures)
   const storeIds = ctx.stores.map((store) => store.id)
-  const [summary, setup] = await Promise.all([
+  const [summary, setup, reviews] = await Promise.all([
     getStorefrontSummary({
       tenantId: ctx.tenant.id,
       tenantSlug: ctx.tenant.slug,
@@ -68,6 +70,7 @@ export default async function OnlineStorePage({
         ? ctx.tenant.planFeatures.includes("finance")
         : null,
     }),
+    getMerchantReviewOverview(prisma, { tenantId: ctx.tenant.id }),
   ])
   return (
     <OnlineStore
@@ -76,6 +79,7 @@ export default async function OnlineStorePage({
       summary={summary}
       itemLimit={itemLimit}
       setup={storefrontSetupChecklist(setup)}
+      reviews={summary.state === "none" ? undefined : reviews}
       domainsEnabled={domainsEnabled}
     />
   )

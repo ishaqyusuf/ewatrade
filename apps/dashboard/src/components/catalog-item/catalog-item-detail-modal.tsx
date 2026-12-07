@@ -1,4 +1,5 @@
 "use client"
+import { ReviewSheetView } from "@/components/product-reviews/review-sheet"
 import { useCatalogDetailParams } from "@/hooks/use-catalog-detail-params"
 import { getDataCacheGeneration, useTRPC, useTRPCClient } from "@/trpc/client"
 import {
@@ -39,8 +40,14 @@ export function CatalogItemDetailModal({
   accessKey: string
   canCreateServiceJob?: boolean
 }) {
-  const { catalogDetail, catalogDetailView, close, setView } =
-    useCatalogDetailParams()
+  const {
+    catalogDetail,
+    catalogDetailView,
+    catalogReview,
+    close,
+    setView,
+    setParams,
+  } = useCatalogDetailParams()
   // Closing is blocked while an Images or Storefront settings save is in flight.
   const [photosBusy, setPhotosBusy] = useState(false)
   const lastItemId = useRef(catalogDetail)
@@ -118,7 +125,18 @@ export function CatalogItemDetailModal({
         void close()
       }}
     >
-      {!catalogDetail ? null : detail && view === "images" ? (
+      {!catalogDetail ? null : detail &&
+        catalogReview &&
+        detail.item.product ? (
+        <ReviewSheetView
+          key={catalogReview}
+          reviewId={catalogReview}
+          back={{
+            label: `Back to ${detail.item.name}`,
+            onClick: () => void setParams({ catalogReview: null }),
+          }}
+        />
+      ) : detail && view === "images" ? (
         <CatalogSavedPhotosView
           item={detail.item}
           storeId={store.id}

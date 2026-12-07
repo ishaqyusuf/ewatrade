@@ -14,6 +14,7 @@ export function useCatalogDetailParams() {
         catalogDetailTab: null,
         catalogActivity: null,
         catalogDetailView: view ?? null,
+        catalogReview: null,
       }),
     [setParams],
   )
@@ -24,6 +25,7 @@ export function useCatalogDetailParams() {
         catalogDetailTab: null,
         catalogActivity: null,
         catalogDetailView: null,
+        catalogReview: null,
       }),
     [setParams],
   )
@@ -49,6 +51,7 @@ export const catalogDetailParamParsers = {
     "overview",
     "orders",
     "activity",
+    "reviews",
   ]).withDefault("overview"),
   catalogActivity: parseAsStringEnum([
     "all",
@@ -62,4 +65,6 @@ export const catalogDetailParamParsers = {
     "units",
     "storefront",
   ]),
+  /** A review opened from the item's Reviews tab; Back returns to the item. */
+  catalogReview: parseAsString,
 }

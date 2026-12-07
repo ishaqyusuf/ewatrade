@@ -24,6 +24,7 @@ function fixture(options: { role?: string; scoped?: boolean } = {}) {
       },
       productReviewSummary: {
         aggregate: async () => ({ _sum: { reviewCount: 4, ratingSum: 18 } }),
+        findMany: async () => [],
       },
       $transaction: async () => {
         writes.push("$transaction")
@@ -36,6 +37,7 @@ function fixture(options: { role?: string; scoped?: boolean } = {}) {
     tenantContext: {
       tenant: {
         id: "tenant",
+        name: "Ada Fabrics",
         dataClassification: "LIVE",
         qaPurgeStartedAt: null,
       },
@@ -71,6 +73,7 @@ test("owners read with manage rights; cashiers read without them", async () => {
     average: 4.5,
     toAnswer: 0,
     hidden: 0,
+    items: [],
     canManage: true,
   })
   for (const options of [

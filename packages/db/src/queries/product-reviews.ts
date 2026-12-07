@@ -1038,7 +1038,7 @@ export async function getMerchantReviewOverview(
   db: DbClient,
   input: { tenantId: string },
 ) {
-  const [totals, toAnswer, hidden] = await Promise.all([
+  const [totals, toAnswer, hidden, items] = await Promise.all([
     db.productReviewSummary.aggregate({
       where: { tenantId: input.tenantId },
       _sum: { reviewCount: true, ratingSum: true },
@@ -1049,6 +1049,17 @@ export async function getMerchantReviewOverview(
     db.productReview.count({
       where: { tenantId: input.tenantId, status: "HIDDEN" },
     }),
+    // Products with any review, for the Reviews page product filter.
+    db.productReviewSummary.findMany({
+      where: { tenantId: input.tenantId },
+      orderBy: { reviewCount: "desc" },
+      take: 100,
+      select: {
+        catalogItemId: true,
+        reviewCount: true,
+        catalogItem: { select: { name: true } },
+      },
+    }),
   ])
   const count = totals._sum.reviewCount ?? 0
   return {
@@ -1056,6 +1067,11 @@ export async function getMerchantReviewOverview(
     average: summaryAverage(totals._sum.ratingSum ?? 0, count),
     toAnswer,
     hidden,
+    items: items.map((row) => ({
+      catalogItemId: row.catalogItemId,
+      name: row.catalogItem.name,
+      count: row.reviewCount,
+    })),
   }
 }
 

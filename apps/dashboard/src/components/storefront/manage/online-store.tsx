@@ -12,6 +12,7 @@ import {
   PackageIcon,
   PaintBoardIcon,
   Share08Icon,
+  StarIcon,
   ViewIcon,
   WhatsappIcon,
 } from "@hugeicons/core-free-icons"
@@ -52,6 +53,7 @@ export function OnlineStore({
   itemLimit,
   domainsEnabled,
   setup = [],
+  reviews,
 }: {
   businessName: string
   summary: StorefrontSummary
@@ -59,6 +61,8 @@ export function OnlineStore({
   domainsEnabled: boolean
   /** Steps still missing before customers can send requests or reach the business. */
   setup?: StorefrontSetupItem[]
+  /** Published review count, average and low ratings waiting for a reply. */
+  reviews?: { count: number; average: number | null; toAnswer: number }
 }) {
   const [sharing, setSharing] = useState(false)
   const [previewing, setPreviewing] = useState(false)
@@ -139,6 +143,15 @@ export function OnlineStore({
           }
           attention={summary.toReview > 0}
         />
+        {reviews ? (
+          <Row
+            href="/reviews"
+            icon={StarIcon}
+            title="Reviews"
+            detail={reviewsLine(reviews)}
+            attention={reviews.toAnswer > 0}
+          />
+        ) : null}
         {domainsEnabled ? (
           <Row
             href={
@@ -172,6 +185,21 @@ export function OnlineStore({
       <StorePreviewDialog open={previewing} onOpenChange={setPreviewing} />
     </div>
   )
+}
+
+function reviewsLine(reviews: {
+  count: number
+  average: number | null
+  toAnswer: number
+}) {
+  if (!reviews.count || reviews.average === null)
+    return reviews.toAnswer
+      ? `${reviews.toAnswer} low rating${reviews.toAnswer === 1 ? "" : "s"} to answer`
+      : "None yet. Buyers can review what they bought."
+  const base = `${reviews.average.toFixed(1)} average from ${reviews.count}`
+  return reviews.toAnswer
+    ? `${base} · ${reviews.toAnswer} low rating${reviews.toAnswer === 1 ? "" : "s"} to answer`
+    : base
 }
 
 function itemsLine(hidden: number, limit: number | null) {

@@ -1,4 +1,5 @@
 "use client"
+import { ItemReviewsTab } from "@/components/product-reviews/item-reviews-tab"
 import { useCatalogDetailParams } from "@/hooks/use-catalog-detail-params"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ewatrade/ui"
 import { useEffect, useState } from "react"
@@ -23,7 +24,11 @@ export function CatalogDetailContent({
   canCreateServiceJob: boolean
   error?: { message: string; retry: () => void }
 }) {
-  const { catalogDetailTab, setParams } = useCatalogDetailParams()
+  const { catalogDetailTab: requestedTab, setParams } = useCatalogDetailParams()
+  // Buyers review products they received; services have no Reviews tab.
+  const reviewable = Boolean(detail.item.product)
+  const catalogDetailTab =
+    requestedTab === "reviews" && !reviewable ? "overview" : requestedTab
   const [visitedTabs, setVisitedTabs] = useState([catalogDetailTab])
   useEffect(() => {
     setVisitedTabs((visited) =>
@@ -36,7 +41,12 @@ export function CatalogDetailContent({
     <Tabs
       value={catalogDetailTab}
       onValueChange={(value) => {
-        if (value === "overview" || value === "orders" || value === "activity")
+        if (
+          value === "overview" ||
+          value === "orders" ||
+          value === "activity" ||
+          (value === "reviews" && reviewable)
+        )
           void setParams({ catalogDetailTab: value })
       }}
       className="min-h-0 flex-1 gap-0 overflow-hidden"
@@ -49,6 +59,7 @@ export function CatalogDetailContent({
         <TabsTrigger value="overview">Overview</TabsTrigger>
         <TabsTrigger value="orders">Orders</TabsTrigger>
         <TabsTrigger value="activity">Activity</TabsTrigger>
+        {reviewable ? <TabsTrigger value="reviews">Reviews</TabsTrigger> : null}
       </TabsList>
       <section
         aria-label="Catalog item content"
@@ -93,6 +104,20 @@ export function CatalogDetailContent({
             }
           />
         </TabsContent>
+        {reviewable ? (
+          <TabsContent
+            value="reviews"
+            keepMounted={visitedTabs.includes("reviews")}
+          >
+            <ItemReviewsTab
+              itemId={detail.item.id}
+              itemName={detail.item.name}
+              onOpenReview={(reviewId) =>
+                void setParams({ catalogReview: reviewId })
+              }
+            />
+          </TabsContent>
+        ) : null}
       </section>
     </Tabs>
   )

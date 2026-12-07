@@ -518,6 +518,8 @@ function scopedPageAllowed(
     "/finance/payments",
     // Website requests; the API limits them to the person's Store scope.
     "/website-requests",
+    // Product reviews: read only for scoped staff; the API refuses their writes.
+    "/reviews",
     "/customers",
     "/inventory",
     "/inventory/operations",
@@ -652,6 +654,7 @@ const EXTRA_PAGE_TITLES: Array<[string, string]> = [
   ["/inventory/shipments", "Shipments"],
   ["/services/requests", "Service requests"],
   ["/products", "Catalog"],
+  ["/reviews", "Reviews"],
   ["/settings", "Settings"],
 ]
 
