@@ -23,6 +23,7 @@ export type AdminTabDefinition = {
 
 export type AdminMoreItemId =
   | "inventory"
+  | "shopping-trips"
   | "shopping-access"
   | "analytics"
   | "payments-received"
@@ -267,15 +268,26 @@ export function buildAdminMoreSections({
       label: "WhatsApp messages",
     })
     if (shoppingAccessEnabled)
-      storeItems.push({
-        action: {
-          href: "/shopping-access" as LinkProps["href"],
-          kind: "route",
+      storeItems.push(
+        {
+          action: {
+            href: "/shopping" as LinkProps["href"],
+            kind: "route",
+          },
+          icon: "ShoppingCart",
+          id: "shopping-trips",
+          label: "Shopping",
         },
-        icon: "ShoppingBag",
-        id: "shopping-access",
-        label: "Shopping access",
-      })
+        {
+          action: {
+            href: "/shopping-access" as LinkProps["href"],
+            kind: "route",
+          },
+          icon: "ShoppingBag",
+          id: "shopping-access",
+          label: "Shopping access",
+        },
+      )
     if (websiteDomainsEnabled)
       storefrontItems.push({
         action: {

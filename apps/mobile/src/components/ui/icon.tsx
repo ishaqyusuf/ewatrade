@@ -213,6 +213,7 @@ const CameraOff = hugeIcon("CameraOff02Icon")
 const Printer = hugeIcon("PrinterIcon")
 const QrCodeScan = hugeIcon("QrCodeScanIcon")
 const ShoppingBag = hugeIcon("ShoppingBag01Icon")
+const ShoppingCart = hugeIcon("ShoppingCart01Icon")
 const Smartphone = hugeIcon("SmartPhone01Icon")
 // type T = IconProps['strokeWidth']
 const iconSizes = {
@@ -432,6 +433,7 @@ const appIcons = {
   Settings,
   Share,
   ShoppingBag,
+  ShoppingCart,
   Smartphone,
   Square,
   ShieldCheck,
