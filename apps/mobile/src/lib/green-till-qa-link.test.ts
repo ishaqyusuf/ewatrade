@@ -51,6 +51,12 @@ describe("Green Till native QA links", () => {
     expect(resolveGreenTillQaPath("ewatrade-dev://shopping/trips", true)).toBe(
       "/shopping/trips",
     )
+    expect(resolveGreenTillQaPath("ewatrade-dev://shopping-access", true)).toBe(
+      "/shopping-access",
+    )
+    expect(
+      resolveGreenTillQaPath("ewatrade-dev://shopping-access", false),
+    ).toBeNull()
     expect(
       resolveGreenTillQaPath("ewatrade-dev://shopping/receipt/trip_1", false),
     ).toBeNull()

@@ -19,6 +19,8 @@ const QA_ROUTES = new Set([
   "qa-auth-onboarding-modal",
   "qa-owner-setup-modal",
   "setup-assistant",
+  // Owner's Shopping access code, people and reissue.
+  "shopping-access",
   "ask-assistant",
   // Quick Fill forms, so QA can open each one directly. The screens still
   // apply their own sign-in and role checks.
