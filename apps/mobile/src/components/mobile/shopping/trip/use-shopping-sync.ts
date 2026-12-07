@@ -9,6 +9,7 @@ import { AppState } from "react-native"
 import { create } from "zustand"
 import type { CatalogEntry } from "./cart-model"
 import {
+  adoptServerLines,
   currentShoppingScopeKey,
   readScope,
   saveCatalog,
@@ -294,6 +295,7 @@ export function useShoppingAccess() {
     : cached
   return {
     scopeKey,
+    userId: profile?.id ?? null,
     access,
     /** This phone's saved trips have loaded (until then a trip looks missing). */
     hydrated: hydrated && Boolean(scopeKey),
@@ -301,4 +303,46 @@ export function useShoppingAccess() {
     error: !access && query.isError ? query.error.message : null,
     refetch: query.refetch,
   }
+}
+
+/**
+ * With nothing waiting for the trip, the server's lines become its cart: a
+ * trip resumed from another phone, or changed by the owner.
+ */
+export function useServerTripLines(
+  scopeKey: string | null,
+  localTripId: string | null,
+) {
+  const trpc = useTRPC()
+  const scope = useShoppingScopeState(scopeKey)
+  const trip = localTripId ? scope.trips[localTripId] : undefined
+  const serverTripId = trip?.serverTripId ?? null
+  const queued = scope.queue.some(
+    (op) => op.kind !== "createMall" && op.localTripId === localTripId,
+  )
+  const detail = useQuery(
+    trpc.shopping.trips.detail.queryOptions(
+      { tripId: serverTripId ?? "" },
+      { enabled: Boolean(serverTripId) && !queued, retry: false },
+    ),
+  )
+  useEffect(() => {
+    if (!detail.data || !scopeKey || !localTripId || queued) return
+    const result = adoptServerLines(
+      scopeKey,
+      localTripId,
+      detail.data.lines,
+      detail.dataUpdatedAt,
+    )
+    // Read before the last change synced: read again rather than undo it.
+    if (result === "stale") void detail.refetch()
+  }, [
+    detail.data,
+    detail.dataUpdatedAt,
+    detail.refetch,
+    scopeKey,
+    localTripId,
+    queued,
+  ])
+  return detail
 }

@@ -11,8 +11,7 @@ import { Icon } from "@/components/ui/icon"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useColors } from "@/hooks/use-color"
-import { useTRPC, useTRPCClient } from "@/trpc/client"
-import { useQuery } from "@tanstack/react-query"
+import { useTRPCClient } from "@/trpc/client"
 import * as ImagePicker from "expo-image-picker"
 import { Redirect, useRouter } from "expo-router"
 import {
@@ -40,7 +39,6 @@ import { KnownItemSheet, LineSheet, UnknownItemSheet } from "./scan-sheets"
 import { retainShoppingPhoto } from "./shopping-photo"
 import { ShoppingScreen, ShoppingWaiting } from "./shopping-screen"
 import {
-  adoptServerLines,
   dismissNotices,
   newClientId,
   queueLineCommand,
@@ -52,6 +50,7 @@ import { pendingCount } from "./trip-sync"
 import {
   refreshMallCatalog,
   syncShoppingNow,
+  useServerTripLines,
   useShoppingAccess,
   useShoppingSyncStatus,
 } from "./use-shopping-sync"
@@ -139,7 +138,6 @@ export function catalogEntryKey(entry: CatalogEntry) {
  */
 export function CartScreen({ localTripId }: { localTripId: string }) {
   const router = useRouter()
-  const trpc = useTRPC()
   const client = useTRPCClient()
   const colors = useColors()
   const insets = useSafeAreaInsets()
@@ -164,9 +162,6 @@ export function CartScreen({ localTripId }: { localTripId: string }) {
   const now = Date.now()
 
   const waiting = trip ? pendingCount(scope, localTripId) : 0
-  const queued = scope.queue.some(
-    (op) => op.kind !== "createMall" && op.localTripId === localTripId,
-  )
   const serverTripId = trip?.serverTripId ?? null
 
   // The mall's price book, so scanning works when the signal drops.
@@ -176,30 +171,7 @@ export function CartScreen({ localTripId }: { localTripId: string }) {
   }, [client, scopeKey, serverMallId])
 
   // Nothing waiting: take the server's lines (resumed elsewhere, owner edits).
-  const detail = useQuery(
-    trpc.shopping.trips.detail.queryOptions(
-      { tripId: serverTripId ?? "" },
-      { enabled: Boolean(serverTripId) && !queued, retry: false },
-    ),
-  )
-  useEffect(() => {
-    if (!detail.data || !scopeKey || queued) return
-    const result = adoptServerLines(
-      scopeKey,
-      localTripId,
-      detail.data.lines,
-      detail.dataUpdatedAt,
-    )
-    // Read before the last change synced: read again rather than undo it.
-    if (result === "stale") void detail.refetch()
-  }, [
-    detail.data,
-    detail.dataUpdatedAt,
-    detail.refetch,
-    scopeKey,
-    localTripId,
-    queued,
-  ])
+  useServerTripLines(scopeKey, localTripId)
 
   const photoUri = useCallback(
     (localPhotoId: string | null) =>

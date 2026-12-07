@@ -5,6 +5,7 @@ import {
   type ShoppingScopeState,
   type ShoppingSyncPorts,
   type WireLineCommand,
+  adoptOpenServerTrips,
   classifySyncError,
   emptyScopeState,
   pendingCount,
@@ -508,5 +509,73 @@ describe("recordShelfPrice", () => {
     const next = recordShelfPrice(state, "trip-local1", product, 750, now)
     expect(next.catalogs).toEqual({})
     expect(next.localProducts[0]?.latestPrice?.priceMinor).toBe(750)
+  })
+})
+
+describe("adoptOpenServerTrips", () => {
+  const row = (
+    over: Partial<Parameters<typeof adoptOpenServerTrips>[1][number]> = {},
+  ) => ({
+    id: "trip-srv1",
+    status: "OPEN",
+    shopperUserId: "user-1",
+    currencyCode: "NGN",
+    startedAt: "2026-12-07T17:31:00.000Z",
+    mall: { id: "mall-srv1", name: "Shoprite Lekki" },
+    ...over,
+  })
+
+  test("a trip left open on another phone becomes this phone's open trip", () => {
+    const { state, adopted } = adoptOpenServerTrips(
+      emptyScopeState(),
+      [row()],
+      "user-1",
+    )
+    expect(adopted).toBe(1)
+    const trip = Object.values(state.trips)[0]
+    expect(trip?.serverTripId).toBe("trip-srv1")
+    expect(trip?.closed).toBe(false)
+    expect(trip?.mallName).toBe("Shoprite Lekki")
+    expect(trip?.startedAt).toBe(Date.parse("2026-12-07T17:31:00.000Z"))
+    // Nothing to send: the server has it already.
+    expect(state.queue).toHaveLength(0)
+    expect(state.malls).toEqual([
+      {
+        localMallId: "srv-mall-srv1",
+        serverMallId: "mall-srv1",
+        name: "Shoprite Lekki",
+        lastVisitedAt: null,
+      },
+    ])
+  })
+
+  test("someone else's trips, finished trips and trips already here are left alone", () => {
+    const first = adoptOpenServerTrips(emptyScopeState(), [row()], "user-1")
+    const again = adoptOpenServerTrips(
+      first.state,
+      [
+        row(),
+        row({ id: "trip-srv2", shopperUserId: "user-2" }),
+        row({ id: "trip-srv3", status: "AWAITING_RECEIPT" }),
+      ],
+      "user-1",
+    )
+    expect(again.adopted).toBe(0)
+    expect(again.state).toBe(first.state)
+  })
+
+  test("a mall this phone knows is reused", () => {
+    const start = emptyScopeState()
+    start.malls = [
+      {
+        localMallId: "mall-local1",
+        serverMallId: "mall-srv1",
+        name: "Shoprite Lekki",
+        lastVisitedAt: null,
+      },
+    ]
+    const { state } = adoptOpenServerTrips(start, [row()], "user-1")
+    expect(state.malls).toHaveLength(1)
+    expect(Object.values(state.trips)[0]?.localMallId).toBe("mall-local1")
   })
 })

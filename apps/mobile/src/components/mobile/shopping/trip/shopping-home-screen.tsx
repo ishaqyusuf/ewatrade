@@ -31,10 +31,15 @@ import { ShoppingScreen } from "./shopping-screen"
 import {
   openLocalTrips,
   reconcileTripStatuses,
+  resumeServerTrips,
   useShoppingScopeState,
 } from "./trip-store"
 import { pendingCount } from "./trip-sync"
-import { useShoppingAccess, useShoppingSyncStatus } from "./use-shopping-sync"
+import {
+  useServerTripLines,
+  useShoppingAccess,
+  useShoppingSyncStatus,
+} from "./use-shopping-sync"
 
 type TripRow = RouterOutputs["shopping"]["trips"]["list"]["trips"][number]
 
@@ -78,7 +83,8 @@ export function ShoppingHomeScreen() {
   const trpc = useTRPC()
   const colors = useColors()
   const queryClient = useQueryClient()
-  const { scopeKey, access, ready, error, refetch } = useShoppingAccess()
+  const { scopeKey, userId, access, ready, error, refetch } =
+    useShoppingAccess()
   const scope = useShoppingScopeState(scopeKey)
   const syncStatus = useShoppingSyncStatus((state) => state.status)
   const canRecord = Boolean(access?.canRecord)
@@ -109,10 +115,15 @@ export function ShoppingHomeScreen() {
   const focused = useIsFocused()
   useEffect(() => {
     if (!tripRows || !scopeKey) return
+    // A trip this runner left open on another phone is resumed here.
+    if (userId) resumeServerTrips(scopeKey, userId, tripRows)
     const closed = reconcileTripStatuses(scopeKey, tripRows)
     if (closed > 0) setRemind(true)
-  }, [tripRows, scopeKey])
+  }, [tripRows, scopeKey, userId])
   const endReminder = useCallback(() => setRemind(false), [])
+  const open = scopeKey ? (openLocalTrips(scope)[0] ?? null) : null
+  // Its lines, for the total below (a resumed trip starts with none here).
+  useServerTripLines(scopeKey, open?.localTripId ?? null)
 
   const close = () =>
     router.canGoBack() ? router.back() : router.replace("/" as never)
@@ -239,19 +250,25 @@ export function ShoppingHomeScreen() {
       </ShoppingScreen>
     )
 
-  const open = openLocalTrips(scope)[0] ?? null
   const summary = open ? summarizeCart(open.lines) : null
   const waiting = open ? pendingCount(scope, open.localTripId) : 0
   const past = (trips.data?.trips ?? []).filter(
     (trip) => !(open?.serverTripId && trip.id === open.serverTripId),
   )
   const startTrip = () => router.push("/shopping/mall" as never)
-  const openTrip = (trip: TripRow) =>
+  const openTrip = (trip: TripRow) => {
+    const local = openLocalTrips(scope).find(
+      (item) => item.serverTripId === trip.id,
+    )
+    // Still open on this phone: back to its cart.
+    if (local && trip.status === "OPEN")
+      return router.push(shoppingCartHref(local.localTripId) as never)
     router.push(
       (trip.status === "AWAITING_RECEIPT"
         ? `/shopping/receipt/${encodeURIComponent(trip.id)}`
         : `/shopping/trips/${encodeURIComponent(trip.id)}`) as never,
     )
+  }
 
   if (!open && trips.isSuccess && past.length === 0)
     return (

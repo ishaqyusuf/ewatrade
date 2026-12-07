@@ -15,7 +15,9 @@ import {
   type LocalPhoto,
   type LocalTrip,
   type ServerLine,
+  type ServerTripRow,
   type ShoppingScopeState,
+  adoptOpenServerTrips,
   emptyScopeState,
   recordShelfPrice,
 } from "./trip-sync"
@@ -380,6 +382,21 @@ export function reconcileTripStatuses(
     return changed ? { ...state, trips } : state
   })
   return closed
+}
+
+/** This runner's trips open on the server (another phone) open here too. */
+export function resumeServerTrips(
+  scopeKey: string,
+  userId: string,
+  rows: ReadonlyArray<ServerTripRow>,
+) {
+  let adopted = 0
+  writeScope(scopeKey, (state) => {
+    const result = adoptOpenServerTrips(state, rows, userId)
+    adopted = result.adopted
+    return result.state
+  })
+  return adopted
 }
 
 /**

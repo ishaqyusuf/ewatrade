@@ -149,6 +149,69 @@ export function recordShelfPrice(
   }
 }
 
+/** A trip as the server's trip list returns it. */
+export type ServerTripRow = {
+  id: string
+  status: string
+  shopperUserId: string
+  currencyCode: string
+  startedAt: Date | string
+  mall: { id: string; name: string }
+}
+
+/**
+ * This runner's trips still open on the server but not on this phone (started
+ * on another phone, or before a reinstall) become this phone's open trips, so
+ * they can be resumed here. Lines arrive when the trip's detail is read.
+ */
+export function adoptOpenServerTrips(
+  state: ShoppingScopeState,
+  rows: ReadonlyArray<ServerTripRow>,
+  userId: string,
+): { state: ShoppingScopeState; adopted: number } {
+  const known = new Set(
+    Object.values(state.trips).flatMap((trip) =>
+      trip.serverTripId ? [trip.serverTripId] : [],
+    ),
+  )
+  const mine = rows.filter(
+    (row) =>
+      row.status === "OPEN" &&
+      row.shopperUserId === userId &&
+      !known.has(row.id),
+  )
+  if (!mine.length) return { state, adopted: 0 }
+  const malls = [...state.malls]
+  const trips = { ...state.trips }
+  for (const row of mine) {
+    let mall = malls.find((item) => item.serverMallId === row.mall.id)
+    if (!mall) {
+      mall = {
+        localMallId: `srv-${row.mall.id}`,
+        serverMallId: row.mall.id,
+        name: row.mall.name,
+        lastVisitedAt: null,
+      }
+      malls.push(mall)
+    }
+    const localTripId = `srv-trip-${row.id}`
+    trips[localTripId] = {
+      localTripId,
+      // Never sent: the trip exists on the server already.
+      clientTripId: localTripId,
+      serverTripId: row.id,
+      localMallId: mall.localMallId,
+      mallName: row.mall.name,
+      currencyCode: row.currencyCode,
+      startedAt: new Date(row.startedAt).getTime(),
+      lines: [],
+      syncError: null,
+      closed: false,
+    }
+  }
+  return { state: { ...state, malls, trips }, adopted: mine.length }
+}
+
 /** The product shape the server returns on a line. */
 export type ServerProduct = {
   id: string
