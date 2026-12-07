@@ -1,16 +1,21 @@
-import { ShoppingJoinScreen } from "@/components/mobile/shopping/shopping-join-screen"
+import { ShoppingScanScreen } from "@/components/mobile/shopping/shopping-scan-screen"
 import { isShoppingErrandEnabled } from "@/lib/feature-flags"
 import { Redirect, useLocalSearchParams } from "expo-router"
 
+/**
+ * Scan-to-join. Without a token it opens the QR camera (login-screen "Scan
+ * code"); with one (a `/s/<token>` link via `+native-intent`) it checks that
+ * code straight away.
+ */
 export default function ShoppingJoinRoute() {
-  const { token, joined } = useLocalSearchParams<{
-    token?: string
-    joined?: string
-  }>()
+  const { token } = useLocalSearchParams<{ token?: string }>()
+  if (!isShoppingErrandEnabled()) return <Redirect href="/" />
   const value = typeof token === "string" ? token : ""
-  if (!isShoppingErrandEnabled() || !/^[A-Za-z0-9_-]{43}$/.test(value))
-    return <Redirect href="/" />
+  const initialToken = /^[A-Za-z0-9_-]{43}$/.test(value) ? value : undefined
   return (
-    <ShoppingJoinScreen key={value} token={value} joined={joined === "1"} />
+    <ShoppingScanScreen
+      key={initialToken ?? "camera"}
+      initialToken={initialToken}
+    />
   )
 }

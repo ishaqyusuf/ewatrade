@@ -209,6 +209,11 @@ const Zap = hugeIcon("Zap")
 const Route = hugeIcon("RouteIcon")
 const RotateCw = hugeIcon("RotateClockwiseIcon")
 const Ban = hugeIcon("CancelSquareIcon")
+const CameraOff = hugeIcon("CameraOff02Icon")
+const Printer = hugeIcon("PrinterIcon")
+const QrCodeScan = hugeIcon("QrCodeScanIcon")
+const ShoppingBag = hugeIcon("ShoppingBag01Icon")
+const Smartphone = hugeIcon("SmartPhone01Icon")
 // type T = IconProps['strokeWidth']
 const iconSizes = {
   xs: 12,
@@ -342,6 +347,7 @@ const appIcons = {
   CalendarCheck,
   AudioLines,
   Camera,
+  CameraOff,
   Video,
   Play,
   Mic,
@@ -414,6 +420,8 @@ const appIcons = {
   Pin,
   Plus,
   PlusCircle,
+  Printer,
+  QrCodeScan,
   Receipt,
   ReceiptText,
   RefreshCw,
@@ -423,6 +431,8 @@ const appIcons = {
   settings: Settings,
   Settings,
   Share,
+  ShoppingBag,
+  Smartphone,
   Square,
   ShieldCheck,
   SecurityPassword,

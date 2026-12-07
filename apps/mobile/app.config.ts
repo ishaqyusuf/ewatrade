@@ -358,7 +358,7 @@ const config: ExpoConfig = {
       "expo-camera",
       {
         cameraPermission:
-          "Allow $(PRODUCT_NAME) to scan product barcodes and capture photos.",
+          "Allow $(PRODUCT_NAME) to scan product barcodes and shop codes, and capture photos.",
         recordAudioAndroid: false,
         barcodeScannerEnabled: true,
       },

@@ -15,6 +15,7 @@ import {
   QaPhoneEntryPicker,
   type SelectedQaPhone,
 } from "@/components/mobile/qa-phone-entry-picker"
+import { ShoppingScanCodeButton } from "@/components/mobile/shopping/shopping-scan-code-button"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Text as QaPhoneText } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
@@ -235,174 +236,177 @@ export function LoginScreen() {
   }
 
   return (
-    <ClassicLoginScreen
-      footer={
-        <Animated.View layout={methodLayout}>
-          <AuthFooterAction
-            eyebrow="New to ẸwáTrade?"
-            href="/sign-up"
-            label="Create a business account"
-          />
-        </Animated.View>
-      }
-    >
-      <View className={dividerSpacing}>
-        <View className="gap-2">
-          <View style={{ gap: primaryActionGap }}>
-            <LayoutAnimationConfig skipEntering skipExiting>
-              <View collapsable={false} className="gap-3">
-                <Animated.View
-                  key={useWhatsApp ? "whatsapp" : "email"}
-                  entering={methodFieldEnter}
-                  exiting={methodFieldExit}
-                >
-                  {useWhatsApp ? (
-                    <View className="gap-3">
-                      <QaPhoneEntryPicker
-                        value={qaPhone}
-                        onChange={setQaPhone}
-                        disabled={isPending}
-                      />
-                      {qaPhone ? (
-                        <QaPhoneText className="rounded-xl border border-border p-4">
-                          {qaPhone.phone}
-                        </QaPhoneText>
-                      ) : (
-                        <PhoneField
-                          countryCode={phoneCountry}
-                          onCountryChange={setPhoneCountry}
-                          onChangeText={setPhone}
-                          value={phone}
-                          label="WhatsApp number"
-                          variant="green-gate"
-                        />
-                      )}
-                    </View>
-                  ) : (
-                    <FormField
-                      autoCapitalize="none"
-                      keyboardType="email-address"
-                      label="Email address"
-                      onChangeText={setEmail}
-                      placeholder="Enter your email address"
-                      textContentType="emailAddress"
-                      value={email}
-                      variant="green-gate"
-                    />
-                  )}
-                </Animated.View>
-                {usePassword ? (
+    <View className="flex-1">
+      <ClassicLoginScreen
+        footer={
+          <Animated.View layout={methodLayout}>
+            <AuthFooterAction
+              eyebrow="New to ẸwáTrade?"
+              href="/sign-up"
+              label="Create a business account"
+            />
+          </Animated.View>
+        }
+      >
+        <View className={dividerSpacing}>
+          <View className="gap-2">
+            <View style={{ gap: primaryActionGap }}>
+              <LayoutAnimationConfig skipEntering skipExiting>
+                <View collapsable={false} className="gap-3">
                   <Animated.View
+                    key={useWhatsApp ? "whatsapp" : "email"}
                     entering={methodFieldEnter}
                     exiting={methodFieldExit}
                   >
-                    <FormField
-                      autoCapitalize="none"
-                      autoComplete="current-password"
-                      label="Password"
-                      leadingIcon="Lock"
-                      onChangeText={setPassword}
-                      placeholder="Enter your password"
-                      ref={passwordInput}
-                      secureTextEntry
-                      textContentType="password"
-                      value={password}
-                      variant="green-gate"
-                    />
+                    {useWhatsApp ? (
+                      <View className="gap-3">
+                        <QaPhoneEntryPicker
+                          value={qaPhone}
+                          onChange={setQaPhone}
+                          disabled={isPending}
+                        />
+                        {qaPhone ? (
+                          <QaPhoneText className="rounded-xl border border-border p-4">
+                            {qaPhone.phone}
+                          </QaPhoneText>
+                        ) : (
+                          <PhoneField
+                            countryCode={phoneCountry}
+                            onCountryChange={setPhoneCountry}
+                            onChangeText={setPhone}
+                            value={phone}
+                            label="WhatsApp number"
+                            variant="green-gate"
+                          />
+                        )}
+                      </View>
+                    ) : (
+                      <FormField
+                        autoCapitalize="none"
+                        keyboardType="email-address"
+                        label="Email address"
+                        onChangeText={setEmail}
+                        placeholder="Enter your email address"
+                        textContentType="emailAddress"
+                        value={email}
+                        variant="green-gate"
+                      />
+                    )}
                   </Animated.View>
-                ) : null}
-              </View>
-            </LayoutAnimationConfig>
-            <Animated.View layout={methodLayout}>
-              <AuthActionButton
-                disabled={
-                  useWhatsApp
-                    ? !qaPhone && phone.length < 7
-                    : !normalizedEmail || (usePassword && !password)
-                }
-                isLoading={isPending}
-                loadingLabel={usePassword ? "Signing in" : "Sending code"}
-                onPress={continueWithEmail}
-                trailingIcon="ArrowRight"
-              >
-                {useWhatsApp
-                  ? "Send WhatsApp code"
-                  : usePassword
-                    ? "Sign in with password"
-                    : "Get login code"}
-              </AuthActionButton>
-            </Animated.View>
-          </View>
-          {/* At large text the two method switches stack so each label reads
+                  {usePassword ? (
+                    <Animated.View
+                      entering={methodFieldEnter}
+                      exiting={methodFieldExit}
+                    >
+                      <FormField
+                        autoCapitalize="none"
+                        autoComplete="current-password"
+                        label="Password"
+                        leadingIcon="Lock"
+                        onChangeText={setPassword}
+                        placeholder="Enter your password"
+                        ref={passwordInput}
+                        secureTextEntry
+                        textContentType="password"
+                        value={password}
+                        variant="green-gate"
+                      />
+                    </Animated.View>
+                  ) : null}
+                </View>
+              </LayoutAnimationConfig>
+              <Animated.View layout={methodLayout}>
+                <AuthActionButton
+                  disabled={
+                    useWhatsApp
+                      ? !qaPhone && phone.length < 7
+                      : !normalizedEmail || (usePassword && !password)
+                  }
+                  isLoading={isPending}
+                  loadingLabel={usePassword ? "Signing in" : "Sending code"}
+                  onPress={continueWithEmail}
+                  trailingIcon="ArrowRight"
+                >
+                  {useWhatsApp
+                    ? "Send WhatsApp code"
+                    : usePassword
+                      ? "Sign in with password"
+                      : "Get login code"}
+                </AuthActionButton>
+              </Animated.View>
+            </View>
+            {/* At large text the two method switches stack so each label reads
               in full instead of truncating at half width. */}
-          <Animated.View layout={methodLayout}>
-            <View
-              className={
-                largeTextLayout
-                  ? "gap-1"
-                  : "flex-row items-center justify-center"
-              }
-            >
-              {phoneAvailability.data?.enabled ? (
+            <Animated.View layout={methodLayout}>
+              <View
+                className={
+                  largeTextLayout
+                    ? "gap-1"
+                    : "flex-row items-center justify-center"
+                }
+              >
+                {phoneAvailability.data?.enabled ? (
+                  <View className={largeTextLayout ? "w-full" : "flex-1"}>
+                    <AuthMethodButton
+                      icon={useWhatsApp ? "Mail" : "WhatsApp"}
+                      brandIcon={useWhatsApp ? undefined : "whatsapp"}
+                      label={useWhatsApp ? "Use email" : "Use WhatsApp"}
+                      variant="link"
+                      onPress={() =>
+                        switchMethod(useWhatsApp ? "email" : "whatsapp")
+                      }
+                      disabled={isPending}
+                    />
+                  </View>
+                ) : null}
+                {!largeTextLayout && phoneAvailability.data?.enabled ? (
+                  <View className="h-4 w-px bg-border" />
+                ) : null}
                 <View className={largeTextLayout ? "w-full" : "flex-1"}>
                   <AuthMethodButton
-                    icon={useWhatsApp ? "Mail" : "WhatsApp"}
-                    brandIcon={useWhatsApp ? undefined : "whatsapp"}
-                    label={useWhatsApp ? "Use email" : "Use WhatsApp"}
+                    icon={usePassword ? "Mail" : "Padlock"}
+                    label={usePassword ? "Use code" : "Use password"}
                     variant="link"
                     onPress={() =>
-                      switchMethod(useWhatsApp ? "email" : "whatsapp")
+                      switchMethod(usePassword ? "email" : "password")
                     }
                     disabled={isPending}
                   />
                 </View>
-              ) : null}
-              {!largeTextLayout && phoneAvailability.data?.enabled ? (
-                <View className="h-4 w-px bg-border" />
-              ) : null}
-              <View className={largeTextLayout ? "w-full" : "flex-1"}>
-                <AuthMethodButton
-                  icon={usePassword ? "Mail" : "Padlock"}
-                  label={usePassword ? "Use code" : "Use password"}
-                  variant="link"
-                  onPress={() =>
-                    switchMethod(usePassword ? "email" : "password")
-                  }
-                  disabled={isPending}
-                />
               </View>
+            </Animated.View>
+          </View>
+          {error ? (
+            <View className="mt-2">
+              <StatusBanner
+                icon="TriangleAlert"
+                message={error}
+                title="Login needs attention"
+                tone="destructive"
+              />
+            </View>
+          ) : null}
+          <Animated.View layout={methodLayout}>
+            <View className={dividerSpacing}>
+              <AuthDivider label="or" plain />
+              <AppleAuthButton
+                onPress={appleAuth.startAppleAuth}
+                disabled={appleAuth.isPending}
+              />
+              <AuthMethodButton
+                brandIcon="google"
+                disabled={googleAuth.isPending}
+                label="Continue with Google"
+                variant="outline"
+                loadingLabel="Connecting to Google"
+                onPress={continueWithGoogle}
+                pending={googleAuth.isPending}
+              />
             </View>
           </Animated.View>
         </View>
-        {error ? (
-          <View className="mt-2">
-            <StatusBanner
-              icon="TriangleAlert"
-              message={error}
-              title="Login needs attention"
-              tone="destructive"
-            />
-          </View>
-        ) : null}
-        <Animated.View layout={methodLayout}>
-          <View className={dividerSpacing}>
-            <AuthDivider label="or" plain />
-            <AppleAuthButton
-              onPress={appleAuth.startAppleAuth}
-              disabled={appleAuth.isPending}
-            />
-            <AuthMethodButton
-              brandIcon="google"
-              disabled={googleAuth.isPending}
-              label="Continue with Google"
-              variant="outline"
-              loadingLabel="Connecting to Google"
-              onPress={continueWithGoogle}
-              pending={googleAuth.isPending}
-            />
-          </View>
-        </Animated.View>
-      </View>
-    </ClassicLoginScreen>
+      </ClassicLoginScreen>
+      <ShoppingScanCodeButton />
+    </View>
   )
 }
