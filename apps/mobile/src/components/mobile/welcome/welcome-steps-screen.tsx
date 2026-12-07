@@ -152,57 +152,57 @@ export function WelcomeStepsScreen() {
       style={{ flex: 1, backgroundColor: colors.background }}
       testID="welcome-steps"
     >
-      <GestureDetector gesture={swipe}>
-        <View style={{ height: fieldHeight }}>
-          <Animated.View
-            style={[
-              {
-                position: "absolute",
-                left: 0,
-                right: 0,
-                top: 0,
-                bottom: 0,
-              },
-              fieldStyle,
-            ]}
-          />
-          <View
-            style={{
-              height: insets.top + headerHeight,
-              paddingTop: insets.top,
-              paddingLeft: 24,
-              paddingRight: 10,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <View accessibilityLabel="ẸwáTrade" accessible>
-              <BrandMark color={ink} size={26} />
-            </View>
-            {index < LAST ? (
-              <Pressable
-                accessibilityHint="Skips the introduction and opens sign in"
-                accessibilityRole="button"
-                hitSlop={8}
-                noRipple
-                onPress={finish}
-                style={{
-                  minHeight: 44,
-                  paddingHorizontal: 14,
-                  justifyContent: "center",
-                }}
-                testID="welcome-skip"
-              >
-                <Text
-                  maxFontSizeMultiplier={1.4}
-                  style={{ color: ink, fontSize: 16, fontWeight: "700" }}
-                >
-                  Skip
-                </Text>
-              </Pressable>
-            ) : null}
+      <View style={{ height: fieldHeight }}>
+        <Animated.View
+          style={[
+            {
+              position: "absolute",
+              left: 0,
+              right: 0,
+              top: 0,
+              bottom: 0,
+            },
+            fieldStyle,
+          ]}
+        />
+        <View
+          style={{
+            height: insets.top + headerHeight,
+            paddingTop: insets.top,
+            paddingLeft: 24,
+            paddingRight: 10,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <View accessibilityLabel="ẸwáTrade" accessible>
+            <BrandMark color={ink} size={26} />
           </View>
+          {index < LAST ? (
+            <Pressable
+              accessibilityHint="Skips the introduction and opens sign in"
+              accessibilityRole="button"
+              hitSlop={8}
+              noRipple
+              onPress={finish}
+              style={{
+                minHeight: 44,
+                paddingHorizontal: 14,
+                justifyContent: "center",
+              }}
+              testID="welcome-skip"
+            >
+              <Text
+                maxFontSizeMultiplier={1.4}
+                style={{ color: ink, fontSize: 16, fontWeight: "700" }}
+              >
+                Skip
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+        <GestureDetector gesture={swipe}>
           <View
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
@@ -230,8 +230,8 @@ export function WelcomeStepsScreen() {
               />
             </Animated.View>
           </View>
-        </View>
-      </GestureDetector>
+        </GestureDetector>
+      </View>
 
       <ScrollView
         bounces={false}

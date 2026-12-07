@@ -898,64 +898,27 @@ function ScanLine({ color }: { color: string }) {
 }
 
 function Corners({ color }: { color: string }) {
-  const corner = {
-    position: "absolute" as const,
-    width: 22,
-    height: 22,
-    borderColor: color,
-  }
-  const w = 3.5
+  // One SVG path: RN partial borders with a radius leave pale stubs.
+  const size = QR_SIZE + 28
+  const arm = 22
+  const c = 1.75 // half the stroke: keeps the outer edge on the box
+  const rc = 8.25 // 10pt outer radius
+  const e = size - c
+  const d = [
+    `M${c} ${arm}V${c + rc}a${rc} ${rc} 0 0 1 ${rc} ${-rc}H${arm}`,
+    `M${size - arm} ${c}H${e - rc}a${rc} ${rc} 0 0 1 ${rc} ${rc}V${arm}`,
+    `M${c} ${size - arm}V${e - rc}a${rc} ${rc} 0 0 0 ${rc} ${rc}H${arm}`,
+    `M${size - arm} ${e}H${e - rc}a${rc} ${rc} 0 0 0 ${rc} ${-rc}V${size - arm}`,
+  ].join("")
   return (
-    <View
+    <Svg
+      height={size}
       pointerEvents="none"
-      style={{
-        position: "absolute",
-        top: -14,
-        left: -14,
-        right: -14,
-        bottom: -14,
-      }}
+      style={{ position: "absolute", top: -14, left: -14 }}
+      viewBox={`0 0 ${size} ${size}`}
+      width={size}
     >
-      <View
-        style={{
-          ...corner,
-          left: 0,
-          top: 0,
-          borderLeftWidth: w,
-          borderTopWidth: w,
-          borderTopLeftRadius: 10,
-        }}
-      />
-      <View
-        style={{
-          ...corner,
-          right: 0,
-          top: 0,
-          borderRightWidth: w,
-          borderTopWidth: w,
-          borderTopRightRadius: 10,
-        }}
-      />
-      <View
-        style={{
-          ...corner,
-          left: 0,
-          bottom: 0,
-          borderLeftWidth: w,
-          borderBottomWidth: w,
-          borderBottomLeftRadius: 10,
-        }}
-      />
-      <View
-        style={{
-          ...corner,
-          right: 0,
-          bottom: 0,
-          borderRightWidth: w,
-          borderBottomWidth: w,
-          borderBottomRightRadius: 10,
-        }}
-      />
-    </View>
+      <Path d={d} fill="none" stroke={color} strokeWidth={3.5} />
+    </Svg>
   )
 }
