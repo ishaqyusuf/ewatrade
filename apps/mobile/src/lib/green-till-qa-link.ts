@@ -21,6 +21,9 @@ const QA_ROUTES = new Set([
   "setup-assistant",
   // Owner's Shopping access code, people and reissue.
   "shopping-access",
+  // Scan-to-join camera (with ?token= for a code) and secure access.
+  "shopping-join",
+  "shopping-secure",
   "ask-assistant",
   // Quick Fill forms, so QA can open each one directly. The screens still
   // apply their own sign-in and role checks.

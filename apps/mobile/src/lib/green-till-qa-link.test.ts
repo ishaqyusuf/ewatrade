@@ -54,6 +54,12 @@ describe("Green Till native QA links", () => {
     expect(resolveGreenTillQaPath("ewatrade-dev://shopping-access", true)).toBe(
       "/shopping-access",
     )
+    expect(resolveGreenTillQaPath("ewatrade-dev://shopping-join", true)).toBe(
+      "/shopping-join",
+    )
+    expect(resolveGreenTillQaPath("ewatrade-dev://shopping-secure", true)).toBe(
+      "/shopping-secure",
+    )
     expect(
       resolveGreenTillQaPath("ewatrade-dev://shopping-access", false),
     ).toBeNull()
