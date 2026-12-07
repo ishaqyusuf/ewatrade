@@ -44,6 +44,7 @@ export type AdminMoreItemId =
   | "app-updates"
   | "assistant-whatsapp"
   | "alerts"
+  | "shops"
   | "account"
   | "about"
   | "sign-out"
@@ -150,11 +151,14 @@ export function buildAdminMoreSections({
   planFeatures,
   role,
   shoppingAccessEnabled = false,
+  shopsFollowed = false,
   staffAccessMode,
   websiteDomainsEnabled = false,
 }: {
   /** Shopping errand app flag (isShoppingErrandEnabled). */
   shoppingAccessEnabled?: boolean
+  /** The person follows shops as a shopper (shop codes H5). */
+  shopsFollowed?: boolean
   availability: MobileWorkspaceFeatureAvailability
   /** Unknown (offline or unread) plans are not gated here. */
   planFeatures?: readonly RetailOpsPlanFeature[]
@@ -267,6 +271,13 @@ export function buildAdminMoreSections({
       id: "whatsapp-messages",
       label: "WhatsApp messages",
     })
+    if (shopsFollowed)
+      storeItems.push({
+        action: { href: "/shop/shops" as LinkProps["href"], kind: "route" },
+        icon: "Store",
+        id: "shops",
+        label: "Shops you follow",
+      })
     if (shoppingAccessEnabled)
       storeItems.push(
         {

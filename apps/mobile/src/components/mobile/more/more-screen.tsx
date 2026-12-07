@@ -126,6 +126,14 @@ function MoreContent({
       staleTime: 5 * 60_000,
     }),
   )
+  // Shops this person follows as a shopper: More → Shops you follow.
+  const shopFollows = useQuery(
+    trpc.shop.follows.list.queryOptions(undefined, {
+      enabled: !account && !isOffline,
+      retry: false,
+      staleTime: 5 * 60_000,
+    }),
+  )
   const planSnapshot =
     subscription.data?.tenant.id === auth.profile?.businessId
       ? subscription.data
@@ -140,6 +148,7 @@ function MoreContent({
             : undefined,
           role,
           shoppingAccessEnabled: isShoppingErrandEnabled(),
+          shopsFollowed: (shopFollows.data?.shops.length ?? 0) > 0,
           staffAccessMode: auth.profile?.staffAccessMode,
           websiteDomainsEnabled: domainsAvailability.data?.enabled === true,
         })
