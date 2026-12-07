@@ -336,7 +336,11 @@ export function ShoppingHomeScreen() {
             tone="warning"
           />
         ) : null}
-        <SectionHeader title="Past trips" />
+        <SectionHeader
+          actionLabel={access.canManage ? "See all" : undefined}
+          onAction={() => router.push("/shopping/trips" as never)}
+          title="Past trips"
+        />
         {trips.isError && !trips.data ? (
           <StatusBanner
             message="Past trips show when you're back online."
