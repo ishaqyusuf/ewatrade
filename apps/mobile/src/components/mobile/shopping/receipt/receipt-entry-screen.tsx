@@ -22,6 +22,7 @@ import * as ImagePicker from "expo-image-picker"
 import { useRouter } from "expo-router"
 import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller"
+import { FinishShoppingSheet } from "./finish-shopping-sheet"
 import {
   type ReceiptDraft,
   type ReceiptLineEntry,
@@ -91,6 +92,10 @@ export function ReceiptEntryScreen({
   const [footerHeight, setFooterHeight] = useState(88)
   const commandId = useRef(Crypto.randomUUID()).current
   const cameraShown = useRef(false)
+  // An OPEN trip (the cart pushes before finishing) asks "Finish shopping?" here.
+  const [finishOpen, setFinishOpen] = useState(false)
+  const finishAsked = useRef(false)
+  const finished = useRef(false)
 
   const trip = detail.data?.trip
   const currency = trip?.currencyCode ?? "NGN"
@@ -123,7 +128,11 @@ export function ReceiptEntryScreen({
   ).length
 
   useEffect(() => {
-    if (!trip || cameraShown.current) return
+    if (trip?.status === "OPEN" && !finishAsked.current) {
+      finishAsked.current = true
+      setFinishOpen(true)
+    }
+    if (!trip || trip.status === "OPEN" || cameraShown.current) return
     cameraShown.current = true
     if (trip.receiptPhotoId)
       setPhoto({ state: "saved", photoId: trip.receiptPhotoId })
@@ -407,6 +416,26 @@ export function ReceiptEntryScreen({
           </BottomSearchFooter>
         ) : null}
       </View>
+      {trip?.status === "OPEN" ? (
+        <FinishShoppingSheet
+          cartTotalMinor={summary.pricedTotalMinor}
+          currencyCode={currency}
+          itemCount={summary.itemCount}
+          missingCount={summary.missingCount}
+          onClose={() => {
+            setFinishOpen(false)
+            // Keep shopping: back to the cart.
+            if (!finished.current) close()
+          }}
+          onFinished={() => {
+            finished.current = true
+            setFinishOpen(false)
+            void detail.refetch()
+          }}
+          open={finishOpen}
+          tripId={tripId}
+        />
+      ) : null}
       <DockedPhotoCamera
         onCapture={captured}
         onChoosePhoto={() => void chooseFromLibrary()}

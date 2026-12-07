@@ -18,7 +18,9 @@ export function shoppingReceiptHref(tripId: string, photo = true) {
 /**
  * Workshop shopping-trip 01 "Finish shopping?": a confirmation sheet over the
  * cart. Finish moves the trip to AWAITING_RECEIPT, then opens receipt entry
- * (receipt camera first). Keep shopping just closes it.
+ * (receipt camera first). Keep shopping just closes it. The receipt route
+ * also shows it when an OPEN trip arrives there, with `onFinished` set so it
+ * stays on that screen.
  */
 export function FinishShoppingSheet({
   open,
@@ -28,9 +30,12 @@ export function FinishShoppingSheet({
   cartTotalMinor,
   missingCount,
   currencyCode,
+  onFinished,
 }: {
   open: boolean
   onClose: () => void
+  /** Already on receipt entry: called instead of opening it. */
+  onFinished?: () => void
   /** Server trip id; the cart must have synced first. */
   tripId: string
   itemCount: number
@@ -60,6 +65,7 @@ export function FinishShoppingSheet({
         void queryClient.invalidateQueries({
           queryKey: trpc.shopping.trips.pathKey(),
         })
+        if (onFinished) return onFinished()
         onClose()
         router.push(shoppingReceiptHref(tripId) as never)
       },
