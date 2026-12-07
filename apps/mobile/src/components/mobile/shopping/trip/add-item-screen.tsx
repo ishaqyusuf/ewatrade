@@ -7,7 +7,6 @@ import { FormField } from "@/components/mobile/form-field"
 import { ToggleRow } from "@/components/mobile/green-till/kit"
 import { MoneyField } from "@/components/mobile/money-field"
 import { QuantityStepper } from "@/components/mobile/quantity-stepper"
-import { StatusBanner } from "@/components/mobile/status-banner"
 import { Icon } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
@@ -17,6 +16,7 @@ import { majorToMinor } from "@ewatrade/utils"
 import * as ImagePicker from "expo-image-picker"
 import { Redirect, useRouter } from "expo-router"
 import { useState } from "react"
+import { FlatBanner } from "../flat"
 import type { CatalogEntry, LocalProduct } from "./cart-model"
 import { ProductThumb } from "./product-thumb"
 import { discardShoppingPhotoFile, retainShoppingPhoto } from "./shopping-photo"
@@ -150,17 +150,17 @@ export function AddItemScreen({
         kind="close"
         onClose={cancel}
         testID="shopping-add-item"
-        title="Add to catalog"
+        title="New item"
       >
         <View className="flex-row items-center gap-3.5">
           <ProductThumb
             localUri={photo?.uri ?? null}
             product={{ name: name || "New item", photoId: null }}
-            size={84}
+            size={64}
           />
           <View className="min-w-0 flex-1 gap-1">
-            <Text className="text-lg font-extrabold text-foreground">
-              New item
+            <Text className="text-[16px] font-bold [-rn-line-height:22] text-foreground">
+              Photo taken
             </Text>
             <View className="flex-row items-center gap-1.5">
               <Icon
@@ -203,7 +203,7 @@ export function AddItemScreen({
             value={price}
           />
         )}
-        <View className="rounded-[20px] bg-card px-3.5 shadow-sm">
+        <View>
           <ToggleRow
             onValueChange={(value) => {
               setNoShelfPrice(value)
@@ -224,7 +224,13 @@ export function AddItemScreen({
           testID="shopping-add-item-name"
           value={name}
         />
-        {error ? <StatusBanner message={error} tone="destructive" /> : null}
+        {error ? (
+          <View style={{ marginHorizontal: -18 }}>
+            <FlatBanner icon="AlertCircle" tone="danger">
+              {error}
+            </FlatBanner>
+          </View>
+        ) : null}
       </ShoppingScreen>
       <DockedPhotoCamera
         onCapture={(next) => void retake(next)}
