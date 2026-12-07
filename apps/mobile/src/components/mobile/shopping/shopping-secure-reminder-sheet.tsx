@@ -65,9 +65,9 @@ export function ShoppingSecureReminderSheet({
       <BottomSheetView
         style={{ gap: 12, paddingBottom: 24, paddingHorizontal: 20 }}
       >
-        <View className="mt-2 size-12 items-center justify-center rounded-2xl bg-tint-amber">
+        <View className="mt-2">
           <Icon
-            className="size-[22px] text-tint-amber-foreground"
+            className="size-[28px] text-tint-amber-foreground"
             name="ShieldCheck"
           />
         </View>
@@ -86,6 +86,7 @@ export function ShoppingSecureReminderSheet({
               going.current = true
               modal.dismiss()
             }}
+            tone="gold"
           >
             Secure access
           </ActionButton>

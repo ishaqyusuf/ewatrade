@@ -1,4 +1,3 @@
-import { ActionButton } from "@/components/mobile/action-button"
 import { shareFinanceCsv } from "@/components/mobile/finance-reports/report-share"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Modal, useModal } from "@/components/ui/modal"
@@ -9,6 +8,8 @@ import { useTRPC } from "@/trpc/client"
 import { BottomSheetView } from "@gorhom/bottom-sheet"
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
+import { ActivityIndicator } from "react-native"
+import { FlatLead, FlatRow, FlatRows } from "../flat"
 
 type ExportKind = "prices" | "mall-prices" | "products"
 
@@ -78,53 +79,50 @@ export function ShoppingExportSheet({
       ref={modal.ref}
       title="Export CSV"
     >
-      <BottomSheetView
-        style={{ gap: 12, paddingBottom: 24, paddingHorizontal: 20 }}
-      >
-        <Text className="text-base [-rn-line-height:22] text-muted-foreground">
+      <BottomSheetView style={{ gap: 12, paddingBottom: 24 }}>
+        <Text className="px-[18px] text-[16px] [-rn-line-height:22] text-muted-foreground">
           A copy of what your runners have recorded, to keep or open in a
           spreadsheet.
         </Text>
         {error ? (
-          <StatusBanner message={error} title="Not exported" tone="warning" />
+          <View className="px-[18px]">
+            <StatusBanner message={error} title="Not exported" tone="warning" />
+          </View>
         ) : null}
-        <View className="gap-2">
+        <FlatRows>
           {mall ? (
-            <ActionButton
+            <FlatRow
+              chevron={false}
               disabled={busy !== null}
-              icon="Download"
-              isLoading={busy === "mall-prices"}
-              loadingLabel="Preparing CSV"
+              end={busy === "mall-prices" ? <ActivityIndicator /> : undefined}
+              lead={<FlatLead icon="Download" tone="gold" />}
               onPress={() => void run("mall-prices")}
+              sub={busy === "mall-prices" ? "Preparing CSV" : "CSV"}
               testID="shopping-export-mall-prices"
-              tone="gold"
-            >
-              {`Prices at ${mall.name}`}
-            </ActionButton>
+              title={`Prices at ${mall.name}`}
+            />
           ) : null}
-          <ActionButton
+          <FlatRow
+            chevron={false}
             disabled={busy !== null}
-            icon="Download"
-            isLoading={busy === "prices"}
-            loadingLabel="Preparing CSV"
+            end={busy === "prices" ? <ActivityIndicator /> : undefined}
+            lead={<FlatLead icon="Download" tone={mall ? "default" : "gold"} />}
             onPress={() => void run("prices")}
+            sub={busy === "prices" ? "Preparing CSV" : "CSV"}
             testID="shopping-export-prices"
-            tone={mall ? "soft" : "gold"}
-          >
-            Prices at every mall
-          </ActionButton>
-          <ActionButton
+            title="Prices at every mall"
+          />
+          <FlatRow
+            chevron={false}
             disabled={busy !== null}
-            icon="Download"
-            isLoading={busy === "products"}
-            loadingLabel="Preparing CSV"
+            end={busy === "products" ? <ActivityIndicator /> : undefined}
+            lead={<FlatLead icon="Download" tone="default" />}
             onPress={() => void run("products")}
+            sub={busy === "products" ? "Preparing CSV" : "CSV"}
             testID="shopping-export-products"
-            tone="soft"
-          >
-            Products
-          </ActionButton>
-        </View>
+            title="Products"
+          />
+        </FlatRows>
       </BottomSheetView>
     </Modal>
   )
