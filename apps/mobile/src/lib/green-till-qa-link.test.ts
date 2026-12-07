@@ -41,6 +41,23 @@ describe("Green Till native QA links", () => {
       resolveGreenTillQaPath("ewatrade-dev://catalog-item/%2Fprivate", true),
     ).toBeNull()
   })
+  test("opens Shopping screens only in development", () => {
+    expect(resolveGreenTillQaPath("ewatrade-dev://shopping", true)).toBe(
+      "/shopping",
+    )
+    expect(
+      resolveGreenTillQaPath("ewatrade-dev://shopping/receipt/trip_1", true),
+    ).toBe("/shopping/receipt/trip_1")
+    expect(resolveGreenTillQaPath("ewatrade-dev://shopping/trips", true)).toBe(
+      "/shopping/trips",
+    )
+    expect(
+      resolveGreenTillQaPath("ewatrade-dev://shopping/receipt/trip_1", false),
+    ).toBeNull()
+    expect(
+      resolveGreenTillQaPath("ewatrade-dev://shopping/cart/../admin", true),
+    ).toBeNull()
+  })
   test("opens only named local development fixtures, retaining state parameters", () => {
     expect(
       resolveGreenTillQaPath(

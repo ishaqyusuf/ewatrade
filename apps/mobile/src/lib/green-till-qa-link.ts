@@ -47,8 +47,14 @@ export function resolveGreenTillQaPath(
   try {
     const url = new URL(path)
     const recordPath =
-      ["catalog-item", "order"].includes(url.hostname) &&
-      /^\/[A-Za-z0-9_-]+$/.test(url.pathname)
+      (["catalog-item", "order"].includes(url.hostname) &&
+        /^\/[A-Za-z0-9_-]+$/.test(url.pathname)) ||
+      // Shopping errand screens: home, trips list and one trip's
+      // receipt, saved or detail screen.
+      (url.hostname === "shopping" &&
+        /^(?:\/trips|\/(?:receipt|saved|trips)\/[A-Za-z0-9_-]+)?$/.test(
+          url.pathname,
+        ))
     if (
       url.protocol !== "ewatrade-dev:" ||
       url.username ||
