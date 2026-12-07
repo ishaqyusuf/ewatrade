@@ -12,12 +12,22 @@ type AppleProfile = Omit<
   "idToken" | "challengeId" | "authorizationCode"
 >
 
+export type AppleCredential = {
+  challengeId: string
+  idToken: string
+  authorizationCode: string
+}
+
 export function useMobileAppleAuth({
   onError,
+  onCredential,
   redirectHref,
   ...profile
 }: AppleProfile & {
   onError: (message: string) => void
+  /** Hands the Apple credential over instead of signing in with it
+   * (Shopping secure access links it to the guest). */
+  onCredential?: (credential: AppleCredential) => Promise<void>
   redirectHref?: string
 }) {
   const trpc = useTRPC()
@@ -48,6 +58,14 @@ export function useMobileAppleAuth({
         credential.state !== proof.challengeId
       )
         throw new Error("Apple sign-in did not return a matching credential.")
+      if (onCredential) {
+        await onCredential({
+          challengeId: proof.challengeId,
+          idToken: credential.identityToken,
+          authorizationCode: credential.authorizationCode,
+        })
+        return null
+      }
       return verification.mutateAsync({
         ...profile,
         name:
@@ -62,6 +80,7 @@ export function useMobileAppleAuth({
       })
     },
     onSuccess(session) {
+      if (!session) return
       if (profile.accessToken)
         void clearPendingOnboarding(profile.accessToken).catch(() => undefined)
       completeOnboarding(true)

@@ -53,6 +53,9 @@ type UseMobileGoogleAuthInput = {
   redirectHref?: string
   teamSize?: BusinessTeamSize
   onError: (message: string) => void
+  /** Hands the verified Google ID token over instead of signing in with it
+   * (Shopping secure access links it to the guest). */
+  onIdToken?: (idToken: string) => void
 }
 
 function getGoogleWebClientId() {
@@ -137,6 +140,7 @@ export function useMobileGoogleAuth({
   redirectHref,
   teamSize,
   onError,
+  onIdToken,
 }: UseMobileGoogleAuthInput) {
   const auth = useAuthContext()
   const completeOnboarding = useOnboardingStore(
@@ -194,6 +198,10 @@ export function useMobileGoogleAuth({
     (idToken: string) => {
       if (lastSubmittedIdToken.current === idToken) return
       lastSubmittedIdToken.current = idToken
+      if (onIdToken) {
+        onIdToken(idToken)
+        return
+      }
 
       verifyGoogleMutation.mutate({
         accessToken,
@@ -243,6 +251,7 @@ export function useMobileGoogleAuth({
       phone,
       teamSize,
       verifyGoogleMutation,
+      onIdToken,
     ],
   )
 

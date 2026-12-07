@@ -1,6 +1,8 @@
 import { ClassicNoAccessScreen } from "@/components/mobile/green-till/no-access-screen"
 import { NoAccessSavedSales } from "@/components/mobile/no-access-saved-sales"
+import { StartupSplash } from "@/components/mobile/startup-splash"
 import { useAuthContext } from "@/hooks/use-auth"
+import { isShoppingErrandEnabled } from "@/lib/feature-flags"
 import { useTRPC } from "@/trpc/client"
 import { useQuery } from "@tanstack/react-query"
 import * as Clipboard from "expo-clipboard"
@@ -17,7 +19,19 @@ export default function NoAccessRoute() {
       retry: false,
     }),
   )
+  // A Shopping runner (only `shopping.trips`, no store) has no workspace to
+  // open, but does have Shopping.
+  const shopping = useQuery(
+    trpc.shopping.access.queryOptions(undefined, {
+      enabled: auth.isAuthenticated && isShoppingErrandEnabled(),
+      retry: false,
+    }),
+  )
   if (access.data?.setupPending) return <Redirect href="/owner-setup" />
+  if (shopping.data?.enabled && shopping.data.canRecord)
+    return <Redirect href={"/shopping" as never} />
+  if (shopping.isPending && auth.isAuthenticated && isShoppingErrandEnabled())
+    return <StartupSplash state="busy" />
   return (
     <ClassicNoAccessScreen
       email={auth.profile?.email}

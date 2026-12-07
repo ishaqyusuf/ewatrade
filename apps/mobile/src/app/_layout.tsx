@@ -164,6 +164,7 @@ const InitialLayout = ({
         <Stack.Screen name="verify-email" options={gateOptions} />
         <Stack.Screen name="staff-onboarding" options={gateOptions} />
         <Stack.Screen name="shopping-join" options={gateOptions} />
+        <Stack.Screen name="shopping-secure" options={gateOptions} />
         <Stack.Protected
           guard={isAuthenticated && canReceiveSharedDocument(profile)}
         >
