@@ -12,7 +12,8 @@ import { Pressable } from "@/components/ui/pressable"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
-import { useColors } from "@/hooks/use-color"
+import { useColorScheme, useColors } from "@/hooks/use-color"
+import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
 import { useTRPC } from "@/trpc/client"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
 import { minorToMajorInput } from "@ewatrade/utils"
@@ -311,7 +312,13 @@ export function ReceiptEntryScreen({
 
                 {missing.length ? (
                   <>
-                    <SectionHeader title={`Needs a price (${stillMissing})`} />
+                    <SectionHeader
+                      title={
+                        stillMissing
+                          ? `Needs a price (${stillMissing})`
+                          : "Prices added"
+                      }
+                    />
                     <LineCard>
                       {missing.map((line) => {
                         const entry = draft[line.id]
@@ -702,6 +709,7 @@ function TotalsCard({
   onTotalChange: (value: string) => void
 }) {
   const difference = summary.differenceMinor
+  const palette = GREEN_TILL_THEME[useColorScheme().colorScheme]
   return (
     <View className="rounded-[20px] bg-card shadow-sm">
       <View className="flex-row items-center justify-between gap-3 px-3.5 py-3.5">
@@ -741,10 +749,11 @@ function TotalsCard({
             className="flex-row items-center gap-2 px-3.5 py-3.5"
           >
             <Icon
-              className={
+              className="size-[18px]"
+              color={
                 difference === 0
-                  ? "size-[18px] text-tint-mint-foreground"
-                  : "size-[18px] text-tint-amber-foreground"
+                  ? palette.mintForeground
+                  : palette.amberForeground
               }
               name={difference === 0 ? "CircleCheck" : "TriangleAlert"}
             />

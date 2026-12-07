@@ -104,25 +104,6 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
       onBack={close}
       onClose={close}
       title="Trip"
-      trailing={
-        canManage && trip ? (
-          <View className="rounded-full bg-card shadow-sm">
-            <Pressable
-              accessibilityLabel="Export CSV"
-              accessibilityRole="button"
-              className="size-11 items-center justify-center rounded-full"
-              haptic
-              onPress={() => setExportOpen(true)}
-            >
-              <Icon
-                className="size-[18px]"
-                color={colors.foreground}
-                name="Download"
-              />
-            </Pressable>
-          </View>
-        ) : undefined
-      }
     >
       <ScrollView contentContainerClassName="px-4 pb-44 pt-1">
         {detail.isPending ? (
@@ -191,7 +172,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
                       },
                     ]
               }
-              sub={`${trip.shopper.name} · ${formatTripWhen(trip.reconciledAt ?? trip.finishedAt ?? trip.startedAt)}`}
+              sub={`${trip.shopper.name} · ${formatTripWhen((reconciled ? trip.reconciledAt : null) ?? trip.finishedAt ?? trip.startedAt)}`}
             />
 
             {awaiting || open ? (
