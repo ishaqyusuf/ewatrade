@@ -24,6 +24,7 @@ describe("EwaTrade QA tenant classification", () => {
 test("QA purge removes its checklist and preserves provider connection history", async () => {
   const deleted: Array<{ table: string; where: unknown }> = []
   let hasBankConnection = true
+  let keepsShopping = false
   const tx = {
     $queryRaw: async () => [{ id: "qa-business" }],
     bankConnection: {
@@ -39,6 +40,7 @@ test("QA purge removes its checklist and preserves provider connection history",
         deleted.push({ table: "bankConnectionSetup", where }),
     },
     tenant: {
+      findFirst: async () => (keepsShopping ? { id: "qa-business" } : null),
       delete: async ({ where }: { where: unknown }) =>
         deleted.push({ table: "tenant", where }),
     },
@@ -55,6 +57,14 @@ test("QA purge removes its checklist and preserves provider connection history",
   expect(deleted).toEqual([])
 
   hasBankConnection = false
+  // Shopping errand data (Preview field test) is never purged.
+  keepsShopping = true
+  await expect(deleteQaTenant(db, "qa-business")).rejects.toThrow(
+    "Shopping data keeps this QA business out of purges.",
+  )
+  expect(deleted).toEqual([])
+
+  keepsShopping = false
   await deleteQaTenant(db, "qa-business")
   expect(deleted).toEqual([
     { table: "bankConnectionSetup", where: { tenantId: "qa-business" } },

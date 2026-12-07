@@ -1,0 +1,306 @@
+/// Shopping errand module (plan 2026-12-07). Kept apart from the merchant
+/// catalog: one product per barcode per business, a different price at each
+/// mall, and an append-only price history from shelf and receipt.
+
+enum ShoppingPriceSource {
+  SHELF
+  RECEIPT
+  MANUAL
+}
+
+enum ShoppingTripStatus {
+  OPEN
+  AWAITING_RECEIPT
+  RECONCILED
+  CANCELLED
+}
+
+/// Where a cart line's unit price came from when it was last set.
+enum ShoppingLinePriceSource {
+  KNOWN
+  SHELF
+  RECEIPT
+  MISSING
+}
+
+enum ShoppingCodeKind {
+  /// Public shop code for the release feature (customer shopping). Modelled now, kept INACTIVE.
+  SHOP
+  /// Private code the owner gives a runner; grants the shopping.trips permission.
+  SHOPPING_ACCESS
+}
+
+enum ShoppingCodeStatus {
+  ACTIVE
+  INACTIVE
+  REVOKED
+}
+
+enum ShoppingPhotoKind {
+  PRODUCT
+  RECEIPT
+}
+
+enum ShoppingPhotoUploadStatus {
+  PENDING
+  AVAILABLE
+  REVOKED
+}
+
+enum ShoppingTripEventKind {
+  OPENED
+  FINISHED
+  RECONCILED
+  REOPENED
+  CANCELLED
+  LINE_CHANGED
+  RECEIPT_CHANGED
+}
+
+/// Business switch for Shopping. No row means off.
+model ShoppingBusinessSetting {
+  tenantId        String    @id
+  enabled         Boolean   @default(false)
+  enabledAt       DateTime?
+  changedByUserId String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  tenant          Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model ShoppingMall {
+  id              String          @id @default(cuid())
+  tenantId        String
+  name            String
+  /// Lower-case, single-spaced name; one mall per name per business.
+  nameKey         String
+  locationText    String?
+  latitude        Float?
+  longitude       Float?
+  createdByUserId String
+  lastVisitedAt   DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  tenant          Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  prices          ShoppingPrice[]
+  trips           ShoppingTrip[]
+
+  @@unique([id, tenantId])
+  @@unique([tenantId, nameKey])
+  @@index([tenantId, lastVisitedAt])
+}
+
+model ShoppingProduct {
+  id              String             @id @default(cuid())
+  tenantId        String
+  /// Null for loose items. Unique per business when present.
+  barcode         String?
+  name            String?
+  photoId         String?
+  /// Client-generated id so an offline create replays as the same product.
+  clientProductId String?
+  createdByUserId String
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  tenant          Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  photo           ShoppingPhoto?     @relation(fields: [photoId], references: [id], onDelete: SetNull)
+  prices          ShoppingPrice[]
+  lines           ShoppingTripLine[]
+
+  @@unique([id, tenantId])
+  @@unique([tenantId, barcode])
+  @@unique([tenantId, clientProductId])
+  @@index([tenantId, createdAt])
+}
+
+/// Append-only. The current price at a mall is the latest row.
+model ShoppingPrice {
+  id               String              @id @default(cuid())
+  tenantId         String
+  mallId           String
+  productId        String
+  priceMinor       Int
+  currencyCode     String
+  source           ShoppingPriceSource
+  observedAt       DateTime
+  recordedByUserId String
+  tripId           String?
+  tripLineId       String?
+  createdAt        DateTime            @default(now())
+  mall             ShoppingMall        @relation(fields: [mallId, tenantId], references: [id, tenantId], onDelete: Cascade)
+  product          ShoppingProduct     @relation(fields: [productId, tenantId], references: [id, tenantId], onDelete: Cascade)
+
+  @@index([tenantId, mallId, productId, observedAt])
+  @@index([tenantId, productId, observedAt])
+  @@index([tripId])
+}
+
+model ShoppingTrip {
+  id                String               @id @default(cuid())
+  tenantId          String
+  mallId            String
+  shopperUserId     String
+  status            ShoppingTripStatus   @default(OPEN)
+  /// Client-generated id so an offline open replays as the same trip.
+  clientTripId      String?
+  currencyCode      String
+  receiptTotalMinor Int?
+  receiptPhotoId    String?
+  /// Sum of priced lines when reconciled; difference = receipt − cart.
+  cartTotalMinor    Int?
+  differenceMinor   Int?
+  startedAt         DateTime             @default(now())
+  finishedAt        DateTime?
+  reconciledAt      DateTime?
+  cancelledAt       DateTime?
+  reopenedAt        DateTime?
+  revision          Int                  @default(1)
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  tenant            Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  mall              ShoppingMall         @relation(fields: [mallId, tenantId], references: [id, tenantId], onDelete: Cascade)
+  receiptPhoto      ShoppingPhoto?       @relation("ShoppingTripReceiptPhoto", fields: [receiptPhotoId], references: [id], onDelete: SetNull)
+  lines             ShoppingTripLine[]
+  events            ShoppingTripEvent[]
+  commands          ShoppingTripCommand[]
+
+  @@unique([id, tenantId])
+  @@unique([tenantId, clientTripId])
+  @@index([tenantId, status, startedAt])
+  @@index([tenantId, shopperUserId, status])
+  @@index([tenantId, mallId, startedAt])
+}
+
+model ShoppingTripLine {
+  id                  String                  @id @default(cuid())
+  tenantId            String
+  tripId              String
+  productId           String
+  /// Client-generated line id (offline idempotency).
+  clientLineId        String
+  quantity            Int
+  unitPriceMinor      Int?
+  priceSource         ShoppingLinePriceSource @default(MISSING)
+  removedAt           DateTime?
+  createdByUserId     String
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+  trip                ShoppingTrip            @relation(fields: [tripId, tenantId], references: [id, tenantId], onDelete: Cascade)
+  product             ShoppingProduct         @relation(fields: [productId, tenantId], references: [id, tenantId], onDelete: Cascade)
+
+  @@unique([tripId, clientLineId])
+  @@index([tenantId, tripId])
+  @@index([tenantId, productId])
+}
+
+/// One row per applied client command, so a replay returns the first result.
+model ShoppingTripCommand {
+  id          String       @id @default(cuid())
+  tenantId    String
+  tripId      String
+  commandId   String
+  kind        String
+  actorUserId String
+  result      Json
+  createdAt   DateTime     @default(now())
+  trip        ShoppingTrip @relation(fields: [tripId, tenantId], references: [id, tenantId], onDelete: Cascade)
+
+  @@unique([tenantId, commandId])
+  @@index([tripId, createdAt])
+}
+
+/// Trip history: finish, reconcile, owner reopen and every change after it.
+model ShoppingTripEvent {
+  id          String                @id @default(cuid())
+  tenantId    String
+  tripId      String
+  kind        ShoppingTripEventKind
+  actorUserId String
+  detail      Json?
+  createdAt   DateTime              @default(now())
+  trip        ShoppingTrip          @relation(fields: [tripId, tenantId], references: [id, tenantId], onDelete: Cascade)
+
+  @@index([tripId, createdAt])
+}
+
+/// Private product and receipt photos: intent first, verified bytes second.
+model ShoppingPhoto {
+  id              String                    @id @default(cuid())
+  tenantId        String
+  kind            ShoppingPhotoKind
+  contentType     String
+  sizeBytes       Int
+  contentDigest   String
+  uploadStatus    ShoppingPhotoUploadStatus @default(PENDING)
+  storagePath     String?
+  storageProvider String?
+  storageStoreId  String?
+  clientPhotoId   String?
+  createdByUserId String
+  uploadedAt      DateTime?
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+  tenant          Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  products        ShoppingProduct[]
+  receiptTrips    ShoppingTrip[]            @relation("ShoppingTripReceiptPhoto")
+
+  @@unique([tenantId, clientPhotoId])
+  @@index([tenantId, uploadStatus])
+}
+
+/// Scannable business codes. The token is derived (HMAC of id + salt), so the
+/// owner can show it again; only its hash is stored for lookup.
+model ShoppingCode {
+  id              String             @id @default(cuid())
+  tenantId        String
+  kind            ShoppingCodeKind
+  status          ShoppingCodeStatus @default(ACTIVE)
+  tokenHash       String             @unique
+  tokenSalt       String
+  /// Last four token characters, to tell codes apart.
+  tokenHint       String
+  expiresAt       DateTime?
+  maxUses         Int?
+  useCount        Int                @default(0)
+  createdByUserId String
+  revokedAt       DateTime?
+  revokedByUserId String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  tenant          Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  joins           ShoppingCodeJoin[]
+
+  @@index([tenantId, kind, status])
+}
+
+/// Who joined with an access code. Guests hold a device-only account until secured.
+model ShoppingCodeJoin {
+  id                      String       @id @default(cuid())
+  tenantId                String
+  codeId                  String
+  /// Current holder: the guest account, or the account it was attached to.
+  userId                  String
+  membershipId            String
+  /// True while the holder is a device-only guest account.
+  guest                   Boolean      @default(true)
+  /// The guest account this join started on (kept after attach).
+  guestUserId             String?
+  /// Guest's install id, so a re-scan on the same phone reuses the guest.
+  installationId          String?
+  /// The code created the membership (removal sets it REMOVED instead of only clearing the permission).
+  membershipCreatedByCode Boolean      @default(true)
+  displayName             String
+  joinedAt                DateTime     @default(now())
+  lastScanAt              DateTime     @default(now())
+  securedAt               DateTime?
+  removedAt               DateTime?
+  removedByUserId         String?
+  createdAt               DateTime     @default(now())
+  updatedAt               DateTime     @updatedAt
+  code                    ShoppingCode @relation(fields: [codeId], references: [id], onDelete: Cascade)
+
+  @@unique([codeId, userId])
+  @@index([tenantId, joinedAt])
+  @@index([userId])
+  @@index([codeId, installationId])
+}

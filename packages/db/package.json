@@ -34,6 +34,7 @@
     "./finance-expense-receipt-upload": "./src/queries/finance/expense-receipt-upload-entrypoints.ts",
     "./finance-expense-receipt-delivery": "./src/queries/finance/expense-receipt-delivery-entrypoints.ts",
     "./business-logos": "./src/queries/business-logos.ts",
+    "./shopping": "./src/queries/shopping/index.ts",
     "./catalog-photos": "./src/queries/catalog-photos.ts",
     "./catalog-photo-derivatives": "./src/queries/catalog-photo-derivatives.ts",
     "./catalog-photo-gallery": "./src/queries/catalog-photo-gallery.ts",

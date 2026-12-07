@@ -1,4 +1,10 @@
 model Tenant {
+  shoppingSetting ShoppingBusinessSetting?
+  shoppingMalls ShoppingMall[]
+  shoppingProducts ShoppingProduct[]
+  shoppingTrips ShoppingTrip[]
+  shoppingPhotos ShoppingPhoto[]
+  shoppingCodes ShoppingCode[]
   businessLogos BusinessLogo[]
   businessLogoRuns BusinessLogoRun[]
   productReviews ProductReview[]
@@ -532,6 +538,8 @@ model Membership {
   businessNotificationReceipts BusinessNotificationReceipt[]
   staffAccessMode StaffAccessMode @default(LEGACY)
   catalogEditor Boolean @default(false)
+  /// shopping.trips: record malls, products, prices and trips only (Shopping module).
+  shoppingTrips Boolean @default(false)
   staffAccessRevision Int @default(1)
   staffStoreAssignments StaffStoreAssignment[]
   staffAccessAuditEvents StaffAccessAuditEvent[]

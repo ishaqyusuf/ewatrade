@@ -32,6 +32,9 @@ export async function scopeStaffRequest(
     ["OWNER", "ADMIN"].includes(access.businessRole)
   )
     return raw
+  // Shopping is business-level, not Store-level: every shopping.* procedure
+  // rereads the business switch and the shopping.trips permission itself.
+  if (path.startsWith("shopping.")) return raw
   const action = staffProcedureAction(path, type)
   const deny = () => {
     throw new TRPCError({

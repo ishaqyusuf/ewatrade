@@ -225,3 +225,25 @@ test("closeout reads retain manager reconciliation authority and record scope", 
     }),
   ).toEqual({ closeoutId: "saved", storeId: "a" })
 })
+
+test("a shopping-only member (no Store) reaches shopping.* and nothing else", async () => {
+  const ctx = context()
+  if (!ctx.tenantContext?.staffAccess) throw Error("Missing inert context")
+  ctx.tenantContext.membership.role = "MEMBER"
+  ctx.tenantContext.activeStore = null
+  ctx.tenantContext.staffAccess.businessRole = "MEMBER"
+  ctx.tenantContext.staffAccess.assignments = []
+  const input = { mallId: "mall" }
+  // The Shopping router rereads the business switch and shopping.trips itself.
+  expect(
+    await scopeStaffRequest(ctx, "shopping.trips.list", "query", input),
+  ).toBe(input)
+  for (const [path, type] of [
+    ["tenant.current", "query"],
+    ["orders.get", "query"],
+    ["catalog.findByCode", "query"],
+  ] as const)
+    await expect(scopeStaffRequest(ctx, path, type, {})).rejects.toThrow(
+      "Your staff role does not permit this action at this Store.",
+    )
+})

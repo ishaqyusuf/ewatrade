@@ -141,9 +141,23 @@ export async function adoptQaTenantCandidates(
   return { adoptedCount: tenantIds.length }
 }
 
+/**
+ * Shopping errand data (malls, products, price memory, trips and the runner's
+ * membership) is the thing a Preview field test measures, so a business with
+ * Shopping switched on or any Shopping records is never purged.
+ */
+export const keepsShoppingData = {
+  OR: [
+    { shoppingSetting: { is: { enabled: true } } },
+    { shoppingMalls: { some: {} } },
+    { shoppingProducts: { some: {} } },
+    { shoppingCodes: { some: {} } },
+  ],
+} satisfies Prisma.TenantWhereInput
+
 export async function previewQaPurge(db: DbClient) {
   const tenants = await db.tenant.findMany({
-    where: { dataClassification: "QA" },
+    where: { dataClassification: "QA", NOT: keepsShoppingData },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,
@@ -304,6 +318,13 @@ export async function deleteQaTenant(db: PrismaClient, tenantId: string) {
       AND "dataClassification"='QA' AND "qaPurgeStartedAt" IS NOT NULL FOR UPDATE
     `)
       if (!tenant) throw new Error("QA purge scope unavailable.")
+      if (
+        await tx.tenant.findFirst({
+          where: { id: tenantId, ...keepsShoppingData },
+          select: { id: true },
+        })
+      )
+        throw new Error("Shopping data keeps this QA business out of purges.")
       // Historical provider ownership in a relabeled QA Tenant requires review.
       if (
         await tx.bankConnection.findFirst({

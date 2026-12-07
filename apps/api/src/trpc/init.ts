@@ -42,6 +42,7 @@ import {
   requireBrowserIdentity,
 } from "../assistant/channel-principal"
 import { assertLinkedAssistantRead } from "../assistant/channel-read-policy"
+import { findShoppingErrorCode } from "../shopping/errors"
 import {
   qaLiveEffectForProcedure,
   qaProviderAdapterForProcedure,
@@ -455,6 +456,7 @@ const t = initTRPC.context<TRPCContext>().create({
         ...shape.data,
         appError,
         ownerSignupBusinessId: setupError?.businessId,
+        shoppingErrorCode: findShoppingErrorCode(error),
         stack: undefined,
       },
     }
