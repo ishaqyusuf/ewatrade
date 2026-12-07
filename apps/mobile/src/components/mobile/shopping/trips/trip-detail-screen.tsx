@@ -1,8 +1,5 @@
 import { ActionButton } from "@/components/mobile/action-button"
-import { MobileWorkflowChrome } from "@/components/mobile/appearances/workflow-chrome"
-import { BottomSearchFooter } from "@/components/mobile/bottom-search-footer"
-import { HeroCard } from "@/components/mobile/green-till/hero-card"
-import { SectionHeader, StatusPill } from "@/components/mobile/green-till/kit"
+import { StatusPill } from "@/components/mobile/green-till/kit"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Icon } from "@/components/ui/icon"
 import { Modal, useModal } from "@/components/ui/modal"
@@ -10,7 +7,6 @@ import { Pressable } from "@/components/ui/pressable"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
-import { useColors } from "@/hooks/use-color"
 import { useTRPC } from "@/trpc/client"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
 import { BottomSheetView } from "@gorhom/bottom-sheet"
@@ -18,8 +14,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Image } from "expo-image"
 import { useRouter } from "expo-router"
 import { Fragment, useEffect, useState } from "react"
-import { Modal as NativeModal, ScrollView } from "react-native"
+import { Modal as NativeModal } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import {
+  FLAT_GUTTER,
+  FlatBanner,
+  FlatDivider,
+  FlatRow,
+  FlatScreen,
+  FlatSection,
+  FlatTotal,
+} from "../flat"
 import { shoppingReceiptHref } from "../receipt/finish-shopping-sheet"
 import { formatShoppingMoney } from "../receipt/receipt-math"
 import { ShoppingThumb } from "../receipt/receipt-parts"
@@ -34,26 +39,22 @@ import {
 type Detail = RouterOutputs["shopping"]["trips"]["detail"]
 type Line = Detail["lines"][number]
 
-const SOURCE_PILL: Record<
-  string,
-  { label: string; tone: "info" | "muted" | "ok" | "warn" }
-> = {
-  RECEIPT: { label: "Receipt", tone: "ok" },
-  SHELF: { label: "Shelf", tone: "info" },
-  KNOWN: { label: "Remembered", tone: "muted" },
-  MISSING: { label: "Price not listed", tone: "warn" },
+const SOURCE_LABEL: Record<string, string> = {
+  RECEIPT: "Receipt",
+  SHELF: "Shelf",
+  KNOWN: "Remembered",
+  MISSING: "Price not listed",
 }
 
 /**
- * Workshop shopping-trip 01 owner "Trip": hero with the trip's total and
- * status, a banner for a missing receipt or a difference, the receipt photo,
+ * Owner "Trip", flat (Workshop shopper-app 01 Plain rows): the trip's total
+ * and status as the one standout, a banner for a missing receipt or a difference, the receipt photo,
  * every line with its photo, price and where the price came from, the
  * history, and Reopen / Export CSV.
  */
 export function TripDetailScreen({ tripId }: { tripId: string }) {
   const trpc = useTRPC()
   const router = useRouter()
-  const colors = useColors()
   const queryClient = useQueryClient()
   const [exportOpen, setExportOpen] = useState(false)
   const [reopenOpen, setReopenOpen] = useState(false)
@@ -95,207 +96,32 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
     .filter((event) => event.text !== null)
     .reverse()
 
+  const notice =
+    trip && (awaiting || open) ? (
+      <FlatBanner icon="Clock" tone="info">
+        <Text className="font-bold">
+          {open ? "Shopping now. " : "Waiting for the receipt. "}
+        </Text>
+        {open
+          ? `${trip.shopper.name} is still shopping.`
+          : trip.reopenedAt
+            ? "Reopened. The receipt can be entered again; the old totals stay in the history."
+            : `${trip.shopper.name} finished shopping but hasn’t entered the receipt yet.`}
+      </FlatBanner>
+    ) : trip && reconciled && difference !== 0 ? (
+      <FlatBanner icon="TriangleAlert" tone="warn">
+        <Text className="font-bold">
+          {`Saved with a ${formatShoppingMoney(Math.abs(difference), currency)} difference. `}
+        </Text>
+        {`Cart came to ${formatShoppingMoney(trip.cartTotalMinor ?? 0, currency)}; the receipt says ${formatShoppingMoney(trip.receiptTotalMinor ?? 0, currency)}.`}
+      </FlatBanner>
+    ) : null
+
   return (
-    <MobileWorkflowChrome
-      backLabel="Back to trips"
-      closeLabel="Close trip"
-      hideHeader={false}
-      keyboardBottomOffset={0}
-      onBack={close}
-      onClose={close}
-      title="Trip"
-    >
-      <ScrollView contentContainerClassName="px-4 pb-44 pt-1">
-        {detail.isPending ? (
-          <View className="gap-3">
-            <Skeleton className="h-48 rounded-[26px]" />
-            <Skeleton className="h-40 rounded-[20px]" />
-          </View>
-        ) : detail.isError || !trip || !summary ? (
-          <StatusBanner
-            actionLabel="Try again"
-            message={detail.error?.message ?? "Trip not found."}
-            onActionPress={() => void detail.refetch()}
-            title="The trip could not load"
-            tone="warning"
-          />
-        ) : (
-          <>
-            <HeroCard
-              amount={formatShoppingMoney(
-                reconciled
-                  ? (trip.receiptTotalMinor ?? 0)
-                  : summary.pricedTotalMinor,
-                currency,
-              )}
-              label={trip.mall.name}
-              pill={
-                pill
-                  ? {
-                      label: reconciled ? "Saved" : pill.label,
-                      tone: reconciled ? "synced" : "draft",
-                    }
-                  : undefined
-              }
-              stats={
-                reconciled
-                  ? [
-                      { label: "Items", value: String(summary.itemCount) },
-                      {
-                        label: "Cart",
-                        value: formatShoppingMoney(
-                          trip.cartTotalMinor ?? summary.pricedTotalMinor,
-                          currency,
-                        ),
-                      },
-                      {
-                        label: "Difference",
-                        value:
-                          difference === 0
-                            ? "None"
-                            : `${difference > 0 ? "+" : "−"}${formatShoppingMoney(Math.abs(difference), currency)}`,
-                        accent: difference !== 0,
-                      },
-                    ]
-                  : [
-                      { label: "Items", value: String(summary.itemCount) },
-                      {
-                        label: "No price",
-                        value: String(summary.missingPriceLineCount),
-                      },
-                      {
-                        label: "Started",
-                        value: new Date(trip.startedAt).toLocaleTimeString(
-                          "en-GB",
-                          { hour: "numeric", minute: "2-digit", hour12: true },
-                        ),
-                      },
-                    ]
-              }
-              sub={`${trip.shopper.name} · ${formatTripWhen((reconciled ? trip.reconciledAt : null) ?? trip.finishedAt ?? trip.startedAt)}`}
-            />
-
-            {awaiting || open ? (
-              <StatusBanner
-                className="mt-4"
-                icon="Clock"
-                message={
-                  open
-                    ? `${trip.shopper.name} is still shopping.`
-                    : trip.reopenedAt
-                      ? "Reopened. The receipt can be entered again; the old totals stay in the history."
-                      : `${trip.shopper.name} finished shopping but hasn’t entered the receipt yet.`
-                }
-                title={open ? "Shopping now" : "Waiting for the receipt"}
-                tone="muted"
-              />
-            ) : reconciled && difference !== 0 ? (
-              <StatusBanner
-                className="mt-4"
-                icon="TriangleAlert"
-                message={`Cart came to ${formatShoppingMoney(trip.cartTotalMinor ?? 0, currency)}; the receipt says ${formatShoppingMoney(trip.receiptTotalMinor ?? 0, currency)}.`}
-                title={`Saved with a ${formatShoppingMoney(Math.abs(difference), currency)} difference`}
-                tone="warning"
-              />
-            ) : null}
-
-            {trip.receiptPhotoId ? (
-              <>
-                <SectionHeader title="Receipt" />
-                <View className="overflow-hidden rounded-[20px] bg-card shadow-sm">
-                  <Pressable
-                    accessibilityLabel="Open the receipt photo"
-                    accessibilityRole="button"
-                    className="flex-row items-center gap-3 px-3.5 py-3"
-                    haptic
-                    onPress={() => setPhotoOpen(true)}
-                    testID="shopping-trip-receipt-photo"
-                  >
-                    <ShoppingThumb
-                      icon="Receipt"
-                      label="Receipt photo"
-                      photoId={trip.receiptPhotoId}
-                    />
-                    <View className="min-w-0 flex-1">
-                      <Text className="text-base font-bold text-foreground">
-                        Receipt photo
-                      </Text>
-                      <Text className="text-xs text-muted-foreground">
-                        {trip.reconciledAt
-                          ? formatTripWhen(trip.reconciledAt)
-                          : "Saved with the trip"}
-                      </Text>
-                    </View>
-                    <Icon
-                      className="size-[16px]"
-                      color={colors.mutedForeground}
-                      name="ChevronRight"
-                    />
-                  </Pressable>
-                </View>
-              </>
-            ) : null}
-
-            <SectionHeader title={`Items (${lines.length})`} />
-            {lines.length ? (
-              <View className="rounded-[20px] bg-card shadow-sm">
-                {lines.map((line, index) => (
-                  <Fragment key={line.id}>
-                    {index ? <View className="mx-3.5 h-px bg-border" /> : null}
-                    <DetailLine currency={currency} line={line} />
-                  </Fragment>
-                ))}
-              </View>
-            ) : (
-              <Text className="text-base text-muted-foreground">
-                Nothing was added to this cart.
-              </Text>
-            )}
-
-            {history.length ? (
-              <>
-                <SectionHeader title="History" />
-                <View className="rounded-[20px] bg-card px-3.5 py-1 shadow-sm">
-                  {history.map((event, index) => (
-                    <View
-                      className={
-                        index
-                          ? "gap-0.5 border-t border-border py-3"
-                          : "gap-0.5 py-3"
-                      }
-                      key={event.id}
-                    >
-                      <View className="flex-row items-baseline justify-between gap-3">
-                        <Text className="min-w-0 flex-1 text-sm font-bold text-foreground">
-                          {event.text?.title}
-                        </Text>
-                        <Text className="text-xs text-muted-foreground">
-                          {formatTripWhen(event.at)}
-                        </Text>
-                      </View>
-                      {event.text?.sub ? (
-                        <Text className="text-xs [-rn-line-height:18] text-muted-foreground">
-                          {event.text.sub}
-                        </Text>
-                      ) : null}
-                    </View>
-                  ))}
-                </View>
-              </>
-            ) : null}
-          </>
-        )}
-      </ScrollView>
-
-      {trip && canManage && (reconciled || awaiting) ? (
-        <BottomSearchFooter
-          accessibilityLabel="Trip actions"
-          onChangeText={() => undefined}
-          placeholder=""
-          searchVisible={false}
-          totalCount={0}
-          value=""
-        >
+    <FlatScreen
+      closeLabel="Back to trips"
+      footer={
+        trip && canManage && (reconciled || awaiting) ? (
           <View className="flex-row gap-2">
             <View className="flex-1">
               {reconciled ? (
@@ -330,8 +156,136 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
               </ActionButton>
             </View>
           </View>
-        </BottomSearchFooter>
-      ) : null}
+        ) : undefined
+      }
+      onClose={close}
+      sub={trip?.mall.name}
+      title="Trip"
+    >
+      {detail.isPending ? (
+        <View className="gap-3 px-[18px] pt-2">
+          <Skeleton className="h-24 rounded-[14px]" />
+          <Skeleton className="h-40 rounded-[14px]" />
+        </View>
+      ) : detail.isError || !trip || !summary ? (
+        <View className="px-[18px] pt-2">
+          <StatusBanner
+            actionLabel="Try again"
+            message={detail.error?.message ?? "Trip not found."}
+            onActionPress={() => void detail.refetch()}
+            title="The trip could not load"
+            tone="warning"
+          />
+        </View>
+      ) : (
+        <>
+          <FlatTotal
+            amount={formatShoppingMoney(
+              reconciled
+                ? (trip.receiptTotalMinor ?? 0)
+                : summary.pricedTotalMinor,
+              currency,
+            )}
+            dot={
+              reconciled && difference === 0
+                ? "mint"
+                : reconciled || awaiting
+                  ? "amber"
+                  : undefined
+            }
+            label={
+              reconciled ? "Receipt total" : open ? "Cart so far" : "Cart total"
+            }
+            sub={[
+              `${trip.shopper.name} · ${formatTripWhen((reconciled ? trip.reconciledAt : null) ?? trip.finishedAt ?? trip.startedAt)}`,
+              `${summary.itemCount} item${summary.itemCount === 1 ? "" : "s"}`,
+              reconciled
+                ? `cart ${formatShoppingMoney(trip.cartTotalMinor ?? summary.pricedTotalMinor, currency)}`
+                : summary.missingPriceLineCount
+                  ? `${summary.missingPriceLineCount} without price`
+                  : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            trailing={
+              // A saved trip's dot and banner say it all; open ones keep the tag.
+              pill && !reconciled ? (
+                <StatusPill label={pill.label} tone={pill.tone} />
+              ) : undefined
+            }
+          />
+          {notice}
+
+          {trip.receiptPhotoId ? (
+            <>
+              <FlatSection title="Receipt" />
+              <FlatRow
+                accessibilityLabel="Open the receipt photo"
+                lead={
+                  <ShoppingThumb
+                    icon="Receipt"
+                    label="Receipt photo"
+                    photoId={trip.receiptPhotoId}
+                  />
+                }
+                leadWidth={44}
+                onPress={() => setPhotoOpen(true)}
+                sub={
+                  trip.reconciledAt
+                    ? formatTripWhen(trip.reconciledAt)
+                    : "Saved with the trip"
+                }
+                testID="shopping-trip-receipt-photo"
+                title="Receipt photo"
+              />
+            </>
+          ) : null}
+
+          <FlatSection title={`Items (${lines.length})`} />
+          {lines.length ? (
+            <View>
+              {lines.map((line, index) => (
+                <Fragment key={line.id}>
+                  {index ? <FlatDivider inset={FLAT_GUTTER + 44 + 12} /> : null}
+                  <DetailLine currency={currency} line={line} />
+                </Fragment>
+              ))}
+            </View>
+          ) : (
+            <Text className="px-[18px] text-[16px] text-muted-foreground">
+              Nothing was added to this cart.
+            </Text>
+          )}
+
+          {history.length ? (
+            <>
+              <FlatSection title="History" />
+              <View>
+                {history.map((event, index) => (
+                  <Fragment key={event.id}>
+                    {index ? <FlatDivider inset={FLAT_GUTTER} /> : null}
+                    <View className="gap-0.5 px-[18px] py-3">
+                      <View className="flex-row items-baseline justify-between gap-3">
+                        <Text className="min-w-0 flex-1 text-[15px] font-bold text-foreground">
+                          {event.text?.title}
+                        </Text>
+                        <Text className="text-[13px] text-muted-foreground">
+                          {formatTripWhen(event.at)}
+                        </Text>
+                      </View>
+                      {event.text?.sub ? (
+                        <Text className="text-[13px] [-rn-line-height:18] text-muted-foreground">
+                          {event.text.sub}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </Fragment>
+                ))}
+              </View>
+            </>
+          ) : null}
+        </>
+      )}
 
       {canManage && trip ? (
         <ShoppingExportSheet
@@ -360,40 +314,53 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
           photoId={trip.receiptPhotoId}
         />
       ) : null}
-    </MobileWorkflowChrome>
+    </FlatScreen>
   )
 }
 
+/** One bought line, flat: photo, name, quantity × price · where it came from. */
 function DetailLine({ line, currency }: { line: Line; currency: string }) {
   const name = line.product.name?.trim() || "Unnamed item"
-  const source =
-    SOURCE_PILL[line.unitPriceMinor === null ? "MISSING" : line.priceSource]
+  const missing = line.unitPriceMinor === null
+  const source = SOURCE_LABEL[missing ? "MISSING" : line.priceSource]
   return (
-    <View className="flex-row items-center gap-3 px-3.5 py-3">
+    <View className="flex-row items-center gap-3 px-[18px] py-3">
       <ShoppingThumb label={name} photoId={line.product.photoId} />
-      <View className="min-w-0 flex-1">
-        <Text className="text-base font-bold text-foreground" numberOfLines={2}>
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text
+          className="text-[16px] font-bold [-rn-line-height:22] text-foreground"
+          numberOfLines={2}
+        >
           {name}
         </Text>
-        <Text className="text-xs font-semibold tabular-nums text-muted-foreground">
-          {`${line.quantity} × ${line.unitPriceMinor === null ? "—" : formatShoppingMoney(line.unitPriceMinor, currency)}`}
+        <Text className="text-[14px] tabular-nums [-rn-line-height:20] text-muted-foreground">
+          {`${line.quantity} × ${missing ? "—" : formatShoppingMoney(line.unitPriceMinor ?? 0, currency)}`}
+          {source ? (
+            <Text
+              className={
+                missing
+                  ? "font-semibold text-tint-amber-foreground"
+                  : "text-muted-foreground"
+              }
+            >
+              {` · ${source}`}
+            </Text>
+          ) : null}
         </Text>
-        {source ? (
-          <View className="flex-row">
-            <StatusPill label={source.label} tone={source.tone} />
-          </View>
-        ) : null}
       </View>
       <Text
         className={
-          line.unitPriceMinor === null
-            ? "text-base font-bold tabular-nums text-muted-foreground"
-            : "text-base font-bold tabular-nums text-foreground"
+          missing
+            ? "text-[16px] font-bold tabular-nums text-muted-foreground"
+            : "text-[16px] font-bold tabular-nums text-foreground"
         }
       >
-        {line.unitPriceMinor === null
+        {missing
           ? "—"
-          : formatShoppingMoney(line.unitPriceMinor * line.quantity, currency)}
+          : formatShoppingMoney(
+              (line.unitPriceMinor ?? 0) * line.quantity,
+              currency,
+            )}
       </Text>
     </View>
   )
