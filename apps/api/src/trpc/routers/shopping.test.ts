@@ -147,3 +147,16 @@ test("only owners and admins can switch Shopping on", async () => {
     ),
   ).toEqual({ code: "FORBIDDEN", shoppingCode: "SHOPPING_OWNER_ONLY" })
 })
+
+test("a runner with shopping.trips cannot see or reissue the access code, or list people", async () => {
+  const runner = caller({ role: "MEMBER", shoppingTrips: true, enabled: true })
+  for (const run of [
+    () => runner.caller.shopping.codes.current(),
+    () => runner.caller.shopping.codes.reissue(),
+    () => runner.caller.shopping.people.list(),
+  ])
+    expect(await refusal(run)).toEqual({
+      code: "FORBIDDEN",
+      shoppingCode: "SHOPPING_OWNER_ONLY",
+    })
+})

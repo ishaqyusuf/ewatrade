@@ -9,6 +9,11 @@ import { z } from "zod"
 import { mapShopping } from "../../shopping/errors"
 import { shoppingProcedure, tripViewer } from "../../shopping/procedures"
 import { createTRPCRouter, protectedProcedure } from "../init"
+import {
+  shoppingCodesRouter,
+  shoppingPeopleRouter,
+  shoppingSecureRouter,
+} from "./shopping-join"
 
 const id = z.string().min(1).max(64)
 const tripStatus = z.enum([
@@ -92,5 +97,8 @@ export const shoppingRouter = createTRPCRouter({
     }
   }),
   settings: settingsRouter,
+  codes: shoppingCodesRouter,
+  people: shoppingPeopleRouter,
+  secure: shoppingSecureRouter,
   trips: tripsRouter,
 })

@@ -14,6 +14,11 @@ import { emailOTP } from "better-auth/plugins"
 
 export * from "./roles"
 
+/** Same hash Better Auth stores for email + password sign-in (credential account). */
+export async function hashAccountPassword(password: string) {
+  return hashPassword(password)
+}
+
 type InitAuthOptions = {
   baseUrl?: string
   productionUrl?: string
