@@ -2,6 +2,7 @@ import {
   ShoppingError,
   applyShopOrderCommand,
   cancelShopOrder,
+  checkShopOnlineBag,
   claimShopHandoffByClipboard,
   claimShopHandoffByReferrer,
   confirmShopInstallHandoff,
@@ -14,9 +15,11 @@ import {
   lookupShopItem,
   matchShopInstallHandoffs,
   openFollowedShop,
+  readShopOnlineCatalog,
   reopenShopOrder,
   resolveShopCode,
   startShopperGuest,
+  submitShopOnlineOrder,
   submitShopOrder,
   unfollowShop,
 } from "@ewatrade/db/shopping"
@@ -24,6 +27,10 @@ import { resolveLegalSignupChoice } from "@ewatrade/utils/legal-approval"
 import { z } from "zod"
 import { consumeShoppingScanBudget, requestNetwork } from "../../shopping/codes"
 import { mapShopping } from "../../shopping/errors"
+import {
+  storefrontHostOrigin,
+  storefrontReceiptSecret,
+} from "../../storefront/request-lifecycle"
 import {
   authenticatedProcedure,
   createTRPCRouter,
@@ -371,6 +378,80 @@ const shopOrdersRouter = createTRPCRouter({
     ),
 })
 
+const catalogId = z
+  .string()
+  .regex(/^[A-Za-z0-9_-]{1,128}$/)
+  .optional()
+
+/**
+ * Online in the app: the shop's live storefront (same catalog, plan cap,
+ * prices, stock and order requests as its website), read through its own
+ * storefront host. Signed in as a guest or an account; the shop must have
+ * Online on (SHOP_NOT_AVAILABLE otherwise).
+ */
+const shopOnlineRouter = createTRPCRouter({
+  catalog: authenticatedProcedure
+    .input(
+      z
+        .object({
+          businessId,
+          category: catalogId,
+          subcategory: catalogId,
+          q: z.string().trim().max(120).optional(),
+          after: z.string().max(512).optional(),
+        })
+        .strict(),
+    )
+    .query(({ ctx, input }) =>
+      mapShopping(() => readShopOnlineCatalog(ctx.db, input)),
+    ),
+  /** Cart preview: current price, availability and stock per line. */
+  check: authenticatedProcedure
+    .input(
+      z
+        .object({
+          businessId,
+          lines: z
+            .array(
+              z
+                .object({
+                  itemId: z.string().min(1).max(128),
+                  offeringId: z.string().min(1).max(128),
+                  quantity: z.number().int().min(1).max(999),
+                })
+                .strict(),
+            )
+            .max(20),
+        })
+        .strict(),
+    )
+    .query(({ ctx, input }) =>
+      mapShopping(() => checkShopOnlineBag(ctx.db, input)),
+    ),
+  /**
+   * Sends the cart as a storefront order request (idempotent on
+   * `order.clientRequestId`). Ends at "Order sent": the business confirms it
+   * and sets delivery; the secure receipt page then shows how to pay.
+   * Refusals the shopper can fix come back as `{ ok: false, message, … }`.
+   */
+  submit: authenticatedProcedure
+    .input(z.object({ businessId, order: z.unknown() }).strict())
+    .mutation(({ ctx, input }) =>
+      mapShopping(async () => {
+        const receiptSecret = storefrontReceiptSecret()
+        if (!receiptSecret)
+          throw new ShoppingError(
+            "SHOP_NOT_AVAILABLE",
+            "Online orders aren't available right now. Try again later.",
+          )
+        return submitShopOnlineOrder(ctx.db, input, {
+          receiptSecret,
+          originForHost: (host) => storefrontHostOrigin(host),
+        })
+      }),
+    ),
+})
+
 /** The shopper side of shop codes (plan 2026-12-07 shop codes). */
 export const shopRouter = createTRPCRouter({
   /**
@@ -412,4 +493,5 @@ export const shopRouter = createTRPCRouter({
     ),
   follows: shopFollowsRouter,
   orders: shopOrdersRouter,
+  online: shopOnlineRouter,
 })
