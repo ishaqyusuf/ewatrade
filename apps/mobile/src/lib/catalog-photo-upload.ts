@@ -3,12 +3,35 @@ import { uploadCatalogPhotoDraft } from "@ewatrade/catalog/photo-client"
 import type { CatalogPhotoContentType } from "@ewatrade/catalog/photo-contracts"
 import * as Crypto from "expo-crypto"
 import { File } from "expo-file-system"
-import { fetch } from "expo/fetch"
 import { getBaseUrl } from "./base-url"
+import { prepareImageForUpload } from "./prepare-image-for-upload"
 import { getSession } from "./session-store"
+import { streamFileUpload } from "./stream-file-upload"
+
+/**
+ * A shared file is shrunk once per source, so a retry sends the same bytes
+ * under the same digest as the first attempt.
+ */
+const sharedImages = new Map<
+  string,
+  Promise<{ uri: string; mimeType: string }>
+>()
+function preparedSharedImage(image: { uri: string; mimeType: string }) {
+  let prepared = sharedImages.get(image.uri)
+  if (!prepared) {
+    prepared = prepareImageForUpload(image)
+    sharedImages.set(image.uri, prepared)
+  }
+  return prepared
+}
 
 export async function uploadMobileCatalogPhoto(input: {
   image: { uri: string; mimeType: string }
+  /**
+   * Shrink before upload. Picked and camera drafts are shrunk when chosen;
+   * a file shared from another app arrives as is.
+   */
+  prepare?: boolean
   clientOperationId: string
   storeId: string
   assertCurrent(): void
@@ -37,39 +60,32 @@ export async function uploadMobileCatalogPhoto(input: {
         "Account or business changed. Reopen this item before uploading.",
       )
   }
+  const image = input.prepare
+    ? await preparedSharedImage(input.image)
+    : input.image
   return uploadCatalogPhotoDraft({
     ...input,
-    contentType: input.image.mimeType,
+    contentType: image.mimeType,
     assertCurrent,
-    readBytes: () => new File(input.image.uri).bytes(),
-    digest: async (bytes) => {
-      // Android's native digest takes a typed array; a bare ArrayBuffer fails
-      // with "Cannot convert '[object ArrayBuffer]' to a Kotlin type".
-      const digest = await Crypto.digest(
-        Crypto.CryptoDigestAlgorithm.SHA256,
-        Uint8Array.from(bytes),
-      )
-      return Array.from(new Uint8Array(digest), (byte) =>
-        byte.toString(16).padStart(2, "0"),
-      ).join("")
-    },
-    upload: async (assetId, bytes, contentType: CatalogPhotoContentType) => {
-      const buffer = new ArrayBuffer(bytes.byteLength)
-      new Uint8Array(buffer).set(bytes)
-      // Hermes has no AbortSignal.timeout.
-      const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), 90_000)
-      const response = await fetch(
-        `${getBaseUrl()}/api/catalog/photos/${encodeURIComponent(assetId)}/upload?storeId=${encodeURIComponent(input.storeId)}`,
-        {
-          method: "PUT",
-          headers: { ...headers, "Content-Type": contentType },
-          body: buffer,
-          signal: controller.signal,
-        },
-      ).finally(() => clearTimeout(timer))
-      const result: unknown = await response.json()
-      if (!response.ok) {
+    // One read, for the digest only; the upload streams from the file.
+    readBytes: () => new File(image.uri).bytes(),
+    // Android's native digest takes a typed array; a bare ArrayBuffer fails
+    // with "Cannot convert '[object ArrayBuffer]' to a Kotlin type".
+    digest: async (bytes) =>
+      Array.from(
+        new Uint8Array(
+          await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes),
+        ),
+        (byte) => byte.toString(16).padStart(2, "0"),
+      ).join(""),
+    upload: async (assetId, _bytes, contentType: CatalogPhotoContentType) => {
+      const { ok, body: result } = await streamFileUpload({
+        url: `${getBaseUrl()}/api/catalog/photos/${encodeURIComponent(assetId)}/upload?storeId=${encodeURIComponent(input.storeId)}`,
+        uri: image.uri,
+        headers: { ...headers, "Content-Type": contentType },
+        timeoutMs: 90_000,
+      })
+      if (!ok) {
         const message =
           result &&
           typeof result === "object" &&

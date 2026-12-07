@@ -15,8 +15,9 @@ export async function uploadCatalogPhotoDraft(input: {
   clientOperationId: string
   storeId: string
   contentType: string
-  readBytes(): Promise<Uint8Array>
-  digest(bytes: Uint8Array): Promise<string>
+  /** A fresh array the caller will not change while the upload runs. */
+  readBytes(): Promise<Uint8Array<ArrayBuffer>>
+  digest(bytes: Uint8Array<ArrayBuffer>): Promise<string>
   assertCurrent(): void
   createIntent(input: {
     clientOperationId: string
@@ -27,7 +28,7 @@ export async function uploadCatalogPhotoDraft(input: {
   }): Promise<CatalogPhotoClientIntent>
   upload(
     assetId: string,
-    bytes: Uint8Array,
+    bytes: Uint8Array<ArrayBuffer>,
     contentType: CatalogPhotoContentType,
   ): Promise<CatalogPhotoClientIntent>
 }) {
@@ -36,7 +37,8 @@ export async function uploadCatalogPhotoDraft(input: {
     (type) => type === input.contentType,
   )
   if (!contentType) throw new Error("Choose a JPG, PNG, WebP or HEIC photo.")
-  const bytes = (await input.readBytes()).slice()
+  // The one copy of the photo; readBytes must return a fresh array.
+  const bytes = await input.readBytes()
   input.assertCurrent()
   if (!bytes.byteLength || bytes.byteLength > CATALOG_PHOTO_MAX_BYTES)
     throw new Error("Choose a photo smaller than 10 MB.")

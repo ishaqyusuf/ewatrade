@@ -188,6 +188,7 @@ function CatalogReview({
           throw new Error("This item already has eight photos in this store.")
         const assetId = await uploadMobileCatalogPhoto({
           image: { uri: document.uri, mimeType: document.contentType },
+          prepare: true,
           storeId,
           clientOperationId: `share-photo-${document.id}-${itemId}`,
           assertCurrent: guard,

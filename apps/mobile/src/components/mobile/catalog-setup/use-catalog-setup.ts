@@ -512,6 +512,7 @@ export function useCatalogSetup({
         if (!request.photoAssetId)
           request.photoAssetId = await uploadMobileCatalogPhoto({
             image: request.photo,
+            prepare: request.photo.source === "shared",
             storeId: request.storeId,
             clientOperationId: `${request.input.clientOperationId}:photo:${request.photo.id}`,
             assertCurrent: () => {

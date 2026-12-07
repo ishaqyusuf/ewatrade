@@ -1,9 +1,8 @@
 import * as Crypto from "expo-crypto"
 import { File } from "expo-file-system"
-import { FileSystemUploadType, createUploadTask } from "expo-file-system/legacy"
-import { fetch } from "expo/fetch"
 import { getBaseUrl } from "./base-url"
 import { getSession } from "./session-store"
+import { streamFileUpload } from "./stream-file-upload"
 
 export const ORDER_ATTACHMENT_TYPES = [
   "image/jpeg",
@@ -109,45 +108,14 @@ export async function uploadOrderAttachment(input: {
   uri: string
   contentType: string
 }) {
-  // Hermes has no AbortSignal.timeout. Videos get longer on slow networks.
-  const timeoutMs = input.contentType.startsWith("video/")
-    ? 10 * 60_000
-    : 90_000
-  const url = `${getBaseUrl()}${input.path}`
-  const headers = { ...authHeaders(), "Content-Type": input.contentType }
-  if (!input.uri.startsWith("file://")) {
-    // The native uploader reads file:// only; anything else is small enough.
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), timeoutMs)
-    const response = await fetch(url, {
-      method: "PUT",
-      headers,
-      body: (await new File(input.uri).bytes()).buffer,
-      signal: controller.signal,
-    }).finally(() => clearTimeout(timer))
-    if (response.ok) return
-    throw uploadError(await response.json().catch(() => null))
-  }
-  const task = createUploadTask(url, input.uri, {
-    headers,
-    httpMethod: "PUT",
-    uploadType: FileSystemUploadType.BINARY_CONTENT,
+  const { ok, body } = await streamFileUpload({
+    url: `${getBaseUrl()}${input.path}`,
+    uri: input.uri,
+    headers: { ...authHeaders(), "Content-Type": input.contentType },
+    // Videos get longer on slow networks.
+    timeoutMs: input.contentType.startsWith("video/") ? 10 * 60_000 : 90_000,
   })
-  let timedOut = false
-  const timer = setTimeout(() => {
-    timedOut = true
-    void task.cancelAsync()
-  }, timeoutMs)
-  const response = await task.uploadAsync().finally(() => clearTimeout(timer))
-  if (!response || timedOut) throw new Error("A file didn't upload. Try again.")
-  if (response.status >= 200 && response.status < 300) return
-  let body: unknown = null
-  try {
-    body = JSON.parse(response.body)
-  } catch {
-    // Not JSON; the generic message is enough.
-  }
-  throw uploadError(body)
+  if (!ok) throw uploadError(body)
 }
 
 /**
