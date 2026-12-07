@@ -99,7 +99,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
   const notice =
     trip && (awaiting || open) ? (
       <FlatBanner icon="Clock" tone="info">
-        <Text className="font-bold">
+        <Text className="font-bold text-[#1D4F91] dark:text-[#A9C8F7]">
           {open ? "Shopping now. " : "Waiting for the receipt. "}
         </Text>
         {open
@@ -110,7 +110,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
       </FlatBanner>
     ) : trip && reconciled && difference !== 0 ? (
       <FlatBanner icon="TriangleAlert" tone="warn">
-        <Text className="font-bold">
+        <Text className="font-bold text-[#8A4B00] dark:text-[#F6C56A]">
           {`Saved with a ${formatShoppingMoney(Math.abs(difference), currency)} difference. `}
         </Text>
         {`Cart came to ${formatShoppingMoney(trip.cartTotalMinor ?? 0, currency)}; the receipt says ${formatShoppingMoney(trip.receiptTotalMinor ?? 0, currency)}.`}
