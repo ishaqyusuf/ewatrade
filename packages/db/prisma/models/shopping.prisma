@@ -338,3 +338,32 @@ model ShopInstallHandoff {
   @@index([expiresAt])
   @@index([tenantId])
 }
+
+enum ShopFollowSource {
+  /// Scanned the shop code in the app.
+  SCAN
+  /// Arrived through an install handoff.
+  HANDOFF
+  /// Opened the shop-code web page.
+  WEB
+  /// Created an order without following first.
+  ORDER
+}
+
+/// A shopper's shops ("the app remembers your shop"). Guests and accounts
+/// alike; securing a guest moves its follows to the account without duplicates.
+model ShopFollow {
+  id           String           @id @default(cuid())
+  tenantId     String
+  userId       String
+  source       ShopFollowSource
+  followedAt   DateTime         @default(now())
+  lastOpenedAt DateTime         @default(now())
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  tenant       Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tenantId])
+  @@index([userId, lastOpenedAt])
+  @@index([tenantId, followedAt])
+}

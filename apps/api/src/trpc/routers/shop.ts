@@ -1,15 +1,26 @@
 import {
+  ShoppingError,
   claimShopHandoffByClipboard,
   claimShopHandoffByReferrer,
   confirmShopInstallHandoff,
   createShopInstallHandoff,
+  followShop,
+  listFollowedShops,
   matchShopInstallHandoffs,
+  openFollowedShop,
   resolveShopCode,
+  startShopperGuest,
+  unfollowShop,
 } from "@ewatrade/db/shopping"
+import { resolveLegalSignupChoice } from "@ewatrade/utils/legal-approval"
 import { z } from "zod"
 import { consumeShoppingScanBudget, requestNetwork } from "../../shopping/codes"
 import { mapShopping } from "../../shopping/errors"
-import { createTRPCRouter, publicProcedure } from "../init"
+import {
+  authenticatedProcedure,
+  createTRPCRouter,
+  publicProcedure,
+} from "../init"
 
 const token = z.string().trim().min(1).max(200)
 
@@ -113,6 +124,100 @@ const shopHandoffRouter = createTRPCRouter({
     ),
 })
 
+/**
+ * Guest shopper per phone (app) or browser (web). Securing it later uses
+ * `shopping.secure.*` (email, WhatsApp, Google, Apple) in place, or
+ * `shopping.secure.attachGuest` after signing in to an existing account;
+ * followed shops (and in-store orders) move without duplicates.
+ */
+const shopGuestRouter = createTRPCRouter({
+  /**
+   * Public, rate limited. Returns a bearer session for this device only; send
+   * it as `Authorization: Bearer` (no `x-tenant-slug` needed for `shop.*`).
+   */
+  start: publicProcedure
+    .input(
+      z
+        .object({
+          surface: z.enum(["app", "web"]),
+          ageBand: z.enum(["AGE_13_TO_15", "AGE_16_TO_17", "ADULT"]),
+          installationId: z.string().trim().min(8).max(128).optional(),
+          displayName: z.string().trim().max(80).optional(),
+          legalVersion: z.string().trim().min(1).max(64).optional(),
+          acceptedTerms: z.literal(true).optional(),
+          acknowledgedPrivacyNotice: z.literal(true).optional(),
+        })
+        .strict(),
+    )
+    .mutation(({ ctx, input }) =>
+      mapShopping(async () => {
+        if (ctx.session)
+          throw new ShoppingError(
+            "INVALID_INPUT",
+            "You're already signed in on this device.",
+          )
+        let publication: ReturnType<typeof resolveLegalSignupChoice>
+        try {
+          publication = resolveLegalSignupChoice(input)
+        } catch (error) {
+          throw new ShoppingError(
+            "INVALID_INPUT",
+            error instanceof Error
+              ? error.message
+              : "Review the current Terms and Privacy Notice.",
+          )
+        }
+        await consumeShoppingScanBudget(ctx, "guest")
+        const guest = await startShopperGuest(ctx.db, {
+          surface: input.surface,
+          ageBand: input.ageBand,
+          installationId: input.installationId,
+          displayName: input.displayName,
+          legalVersion: publication?.version ?? null,
+        })
+        return {
+          token: guest.sessionToken,
+          expiresAt: guest.expiresAt,
+          userId: guest.userId,
+          guest: true as const,
+        }
+      }),
+    ),
+})
+
+const businessId = z.string().min(1).max(64)
+
+/** The shopper's shops (guest or account). */
+const shopFollowsRouter = createTRPCRouter({
+  /** Last opened first; `lastOpened` is the shop to open on start. */
+  list: authenticatedProcedure.query(({ ctx }) =>
+    mapShopping(() =>
+      listFollowedShops(ctx.db, { userId: ctx.session.user.id }),
+    ),
+  ),
+  /** Shop switcher: open a followed shop (becomes the last opened). */
+  open: authenticatedProcedure
+    .input(z.object({ businessId }).strict())
+    .mutation(({ ctx, input }) =>
+      mapShopping(() =>
+        openFollowedShop(ctx.db, {
+          userId: ctx.session.user.id,
+          businessId: input.businessId,
+        }),
+      ),
+    ),
+  remove: authenticatedProcedure
+    .input(z.object({ businessId }).strict())
+    .mutation(({ ctx, input }) =>
+      mapShopping(() =>
+        unfollowShop(ctx.db, {
+          userId: ctx.session.user.id,
+          businessId: input.businessId,
+        }),
+      ),
+    ),
+})
+
 /** The shopper side of shop codes (plan 2026-12-07 shop codes). */
 export const shopRouter = createTRPCRouter({
   /**
@@ -129,4 +234,28 @@ export const shopRouter = createTRPCRouter({
       }),
     ),
   handoff: shopHandoffRouter,
+  guest: shopGuestRouter,
+  /**
+   * Signed in (guest or account): follow the scanned (or handed-off) shop and
+   * make it the last opened. Idempotent.
+   */
+  follow: authenticatedProcedure
+    .input(
+      z
+        .object({
+          token,
+          source: z.enum(["SCAN", "HANDOFF", "WEB"]).optional(),
+        })
+        .strict(),
+    )
+    .mutation(({ ctx, input }) =>
+      mapShopping(() =>
+        followShop(ctx.db, {
+          userId: ctx.session.user.id,
+          token: input.token,
+          source: input.source ?? "SCAN",
+        }),
+      ),
+    ),
+  follows: shopFollowsRouter,
 })

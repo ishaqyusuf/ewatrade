@@ -209,6 +209,83 @@ export async function joinShoppingAsGuest(
   })
 }
 
+export type ShopperGuestSurface = "app" | "web"
+
+/**
+ * A guest shopper for one phone (app) or one browser (web): an ordinary User
+ * with a placeholder email and a device-only bearer session, no business
+ * membership. It follows shops and holds in-store orders until secured. A lost
+ * token means a new guest; the install/browser id is never used to reclaim one.
+ */
+export async function startShopperGuest(
+  db: PrismaClient,
+  input: {
+    surface: ShopperGuestSurface
+    ageBand: AccountAgeBand
+    installationId?: string | null
+    displayName?: string | null
+    legalVersion?: string | null
+  },
+  now = new Date(),
+) {
+  if (!ELIGIBLE_AGE_BANDS.includes(input.ageBand))
+    throw new ShoppingError("AGE_REQUIRED", "Choose an eligible age range.")
+  const installationId = input.installationId?.trim() || null
+  if (installationId && !/^[A-Za-z0-9_-]{8,128}$/.test(installationId))
+    throw new ShoppingError("INVALID_INPUT", "Invalid installation id.")
+  const name = displayNameOf(input.displayName) || "Shopper"
+  return runInOwnTransaction(db, async (tx) => {
+    const user = await tx.user.create({
+      data: {
+        email: `${randomUUID()}@${SHOPPING_GUEST_EMAIL_DOMAIN}`,
+        emailVerified: false,
+        name,
+        displayName: name,
+        ageBand: input.ageBand,
+        ageDeclaredAt: now,
+        metadata: {
+          shopperGuest: { surface: input.surface, installationId },
+        },
+      },
+      select: { id: true },
+    })
+    if (input.legalVersion)
+      await recordLegalAcceptance(tx, {
+        userId: user.id,
+        version: input.legalVersion,
+        surface: input.surface === "web" ? "web" : "mobile",
+      })
+    const session = await createDeviceSession(tx, user.id, now)
+    return {
+      sessionToken: session.token,
+      expiresAt: session.expiresAt,
+      userId: user.id,
+    }
+  })
+}
+
+/**
+ * Someone who may use "Keep access on any phone": joined with an access code,
+ * follows a shop, or is still a placeholder guest.
+ */
+async function isShoppingParticipant(
+  tx: DbClient,
+  user: { id: string; email: string },
+) {
+  if (isShoppingGuestEmail(user.email)) return true
+  const [joined, follow] = await Promise.all([
+    tx.shoppingCodeJoin.findFirst({
+      where: { userId: user.id, removedAt: null },
+      select: { id: true },
+    }),
+    tx.shopFollow.findFirst({
+      where: { userId: user.id },
+      select: { id: true },
+    }),
+  ])
+  return Boolean(joined || follow)
+}
+
 async function requireEligibleAccount(tx: Tx, userId: string) {
   const user = await tx.user.findUnique({
     where: { id: userId },
@@ -379,18 +456,26 @@ export async function attachShoppingGuest(
     )
     if (!session) throw notGuest
     const guestUserId = session.userId
-    if (guestUserId === input.accountUserId)
-      return { attached: 0, tenantIds: [] as string[], alreadyAttached: true }
+    const already = {
+      attached: 0,
+      tenantIds: [] as string[],
+      shopTenantIds: [] as string[],
+      alreadyAttached: true,
+    }
+    if (guestUserId === input.accountUserId) return already
     const attachedTo = readAttachedTo(session.user.metadata)
-    if (attachedTo === input.accountUserId)
-      return { attached: 0, tenantIds: [] as string[], alreadyAttached: true }
+    if (attachedTo === input.accountUserId) return already
     if (attachedTo || !isShoppingGuestEmail(session.user.email)) throw notGuest
     await requireEligibleAccount(tx, input.accountUserId)
     const joins = await tx.shoppingCodeJoin.findMany({
       where: { userId: guestUserId, removedAt: null },
       select: { id: true, tenantId: true, codeId: true, membershipId: true },
     })
-    if (!joins.length) throw notGuest
+    const shopperTenants = await moveShopperRecords(tx, {
+      from: guestUserId,
+      to: input.accountUserId,
+    })
+    if (!joins.length && !shopperTenants.length) throw notGuest
     for (const join of joins) {
       const account = await tx.membership.findUnique({
         where: {
@@ -467,7 +552,11 @@ export async function attachShoppingGuest(
     })
     return {
       attached: joins.length,
-      tenantIds: [...new Set(joins.map((join) => join.tenantId))],
+      tenantIds: [
+        ...new Set([...joins.map((join) => join.tenantId), ...shopperTenants]),
+      ],
+      /** Shops followed or ordered from as a guest, now on the account. */
+      shopTenantIds: shopperTenants,
       alreadyAttached: false,
     }
   })
@@ -521,6 +610,38 @@ async function moveShoppingRecords(
   })
 }
 
+/**
+ * Moves a guest's followed shops to the account. A shop both follow stays one
+ * follow (the later opening wins). Returns the shops.
+ */
+async function moveShopperRecords(tx: Tx, input: { from: string; to: string }) {
+  const follows = await tx.shopFollow.findMany({
+    where: { userId: input.from },
+    select: { id: true, tenantId: true, lastOpenedAt: true },
+  })
+  for (const follow of follows) {
+    const existing = await tx.shopFollow.findUnique({
+      where: {
+        userId_tenantId: { userId: input.to, tenantId: follow.tenantId },
+      },
+      select: { id: true, lastOpenedAt: true },
+    })
+    if (existing) {
+      if (follow.lastOpenedAt > existing.lastOpenedAt)
+        await tx.shopFollow.update({
+          where: { id: existing.id },
+          data: { lastOpenedAt: follow.lastOpenedAt },
+        })
+      await tx.shopFollow.delete({ where: { id: follow.id } })
+    } else
+      await tx.shopFollow.update({
+        where: { id: follow.id },
+        data: { userId: input.to },
+      })
+  }
+  return [...new Set(follows.map((follow) => follow.tenantId))]
+}
+
 // ── Secure in place: the guest account itself gains an email or WhatsApp number ──
 
 type SecureChannel = "email" | "phone"
@@ -570,11 +691,7 @@ async function requireSecurableShopper(
     where: { id: userId },
     select: { id: true, email: true, phone: true },
   })
-  const joined = await tx.shoppingCodeJoin.findFirst({
-    where: { userId, removedAt: null },
-    select: { id: true },
-  })
-  if (!user || !joined)
+  if (!user || !(await isShoppingParticipant(tx, user)))
     throw new ShoppingError(
       "NOT_A_GUEST",
       "Only a shopper who joined with a code can secure access here.",
@@ -867,7 +984,9 @@ export async function getShoppingSecureStatus(db: DbClient, userId: string) {
       : null
   const phone = user.phoneVerifiedAt ? user.phone : null
   return {
-    guest: joins.some((join) => join.guest),
+    guest:
+      joins.some((join) => join.guest) ||
+      (isShoppingGuestEmail(user.email) && !user.phoneVerifiedAt),
     secured: Boolean(email || phone),
     email,
     phone,
@@ -915,11 +1034,7 @@ export async function secureShoppingGuestWithProvider(
         where: { id: input.userId },
         select: { id: true, email: true },
       })
-      const joined = await tx.shoppingCodeJoin.findFirst({
-        where: { userId: input.userId, removedAt: null },
-        select: { id: true },
-      })
-      if (!user || !joined)
+      if (!user || !(await isShoppingParticipant(tx, user)))
         throw new ShoppingError(
           "NOT_A_GUEST",
           "Only a shopper who joined with a code can secure access here.",
