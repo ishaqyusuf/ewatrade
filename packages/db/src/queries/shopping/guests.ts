@@ -266,14 +266,14 @@ export async function startShopperGuest(
 
 /**
  * Someone who may use "Keep access on any phone": joined with an access code,
- * follows a shop, or is still a placeholder guest.
+ * follows a shop, has an in-store order, or is still a placeholder guest.
  */
 async function isShoppingParticipant(
   tx: DbClient,
   user: { id: string; email: string },
 ) {
   if (isShoppingGuestEmail(user.email)) return true
-  const [joined, follow] = await Promise.all([
+  const [joined, follow, order] = await Promise.all([
     tx.shoppingCodeJoin.findFirst({
       where: { userId: user.id, removedAt: null },
       select: { id: true },
@@ -282,8 +282,12 @@ async function isShoppingParticipant(
       where: { userId: user.id },
       select: { id: true },
     }),
+    tx.shopOrder.findFirst({
+      where: { shopperUserId: user.id },
+      select: { id: true },
+    }),
   ])
-  return Boolean(joined || follow)
+  return Boolean(joined || follow || order)
 }
 
 async function requireEligibleAccount(tx: Tx, userId: string) {
@@ -611,8 +615,8 @@ async function moveShoppingRecords(
 }
 
 /**
- * Moves a guest's followed shops to the account. A shop both follow stays one
- * follow (the later opening wins). Returns the shops.
+ * Moves a guest's followed shops and in-store orders to the account. A shop
+ * both follow stays one follow (the later opening wins). Returns the shops.
  */
 async function moveShopperRecords(tx: Tx, input: { from: string; to: string }) {
   const follows = await tx.shopFollow.findMany({
@@ -639,7 +643,24 @@ async function moveShopperRecords(tx: Tx, input: { from: string; to: string }) {
         data: { userId: input.to },
       })
   }
-  return [...new Set(follows.map((follow) => follow.tenantId))]
+  const orders = await tx.shopOrder.findMany({
+    where: { shopperUserId: input.from },
+    select: { tenantId: true },
+  })
+  await tx.shopOrder.updateMany({
+    where: { shopperUserId: input.from },
+    data: { shopperUserId: input.to },
+  })
+  await tx.shopOrderCommand.updateMany({
+    where: { actorUserId: input.from },
+    data: { actorUserId: input.to },
+  })
+  return [
+    ...new Set([
+      ...follows.map((follow) => follow.tenantId),
+      ...orders.map((order) => order.tenantId),
+    ]),
+  ]
 }
 
 // ── Secure in place: the guest account itself gains an email or WhatsApp number ──

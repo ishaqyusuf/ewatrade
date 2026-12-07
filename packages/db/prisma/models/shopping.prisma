@@ -367,3 +367,78 @@ model ShopFollow {
   @@index([userId, lastOpenedAt])
   @@index([tenantId, followedAt])
 }
+
+enum ShopOrderStatus {
+  OPEN
+  /// Locked and waiting at the till (QR token issued). H6 adds the cashier states.
+  SUBMITTED
+  CANCELLED
+}
+
+/// In-store self-scan order at a business with In-store on: scan items against
+/// the real catalog, then submit for the till. Owned by the shopper.
+model ShopOrder {
+  id            String             @id @default(cuid())
+  tenantId      String
+  shopperUserId String
+  status        ShopOrderStatus    @default(OPEN)
+  /// Client-generated id so an offline create replays as the same order.
+  clientOrderId String?
+  currencyCode  String
+  /// Till QR token = HMAC(id + salt); only its hash is stored for the cashier's lookup.
+  tillTokenSalt String?
+  tillTokenHash String?            @unique
+  submittedAt   DateTime?
+  cancelledAt   DateTime?
+  revision      Int                @default(1)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  tenant        Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  lines         ShopOrderLine[]
+  commands      ShopOrderCommand[]
+
+  @@unique([id, tenantId])
+  @@unique([shopperUserId, clientOrderId])
+  @@index([tenantId, shopperUserId, createdAt])
+  @@index([tenantId, status, submittedAt])
+}
+
+/// A scanned item. Name, unit and price are snapshots taken when it was added;
+/// a null price means "Ask the cashier for the price".
+model ShopOrderLine {
+  id             String    @id @default(cuid())
+  tenantId       String
+  orderId        String
+  /// Client-generated line id (offline idempotency).
+  clientLineId   String
+  offeringId     String
+  barcode        String?
+  name           String
+  detail         String?
+  unitName       String
+  quantity       Int
+  unitPriceMinor Int?
+  removedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  order          ShopOrder @relation(fields: [orderId, tenantId], references: [id, tenantId], onDelete: Cascade)
+
+  @@unique([orderId, clientLineId])
+  @@index([tenantId, offeringId])
+}
+
+/// One row per applied client command, so a replay returns the first result.
+model ShopOrderCommand {
+  id          String    @id @default(cuid())
+  tenantId    String
+  orderId     String
+  commandId   String
+  kind        String
+  actorUserId String
+  result      Json
+  createdAt   DateTime  @default(now())
+  order       ShopOrder @relation(fields: [orderId, tenantId], references: [id, tenantId], onDelete: Cascade)
+
+  @@unique([orderId, commandId])
+  @@index([actorUserId])
+}

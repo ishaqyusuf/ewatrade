@@ -1,15 +1,22 @@
 import {
   ShoppingError,
+  applyShopOrderCommand,
+  cancelShopOrder,
   claimShopHandoffByClipboard,
   claimShopHandoffByReferrer,
   confirmShopInstallHandoff,
   createShopInstallHandoff,
+  createShopOrder,
   followShop,
+  getShopOrder,
   listFollowedShops,
+  listShopOrders,
+  lookupShopItem,
   matchShopInstallHandoffs,
   openFollowedShop,
   resolveShopCode,
   startShopperGuest,
+  submitShopOrder,
   unfollowShop,
 } from "@ewatrade/db/shopping"
 import { resolveLegalSignupChoice } from "@ewatrade/utils/legal-approval"
@@ -218,6 +225,138 @@ const shopFollowsRouter = createTRPCRouter({
     ),
 })
 
+const clientId = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/)
+const orderId = z.string().min(1).max(64)
+const quantity = z.number().int().min(1).max(999)
+
+const orderCommand = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("add"),
+      commandId: clientId,
+      clientLineId: clientId,
+      quantity,
+      barcode: z.string().trim().min(1).max(120).optional(),
+      offeringId: z.string().min(1).max(64).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("setQuantity"),
+      commandId: clientId,
+      clientLineId: clientId,
+      quantity,
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.enum(["remove", "restore"]),
+      commandId: clientId,
+      clientLineId: clientId,
+    })
+    .strict(),
+])
+
+/**
+ * In-store orders (the shop must have In-store on). All for the signed-in
+ * shopper (guest or account) and only their own orders: someone else's order
+ * id is NOT_FOUND.
+ */
+const shopOrdersRouter = createTRPCRouter({
+  /**
+   * Scan → the business's product and current price, or `unknown`.
+   * `priceMinor: null` (`MISSING_PRICE`) shows "Ask the cashier for the price".
+   */
+  lookup: authenticatedProcedure
+    .input(
+      z
+        .object({ businessId, barcode: z.string().trim().min(1).max(120) })
+        .strict(),
+    )
+    .query(({ ctx, input }) =>
+      mapShopping(() =>
+        lookupShopItem(ctx.db, {
+          tenantId: input.businessId,
+          barcode: input.barcode,
+        }),
+      ),
+    ),
+  /** New order (or the same one for a replayed `clientOrderId`). */
+  create: authenticatedProcedure
+    .input(z.object({ businessId, clientOrderId: clientId }).strict())
+    .mutation(({ ctx, input }) =>
+      mapShopping(() =>
+        createShopOrder(ctx.db, {
+          tenantId: input.businessId,
+          shopperUserId: ctx.session.user.id,
+          clientOrderId: input.clientOrderId,
+        }),
+      ),
+    ),
+  /** Offline-safe line command; a replayed `commandId` returns the first result. */
+  command: authenticatedProcedure
+    .input(z.object({ orderId, command: orderCommand }).strict())
+    .mutation(({ ctx, input }) =>
+      mapShopping(() =>
+        applyShopOrderCommand(ctx.db, {
+          orderId: input.orderId,
+          shopperUserId: ctx.session.user.id,
+          command: input.command,
+        }),
+      ),
+    ),
+  /** Pay at the till: locks the order and returns its QR (`order.till`). */
+  submit: authenticatedProcedure
+    .input(z.object({ orderId }).strict())
+    .mutation(({ ctx, input }) =>
+      mapShopping(() =>
+        submitShopOrder(ctx.db, {
+          orderId: input.orderId,
+          shopperUserId: ctx.session.user.id,
+        }),
+      ),
+    ),
+  cancel: authenticatedProcedure
+    .input(z.object({ orderId }).strict())
+    .mutation(({ ctx, input }) =>
+      mapShopping(() =>
+        cancelShopOrder(ctx.db, {
+          orderId: input.orderId,
+          shopperUserId: ctx.session.user.id,
+        }),
+      ),
+    ),
+  /** The shopper's orders at one shop, newest first, with totals. */
+  list: authenticatedProcedure
+    .input(
+      z
+        .object({
+          businessId,
+          status: z.enum(["OPEN", "SUBMITTED", "CANCELLED"]).optional(),
+        })
+        .strict(),
+    )
+    .query(({ ctx, input }) =>
+      mapShopping(() =>
+        listShopOrders(ctx.db, {
+          tenantId: input.businessId,
+          shopperUserId: ctx.session.user.id,
+          status: input.status,
+        }),
+      ),
+    ),
+  detail: authenticatedProcedure
+    .input(z.object({ orderId }).strict())
+    .query(({ ctx, input }) =>
+      mapShopping(() =>
+        getShopOrder(ctx.db, {
+          orderId: input.orderId,
+          shopperUserId: ctx.session.user.id,
+        }),
+      ),
+    ),
+})
+
 /** The shopper side of shop codes (plan 2026-12-07 shop codes). */
 export const shopRouter = createTRPCRouter({
   /**
@@ -258,4 +397,5 @@ export const shopRouter = createTRPCRouter({
       ),
     ),
   follows: shopFollowsRouter,
+  orders: shopOrdersRouter,
 })

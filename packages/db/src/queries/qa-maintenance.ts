@@ -151,7 +151,8 @@ export const keepsShoppingData = {
     { shoppingSetting: { is: { enabled: true } } },
     { shoppingMalls: { some: {} } },
     { shoppingProducts: { some: {} } },
-    { shoppingCodes: { some: {} } },
+    // Private runner access codes only: public shop codes are not PoC data.
+    { shoppingCodes: { some: { kind: "SHOPPING_ACCESS" } } },
   ],
 } satisfies Prisma.TenantWhereInput
 
