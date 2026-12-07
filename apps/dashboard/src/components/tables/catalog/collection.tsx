@@ -106,6 +106,7 @@ function CatalogItemMedia({
         assetId={photo.assetId}
         storeId={storeId}
         label={item.name}
+        size="card"
         className="size-full object-contain p-3"
       />
     )

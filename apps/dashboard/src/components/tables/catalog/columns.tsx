@@ -81,7 +81,7 @@ export function CatalogItemThumbnail({
     >
       {item.photos.find((photo) => photo.storeId === storeId) ? (
         <CatalogPhotoPreview
-          compact
+          size="thumbnail"
           assetId={
             item.photos.find((photo) => photo.storeId === storeId)?.assetId ??
             ""

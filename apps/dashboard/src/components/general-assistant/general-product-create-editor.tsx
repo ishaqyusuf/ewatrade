@@ -378,7 +378,7 @@ export function GeneralProductCreateEditor({
                   assetId={keptPhoto}
                   storeId={storeId}
                   label={`${name} photo`}
-                  compact
+                  size="thumbnail"
                 />
               ) : illustration ? (
                 <div className="size-full p-1.5">

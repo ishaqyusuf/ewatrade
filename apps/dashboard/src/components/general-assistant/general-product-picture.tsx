@@ -34,7 +34,7 @@ export function GeneralProductPicture({
           assetId={payload.photoAssetId}
           storeId={storeId}
           label={`${payload.name} photo`}
-          compact
+          size="thumbnail"
         />
       </div>
     )

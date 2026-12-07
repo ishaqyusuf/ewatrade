@@ -77,6 +77,8 @@ export function CatalogDetailHeader({
               assetId={photo.assetId}
               storeId={store.id}
               label={item.name}
+              size="thumbnail"
+              eager
               className="size-full object-cover"
             />
           ) : item.illustrations[0] ? (

@@ -70,6 +70,8 @@ export function CatalogImageSuggestions({
                   src={suggestionSrc(id, storeId)}
                   alt=""
                   className="size-full object-cover"
+                  loading="lazy"
+                  decoding="async"
                   onError={() => onUnavailable(id)}
                 />
               </button>
@@ -101,6 +103,7 @@ export function CatalogImageSuggestions({
               src={suggestionSrc(preview, storeId, true)}
               alt={`Suggestion for ${itemName}`}
               className="aspect-square w-full rounded-2xl bg-muted object-contain"
+              decoding="async"
             />
           ) : null}
           <div className="grid grid-cols-2 gap-3">

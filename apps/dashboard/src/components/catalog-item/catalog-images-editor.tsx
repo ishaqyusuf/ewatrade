@@ -355,7 +355,7 @@ export function CatalogImagesEditor({
                 }}
               >
                 <CatalogPhotoPreview
-                  compact
+                  size="thumbnail"
                   assetId={id}
                   storeId={storeId}
                   label={`Image ${index + 1} of ${facts.name}`}
@@ -629,6 +629,7 @@ export function CatalogImagesEditor({
                 assetId={displayed}
                 storeId={storeId}
                 label={`${facts.name} · ${version?.label ?? "Image"}`}
+                eager
                 className="size-full object-contain"
               />
             ) : null}

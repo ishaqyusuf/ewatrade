@@ -260,7 +260,7 @@ function GalleryPicker({
             } ${dim ? "opacity-45" : ""}`}
           >
             <CatalogPhotoPreview
-              compact
+              size="thumbnail"
               assetId={entry.assetId}
               storeId={entry.storeId}
               label={name}
@@ -733,6 +733,8 @@ function ImageDetails({
         assetId={entry.assetId}
         storeId={entry.storeId}
         label={name}
+        size="card"
+        eager
         className="aspect-square w-full rounded-md border bg-muted object-cover"
       />
       <h4 className="font-medium break-words">{name}</h4>

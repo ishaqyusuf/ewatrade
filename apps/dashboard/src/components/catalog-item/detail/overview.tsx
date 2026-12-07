@@ -105,7 +105,7 @@ export function CatalogDetailOverview({
                 {row.photo ? (
                   <CatalogPhotoPreview
                     key={row.photo.assetId}
-                    compact
+                    size="thumbnail"
                     assetId={row.photo.assetId}
                     storeId={storeId}
                     label=""
