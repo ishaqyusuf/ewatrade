@@ -231,6 +231,7 @@ export function queueLineCommand(
             ...context,
             now: Date.now(),
           }),
+          linesChangedAt: Date.now(),
         },
       },
       queue: [
@@ -318,31 +319,39 @@ export function dismissNotices(scopeKey: string) {
 }
 
 /**
- * Trips the server no longer has open (finished, cancelled) close here once
- * nothing for them is waiting. Their photos stay until uploaded.
+ * Matches this phone's trips to the server's list: a trip the server lists as
+ * finished or cancelled is closed here (once nothing is waiting to sync), and
+ * one listed as open again (an owner reopened it) can be resumed. A trip the
+ * list doesn't show (older page, read before it synced) is left as it is.
+ * Returns how many trips this closed.
  */
-export function closeFinishedTrips(
+export function reconcileTripStatuses(
   scopeKey: string,
-  openServerTripIds: ReadonlySet<string>,
+  rows: ReadonlyArray<{ id: string; status: string }>,
 ) {
   let closed = 0
+  const statusById = new Map(rows.map((row) => [row.id, row.status]))
   writeScope(scopeKey, (state) => {
     let changed = false
     const trips = { ...state.trips }
     for (const trip of Object.values(state.trips)) {
+      const status = trip.serverTripId
+        ? statusById.get(trip.serverTripId)
+        : undefined
+      if (!status) continue
+      const finished = status !== "OPEN"
+      if (finished === trip.closed) continue
       if (
-        trip.closed ||
-        !trip.serverTripId ||
-        openServerTripIds.has(trip.serverTripId) ||
+        finished &&
         state.queue.some(
           (op) =>
             op.kind !== "createMall" && op.localTripId === trip.localTripId,
         )
       )
         continue
-      trips[trip.localTripId] = { ...trip, closed: true }
+      trips[trip.localTripId] = { ...trip, closed: finished }
       changed = true
-      closed += 1
+      if (finished) closed += 1
     }
     return changed ? { ...state, trips } : state
   })
@@ -363,7 +372,11 @@ export function adoptServerLines(
       createdAt: Date | string
     }
   >,
+  /** When the server lines were read: a read from before this phone's last
+   * change would undo it, so it is refused and the caller reads again. */
+  fetchedAt: number,
 ) {
+  let stale = false
   writeScope(scopeKey, (state) => {
     const trip = state.trips[localTripId]
     if (
@@ -373,6 +386,10 @@ export function adoptServerLines(
       )
     )
       return state
+    if (trip.linesChangedAt && fetchedAt <= trip.linesChangedAt) {
+      stale = true
+      return state
+    }
     const known = new Map(trip.lines.map((line) => [line.clientLineId, line]))
     const next: LocalLine[] = lines.map((line) => {
       const local = known.get(line.clientLineId)
@@ -413,6 +430,7 @@ export function adoptServerLines(
       trips: { ...state.trips, [localTripId]: { ...trip, lines: next } },
     }
   })
+  return stale ? "stale" : "adopted"
 }
 
 /** A trip the server refused: drop it from this phone. */

@@ -34,6 +34,8 @@ export type LocalTrip = {
   syncError: string | null
   /** Finished or cancelled on the server: kept until its queue is empty. */
   closed: boolean
+  /** When this phone last changed the cart; older server reads are stale. */
+  linesChangedAt?: number
 }
 
 export type LocalPhoto = {

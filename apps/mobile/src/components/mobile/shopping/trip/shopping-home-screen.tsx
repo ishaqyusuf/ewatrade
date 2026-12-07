@@ -28,8 +28,8 @@ import {
 } from "./cart-model"
 import { ShoppingScreen } from "./shopping-screen"
 import {
-  closeFinishedTrips,
   openLocalTrips,
+  reconcileTripStatuses,
   useShoppingScopeState,
 } from "./trip-store"
 import { pendingCount } from "./trip-sync"
@@ -108,10 +108,7 @@ export function ShoppingHomeScreen() {
   const focused = useIsFocused()
   useEffect(() => {
     if (!tripRows || !scopeKey) return
-    const closed = closeFinishedTrips(
-      scopeKey,
-      new Set(tripRows.filter((t) => t.status === "OPEN").map((t) => t.id)),
-    )
+    const closed = reconcileTripStatuses(scopeKey, tripRows)
     if (closed > 0) setRemind(true)
   }, [tripRows, scopeKey])
   const endReminder = useCallback(() => setRemind(false), [])

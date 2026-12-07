@@ -184,8 +184,22 @@ export function CartScreen({ localTripId }: { localTripId: string }) {
   )
   useEffect(() => {
     if (!detail.data || !scopeKey || queued) return
-    adoptServerLines(scopeKey, localTripId, detail.data.lines)
-  }, [detail.data, scopeKey, localTripId, queued])
+    const result = adoptServerLines(
+      scopeKey,
+      localTripId,
+      detail.data.lines,
+      detail.dataUpdatedAt,
+    )
+    // Read before the last change synced: read again rather than undo it.
+    if (result === "stale") void detail.refetch()
+  }, [
+    detail.data,
+    detail.dataUpdatedAt,
+    detail.refetch,
+    scopeKey,
+    localTripId,
+    queued,
+  ])
 
   const photoUri = useCallback(
     (localPhotoId: string | null) =>
