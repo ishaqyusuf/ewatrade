@@ -2,12 +2,15 @@ export type MobileAccessProfile = {
   setupPending?: boolean
   hasBusinessAccess: boolean
   hasCustomerHistory: boolean
+  /** Follows a shop (shop codes): a shopper without a business opens Shopping. */
+  hasShops?: boolean
 }
 
 export type MobileEntryDestination =
   | { kind: "business" }
   | { kind: "owner-setup" }
   | { kind: "customer" }
+  | { kind: "shop" }
   | { kind: "login" }
   | { kind: "no-access" }
 
@@ -15,7 +18,7 @@ export function resolveMobileEntryDestination(input: {
   accessProfile: MobileAccessProfile | null
   hasGuestCapability: boolean
   hasSession: boolean
-  lastShell: "business" | "customer" | null
+  lastShell: "business" | "customer" | "shop" | null
 }): MobileEntryDestination {
   if (input.hasSession && input.accessProfile?.setupPending)
     return { kind: "owner-setup" }
@@ -23,6 +26,14 @@ export function resolveMobileEntryDestination(input: {
   if (!input.hasSession || !input.accessProfile) return { kind: "login" }
 
   const { hasBusinessAccess, hasCustomerHistory } = input.accessProfile
+  const hasShops = input.accessProfile.hasShops === true
+
+  // "Open in Shopping next time" (people who also run a business), and
+  // shoppers without a business role, open straight into their shops.
+  if (hasShops && (input.lastShell === "shop" || !hasBusinessAccess)) {
+    if (!(hasCustomerHistory && input.lastShell === "customer"))
+      return { kind: "shop" }
+  }
 
   if (hasBusinessAccess && hasCustomerHistory) {
     return { kind: input.lastShell === "customer" ? "customer" : "business" }
@@ -47,6 +58,8 @@ export function signInDestinationHref(input: {
   const profile = input.accessProfile
   if (!profile || input.hasGuestCapability) return null
   if (profile.setupPending) return "/owner-setup"
+  // Shops: the last shell (read from device storage) decides.
+  if (profile.hasShops) return null
   if (profile.hasBusinessAccess)
     return profile.hasCustomerHistory ? null : "/dashboard"
   return profile.hasCustomerHistory ? null : "/no-access"

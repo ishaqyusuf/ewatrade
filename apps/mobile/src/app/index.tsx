@@ -42,7 +42,8 @@ export default function StartRoute() {
       auth.accessProfile?.hasBusinessAccess ===
         accessProfile.data.hasBusinessAccess &&
       auth.accessProfile?.hasCustomerHistory ===
-        accessProfile.data.hasCustomerHistory
+        accessProfile.data.hasCustomerHistory &&
+      auth.accessProfile?.hasShops === accessProfile.data.hasShops
     ) {
       return
     }
@@ -107,6 +108,8 @@ export default function StartRoute() {
     // First launch: shop handoff → /shop/continue, else welcome steps once.
     return <FirstLaunchGate />
   }
+
+  if (destination.kind === "shop") return <Redirect href="/shop" />
 
   if (destination.kind === "no-access") return <Redirect href="/no-access" />
 

@@ -2,10 +2,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage"
 
 const LAST_MOBILE_SHELL_KEY = "ewatrade_last_mobile_shell_v1"
 
-export type MobileShell = "business" | "customer"
+export type MobileShell = "business" | "customer" | "shop"
 
 export function normalizeLastMobileShell(value: string | null): MobileShell {
-  return value === "customer" ? "customer" : "business"
+  return value === "customer" || value === "shop" ? value : "business"
 }
 
 export async function getLastMobileShell() {

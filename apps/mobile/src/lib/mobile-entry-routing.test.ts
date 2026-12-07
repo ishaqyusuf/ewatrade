@@ -73,6 +73,42 @@ describe("mobile entry routing", () => {
     ).toEqual({ kind: "no-access" })
   })
 
+  test("shoppers open their shops; a business opens them when chosen", () => {
+    const route = (
+      profile: {
+        hasBusinessAccess: boolean
+        hasCustomerHistory: boolean
+        hasShops?: boolean
+      },
+      lastShell: "business" | "customer" | "shop" | null,
+    ) =>
+      resolveMobileEntryDestination({
+        accessProfile: profile,
+        hasGuestCapability: false,
+        hasSession: true,
+        lastShell,
+      })
+    const shopper = {
+      hasBusinessAccess: false,
+      hasCustomerHistory: false,
+      hasShops: true,
+    }
+    expect(route(shopper, "business")).toEqual({ kind: "shop" })
+    expect(route(shopper, null)).toEqual({ kind: "shop" })
+    const owner = { ...shopper, hasBusinessAccess: true }
+    expect(route(owner, "business")).toEqual({ kind: "business" })
+    expect(route(owner, "shop")).toEqual({ kind: "shop" })
+    const chatting = { ...shopper, hasCustomerHistory: true }
+    expect(route(chatting, "customer")).toEqual({ kind: "customer" })
+    expect(route(chatting, "shop")).toEqual({ kind: "shop" })
+    expect(
+      signInDestinationHref({
+        accessProfile: owner,
+        hasGuestCapability: false,
+      }),
+    ).toBeNull()
+  })
+
   test("sends a fresh sign-in straight to its screen when the profile decides it", () => {
     const business = { hasBusinessAccess: true, hasCustomerHistory: false }
     expect(

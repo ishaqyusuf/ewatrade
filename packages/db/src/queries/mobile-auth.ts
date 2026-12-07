@@ -58,6 +58,8 @@ export type MobileAccessProfile = {
   setupPending?: boolean
   hasBusinessAccess: boolean
   hasCustomerHistory: boolean
+  /** Follows at least one shop (shop codes): shoppers open in Shopping. */
+  hasShops?: boolean
 }
 
 export async function isMobilePasswordEmailVerified(
@@ -435,7 +437,7 @@ export async function getMobileAccessProfile(
   db: DbClient,
   input: { userId: string },
 ): Promise<MobileAccessProfile> {
-  const [tenant, linkedConversation] = await Promise.all([
+  const [tenant, linkedConversation, followedShop] = await Promise.all([
     getFirstActiveTenantForUser(db, input, { includeInvited: false }),
     db.storeConversationAccountAccess.findFirst({
       where: {
@@ -444,6 +446,11 @@ export async function getMobileAccessProfile(
       },
       select: { id: true },
     }),
+    // Older test doubles have no shop follows: treat as none.
+    db.shopFollow?.findFirst({
+      where: { userId: input.userId },
+      select: { id: true },
+    }) ?? null,
   ])
 
   return {
@@ -454,6 +461,7 @@ export async function getMobileAccessProfile(
           tenant.storeId),
     ),
     hasCustomerHistory: Boolean(linkedConversation),
+    ...(followedShop ? { hasShops: true } : {}),
     ...(tenant?.setupPending ? { setupPending: true } : {}),
   }
 }
