@@ -1,11 +1,8 @@
 import { ActionButton } from "@/components/mobile/action-button"
-import { MobileWorkflowChrome } from "@/components/mobile/appearances/workflow-chrome"
-import { RowDivider } from "@/components/mobile/green-till/kit"
+import { StatusPill } from "@/components/mobile/green-till/kit"
 import { ListSkeleton } from "@/components/mobile/loading-skeletons"
-import { StatusBanner } from "@/components/mobile/status-banner"
-import { Icon, type IconKeys } from "@/components/ui/icon"
+import { Icon } from "@/components/ui/icon"
 import { Modal, useModal } from "@/components/ui/modal"
-import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { Toast } from "@/components/ui/toast"
 import { View } from "@/components/ui/view"
@@ -16,16 +13,31 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Directory, File, Paths } from "expo-file-system"
 import { useRouter } from "expo-router"
 import * as Sharing from "expo-sharing"
-import { useEffect, useRef, useState } from "react"
-import { ScrollView, useWindowDimensions } from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
-import type Svg from "react-native-svg"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { ActivityIndicator } from "react-native"
+import Svg, { Path } from "react-native-svg"
+import {
+  FlatAvatar,
+  FlatBanner,
+  FlatEmpty,
+  FlatIconButton,
+  FlatLead,
+  FlatRow,
+  FlatRows,
+  FlatScreen,
+  FlatSection,
+  useFlatColors,
+} from "./flat"
 import {
   POSTER_HEIGHT,
   POSTER_WIDTH,
   ShoppingCodePoster,
 } from "./shopping-code-poster"
-import { businessInitials, shoppingPosterFileName } from "./shopping-code-qr"
+import {
+  businessInitials,
+  shoppingPosterFileName,
+  shoppingQrPath,
+} from "./shopping-code-qr"
 
 type Person = RouterOutputs["shopping"]["people"]["list"][number]
 type Format = "image" | "print"
@@ -78,8 +90,7 @@ export function ShoppingAccessScreen() {
   const router = useRouter()
   const trpc = useTRPC()
   const queryClient = useQueryClient()
-  const insets = useSafeAreaInsets()
-  const { width } = useWindowDimensions()
+  const colors = useFlatColors()
   const access = useQuery(
     trpc.shopping.access.queryOptions(undefined, { retry: false }),
   )
@@ -139,14 +150,13 @@ export function ShoppingAccessScreen() {
     (person) => person.status !== "REMOVED",
   )
   const onCode = current.filter((person) => person.codeId === code.data?.id)
-  const posterWidth = Math.min(width - 40, 420)
 
-  const share = async () => {
+  const share = async (target: Format) => {
     if (!poster.current || sharing) return
     setSharing(true)
     setError(null)
     try {
-      await sharePoster(poster.current, businessName, format)
+      await sharePoster(poster.current, businessName, target)
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "The code couldn’t be shared.",
@@ -158,220 +168,188 @@ export function ShoppingAccessScreen() {
 
   const more =
     enabled && code.data ? (
-      <Pressable
-        accessibilityLabel="Switch off this code"
-        accessibilityRole="button"
-        className="size-11 items-center justify-center rounded-full bg-card shadow-sm"
-        haptic
+      <FlatIconButton
+        icon="more"
+        label="Switch off this code"
         onPress={() => setRevoking(true)}
-      >
-        <Icon className="size-[20px] text-foreground" name="more" />
-      </Pressable>
+      />
     ) : undefined
 
+  const shareRow = (value: Format) => (
+    <FlatRow
+      key={value}
+      accessibilityHint={
+        value === "print"
+          ? "Opens printing for an A6 card"
+          : "Opens the share sheet with the code image"
+      }
+      chevron={!(sharing && format === value)}
+      disabled={sharing}
+      end={
+        sharing && format === value ? (
+          <ActivityIndicator color={colors.mutedForeground} />
+        ) : undefined
+      }
+      lead={<FlatLead icon={value === "print" ? "Printer" : "Share"} />}
+      onPress={() => {
+        setFormat(value)
+        void share(value)
+      }}
+      sub={value === "print" ? "A6, ready to stick up" : "WhatsApp or any app"}
+      title={value === "print" ? "Print card" : "Share image"}
+    />
+  )
+
   return (
-    <MobileWorkflowChrome
+    <FlatScreen
       closeLabel="Close Shopping access"
-      hideHeader={false}
-      keyboardBottomOffset={0}
+      kind="close"
       onClose={() => router.back()}
       title="Shopping access"
       trailing={more}
     >
-      <ScrollView
-        contentContainerStyle={{
-          gap: 16,
-          paddingBottom: insets.bottom + 24,
-          paddingHorizontal: 20,
-          paddingTop: 4,
-        }}
-      >
-        {error ? (
-          <StatusBanner
-            icon="TriangleAlert"
-            message={error}
-            tone="destructive"
-          />
-        ) : null}
-        {access.isPending ? (
+      {error ? (
+        <FlatBanner icon="TriangleAlert" tone="danger">
+          {error}
+        </FlatBanner>
+      ) : null}
+      {access.isPending ? (
+        <View className="px-[18px]">
           <ListSkeleton count={3} label="Loading Shopping access" />
-        ) : !enabled ? (
-          <View className="items-start gap-3 rounded-[24px] bg-card p-5">
-            <View className="size-12 items-center justify-center rounded-2xl bg-tint-lilac">
-              <Icon
-                className="size-[22px] text-tint-lilac-foreground"
-                name="ShoppingBag"
-              />
-            </View>
-            <Text
-              accessibilityRole="header"
-              className="text-lg font-extrabold [-rn-line-height:24] text-foreground"
-            >
-              Shopping is off
-            </Text>
-            <Text className="text-sm [-rn-line-height:20] text-muted-foreground">
-              {`Turn it on to give a runner a code to record shopping trips for ${businessName}. No sales, stock or money.`}
-            </Text>
-            {access.data?.canManage ? (
-              <ActionButton
-                className="self-stretch"
-                isLoading={turnOn.isPending}
-                onPress={() => turnOn.mutate({ enabled: true })}
-              >
-                Turn on Shopping
-              </ActionButton>
-            ) : null}
-          </View>
-        ) : code.isPending ? (
+        </View>
+      ) : !enabled ? (
+        <FlatEmpty
+          actionLabel={access.data?.canManage ? "Turn on Shopping" : undefined}
+          icon="ShoppingBag"
+          message={`Turn it on to give a runner a code to record shopping trips for ${businessName}. No sales, stock or money.`}
+          onAction={
+            turnOn.isPending
+              ? undefined
+              : () => turnOn.mutate({ enabled: true })
+          }
+          title="Shopping is off"
+        />
+      ) : code.isPending ? (
+        <View className="px-[18px]">
           <ListSkeleton count={2} label="Loading the code" />
-        ) : code.data ? (
-          <>
-            <View className="items-center">
-              <View
-                className="overflow-hidden rounded-[24px] border border-border"
-                collapsable={false}
-              >
-                <ShoppingCodePoster
-                  ref={poster}
-                  businessName={businessName}
-                  codeHint={`CODE · ${code.data.tokenHint}`}
-                  url={code.data.url}
-                  width={posterWidth}
-                />
-              </View>
-            </View>
-            <View
-              accessibilityRole="tablist"
-              className="flex-row rounded-[14px] border border-border bg-muted p-[3px]"
-            >
-              {(
-                [
-                  ["image", "Image", "Image"],
-                  ["print", "Print card", "Printer"],
-                ] as Array<[Format, string, IconKeys]>
-              ).map(([value, label, icon]) => (
-                <Pressable
-                  key={value}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: format === value }}
-                  className={
-                    format === value
-                      ? "min-h-[40px] flex-1 flex-row items-center justify-center gap-1.5 rounded-[11px] bg-card px-2 shadow-sm"
-                      : "min-h-[40px] flex-1 flex-row items-center justify-center gap-1.5 rounded-[11px] px-2"
-                  }
-                  onPress={() => setFormat(value)}
-                >
-                  <Icon className="size-[16px] text-foreground" name={icon} />
-                  <Text className="text-sm font-bold text-foreground">
-                    {label}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-            <ActionButton
-              icon={format === "print" ? "Printer" : "Share"}
-              isLoading={sharing}
-              loadingLabel="Preparing"
-              onPress={share}
-            >
-              {format === "print" ? "Print card" : "Share image"}
-            </ActionButton>
+        </View>
+      ) : code.data ? (
+        <>
+          <AccessHero
+            businessName={businessName}
+            tokenHint={code.data.tokenHint}
+            url={code.data.url}
+          />
+          {/* The poster is only drawn for Share and Print: kept mounted
+              off-screen so it can be exported as a PNG. */}
+          <View
+            accessibilityElementsHidden
+            collapsable={false}
+            importantForAccessibility="no-hide-descendants"
+            pointerEvents="none"
+            style={{ left: -10000, position: "absolute", top: 0 }}
+          >
+            <ShoppingCodePoster
+              ref={poster}
+              businessName={businessName}
+              codeHint={`CODE · ${code.data.tokenHint}`}
+              url={code.data.url}
+              width={POSTER_WIDTH / 2}
+            />
+          </View>
+          <FlatRows>{(["image", "print"] as Format[]).map(shareRow)}</FlatRows>
 
-            <Text
-              accessibilityRole="header"
-              className="mt-2 px-1 text-base font-extrabold text-foreground"
-            >
-              {`People (${current.length})`}
-            </Text>
-            <View className="overflow-hidden rounded-[20px] bg-card shadow-sm">
-              {people.isPending ? (
-                <ListSkeleton
-                  count={2}
-                  label="Loading people"
-                  variant="person"
-                />
-              ) : current.length === 0 ? (
-                <View className="min-h-[76px] flex-row items-center gap-3 px-3.5 py-3">
-                  <Avatar icon="User" tint="muted" />
-                  <View className="min-w-0 flex-1">
-                    <Text className="text-[15px] font-bold text-foreground">
-                      No one yet
-                    </Text>
-                    <Text className="text-sm text-muted-foreground">
-                      Share the code with your runner.
-                    </Text>
-                  </View>
-                </View>
-              ) : (
-                current.map((person, index) => (
-                  <View key={person.id}>
-                    {index > 0 ? <RowDivider position="top" /> : null}
-                    <Pressable
-                      accessibilityHint="Opens remove"
-                      accessibilityRole="button"
-                      className="min-h-[64px] flex-row items-center gap-3 px-3.5 py-3"
-                      onPress={() => setRemoving(person)}
-                    >
-                      {person.status === "GUEST" ? (
-                        <Avatar icon="Smartphone" tint="muted" />
+          <FlatSection title={`People (${current.length})`} />
+          {people.isPending ? (
+            <View className="px-[18px]">
+              <ListSkeleton count={2} label="Loading people" variant="person" />
+            </View>
+          ) : current.length === 0 ? (
+            <FlatRow
+              lead={<FlatAvatar icon="User" />}
+              sub="Share the code with your runner."
+              title="No one yet"
+            />
+          ) : (
+            <FlatRows>
+              {current.map((person) => {
+                const guest = person.status === "GUEST"
+                return (
+                  <FlatRow
+                    key={person.id}
+                    accessibilityHint="Opens remove"
+                    chevron={false}
+                    end={
+                      <StatusPill
+                        label={guest ? "Not secured" : "Secured"}
+                        tone={guest ? "warn" : "ok"}
+                      />
+                    }
+                    lead={
+                      guest ? (
+                        <FlatAvatar icon="Smartphone" />
                       ) : (
-                        <Avatar
+                        <FlatAvatar
                           initials={businessInitials(personName(person))}
                         />
-                      )}
-                      <View className="min-w-0 flex-1">
-                        <Text
-                          className="text-[15px] font-bold text-foreground"
-                          numberOfLines={1}
-                        >
-                          {personName(person)}
-                        </Text>
-                        <Text
-                          className="text-[13px] text-muted-foreground"
-                          numberOfLines={1}
-                        >
-                          {`Joined ${joinedLabel(person.joinedAt)}`}
-                        </Text>
-                      </View>
-                      <StatusPill guest={person.status === "GUEST"} />
-                    </Pressable>
-                  </View>
-                ))
-              )}
-            </View>
-          </>
-        ) : code.isError ? (
-          <StatusBanner
-            icon="TriangleAlert"
-            message={code.error.message}
-            tone="destructive"
-          />
-        ) : null}
-      </ScrollView>
+                      )
+                    }
+                    onPress={() => setRemoving(person)}
+                    sub={`Joined ${joinedLabel(person.joinedAt)}`}
+                    title={personName(person)}
+                  />
+                )
+              })}
+            </FlatRows>
+          )}
+        </>
+      ) : code.isError ? (
+        <FlatBanner icon="TriangleAlert" tone="danger">
+          {code.error.message}
+        </FlatBanner>
+      ) : null}
 
       <ConfirmSheet
         open={revoking}
         onClose={() => setRevoking(false)}
-        title={`Switch off code ${code.data?.tokenHint ?? ""}?`}
+        title={`Switch off ${code.data?.tokenHint ?? "this code"}?`}
         body="It stops working now and you get a new code to share."
         confirmLabel="Switch off and issue new"
         onConfirm={() => reissue.mutate(undefined)}
       >
         {onCode.length ? (
-          <View className="gap-2 rounded-2xl bg-muted p-3">
-            {onCode.map((person) => (
-              <View key={person.id} className="flex-row items-center gap-2.5">
-                <Icon
-                  className={`size-[16px] ${person.status === "GUEST" ? "text-destructive" : "text-primary"}`}
-                  name={person.status === "GUEST" ? "X" : "Check"}
-                />
-                <Text className="min-w-0 flex-1 text-sm text-foreground">
-                  {person.status === "GUEST"
-                    ? `${personName(person)} loses access`
-                    : `${personName(person)} keeps access`}
-                </Text>
-              </View>
-            ))}
+          <View
+            style={{
+              borderBottomColor: colors.line,
+              borderBottomWidth: 1,
+              borderTopColor: colors.line,
+              borderTopWidth: 1,
+            }}
+          >
+            <FlatRows>
+              {onCode.map((person) => {
+                const guest = person.status === "GUEST"
+                return (
+                  <FlatRow
+                    key={person.id}
+                    gutter={0}
+                    lead={
+                      <FlatLead
+                        icon={guest ? "X" : "Check"}
+                        tone={guest ? "rose" : "mint"}
+                      />
+                    }
+                    minHeight={48}
+                    sub={guest ? "Not secured" : undefined}
+                    title={
+                      guest
+                        ? `${personName(person)} loses access`
+                        : `${personName(person)} keeps access`
+                    }
+                  />
+                )
+              })}
+            </FlatRows>
           </View>
         ) : null}
       </ConfirmSheet>
@@ -385,47 +363,97 @@ export function ShoppingAccessScreen() {
           if (removing) remove.mutate({ joinId: removing.id })
         }}
       />
-    </MobileWorkflowChrome>
+    </FlatScreen>
   )
 }
 
-function Avatar({
-  icon,
-  initials,
-  tint = "lilac",
+/**
+ * The flat QR hero (Workshop scan-to-join 02 v2 owner): business, the code,
+ * its short hint and a private note, closed by a hairline. No card.
+ */
+function AccessHero({
+  businessName,
+  tokenHint,
+  url,
 }: {
-  icon?: IconKeys
-  initials?: string
-  tint?: "lilac" | "muted"
+  businessName: string
+  tokenHint: string
+  url: string
 }) {
+  const colors = useFlatColors()
+  const qr = useMemo(() => shoppingQrPath(url), [url])
+  const quiet = 2
   return (
     <View
-      className={`size-10 items-center justify-center rounded-full ${tint === "lilac" ? "bg-tint-lilac" : "bg-muted"}`}
+      style={{
+        alignItems: "center",
+        borderBottomColor: colors.line,
+        borderBottomWidth: 1,
+        gap: 8,
+        paddingBottom: 20,
+        paddingHorizontal: 24,
+        paddingTop: 14,
+      }}
     >
-      {icon ? (
-        <Icon className="size-[18px] text-muted-foreground" name={icon} />
-      ) : (
-        <Text className="text-sm font-extrabold text-tint-lilac-foreground">
-          {initials}
+      <View style={{ alignItems: "center", flexDirection: "row", gap: 8 }}>
+        <View
+          style={{
+            alignItems: "center",
+            backgroundColor: colors.muted,
+            borderRadius: 8,
+            height: 26,
+            justifyContent: "center",
+            width: 26,
+          }}
+        >
+          <Text className="text-[10px] font-extrabold text-foreground">
+            {businessInitials(businessName)}
+          </Text>
+        </View>
+        <Text
+          className="text-[16px] font-extrabold text-foreground"
+          numberOfLines={1}
+        >
+          {businessName}
         </Text>
-      )}
-    </View>
-  )
-}
-
-function StatusPill({ guest }: { guest: boolean }) {
-  return (
-    <View
-      className={`flex-row items-center gap-1.5 rounded-full px-2.5 py-1 ${guest ? "bg-tint-amber" : "bg-tint-mint"}`}
-    >
+      </View>
       <View
-        className={`size-1.5 rounded-full ${guest ? "bg-tint-amber-foreground" : "bg-tint-mint-foreground"}`}
-      />
-      <Text
-        className={`text-xs font-bold ${guest ? "text-tint-amber-foreground" : "text-tint-mint-foreground"}`}
+        accessibilityLabel={`QR code for ${businessName}`}
+        accessible
+        style={{
+          backgroundColor: "#FFFFFF",
+          borderColor: "#FFFFFF",
+          borderRadius: colors.scheme === "dark" ? 12 : 6,
+          borderWidth: colors.scheme === "dark" ? 10 : 0,
+          height: 216 + (colors.scheme === "dark" ? 20 : 0),
+          marginTop: 6,
+          width: 216 + (colors.scheme === "dark" ? 20 : 0),
+        }}
       >
-        {guest ? "This phone only" : "Secured"}
+        <Svg
+          height="100%"
+          viewBox={`${-quiet} ${-quiet} ${qr.size + quiet * 2} ${qr.size + quiet * 2}`}
+          width="100%"
+        >
+          <Path d={qr.path} fill="#141B2B" />
+        </Svg>
+      </View>
+      <Text className="mt-1 text-[28px] font-extrabold tracking-[0.6px] tabular-nums [-rn-line-height:34] text-foreground">
+        {tokenHint}
       </Text>
+      <Text className="text-center text-[16px] [-rn-line-height:22] text-muted-foreground">
+        Scan to shop for us. Open ẸwáTrade and tap Scan code.
+      </Text>
+      <View style={{ alignItems: "center", flexDirection: "row", gap: 6 }}>
+        <Icon
+          className="size-[15px]"
+          color={colors.mutedForeground}
+          name="Lock"
+        />
+        <Text className="text-[14px] [-rn-line-height:20] text-muted-foreground">
+          Private · gives shopping access
+        </Text>
+      </View>
     </View>
   )
 }

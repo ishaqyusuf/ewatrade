@@ -110,6 +110,8 @@ export type FlatRowProps = {
   /** Top-align the lead and end (rows with steppers or several lines). */
   alignTop?: boolean
   minHeight?: number
+  /** Side padding; 0 for rows inside a sheet that has its own padding. */
+  gutter?: number
 }
 
 /**
@@ -134,6 +136,7 @@ export function FlatRow({
   testID,
   alignTop = false,
   minHeight = 60,
+  gutter = FLAT_GUTTER,
 }: FlatRowProps) {
   const colors = useFlatColors()
   const largeText = useLargeTextLayout()
@@ -150,13 +153,13 @@ export function FlatRow({
         flexDirection: "row",
         gap: LEAD_GAP,
         minHeight,
-        paddingHorizontal: FLAT_GUTTER,
+        paddingHorizontal: gutter,
         paddingVertical: 10,
       }}
     >
       {divider ? (
         <FlatDivider
-          inset={FLAT_GUTTER + (lead ? leadWidth + LEAD_GAP : 0)}
+          inset={gutter + (lead ? leadWidth + LEAD_GAP : 0)}
           position="top"
         />
       ) : null}
@@ -256,6 +259,41 @@ export function FlatRowEnd({
         </Text>
       ) : null}
       {children}
+    </View>
+  )
+}
+
+/** 40pt round avatar for a person row: initials, or a muted icon. */
+export function FlatAvatar({
+  initials,
+  icon = "User",
+}: {
+  initials?: string
+  icon?: IconKeys
+}) {
+  const colors = useFlatColors()
+  return (
+    <View
+      style={{
+        alignItems: "center",
+        backgroundColor: colors.muted,
+        borderRadius: 20,
+        height: 40,
+        justifyContent: "center",
+        width: 40,
+      }}
+    >
+      {initials ? (
+        <Text className="text-[14px] font-extrabold [-rn-line-height:18] text-foreground">
+          {initials}
+        </Text>
+      ) : (
+        <Icon
+          className="size-[20px]"
+          color={colors.mutedForeground}
+          name={icon}
+        />
+      )}
     </View>
   )
 }

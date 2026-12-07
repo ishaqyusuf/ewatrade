@@ -17,6 +17,7 @@ export {
 } from "./flat-colors"
 export {
   FLAT_GUTTER,
+  FlatAvatar,
   FlatDivider,
   FlatLead,
   type FlatLeadTone,
