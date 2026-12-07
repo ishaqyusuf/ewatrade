@@ -163,8 +163,8 @@ export function assertStorefrontPreviewSmoke({
     rootMode === "factory-unavailable"
       ? legal?.effective === true &&
         legal?.signupAvailable === true &&
-        legal?.version === "2026-11-30-mobile-subscriptions-1" &&
-        legal?.effectiveDate === "2026-11-30"
+        legal?.version === "2026-12-07-ai-image-library-1" &&
+        legal?.effectiveDate === "2026-12-07"
       : legal?.effective === false && legal?.signupAvailable === false
   if (!legalMatches) throw new Error("STOREFRONT_PREVIEW_LEGAL_GATE_MISMATCH")
   if (

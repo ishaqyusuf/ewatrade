@@ -1,5 +1,5 @@
 /** Source versions stay immutable once approved and used for acceptance. */
-export const LEGAL_DOCUMENT_VERSION = "2026-11-30-mobile-subscriptions-1"
+export const LEGAL_DOCUMENT_VERSION = "2026-12-07-ai-image-library-1"
 export const LEGAL_DOCUMENT_STATUS: "draft" | "approved" = "approved"
 
 export type LegalDocumentKey =
@@ -43,6 +43,10 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentKey, LegalDocument> = {
       {
         title: "Material you submit",
         text: "You retain the rights you have in catalog images, descriptions, Store messages, attachments and other material you submit. Submit only material you own or are authorized to use and license in every country where you make it available through EwaTrade. A Store operator is responsible for material submitted by its authorized staff and must respect supplier, stock-image, brand and other third-party restrictions. You grant ZEROES AND ONE TECH HUB NIG LIMITED a non-exclusive permission to host, copy, format, transmit, display and process that material only to operate the features you use, deliver it to authorized participants, provide support, enforce safety rules and meet applicable obligations. This permission does not make private conversations public or authorize unrelated advertising or sale of your material. You may ask for correction or removal of material you control through the published support channel. We may restrict or remove material following a rights, abuse or safety report and ask for evidence of your authority. Limited records may remain under the effective Privacy Notice and approved retention policy.",
+      },
+      {
+        title: "AI-generated catalog images",
+        text: "When you create a catalog image with EwaTrade's AI image feature, that generated image joins a shared library. EwaTrade may suggest it to other merchants and let them add a copy to their own catalog items. To match suggestions, EwaTrade keeps the generated image with the item name, description and category you entered, and may send those details to an AI provider together with the details of other merchants' items. Other merchants see only the image; your business name, Store and the optional note you add to a request are not shown to them. Images you upload, and AI refinements of an image you uploaded, are not added to the shared library. Do not put private or confidential information in an item name, description or category used to create an AI image. You may use a suggested image you add in your catalog in the same way as an image you generated.",
       },
       {
         title: "Pharmacy and prescriptions",
