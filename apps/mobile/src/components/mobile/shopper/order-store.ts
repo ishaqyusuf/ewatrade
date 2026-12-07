@@ -17,7 +17,7 @@ type ShopperOrderStore = {
 }
 
 export const useShopperOrderStore = create<ShopperOrderStore>()(
-  persist(() => ({ byUser: {}, hasHydrated: false }), {
+  persist((): ShopperOrderStore => ({ byUser: {}, hasHydrated: false }), {
     name: "shopper-orders-v1",
     storage: createJSONStorage(() => zustandStorage),
     partialize: (store) => ({ byUser: store.byUser }),
@@ -132,3 +132,16 @@ export function useLocalOrders(userId: string | null, businessId: string) {
 }
 
 const EMPTY: Record<string, LocalOrder> = {}
+
+/** After a guest signs in to an existing account: its orders move with it. */
+export function moveLocalOrders(fromUserId: string, toUserId: string) {
+  if (fromUserId === toUserId) return
+  useShopperOrderStore.setState((store) => {
+    const moving = store.byUser[fromUserId]
+    if (!moving) return store
+    const { [fromUserId]: _moved, ...rest } = store.byUser
+    return {
+      byUser: { ...rest, [toUserId]: { ...(rest[toUserId] ?? {}), ...moving } },
+    }
+  })
+}
