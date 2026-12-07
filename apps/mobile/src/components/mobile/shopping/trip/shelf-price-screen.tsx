@@ -13,7 +13,7 @@ import {
 } from "./cart-model"
 import { findCatalogEntry, useTripCatalog } from "./cart-screen"
 import { ProductThumb } from "./product-thumb"
-import { ShoppingScreen } from "./shopping-screen"
+import { ShoppingScreen, ShoppingWaiting } from "./shopping-screen"
 import {
   newClientId,
   queueLineCommand,
@@ -38,12 +38,14 @@ export function ShelfPriceScreen({
   clientLineId: string | null
 }) {
   const router = useRouter()
-  const { scopeKey, access } = useShoppingAccess()
+  const { scopeKey, access, hydrated } = useShoppingAccess()
   const scope = useShoppingScopeState(scopeKey)
   const trip = scope.trips[localTripId]
   const { entries } = useTripCatalog(localTripId)
   const [value, setValue] = useState("")
-  if (!trip || !scopeKey) return <Redirect href={"/shopping" as never} />
+  // Opened cold (deep link, restart): wait for saved trips before deciding.
+  if (!hydrated || !scopeKey) return <ShoppingWaiting />
+  if (!trip) return <Redirect href={"/shopping" as never} />
   const currencyCode = trip.currencyCode || access?.currencyCode || "NGN"
   const line = clientLineId
     ? trip.lines.find((item) => item.clientLineId === clientLineId)

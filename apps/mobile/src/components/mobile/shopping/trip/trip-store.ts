@@ -17,6 +17,7 @@ import {
   type ServerLine,
   type ShoppingScopeState,
   emptyScopeState,
+  recordShelfPrice,
 } from "./trip-sync"
 
 /**
@@ -221,17 +222,40 @@ export function queueLineCommand(
   writeScope(scopeKey, (state) => {
     const trip = state.trips[localTripId]
     if (!trip) return state
+    const now = Date.now()
+    const shelfPriceMinor =
+      command.kind === "add" || command.kind === "setPrice"
+        ? command.shelfPriceMinor
+        : null
+    const pricedProduct =
+      command.kind === "add"
+        ? context.product
+        : command.kind === "setPrice"
+          ? trip.lines.find(
+              (line) => line.clientLineId === command.clientLineId,
+            )?.product
+          : undefined
+    const priced =
+      typeof shelfPriceMinor === "number" && pricedProduct
+        ? recordShelfPrice(
+            state,
+            localTripId,
+            pricedProduct,
+            shelfPriceMinor,
+            now,
+          )
+        : state
     return {
-      ...state,
+      ...priced,
       trips: {
         ...state.trips,
         [localTripId]: {
           ...trip,
           lines: applyLocalCommand(trip.lines, command, {
             ...context,
-            now: Date.now(),
+            now,
           }),
-          linesChangedAt: Date.now(),
+          linesChangedAt: now,
         },
       },
       queue: [

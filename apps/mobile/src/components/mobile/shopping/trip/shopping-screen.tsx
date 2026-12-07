@@ -2,7 +2,10 @@ import { ScreenBar } from "@/components/mobile/green-till/screen-bar"
 import { useColors } from "@/hooks/use-color"
 import type { ReactNode } from "react"
 import { ScrollView, View } from "react-native"
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller"
+import {
+  KeyboardAwareScrollView,
+  KeyboardStickyView,
+} from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 /**
@@ -84,17 +87,31 @@ export function ShoppingScreen({
         </ScrollView>
       )}
       {footer ? (
-        <View
-          style={{
-            gap: 10,
-            paddingBottom: insets.bottom + 12,
-            paddingHorizontal: 18,
-            paddingTop: 8,
-          }}
+        // On screens that type, the action rides above the keyboard; the
+        // home-indicator inset is dropped while the keyboard is up.
+        <KeyboardStickyView
+          enabled={Boolean(keyboard)}
+          offset={{ closed: 0, opened: insets.bottom }}
         >
-          {footer}
-        </View>
+          <View
+            style={{
+              backgroundColor: colors.background,
+              gap: 10,
+              paddingBottom: insets.bottom + 12,
+              paddingHorizontal: 18,
+              paddingTop: 8,
+            }}
+          >
+            {footer}
+          </View>
+        </KeyboardStickyView>
       ) : null}
     </View>
   )
+}
+
+/** Blank Shopping background while this phone's saved trips load. */
+export function ShoppingWaiting() {
+  const colors = useColors()
+  return <View style={{ backgroundColor: colors.background, flex: 1 }} />
 }

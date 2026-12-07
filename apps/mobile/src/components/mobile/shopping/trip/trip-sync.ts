@@ -5,6 +5,7 @@ import {
   type LocalProduct,
   type ShoppingLinePriceSource,
   mergeProduct,
+  sameProduct,
 } from "./cart-model"
 
 /**
@@ -98,6 +99,53 @@ export function emptyScopeState(): ShoppingScopeState {
     localProducts: [],
     notices: [],
     access: null,
+  }
+}
+
+/**
+ * A shelf price typed on this phone goes straight into its price book for
+ * that mall, so the next scan shows it without waiting for a catalog read.
+ * Without a server mall yet (made offline) it is kept on the product itself.
+ */
+export function recordShelfPrice(
+  state: ShoppingScopeState,
+  localTripId: string,
+  product: LocalProduct,
+  priceMinor: number,
+  now: number,
+): ShoppingScopeState {
+  const trip = state.trips[localTripId]
+  if (!trip) return state
+  const latestPrice = {
+    priceMinor,
+    observedAt: new Date(now).toISOString(),
+    source: "SHELF" as const,
+  }
+  const serverMallId =
+    state.malls.find((mall) => mall.localMallId === trip.localMallId)
+      ?.serverMallId ?? null
+  const localProducts = state.localProducts.map((entry) =>
+    sameProduct(entry, product) ? { ...entry, latestPrice } : entry,
+  )
+  if (!serverMallId) return { ...state, localProducts }
+  const catalog = state.catalogs[serverMallId]
+  const entries = catalog?.entries ?? []
+  const known = entries.some((entry) => sameProduct(entry, product))
+  return {
+    ...state,
+    localProducts,
+    catalogs: {
+      ...state.catalogs,
+      [serverMallId]: {
+        // Kept stale on purpose: a fresh read still replaces it soon.
+        fetchedAt: catalog?.fetchedAt ?? 0,
+        entries: known
+          ? entries.map((entry) =>
+              sameProduct(entry, product) ? { ...entry, latestPrice } : entry,
+            )
+          : [...entries, { ...product, latestPrice }],
+      },
+    },
   }
 }
 

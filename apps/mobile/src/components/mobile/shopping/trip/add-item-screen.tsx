@@ -20,7 +20,7 @@ import { useState } from "react"
 import type { CatalogEntry, LocalProduct } from "./cart-model"
 import { ProductThumb } from "./product-thumb"
 import { discardShoppingPhotoFile, retainShoppingPhoto } from "./shopping-photo"
-import { ShoppingScreen } from "./shopping-screen"
+import { ShoppingScreen, ShoppingWaiting } from "./shopping-screen"
 import {
   forgetPhoto,
   newClientId,
@@ -46,7 +46,7 @@ export function AddItemScreen({
   barcode: string | null
 }) {
   const router = useRouter()
-  const { scopeKey, access } = useShoppingAccess()
+  const { scopeKey, access, hydrated } = useShoppingAccess()
   const scope = useShoppingScopeState(scopeKey)
   const trip = scope.trips[localTripId]
   const [localPhotoId, setLocalPhotoId] = useState(initialPhotoId)
@@ -57,7 +57,9 @@ export function AddItemScreen({
   const [camera, setCamera] = useState(false)
   const [error, setError] = useState("")
 
-  if (!trip || !scopeKey) return <Redirect href={"/shopping" as never} />
+  // Opened cold (deep link, restart): wait for saved trips before deciding.
+  if (!hydrated || !scopeKey) return <ShoppingWaiting />
+  if (!trip) return <Redirect href={"/shopping" as never} />
   const currencyCode = trip.currencyCode || access?.currencyCode || "NGN"
   const photo = scope.photos[localPhotoId]
   const priceMinor = noShelfPrice ? null : majorToMinor(price)

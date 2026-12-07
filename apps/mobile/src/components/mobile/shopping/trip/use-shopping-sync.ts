@@ -295,6 +295,8 @@ export function useShoppingAccess() {
   return {
     scopeKey,
     access,
+    /** This phone's saved trips have loaded (until then a trip looks missing). */
+    hydrated: hydrated && Boolean(scopeKey),
     ready: hydrated && (Boolean(access) || !query.isPending),
     error: !access && query.isError ? query.error.message : null,
     refetch: query.refetch,

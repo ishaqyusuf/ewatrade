@@ -8,6 +8,7 @@ import {
   classifySyncError,
   emptyScopeState,
   pendingCount,
+  recordShelfPrice,
   runShoppingSync,
 } from "./trip-sync"
 
@@ -449,4 +450,63 @@ test("classifySyncError", () => {
       }),
     ),
   ).toEqual({ kind: "refused", code: "TRIP_NOT_OPEN", message: "x" })
+})
+
+describe("recordShelfPrice", () => {
+  const product = {
+    productId: "prod-1",
+    clientProductId: "client-1",
+    barcode: "6151100000026",
+    name: null,
+    photoId: null,
+    localPhotoId: null,
+  }
+  const now = Date.parse("2026-12-07T18:00:00Z")
+
+  test("a typed shelf price shows on the next scan at that mall", () => {
+    const state = offlineTrip()
+    state.malls = state.malls.map((mall) => ({
+      ...mall,
+      serverMallId: "mall-1",
+    }))
+    state.catalogs = {
+      "mall-1": {
+        fetchedAt: 5,
+        entries: [{ ...product, latestPrice: null }],
+      },
+    }
+    const next = recordShelfPrice(state, "trip-local1", product, 2_000_00, now)
+    expect(next.catalogs["mall-1"]?.entries).toEqual([
+      {
+        ...product,
+        latestPrice: {
+          priceMinor: 2_000_00,
+          observedAt: "2026-12-07T18:00:00.000Z",
+          source: "SHELF",
+        },
+      },
+    ])
+    expect(next.catalogs["mall-1"]?.fetchedAt).toBe(5)
+  })
+
+  test("a product the catalog read doesn't have yet is added to it", () => {
+    const state = offlineTrip()
+    state.malls = state.malls.map((mall) => ({
+      ...mall,
+      serverMallId: "mall-1",
+    }))
+    const next = recordShelfPrice(state, "trip-local1", product, 500, now)
+    expect(next.catalogs["mall-1"]?.entries[0]?.latestPrice?.priceMinor).toBe(
+      500,
+    )
+    expect(next.catalogs["mall-1"]?.fetchedAt).toBe(0)
+  })
+
+  test("a mall made offline keeps the price on the phone's own product", () => {
+    const state = offlineTrip()
+    state.localProducts = [{ ...product, latestPrice: null }]
+    const next = recordShelfPrice(state, "trip-local1", product, 750, now)
+    expect(next.catalogs).toEqual({})
+    expect(next.localProducts[0]?.latestPrice?.priceMinor).toBe(750)
+  })
 })

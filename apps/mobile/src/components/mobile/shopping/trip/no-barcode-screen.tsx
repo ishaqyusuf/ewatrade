@@ -25,7 +25,7 @@ import { UndoBar, type UndoNotice } from "./cart-parts"
 import { shoppingAddItemHref } from "./cart-screen"
 import { ProductThumb } from "./product-thumb"
 import { retainShoppingPhoto } from "./shopping-photo"
-import { ShoppingScreen } from "./shopping-screen"
+import { ShoppingScreen, ShoppingWaiting } from "./shopping-screen"
 import {
   newClientId,
   queueLineCommand,
@@ -42,7 +42,7 @@ export function NoBarcodeScreen({ localTripId }: { localTripId: string }) {
   const router = useRouter()
   const colors = useColors()
   const insets = useSafeAreaInsets()
-  const { scopeKey, access } = useShoppingAccess()
+  const { scopeKey, access, hydrated } = useShoppingAccess()
   const scope = useShoppingScopeState(scopeKey)
   const trip = scope.trips[localTripId]
   const [camera, setCamera] = useState(false)
@@ -70,7 +70,9 @@ export function NoBarcodeScreen({ localTripId }: { localTripId: string }) {
     return [...local.reverse(), ...server]
   }, [mall?.serverMallId, scope.recentLoose, scope.localProducts])
 
-  if (!trip || !scopeKey) return <Redirect href={"/shopping" as never} />
+  // Opened cold (deep link, restart): wait for saved trips before deciding.
+  if (!hydrated || !scopeKey) return <ShoppingWaiting />
+  if (!trip) return <Redirect href={"/shopping" as never} />
   const currencyCode = trip.currencyCode || access?.currencyCode || "NGN"
 
   const captured = async (photo: CapturedPhoto) => {
