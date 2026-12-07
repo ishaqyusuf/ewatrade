@@ -8,6 +8,7 @@ import {
   resolveCustomerConversationQaPath,
   resolveCustomerDeepLink,
 } from "@/lib/customer-deep-link"
+import { isShoppingErrandEnabled } from "@/lib/feature-flags"
 import { resolveGreenTillQaPath } from "@/lib/green-till-qa-link"
 import { resolveOnboardingContinuationLink } from "@/lib/onboarding-continuation-link"
 import {
@@ -15,6 +16,7 @@ import {
   savePendingOnboarding,
 } from "@/lib/onboarding-continuation-store"
 import { resolveSavedRecordLink } from "@/lib/saved-record-link"
+import { resolveShoppingCodeLink } from "@/lib/shopping-code-link"
 import Constants from "expo-constants"
 
 let continuationAttempt = 0
@@ -30,6 +32,10 @@ export async function redirectSystemPath({
     __DEV__ && isDevelopmentAppVariant(),
   )
   if (greenTillQa) return greenTillQa
+  const shoppingCode = resolveShoppingCodeLink(path, {
+    enabled: isShoppingErrandEnabled(),
+  })
+  if (shoppingCode) return shoppingCode
   try {
     const continuation = resolveOnboardingContinuationLink(
       path,

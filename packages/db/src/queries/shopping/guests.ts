@@ -837,7 +837,7 @@ export async function completeShoppingSecureChallenge(
 
 /** What the "Keep access on any phone" prompt needs to know. */
 export async function getShoppingSecureStatus(db: DbClient, userId: string) {
-  const [user, joins, credential] = await Promise.all([
+  const [user, joins, credential, social] = await Promise.all([
     db.user.findUnique({
       where: { id: userId },
       select: {
@@ -855,6 +855,10 @@ export async function getShoppingSecureStatus(db: DbClient, userId: string) {
       where: { userId, providerId: "credential", password: { not: null } },
       select: { id: true },
     }),
+    db.account.findMany({
+      where: { userId, providerId: { in: ["google", "apple"] } },
+      select: { providerId: true },
+    }),
   ])
   if (!user) throw new ShoppingError("NOT_FOUND", "Account not found.")
   const email =
@@ -868,5 +872,121 @@ export async function getShoppingSecureStatus(db: DbClient, userId: string) {
     email,
     phone,
     hasPassword: Boolean(credential),
+    providers: [...new Set(social.map((account) => account.providerId))],
   }
+}
+
+export type ShoppingSecureProvider = "google" | "apple"
+
+/**
+ * Secure a code-joined shopper in place with Google or Apple: the verified
+ * provider identity is linked to this same user (so a later Google/Apple
+ * sign-in on any phone opens it), and the provider's verified email replaces
+ * the guest placeholder. Never creates a second account; an identity or email
+ * that already belongs to another account → ACCOUNT_EXISTS (sign in with it,
+ * then attach). Replays with the same identity are no-ops.
+ */
+export async function secureShoppingGuestWithProvider(
+  db: PrismaClient,
+  input: {
+    userId: string
+    provider: ShoppingSecureProvider
+    /** The provider's stable subject (`sub`), already verified by the API. */
+    providerAccountId: string
+    /** Verified email from the provider; Apple may withhold it on repeat consent. */
+    email?: string | null
+    idToken?: string | null
+    /** Apple only: encrypted refresh token and client id, as Apple sign-in stores them. */
+    encryptedRefreshToken?: string | null
+    clientId?: string | null
+  },
+  now = new Date(),
+) {
+  const providerAccountId = input.providerAccountId.trim()
+  if (!providerAccountId)
+    throw new ShoppingError(
+      "VERIFICATION_FAILED",
+      "The sign-in provider did not return an account id.",
+    )
+  const label = input.provider === "google" ? "Google" : "Apple"
+  return db.$transaction(
+    async (tx) => {
+      const user = await tx.user.findUnique({
+        where: { id: input.userId },
+        select: { id: true, email: true },
+      })
+      const joined = await tx.shoppingCodeJoin.findFirst({
+        where: { userId: input.userId, removedAt: null },
+        select: { id: true },
+      })
+      if (!user || !joined)
+        throw new ShoppingError(
+          "NOT_A_GUEST",
+          "Only a shopper who joined with a code can secure access here.",
+        )
+      const linked = await tx.account.findUnique({
+        where: {
+          provider_providerAccountId: {
+            provider: input.provider,
+            providerAccountId,
+          },
+        },
+        select: { userId: true },
+      })
+      if (linked && linked.userId !== input.userId)
+        throw new ShoppingError(
+          "ACCOUNT_EXISTS",
+          `This ${label} account already has an EwaTrade account. Sign in with ${label} to keep your trips.`,
+        )
+      const placeholder = PLACEHOLDER_EMAIL.test(user.email)
+      const email = input.email ? normalizeEmail(input.email) : null
+      if (placeholder && !linked) {
+        if (!email)
+          throw new ShoppingError(
+            "INVALID_INPUT",
+            `${label} did not share an email address. Use email or WhatsApp instead.`,
+          )
+        await assertAddressFree(tx, "email", email, input.userId)
+        await tx.user.update({
+          where: { id: input.userId },
+          data: { email, emailVerified: true, emailVerifiedAt: now },
+        })
+      }
+      const appleTokens =
+        input.provider === "apple" && input.encryptedRefreshToken
+          ? {
+              refreshToken: input.encryptedRefreshToken,
+              scope: input.clientId ?? null,
+            }
+          : {}
+      await tx.account.upsert({
+        where: {
+          provider_providerAccountId: {
+            provider: input.provider,
+            providerAccountId,
+          },
+        },
+        create: {
+          userId: input.userId,
+          accountId: providerAccountId,
+          providerId: input.provider,
+          provider: input.provider,
+          providerAccountId,
+          idToken: input.idToken ?? null,
+          ...appleTokens,
+        },
+        update: { idToken: input.idToken ?? undefined, ...appleTokens },
+      })
+      await tx.shoppingCodeJoin.updateMany({
+        where: { userId: input.userId, removedAt: null, guest: true },
+        data: { guest: false, securedAt: now },
+      })
+      return {
+        secured: true as const,
+        provider: input.provider,
+        alreadyLinked: Boolean(linked),
+      }
+    },
+    { ...TRANSACTION },
+  )
 }

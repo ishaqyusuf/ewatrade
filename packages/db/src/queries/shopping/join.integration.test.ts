@@ -14,6 +14,7 @@ import {
   getShoppingSecureStatus,
   joinShoppingAsAccount,
   joinShoppingAsGuest,
+  secureShoppingGuestWithProvider,
   startShoppingSecureChallenge,
 } from "./guests"
 import { createShoppingMall } from "./malls"
@@ -226,6 +227,7 @@ check(
       email,
       phone: null,
       hasPassword: true,
+      providers: [],
     })
     // The address now belongs to an account: another guest is told to sign in instead.
     await expect(
@@ -428,5 +430,86 @@ check(
       role: "MEMBER",
       shoppingTrips: true,
     })
+  },
+)
+
+check(
+  "Google/Apple secure in place: links the identity, takes the email, refuses a taken one",
+  async () => {
+    const { prisma: db } = await import("../../client")
+    const shop = await business(db)
+    const code = await getOrCreateShoppingAccessCode(db, {
+      tenantId: shop.tenantId,
+      actorUserId: shop.ownerId,
+    })
+    const run = randomUUID()
+    const guest = await joinShoppingAsGuest(db, guestInput(code.token))
+    cleanup.users.add(guest.userId)
+    const email = `runner-${run}@example.invalid`
+    const first = await secureShoppingGuestWithProvider(db, {
+      userId: guest.userId,
+      provider: "google",
+      providerAccountId: `google-${run}`,
+      email,
+    })
+    expect(first).toMatchObject({ secured: true, alreadyLinked: false })
+    // Replay is a no-op.
+    expect(
+      await secureShoppingGuestWithProvider(db, {
+        userId: guest.userId,
+        provider: "google",
+        providerAccountId: `google-${run}`,
+        email,
+      }),
+    ).toMatchObject({ alreadyLinked: true })
+    expect(await getShoppingSecureStatus(db, guest.userId)).toMatchObject({
+      guest: false,
+      secured: true,
+      email,
+      providers: ["google"],
+    })
+    expect(
+      await db.account.count({
+        where: { provider: "google", providerAccountId: `google-${run}` },
+      }),
+    ).toBe(1)
+
+    // A second guest cannot take the same Google identity or its email.
+    const other = await joinShoppingAsGuest(db, guestInput(code.token))
+    cleanup.users.add(other.userId)
+    await expect(
+      secureShoppingGuestWithProvider(db, {
+        userId: other.userId,
+        provider: "google",
+        providerAccountId: `google-${run}`,
+        email,
+      }),
+    ).rejects.toMatchObject({ code: "ACCOUNT_EXISTS" })
+    await expect(
+      secureShoppingGuestWithProvider(db, {
+        userId: other.userId,
+        provider: "apple",
+        providerAccountId: `apple-${run}`,
+        email,
+      }),
+    ).rejects.toMatchObject({ code: "ACCOUNT_EXISTS" })
+    // Apple without a shared email cannot secure a placeholder account.
+    await expect(
+      secureShoppingGuestWithProvider(db, {
+        userId: other.userId,
+        provider: "apple",
+        providerAccountId: `apple-${run}`,
+        email: null,
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_INPUT" })
+    // Not a code joiner → refused.
+    await expect(
+      secureShoppingGuestWithProvider(db, {
+        userId: shop.ownerId,
+        provider: "google",
+        providerAccountId: `google-owner-${run}`,
+        email: `owner-${run}@example.invalid`,
+      }),
+    ).rejects.toMatchObject({ code: "NOT_A_GUEST" })
   },
 )

@@ -16,15 +16,15 @@ describe("mobile app association", () => {
         details: [
           {
             appID: "ABCDE12345.com.ewatrade.app",
-            paths: ["/r/*"],
+            paths: ["/r/*", "/s/*"],
           },
           {
             appID: "ABCDE12345.com.ewatrade.dev",
-            paths: ["/r/*"],
+            paths: ["/r/*", "/s/*"],
           },
           {
             appID: "ABCDE12345.com.ewatrade.preview",
-            paths: ["/r/*"],
+            paths: ["/r/*", "/s/*"],
           },
         ],
       },

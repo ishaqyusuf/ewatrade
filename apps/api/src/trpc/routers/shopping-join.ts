@@ -1,5 +1,9 @@
 import { hashAccountPassword } from "@ewatrade/auth"
 import {
+  consumeMobileAppleChallenge,
+  getMobileAppleChallenge,
+} from "@ewatrade/db/queries"
+import {
   ShoppingError,
   attachShoppingGuest,
   completeShoppingSecureChallenge,
@@ -12,9 +16,13 @@ import {
   removeShoppingCodeJoin,
   resolveShoppingCode,
   revokeShoppingCode,
+  secureShoppingGuestWithProvider,
 } from "@ewatrade/db/shopping"
 import { resolveLegalSignupChoice } from "@ewatrade/utils/legal-approval"
 import { z } from "zod"
+import { exchangeAppleAuthorizationCode } from "../../auth/apple-credentials"
+import { verifyAppleIdToken } from "../../auth/mobile-apple"
+import { verifyGoogleIdToken } from "../../auth/mobile-google"
 import {
   consumeShoppingScanBudget,
   presentResolvedCode,
@@ -262,6 +270,99 @@ export const shoppingSecureRouter = createTRPCRouter({
           passwordHash: input.password
             ? await hashAccountPassword(input.password)
             : null,
+        })
+      }),
+    ),
+  /**
+   * Secure in place with Google: links the verified Google identity to this
+   * shopper and takes its verified email. Later "Continue with Google" (login)
+   * on any phone opens the same account.
+   */
+  google: authenticatedProcedure
+    .input(z.object({ idToken: z.string().trim().min(20) }).strict())
+    .mutation(async ({ ctx, input }) => {
+      const profile = await verifyGoogleIdToken({ idToken: input.idToken })
+      return mapShopping(() =>
+        secureShoppingGuestWithProvider(ctx.db, {
+          userId: ctx.session.user.id,
+          provider: "google",
+          providerAccountId: profile.sub,
+          email: profile.email,
+          idToken: input.idToken,
+        }),
+      )
+    }),
+  /**
+   * Secure in place with Apple. Get `challengeId` + nonce from
+   * `auth.createMobileAppleChallenge`, sign in with Apple using the nonce,
+   * then send the identity token and authorization code here.
+   */
+  apple: authenticatedProcedure
+    .input(
+      z
+        .object({
+          challengeId: z.string().uuid(),
+          idToken: z.string().trim().min(20),
+          authorizationCode: z.string().min(1).max(4096),
+        })
+        .strict(),
+    )
+    .mutation(({ ctx, input }) =>
+      mapShopping(async () => {
+        const challenge = await getMobileAppleChallenge(
+          ctx.db,
+          input.challengeId,
+        )
+        if (!challenge)
+          throw new ShoppingError(
+            "VERIFICATION_FAILED",
+            "Apple sign-in expired. Please try again.",
+          )
+        let verified: {
+          sub: string
+          aud: string
+          email?: string
+          encryptedRefreshToken: string
+        }
+        try {
+          const profile = await verifyAppleIdToken({
+            idToken: input.idToken,
+            nonce: challenge.value,
+          })
+          const tokens = await exchangeAppleAuthorizationCode(
+            input.authorizationCode,
+            profile.aud,
+          )
+          const exchanged = await verifyAppleIdToken({
+            idToken: tokens.idToken,
+            nonce: challenge.value,
+          })
+          if (exchanged.sub !== profile.sub || exchanged.aud !== profile.aud)
+            throw new Error("Apple authorization code identity mismatch.")
+          await consumeMobileAppleChallenge(
+            ctx.db,
+            input.challengeId,
+            challenge.value,
+          )
+          verified = {
+            sub: profile.sub,
+            aud: profile.aud,
+            email: profile.email ?? exchanged.email,
+            encryptedRefreshToken: tokens.encryptedRefreshToken,
+          }
+        } catch {
+          throw new ShoppingError(
+            "VERIFICATION_FAILED",
+            "Apple sign-in could not be verified. Try again or use email.",
+          )
+        }
+        return secureShoppingGuestWithProvider(ctx.db, {
+          userId: ctx.session.user.id,
+          provider: "apple",
+          providerAccountId: verified.sub,
+          email: verified.email,
+          encryptedRefreshToken: verified.encryptedRefreshToken,
+          clientId: verified.aud,
         })
       }),
     ),

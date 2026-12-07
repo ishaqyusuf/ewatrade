@@ -1,4 +1,5 @@
-const storeEntryPaths = ["/r/*"] as const
+/** Store chat entries (/r) and Shopping access codes (/s). */
+const storeEntryPaths = ["/r/*", "/s/*"] as const
 
 function commaSeparated(value: string | undefined) {
   return (value ?? "")

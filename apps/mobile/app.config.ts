@@ -297,6 +297,11 @@ const config: ExpoConfig = {
             pathPrefix: "/r/",
             scheme: "https",
           },
+          {
+            host: customerChatHost,
+            pathPrefix: "/s/",
+            scheme: "https",
+          },
         ],
       },
     ],
