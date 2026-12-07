@@ -110,6 +110,11 @@ const reads = new Set([
   "inventory.offeringAvailability",
   "inventory.configuredOfferingAvailability",
   // Storefront requests: repository rechecks the member's current Store scope.
+  // Product reviews: scoped staff read only; replies and hides stay with Owners and Admins.
+  "productReviews.overview",
+  "productReviews.list",
+  "productReviews.get",
+  "productReviews.itemSummary",
   "storefrontRequests.counts",
   "storefrontRequests.orders",
   "storefrontRequests.order",

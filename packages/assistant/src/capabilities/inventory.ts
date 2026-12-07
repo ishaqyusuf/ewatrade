@@ -108,6 +108,11 @@ formOnly(
   "The business logo is an Owner/Admin Settings → Logo form: upload or photo, budgeted AI ideas and clean-up, side-by-side previews, then an explicit Use this logo. It adds no assistant tool, provider configuration or publication authority.",
   ["businessLogo.*"],
 )
+formOnly(
+  "platform",
+  "Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority.",
+  ["productReviews.*"],
+)
 
 // Catalog
 formOnly(

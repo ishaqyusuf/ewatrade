@@ -6,10 +6,10 @@ Tickets refer to the Brain plan `.brain/plans/2026-10-09-assistant-business-oper
 
 ## Summary
 
-- Router procedures: 915 (712 merchant, 203 public/account/internal)
+- Router procedures: 923 (720 merchant, 203 public/account/internal)
 - Merchant supported by a capability: 190
 - Merchant planned: 143
-- Merchant form-only: 265
+- Merchant form-only: 273
 - Merchant excluded: 114
 - Capabilities: 175 (90 read, 1 draft, 84 write)
 
@@ -474,6 +474,14 @@ track conversational evaluation separately from these source test links.
 | `businessLogo.generate` | mutation | Owner/Admin only | platform | form_only | The business logo is an Owner/Admin Settings → Logo form: upload or photo, budgeted AI ideas and clean-up, side-by-side previews, then an explicit Use this logo. It adds no assistant tool, provider configuration or publication authority. |
 | `businessLogo.remove` | mutation | Owner/Admin only | platform | form_only | The business logo is an Owner/Admin Settings → Logo form: upload or photo, budgeted AI ideas and clean-up, side-by-side previews, then an explicit Use this logo. It adds no assistant tool, provider configuration or publication authority. |
 | `businessLogo.state` | query | Owner/Admin only | platform | form_only | The business logo is an Owner/Admin Settings → Logo form: upload or photo, budgeted AI ideas and clean-up, side-by-side previews, then an explicit Use this logo. It adds no assistant tool, provider configuration or publication authority. |
+| `productReviews.get` | query | read | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
+| `productReviews.hide` | mutation | Owner/Admin only | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
+| `productReviews.itemSummary` | query | read | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
+| `productReviews.list` | query | read | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
+| `productReviews.overview` | query | read | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
+| `productReviews.removeReply` | mutation | Owner/Admin only | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
+| `productReviews.reply` | mutation | Owner/Admin only | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
+| `productReviews.unhide` | mutation | Owner/Admin only | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
 | `businessNotifications.archive` | mutation | read | platform | form_only | Own alert preferences and receipt state stay in the personal inbox until a dedicated confirmed assistant flow is built. |
 | `businessNotifications.listMine` | query | read | platform | planned | S05 |
 | `businessNotifications.markAllRead` | mutation | read | platform | form_only | Own alert preferences and receipt state stay in the personal inbox until a dedicated confirmed assistant flow is built. |

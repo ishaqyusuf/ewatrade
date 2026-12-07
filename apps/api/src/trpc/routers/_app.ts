@@ -29,6 +29,7 @@ import { ordersRouter } from "./orders"
 import { prescriptionAccessRouter } from "./prescription-access"
 import { prescriptionsRouter } from "./prescriptions"
 import { productAssistantRouter } from "./product-assistant"
+import { productReviewsRouter } from "./product-reviews"
 import { qaAccessRouter, qaPhoneAccessRouter } from "./qa-access"
 import { qaMaintenanceRouter } from "./qa-maintenance"
 import { qaToolsRouter } from "./qa-tools"
@@ -107,6 +108,7 @@ export const appRouter = createTRPCRouter({
   businessLogo: businessLogoRouter,
   stores: storesRouter,
   storefront: storefrontRouter,
+  productReviews: productReviewsRouter,
 })
 
 export type AppRouter = typeof appRouter
