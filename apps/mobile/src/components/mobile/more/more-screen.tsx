@@ -27,6 +27,7 @@ import {
   buildAdminMoreSections,
   canAccessAdminTabs,
 } from "@/lib/admin-navigation"
+import { isShoppingErrandEnabled } from "@/lib/feature-flags"
 import { getMobileRoleLabel, normalizeMobileRole } from "@/lib/mobile-roles"
 import { getPlan } from "@/lib/retail-ops-subscription"
 import { type ThemeOverride, setThemeOverride } from "@/lib/theme-preference"
@@ -138,6 +139,7 @@ function MoreContent({
             ? getPlan(planSnapshot.subscription.planId).features
             : undefined,
           role,
+          shoppingAccessEnabled: isShoppingErrandEnabled(),
           staffAccessMode: auth.profile?.staffAccessMode,
           websiteDomainsEnabled: domainsAvailability.data?.enabled === true,
         })

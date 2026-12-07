@@ -23,6 +23,7 @@ export type AdminTabDefinition = {
 
 export type AdminMoreItemId =
   | "inventory"
+  | "shopping-access"
   | "analytics"
   | "payments-received"
   | "finance"
@@ -147,9 +148,12 @@ export function buildAdminMoreSections({
   availability,
   planFeatures,
   role,
+  shoppingAccessEnabled = false,
   staffAccessMode,
   websiteDomainsEnabled = false,
 }: {
+  /** Shopping errand app flag (isShoppingErrandEnabled). */
+  shoppingAccessEnabled?: boolean
   availability: MobileWorkspaceFeatureAvailability
   /** Unknown (offline or unread) plans are not gated here. */
   planFeatures?: readonly RetailOpsPlanFeature[]
@@ -262,6 +266,16 @@ export function buildAdminMoreSections({
       id: "whatsapp-messages",
       label: "WhatsApp messages",
     })
+    if (shoppingAccessEnabled)
+      storeItems.push({
+        action: {
+          href: "/shopping-access" as LinkProps["href"],
+          kind: "route",
+        },
+        icon: "ShoppingBag",
+        id: "shopping-access",
+        label: "Shopping access",
+      })
     if (websiteDomainsEnabled)
       storefrontItems.push({
         action: {
