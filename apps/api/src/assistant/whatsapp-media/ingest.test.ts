@@ -111,6 +111,8 @@ function harness() {
         return { storagePath: "private/path" }
       },
       read: async () => original,
+      readThumbnail: async () => null,
+      writeThumbnail: async () => undefined,
       remove: async () => {
         events.push("remove")
       },

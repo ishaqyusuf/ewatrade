@@ -5,6 +5,7 @@ import {
   markCommercialOrderAttachmentUploaded,
   readCommercialOrderAttachment,
 } from "@ewatrade/db/queries"
+import { attachmentContentEtag } from "@ewatrade/private-media/attachment-thumbnails"
 import { PrivateObjectStorageError } from "@ewatrade/private-media/object-storage"
 import {
   ORDER_ATTACHMENT_MAX_BYTES,
@@ -28,6 +29,14 @@ import { z } from "zod"
 import { createTRPCContext, resolveProtectedTenantContext } from "../trpc/init"
 import { orderScope } from "../trpc/order-scope"
 import { assertCanOperateOrders } from "../trpc/routers/orders"
+import {
+  attachmentBytesResponse,
+  attachmentNotModified,
+  attachmentThumbnailResponse,
+  matchesAttachmentEtag,
+  parseAttachmentContentVariant,
+  storeAttachmentThumbnail,
+} from "../utils/private-attachment-media"
 
 const attachmentIdSchema = z.string().min(1).max(64)
 
@@ -175,19 +184,32 @@ export function registerOrderAttachmentRoutes(
           "UPLOAD_EXPIRED",
           "This upload expired. Attach the file again.",
         )
+      if (row.kind === "IMAGE")
+        await storeAttachmentThumbnail(storage, {
+          target: target(row),
+          bytes,
+          contentType: row.contentType,
+        })
       return context.json({ attachmentId: row.id, status: "READY" })
     } catch (error) {
       return mapError(context, error)
     }
   })
 
-  /** Team members' view of an order photo or PDF; never public or cached. */
+  /**
+   * Team members' view of an order photo or PDF, or with `?variant=thumbnail`
+   * a ≈320 px WebP of a photo. Authorized on every request; the bytes never
+   * change, so only the caller's browser may cache them.
+   */
   app.get("/api/orders/attachments/:attachmentId/content", async (context) => {
     try {
       const attachmentId = attachmentIdSchema.safeParse(
         context.req.param("attachmentId"),
       )
-      if (!attachmentId.success)
+      const variant = parseAttachmentContentVariant(
+        context.req.query("variant"),
+      )
+      if (!attachmentId.success || !variant)
         return refuse(context, 400, "BAD_REQUEST", "Invalid file.")
       const { db, tenantId, dataClassification, scope } = await admit(context)
       const row = await readCommercialOrderAttachment(db, {
@@ -202,20 +224,25 @@ export function registerOrderAttachmentRoutes(
           "NOT_READY",
           "This file is still uploading.",
         )
+      if (variant === "thumbnail" && row.kind !== "IMAGE")
+        return refuse(context, 404, "NO_THUMBNAIL", "This file has no preview.")
       if (row.kind === "VIDEO")
         return await streamVideo(context, row, dataClassification)
-      const bytes = await createOrderAttachmentStorage(dataClassification).read(
-        { target: target(row) },
-      )
-      return new Response(Uint8Array.from(bytes), {
-        headers: {
-          "Content-Type": row.contentType,
-          "Content-Length": String(bytes.byteLength),
-          "Content-Disposition": "inline",
-          "Cache-Control": "private, no-store",
-          "X-Content-Type-Options": "nosniff",
-          "Content-Security-Policy": "default-src 'none'; sandbox",
-        },
+      const etag = attachmentContentEtag(row.contentDigest, variant)
+      if (matchesAttachmentEtag(context.req.header("if-none-match"), etag))
+        return attachmentNotModified(etag)
+      const storage = createOrderAttachmentStorage(dataClassification)
+      if (variant === "thumbnail")
+        return await attachmentThumbnailResponse(context, storage, {
+          target: target(row),
+          contentDigest: row.contentDigest,
+          contentType: row.contentType,
+        })
+      const bytes = await storage.read({ target: target(row) })
+      return attachmentBytesResponse({
+        bytes,
+        contentType: row.contentType,
+        etag,
       })
     } catch (error) {
       return mapError(context, error)

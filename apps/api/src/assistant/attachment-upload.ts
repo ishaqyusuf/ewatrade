@@ -10,6 +10,7 @@ import {
   acceptsAssistantAttachmentBytes,
   assistantAttachmentStoragePath,
 } from "@ewatrade/private-media/assistant-attachments"
+import { attachmentContentEtag } from "@ewatrade/private-media/attachment-thumbnails"
 import { PrivateObjectStorageError } from "@ewatrade/private-media/object-storage"
 import {
   VerifiedUploadError,
@@ -23,6 +24,14 @@ import type { Context } from "hono"
 import { parseBuffer } from "music-metadata"
 import { z } from "zod"
 import { createTRPCContext, resolveProtectedTenantContext } from "../trpc/init"
+import {
+  attachmentBytesResponse,
+  attachmentNotModified,
+  attachmentThumbnailResponse,
+  matchesAttachmentEtag,
+  parseAttachmentContentVariant,
+  storeAttachmentThumbnail,
+} from "../utils/private-attachment-media"
 import { assistantAnalyticsContext } from "./analytics"
 import { requireAssistantAttachmentScope } from "./attachment-scope"
 import {
@@ -214,6 +223,12 @@ export function registerAssistantAttachmentRoutes(
             "This recording was removed or its upload expired.",
           )
         }
+        if (row.kind === "IMAGE")
+          await storeAttachmentThumbnail(storage, {
+            target,
+            bytes,
+            contentType: row.contentType,
+          })
         if (!readyGeneralImage) {
           // Stored and recorded: a dispatch failure is recovered by the sweep.
           await enqueueAssistantAttachmentProcessing(
@@ -231,7 +246,12 @@ export function registerAssistantAttachmentRoutes(
     },
   )
 
-  /** Owner preview of their own photo or voice note; never public or cached. */
+  /**
+   * Owner preview of their own photo or voice note, or with
+   * `?variant=thumbnail` a ≈320 px WebP of a photo (HEIC included).
+   * Authorized on every request; the bytes never change, so only the
+   * caller's browser may cache them.
+   */
   app.get(
     "/api/assistant/attachments/:attachmentId/content",
     async (context) => {
@@ -239,29 +259,37 @@ export function registerAssistantAttachmentRoutes(
         const attachmentId = attachmentIdSchema.safeParse(
           context.req.param("attachmentId"),
         )
-        if (!attachmentId.success)
+        const variant = parseAttachmentContentVariant(
+          context.req.query("variant"),
+        )
+        if (!attachmentId.success || !variant)
           return refuse(context, 400, "BAD_REQUEST", "Invalid file.")
         const { db, scope } = await admit(context)
         const row = await readAssistantAttachment(db, scope, attachmentId.data)
         if (
           row.retentionUntil.getTime() <= Date.now() ||
           !row.storagePath ||
-          !["IMAGE", "AUDIO"].includes(row.kind) ||
-          ["image/heic", "image/heif"].includes(row.contentType)
+          (variant === "thumbnail"
+            ? row.kind !== "IMAGE"
+            : !["IMAGE", "AUDIO"].includes(row.kind) ||
+              ["image/heic", "image/heif"].includes(row.contentType))
         )
           return refuse(context, 404, "NO_PREVIEW", "No preview for this file.")
-        const bytes = await setupAttachmentStorage(
-          scope.dataClassification,
-        ).read({ target: setupAttachmentTarget(row) })
-        return new Response(Uint8Array.from(bytes), {
-          headers: {
-            "Content-Type": row.contentType,
-            "Content-Length": String(bytes.byteLength),
-            "Content-Disposition": "inline",
-            "Cache-Control": "private, no-store",
-            "X-Content-Type-Options": "nosniff",
-            "Content-Security-Policy": "default-src 'none'; sandbox",
-          },
+        const etag = attachmentContentEtag(row.contentDigest, variant)
+        if (matchesAttachmentEtag(context.req.header("if-none-match"), etag))
+          return attachmentNotModified(etag)
+        const storage = setupAttachmentStorage(scope.dataClassification)
+        if (variant === "thumbnail")
+          return await attachmentThumbnailResponse(context, storage, {
+            target: setupAttachmentTarget(row),
+            contentDigest: row.contentDigest,
+            contentType: row.contentType,
+          })
+        const bytes = await storage.read({ target: setupAttachmentTarget(row) })
+        return attachmentBytesResponse({
+          bytes,
+          contentType: row.contentType,
+          etag,
         })
       } catch (error) {
         return mapError(context, error)

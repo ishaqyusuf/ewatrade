@@ -371,7 +371,10 @@ for (const attachmentKind of ["DOCUMENT", "VIDEO"]) {
     )
     expect(response.status).toBe(200)
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes)
-    expect(response.headers.get("cache-control")).toBe("private, no-store")
+    // Videos stream uncached; other files are immutable, private-cacheable.
+    expect(response.headers.get("cache-control")).toBe(
+      kind === "VIDEO" ? "private, no-store" : "private, max-age=86400",
+    )
     expect(response.headers.get("x-content-type-options")).toBe("nosniff")
     expect(calls).not.toContain("fresh-plan")
     expect(calls).toContain(

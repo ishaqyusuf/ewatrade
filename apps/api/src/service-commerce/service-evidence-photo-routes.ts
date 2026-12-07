@@ -5,6 +5,7 @@ import {
   markServiceEvidencePhotoUploaded,
   readServiceEvidenceFile,
 } from "@ewatrade/db/queries"
+import { attachmentContentEtag } from "@ewatrade/private-media/attachment-thumbnails"
 import { PrivateObjectStorageError } from "@ewatrade/private-media/object-storage"
 import {
   SERVICE_EVIDENCE_PHOTO_MAX_BYTES,
@@ -23,6 +24,14 @@ import type { Context } from "hono"
 import { z } from "zod"
 import { createTRPCContext, resolveProtectedTenantContext } from "../trpc/init"
 import { assertServiceOperator } from "../trpc/routers/service-permissions"
+import {
+  attachmentBytesResponse,
+  attachmentNotModified,
+  attachmentThumbnailResponse,
+  matchesAttachmentEtag,
+  parseAttachmentContentVariant,
+  storeAttachmentThumbnail,
+} from "../utils/private-attachment-media"
 
 const evidenceIdSchema = z.string().min(1).max(64)
 
@@ -147,19 +156,31 @@ export function registerServiceEvidencePhotoRoutes(
         storageStoreId: storage.storeId,
         tenantId,
       })
+      await storeAttachmentThumbnail(storage, {
+        target: target(row),
+        bytes,
+        contentType: row.contentType,
+      })
       return context.json({ evidenceId: row.id, status: "AVAILABLE" })
     } catch (error) {
       return mapError(context, error)
     }
   })
 
-  /** Team members' view of a job photo; never public or cached. */
+  /**
+   * Team members' view of a job photo, or with `?variant=thumbnail` a ≈320 px
+   * WebP. Authorized on every request; the bytes never change, so only the
+   * caller's browser may cache them.
+   */
   app.get("/api/services/evidence/:evidenceId/content", async (context) => {
     try {
       const evidenceId = evidenceIdSchema.safeParse(
         context.req.param("evidenceId"),
       )
-      if (!evidenceId.success)
+      const variant = parseAttachmentContentVariant(
+        context.req.query("variant"),
+      )
+      if (!evidenceId.success || !variant)
         return refuse(context, 400, "BAD_REQUEST", "Invalid photo.")
       const { db, tenantId, dataClassification } = await admit(context)
       const row = await readServiceEvidenceFile(db, {
@@ -173,18 +194,21 @@ export function registerServiceEvidencePhotoRoutes(
           "NOT_READY",
           "This photo is still uploading.",
         )
-      const bytes = await createServiceEvidenceStorage(dataClassification).read(
-        { target: target(row) },
-      )
-      return new Response(Uint8Array.from(bytes), {
-        headers: {
-          "Content-Type": row.contentType,
-          "Content-Length": String(bytes.byteLength),
-          "Content-Disposition": "inline",
-          "Cache-Control": "private, no-store",
-          "X-Content-Type-Options": "nosniff",
-          "Content-Security-Policy": "default-src 'none'; sandbox",
-        },
+      const etag = attachmentContentEtag(row.contentDigest, variant)
+      if (matchesAttachmentEtag(context.req.header("if-none-match"), etag))
+        return attachmentNotModified(etag)
+      const storage = createServiceEvidenceStorage(dataClassification)
+      if (variant === "thumbnail")
+        return await attachmentThumbnailResponse(context, storage, {
+          target: target(row),
+          contentDigest: row.contentDigest,
+          contentType: row.contentType,
+        })
+      const bytes = await storage.read({ target: target(row) })
+      return attachmentBytesResponse({
+        bytes,
+        contentType: row.contentType,
+        etag,
       })
     } catch (error) {
       return mapError(context, error)
