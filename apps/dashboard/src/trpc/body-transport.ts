@@ -6,7 +6,12 @@
  * reports as "Unexpected end of JSON input". These go in a POST body instead
  * (the API already allows tRPC method override). Exact path and type only.
  */
-const BODY_QUERIES = new Set(["storefront.preview"])
+const BODY_QUERIES = new Set([
+  "storefront.preview",
+  // Item name, description (up to 4,000 characters) and category for the
+  // suggested-images tool call; kept out of URLs and access logs.
+  "catalog.aiImages.suggestions",
+])
 
 export function isBodyTransportQuery(op: { path: string; type: string }) {
   return op.type === "query" && BODY_QUERIES.has(op.path)

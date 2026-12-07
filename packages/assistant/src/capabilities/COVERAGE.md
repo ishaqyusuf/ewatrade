@@ -6,10 +6,10 @@ Tickets refer to the Brain plan `.brain/plans/2026-10-09-assistant-business-oper
 
 ## Summary
 
-- Router procedures: 923 (720 merchant, 203 public/account/internal)
+- Router procedures: 925 (722 merchant, 203 public/account/internal)
 - Merchant supported by a capability: 190
 - Merchant planned: 143
-- Merchant form-only: 273
+- Merchant form-only: 275
 - Merchant excluded: 114
 - Capabilities: 175 (90 read, 1 draft, 84 write)
 
@@ -507,6 +507,8 @@ track conversational evaluation separately from these source test links.
 | `catalog.aiImages.start` | mutation | catalog | catalog | form_only | Photo capture, upload, AI generation and refinement belong to the product form; model tools cannot spend generation allowance. |
 | `catalog.aiImages.startBatch` | mutation | catalog | catalog | form_only | Photo capture, upload, AI generation and refinement belong to the product form; model tools cannot spend generation allowance. |
 | `catalog.aiImages.state` | query | catalog | catalog | form_only | Photo capture, upload, AI generation and refinement belong to the product form; model tools cannot spend generation allowance. |
+| `catalog.aiImages.suggestions` | query | catalog | catalog | form_only | Photo capture, upload, AI generation and refinement belong to the product form; model tools cannot spend generation allowance. |
+| `catalog.aiImages.useSuggestion` | mutation | catalog | catalog | form_only | Photo capture, upload, AI generation and refinement belong to the product form; model tools cannot spend generation allowance. |
 | `catalog.aiImages.versions` | query | catalog | catalog | form_only | Photo capture, upload, AI generation and refinement belong to the product form; model tools cannot spend generation allowance. |
 | `catalog.archiveItem` | mutation | catalog | catalog | form_only | Dashboard item sheet's whole-item archive (behind a confirm that names the item) and its restore; the assistant drafts unit and variant archives (catalog.archive). |
 | `catalog.archiveOffering` | mutation | catalog | catalog | supported | catalog.archive |

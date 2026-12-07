@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "2026-12-07-catalog-image-suggestions",
+  "tickets": ["H01", "H02"],
+  "summary": "Suggested images on the dashboard Images editor: public AI-generated catalog images (generations, not refinements of real photos) are matched to the merchant's item name, description and category by a category/keyword query, then a forced suggest_images tool call picks IDs; the merchant can preview and add a copy, or still Generate with AI.",
+  "capabilities": [],
+  "procedures": [
+    {
+      "path": "catalog.aiImages.suggestions",
+      "status": "form_only",
+      "reason": "Page data for the Images editor's Suggested images section; it reads the item fields being edited on the form, so the assistant has no separate read."
+    },
+    {
+      "path": "catalog.aiImages.useSuggestion",
+      "status": "form_only",
+      "reason": "Copies a previewed suggested image into the item being edited; the merchant picks the image visually, so it stays a form action."
+    }
+  ],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/catalog-ai-image-generation.md"
+    },
+    {
+      "topic": "api",
+      "status": "local_only",
+      "path": ".brain/api/endpoints.md"
+    },
+    {
+      "topic": "capability",
+      "status": "updated",
+      "path": "packages/assistant/src/capabilities/COVERAGE.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "apps/api/src/catalog/ai-image-suggestions.test.ts",
+      "executed": true,
+      "result": "Suggestion tests pass (5): offered IDs only, in model order, no call without candidates, malformed tool input rejected, rehearsal cap, search words."
+    },
+    {
+      "kind": "test",
+      "path": "apps/dashboard/src/trpc/body-transport.test.ts",
+      "executed": true,
+      "result": "Body transport test passes with catalog.aiImages.suggestions sent as POST."
+    }
+  ]
+}

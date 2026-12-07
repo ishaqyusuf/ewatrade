@@ -14,7 +14,7 @@ import { CatalogAiError } from "./policy"
 
 // This is the private review surface for delivered output. Use the same
 // retained asset and exact approved bytes as Catalog, including removal checks.
-function retainedCatalogAiImages() {
+export function retainedCatalogAiImages() {
   const { storeId } = catalogPhotoStorageIdentity("LIVE")
   return Prisma.sql`
     FROM "CatalogAiImageJob" j

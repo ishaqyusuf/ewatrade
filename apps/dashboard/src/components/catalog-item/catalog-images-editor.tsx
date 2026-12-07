@@ -25,6 +25,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useId, useRef, useState } from "react"
 import { CatalogIllustrationPicker } from "./catalog-illustration-picker"
 import { CatalogIllustrationPreview } from "./catalog-illustration-preview"
+import { CatalogImageSuggestions } from "./catalog-image-suggestions"
 import { CatalogPhotoGalleryDialog } from "./catalog-photo-gallery-dialog"
 import { CatalogPhotoPreview } from "./catalog-photo-preview"
 
@@ -96,10 +97,31 @@ export function CatalogImagesEditor({
     trpc.catalog.photos.createIntent.mutationOptions(),
   )
   const reuse = useMutation(trpc.catalog.photos.reuse.mutationOptions())
+  const adoptSuggestion = useMutation(
+    trpc.catalog.aiImages.useSuggestion.mutationOptions(),
+  )
+  // Suggestions are chosen once per set of item facts, not on every image
+  // change; images the item had when Images opened are excluded server-side.
+  const [openedWith] = useState(assetIds)
+  const [hiddenSuggestions, setHiddenSuggestions] = useState<string[]>([])
+  const suggestions = useQuery(
+    trpc.catalog.aiImages.suggestions.queryOptions(
+      { storeId, facts, assetIds: openedWith },
+      {
+        enabled: !!storeId && !!facts.name.trim() && !disabled,
+        staleTime: 10 * 60_000,
+        retry: false,
+      },
+    ),
+  )
+  const suggestedIds = (suggestions.data?.assetIds ?? []).filter(
+    (id) => !hiddenSuggestions.includes(id),
+  )
   const removeVersion = useMutation(
     trpc.catalog.aiImages.deleteRefinement.mutationOptions(),
   )
-  const busy = uploading || ai.busy || removeVersion.isPending
+  const busy =
+    uploading || ai.busy || removeVersion.isPending || adoptSuggestion.isPending
   useEffect(() => {
     onBusyChange?.(busy)
     return () => onBusyChange?.(false)
@@ -197,6 +219,25 @@ export function CatalogImagesEditor({
         )
     } finally {
       if (active.current.mounted) setUploading(false)
+    }
+  }
+  async function addSuggestion(suggestedAssetId: string) {
+    if (disabled || busy || selected.current.length >= 8) return
+    setError(null)
+    try {
+      const result = await adoptSuggestion.mutateAsync({
+        storeId,
+        assetId: suggestedAssetId,
+        clientOperationId: `images-suggestion:${crypto.randomUUID()}`,
+      })
+      assertCurrent()
+      setHiddenSuggestions((list) => [...list, suggestedAssetId])
+      change([...selected.current, result.assetId])
+    } catch (error) {
+      if (active.current.mounted)
+        setError(
+          error instanceof Error ? error.message : "Image could not be added.",
+        )
     }
   }
   async function deleteRefinement() {
@@ -397,13 +438,33 @@ export function CatalogImagesEditor({
         }}
       />
       <section className="space-y-3 rounded-2xl border bg-card p-4">
-        <div>
-          <h3 className="text-sm font-semibold">✧ Create a new image</h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Uses your {facts.kind === "SERVICE" ? "service" : "product"}{" "}
-            details.
-          </p>
-        </div>
+        {(suggestions.isFetching && !suggestions.data) ||
+        suggestedIds.length > 0 ? (
+          <>
+            <CatalogImageSuggestions
+              storeId={storeId}
+              assetIds={suggestedIds}
+              loading={suggestions.isFetching && !suggestions.data}
+              disabled={disabled || busy || assetIds.length >= 8}
+              itemName={facts.name || "this item"}
+              onUse={(id) => void addSuggestion(id)}
+              onUnavailable={(id) =>
+                setHiddenSuggestions((list) => [...list, id])
+              }
+            />
+            <div className="flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+              Not quite right?
+            </div>
+          </>
+        ) : (
+          <div>
+            <h3 className="text-sm font-semibold">✧ Create a new image</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Uses your {facts.kind === "SERVICE" ? "service" : "product"}{" "}
+              details.
+            </p>
+          </div>
+        )}
         <Button
           type="button"
           className="w-full rounded-xl"

@@ -1217,7 +1217,11 @@ export async function recordAssistantMessageUsageInTransaction(
     actorUserId: string
     provider: string
     model: string
-    requestClass: "opening" | "welcome" | "customer_message"
+    requestClass:
+      | "opening"
+      | "welcome"
+      | "customer_message"
+      | "catalog_image_suggestion"
     outcome: "success" | "failed" | "fallback"
     inputTokens?: number
     outputTokens?: number

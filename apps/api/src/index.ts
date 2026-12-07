@@ -42,7 +42,10 @@ import { registerPaystackSubscriptionWebhook } from "./billing/paystack-subscrip
 import { registerBillingProviderEventRoutes } from "./billing/provider-events"
 import { registerStoreNotificationRoutes } from "./billing/store-notifications"
 import { registerBusinessLogoRoutes } from "./business-logo/routes"
-import { registerCatalogPhotoPreviewRoutes } from "./catalog/photo-preview"
+import {
+  registerCatalogAiSuggestionPreviewRoutes,
+  registerCatalogPhotoPreviewRoutes,
+} from "./catalog/photo-preview"
 import { registerCatalogPublicPhotoRoutes } from "./catalog/photo-public"
 import { registerCatalogPhotoUploadRoutes } from "./catalog/photo-upload"
 import { registerAssistantTelegramRoutes } from "./communications/telegram-routes"
@@ -241,6 +244,7 @@ registerStoreNotificationRoutes(app)
 registerPaystackSubscriptionWebhook(app)
 registerCatalogPhotoUploadRoutes(app)
 registerCatalogPhotoPreviewRoutes(app)
+registerCatalogAiSuggestionPreviewRoutes(app)
 registerCatalogPublicPhotoRoutes(app)
 registerBusinessLogoRoutes(app)
 registerFinanceExpenseReceiptUploadRoutes(app)

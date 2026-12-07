@@ -1,10 +1,15 @@
-import { catalogPhotoStoragePath } from "@ewatrade/catalog/photo-contracts"
+import {
+  type CatalogPhotoScope,
+  type CatalogStoredPhoto,
+  catalogPhotoStoragePath,
+} from "@ewatrade/catalog/photo-contracts"
 import { processCatalogPhoto } from "@ewatrade/catalog/photo-processing"
 import { createLocalQaCatalogPhotoReviewProvider } from "@ewatrade/catalog/photo-qa-review"
 import { reviewCatalogPhoto } from "@ewatrade/catalog/photo-review"
 import { createCatalogPhotoStorageForScope } from "@ewatrade/catalog/photo-storage"
 import { uploadCatalogPhoto } from "@ewatrade/catalog/photo-upload"
 import type { PrismaClient } from "@ewatrade/db"
+import { readCatalogAiSuggestionTarget } from "@ewatrade/db/catalog-ai-images"
 import { getCatalogPhotoReuseSource } from "@ewatrade/db/catalog-photo-gallery"
 import { recordCatalogPhotoVerdict } from "@ewatrade/db/catalog-photo-lifecycle"
 import {
@@ -34,7 +39,58 @@ export async function reuseCatalogPhoto(
 ) {
   if (input.source.tenantId !== input.target.tenantId)
     throw new Error("Photo reuse must stay inside one business.")
-  const source = await getCatalogPhotoReuseSource(db, input.source)
+  return copyCatalogPhoto(db, {
+    target: input.target,
+    source: await getCatalogPhotoReuseSource(db, input.source),
+    clientOperationId: input.clientOperationId,
+    signal: input.signal,
+  })
+}
+
+/**
+ * Copies a suggested public AI image (any business, same data classification)
+ * onto a new private draft for this Item, through the same copy pipeline.
+ */
+export async function useCatalogAiSuggestion(
+  db: PrismaClient,
+  input: {
+    target: CatalogPhotoActorScope
+    assetId: string
+    clientOperationId: string
+    signal?: AbortSignal
+  },
+) {
+  const tenant = await db.tenant.findUniqueOrThrow({
+    where: { id: input.target.tenantId },
+    select: { dataClassification: true },
+  })
+  return copyCatalogPhoto(db, {
+    target: input.target,
+    source: await readCatalogAiSuggestionTarget(db, {
+      assetId: input.assetId,
+      dataClassification: tenant.dataClassification,
+    }),
+    clientOperationId: input.clientOperationId,
+    signal: input.signal,
+  })
+}
+
+type CatalogPhotoCopySource = {
+  photo: CatalogStoredPhoto
+  scope: CatalogPhotoScope
+  review: { displayDigest: string; policyVersion: string } | null
+}
+
+async function copyCatalogPhoto(
+  db: PrismaClient,
+  input: {
+    target: CatalogPhotoActorScope
+    source: CatalogPhotoCopySource
+    clientOperationId: string
+    signal?: AbortSignal
+  },
+) {
+  const { source } = input
   const intent = await createCatalogPhotoIntent(db, {
     ...input.target,
     clientOperationId: input.clientOperationId,
@@ -44,8 +100,7 @@ export async function reuseCatalogPhoto(
   })
   // A replayed command returns the copy it already made.
   if (intent.state !== "UPLOADING") return intent
-  const storage = createCatalogPhotoStorageForScope(source.scope)
-  const bytes = await storage.read({
+  const bytes = await createCatalogPhotoStorageForScope(source.scope).read({
     scope: source.scope,
     photo: source.photo,
     abortSignal: input.signal,
@@ -66,7 +121,7 @@ export async function reuseCatalogPhoto(
       signal: input.signal,
     }),
     target,
-    storage,
+    storage: createCatalogPhotoStorageForScope(target.scope),
     validate: async (photo) => {
       displayDigest = (await processCatalogPhoto(photo)).display.contentDigest
     },
@@ -79,10 +134,12 @@ export async function reuseCatalogPhoto(
       photo: {
         ...source.photo,
         assetId: intent.assetId,
+        tenantId: input.target.tenantId,
         storeId: input.target.storeId,
         storagePath: catalogPhotoStoragePath({
           ...source.photo,
           assetId: intent.assetId,
+          tenantId: input.target.tenantId,
           storeId: input.target.storeId,
         }),
       },

@@ -45,3 +45,18 @@ export const catalogAiDeleteVersionSchema = catalogAiVersionsSchema
     expectedVersionAssetIds: z.array(id).min(1).max(100),
   })
   .strict()
+export const catalogAiSuggestionsSchema = z
+  .object({
+    storeId: id.optional(),
+    facts: catalogAiFactsSchema,
+    /** The item's current images; matching bytes are not suggested again. */
+    assetIds: z.array(id).max(8).default([]),
+  })
+  .strict()
+export const catalogAiUseSuggestionSchema = z
+  .object({
+    storeId: id.optional(),
+    assetId: id,
+    clientOperationId: z.string().trim().min(8).max(160),
+  })
+  .strict()
