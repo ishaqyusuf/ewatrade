@@ -35,3 +35,12 @@ export function shouldUseFeatureFallback(
 export function isDevLikeMode() {
   return shouldUseFeatureFallback(["dev", "preview"])
 }
+
+/**
+ * Shopping errand PoC (runner trips). App-side gate only: local, dev and
+ * preview builds; production stays off. The business switch and the
+ * `shopping.trips` permission still come from `shopping.access`.
+ */
+export function isShoppingErrandEnabled() {
+  return isDevLikeMode() || getAppVariant() === "local"
+}
