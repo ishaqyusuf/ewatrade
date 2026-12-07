@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "id": "2026-12-07-product-reviews",
+  "tickets": ["H02"],
+  "summary": "Product reviews (storefront plan RV-01 to RV-05): verified buyers rate and review products on the storefront (product page, cards, write page, account); Owners and Admins reply, hide with a listed reason and show again from the dashboard Reviews page and the mobile Review screen; staff who handle orders can read.",
+  "capabilities": [],
+  "procedures": [
+    {
+      "path": "productReviews.get",
+      "status": "form_only",
+      "reason": "One review with its order, reply and hidden state for the dashboard review sheet and the mobile Review screen; the assistant has no review read."
+    },
+    {
+      "path": "productReviews.hide",
+      "status": "form_only",
+      "reason": "Hiding takes a buyer's public review off the store; it needs the review in front of the owner and a listed reason, so it stays a deliberate form."
+    },
+    {
+      "path": "productReviews.itemSummary",
+      "status": "form_only",
+      "reason": "Catalog item Reviews tab/section (average, by option bought, latest); page data only."
+    },
+    {
+      "path": "productReviews.list",
+      "status": "form_only",
+      "reason": "Reviews page and mobile list with To answer / Hidden / All filters; page data only."
+    },
+    {
+      "path": "productReviews.overview",
+      "status": "form_only",
+      "reason": "Online store Reviews row (average, count, low ratings to answer); page data only."
+    },
+    {
+      "path": "productReviews.removeReply",
+      "status": "form_only",
+      "reason": "Removes the business's public reply after a confirm on the review; no assistant tool for public customer-facing text."
+    },
+    {
+      "path": "productReviews.reply",
+      "status": "form_only",
+      "reason": "A public reply published under the buyer's review is written and checked by the owner in the reply box; no assistant publication authority."
+    },
+    {
+      "path": "productReviews.unhide",
+      "status": "form_only",
+      "reason": "Show on store again from the hidden review banner; a deliberate owner action on public content."
+    }
+  ],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/product-reviews.md"
+    },
+    {
+      "topic": "api",
+      "status": "local_only",
+      "path": ".brain/api/endpoints.md"
+    },
+    {
+      "topic": "permissions",
+      "status": "local_only",
+      "path": ".brain/api/permissions.md"
+    },
+    {
+      "topic": "capability",
+      "status": "updated",
+      "path": "packages/assistant/src/capabilities/COVERAGE.md"
+    },
+    {
+      "topic": "schema",
+      "status": "local_only",
+      "path": ".brain/database/schema.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "packages/db/src/queries/product-reviews.integration.test.ts",
+      "executed": true,
+      "result": "Reviews integration test passes (36 expects): eligibility, publish, edit, delete, hide/unhide, reply, edited flag and shop-order waiting list."
+    },
+    {
+      "kind": "test",
+      "path": "apps/api/src/trpc/routers/product-reviews.test.ts",
+      "executed": true,
+      "result": "productReviews router tests pass (4), including Owner/Admin-only writes."
+    },
+    {
+      "kind": "test",
+      "path": "apps/mobile/src/components/mobile/product-reviews/product-reviews-model.test.ts",
+      "executed": true,
+      "result": "Mobile reviews model tests pass (4): dates, online store row, reply/hide checks, conflicts."
+    }
+  ]
+}
