@@ -1,18 +1,11 @@
 import { BottomSearchFooter } from "@/components/mobile/bottom-search-footer"
-import {
-  ListCard,
-  RecordRow,
-  SectionHeader,
-} from "@/components/mobile/green-till/kit"
-import { Icon } from "@/components/ui/icon"
-import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
-import { useColors } from "@/hooks/use-color"
 import { useTRPC } from "@/trpc/client"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "expo-router"
 import { useEffect, useMemo, useState } from "react"
+import { FlatLead, FlatRow, FlatRows, FlatSection, useFlatColors } from "../flat"
 import { describePriceAge } from "./cart-model"
 import { shoppingCartHref } from "./shopping-home-screen"
 import { ShoppingScreen } from "./shopping-screen"
@@ -39,7 +32,7 @@ function visited(mall: LocalMall, now: number) {
 export function MallPickerScreen() {
   const router = useRouter()
   const trpc = useTRPC()
-  const colors = useColors()
+  const colors = useFlatColors()
   const { scopeKey, access } = useShoppingAccess()
   const scope = useShoppingScopeState(scopeKey)
   const [search, setSearch] = useState("")
@@ -81,76 +74,51 @@ export function MallPickerScreen() {
     router.canGoBack() ? router.back() : router.replace("/shopping" as never)
 
   return (
-    <View style={{ backgroundColor: colors.background, flex: 1 }}>
+    <View style={{ backgroundColor: colors.surface, flex: 1 }}>
       <ShoppingScreen
         closeLabel="Close mall picker"
+        flush
         kind="close"
         onClose={close}
         testID="shopping-mall-picker"
         title="Pick a mall"
       >
-        <Text
-          accessibilityRole="header"
-          className="mt-1 text-2xl font-extrabold tracking-tight [-rn-line-height:30] text-foreground"
-        >
-          Where are you shopping?
-        </Text>
         {malls.length ? (
           <>
-            <SectionHeader title={query ? "Malls" : "Recent malls"} />
-            <ListCard>
+            <FlatSection first title={query ? "Matches" : "Recent malls"} />
+            <FlatRows>
               {malls.map((mall) => (
-                <RecordRow
-                  avatar={{ icon: "Store", tint: "sky" }}
+                <FlatRow
                   key={mall.localMallId}
-                  meta={visited(mall, now)}
+                  lead={<FlatLead icon="Store" />}
                   onPress={() => pick(mall)}
+                  sub={visited(mall, now)}
                   testID={`shopping-mall-${mall.name}`}
                   title={mall.name}
                 />
               ))}
-            </ListCard>
+            </FlatRows>
           </>
-        ) : !query ? (
-          <Text className="text-base [-rn-line-height:22] text-muted-foreground">
-            {remote.isPending
-              ? "Loading malls…"
-              : "Type the mall's name below to add it."}
-          </Text>
         ) : (
-          <Text className="text-base [-rn-line-height:22] text-muted-foreground">
-            {`No mall called “${query}” yet.`}
+          <Text className="px-[18px] pt-4 text-[15px] [-rn-line-height:22] text-muted-foreground">
+            {query
+              ? `No mall called “${query}” yet.`
+              : remote.isPending
+                ? "Loading malls…"
+                : "Type the mall's name below to add it."}
           </Text>
         )}
         {query && !exact ? (
-          <View className="overflow-hidden rounded-[20px] bg-card shadow-sm">
-            <Pressable
-              accessibilityRole="button"
-              className="min-h-[62px] flex-row items-center gap-3 px-3.5 py-3"
-              haptic
+          <>
+            <View style={{ height: 16 }} />
+            <FlatRow
+              lead={<FlatLead icon="Plus" tone="gold" />}
               onPress={addNew}
+              sub="New mall · saved on this phone first"
               testID="shopping-add-mall"
-            >
-              <View className="size-[38px] items-center justify-center rounded-full bg-gold">
-                <Icon className="size-[18px] text-foreground" name="Plus" />
-              </View>
-              <View className="min-w-0 flex-1">
-                <Text
-                  className="text-base font-bold [-rn-line-height:22] text-foreground"
-                  numberOfLines={2}
-                >
-                  {`Add “${query}”`}
-                </Text>
-                <Text className="text-xs [-rn-line-height:20] text-muted-foreground">
-                  New mall · saved on this phone first
-                </Text>
-              </View>
-              <Icon
-                className="size-[18px] text-muted-foreground"
-                name="ChevronRight"
-              />
-            </Pressable>
-          </View>
+              title={`Add “${query}” as a new mall`}
+            />
+          </>
         ) : null}
         <View style={{ height: footerHeight }} />
       </ShoppingScreen>
