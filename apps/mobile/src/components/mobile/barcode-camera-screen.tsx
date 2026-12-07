@@ -97,7 +97,9 @@ export function BarcodeCameraScreen({
     setError("")
     let uri: string | undefined
     try {
-      const photo = await camera.current.takePictureAsync({ quality: 1 })
+      // A low-quality JPEG still reads a sharp label and is a fraction of
+      // the size; the photo is deleted right after the scan.
+      const photo = await camera.current.takePictureAsync({ quality: 0.5 })
       uri = photo?.uri
       if (!uri || !active.current) return
       const codes = distinctScannedBarcodes(

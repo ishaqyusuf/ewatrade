@@ -1,4 +1,5 @@
 import { requireOptionalNativeModule } from "expo"
+import { File } from "expo-file-system"
 import * as FileSystem from "expo-file-system/legacy"
 import { Platform } from "react-native"
 
@@ -39,6 +40,11 @@ function base64(bytes: Uint8Array) {
   return btoa(parts.join(""))
 }
 
+/** Bytes straight to an app cache file, without a base64 copy. */
+function writeCacheFile(uri: string, bytes: Uint8Array) {
+  new File(uri).write(bytes)
+}
+
 export async function deliverReceiptFile(
   file: ReceiptFile,
   action: "save" | "share",
@@ -47,7 +53,6 @@ export async function deliverReceiptFile(
   noun = "receipt",
 ) {
   assertCurrent()
-  const encoded = base64(file.bytes)
   if (
     action === "save" &&
     Platform.OS === "android" &&
@@ -60,9 +65,7 @@ export async function deliverReceiptFile(
     try {
       assertCurrent()
       const uri = `${directory}${file.filename}`
-      await FileSystem.writeAsStringAsync(uri, encoded, {
-        encoding: FileSystem.EncodingType.Base64,
-      })
+      writeCacheFile(uri, file.bytes)
       assertCurrent()
       const saved = await downloadSaver.saveToDownloads(
         uri,
@@ -90,7 +93,9 @@ export async function deliverReceiptFile(
     )
     try {
       assertCurrent()
-      await FileSystem.writeAsStringAsync(uri, encoded, {
+      // The folder-picker fallback (Android 9 and older) writes through the
+      // legacy API, which only takes text.
+      await FileSystem.writeAsStringAsync(uri, base64(file.bytes), {
         encoding: FileSystem.EncodingType.Base64,
       })
     } catch (error) {
@@ -115,9 +120,7 @@ export async function deliverReceiptFile(
   try {
     assertCurrent()
     const uri = `${directory}${file.filename}`
-    await FileSystem.writeAsStringAsync(uri, encoded, {
-      encoding: FileSystem.EncodingType.Base64,
-    })
+    writeCacheFile(uri, file.bytes)
     assertCurrent()
     await sharing.shareAsync(uri, {
       mimeType: file.mimeType,

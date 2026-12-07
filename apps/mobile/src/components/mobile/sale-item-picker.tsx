@@ -1,8 +1,9 @@
 import { Icon } from "@/components/ui/icon"
 import { Text } from "@/components/ui/text"
 import { cn } from "@/lib/utils"
+import { Image } from "expo-image"
 import { useState } from "react"
-import { Image, View } from "react-native"
+import { View } from "react-native"
 
 export type SaleOfferingChoice = {
   availableQuantity?: string
@@ -44,12 +45,20 @@ export function SaleItemAvatar({
 
   if (choice.imageUrl && failedImageUrl !== choice.imageUrl) {
     return (
-      <Image
-        accessibilityIgnoresInvertColors
-        className={avatarClassName}
-        onError={() => setFailedImageUrl(choice.imageUrl ?? null)}
-        source={{ uri: choice.imageUrl }}
-      />
+      <View className={cn(avatarClassName, "overflow-hidden bg-muted")}>
+        {/* expo-image decodes at the avatar's size and keeps a disk copy;
+            these are free-form links, so no smaller variant can be asked for. */}
+        <Image
+          accessibilityIgnoresInvertColors
+          cachePolicy="memory-disk"
+          contentFit="cover"
+          onError={() => setFailedImageUrl(choice.imageUrl ?? null)}
+          recyclingKey={choice.id}
+          source={{ uri: choice.imageUrl }}
+          style={{ height: "100%", width: "100%" }}
+          transition={150}
+        />
+      </View>
     )
   }
 

@@ -22,6 +22,15 @@ mock.module("expo", () => ({
     },
   }),
 }))
+mock.module("expo-file-system", () => ({
+  File: class {
+    write() {
+      events.push("write")
+      if (failWrite) throw new Error("Disk full")
+      afterWrite()
+    }
+  },
+}))
 mock.module("expo-file-system/legacy", () => ({
   cacheDirectory: "file:///receipt-test/",
   EncodingType: { Base64: "base64" },
