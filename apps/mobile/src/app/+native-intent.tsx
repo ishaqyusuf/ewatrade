@@ -9,6 +9,8 @@ import {
   resolveCustomerDeepLink,
 } from "@/lib/customer-deep-link"
 import { isShoppingErrandEnabled } from "@/lib/feature-flags"
+import { markWelcomeStepsSeen } from "@/lib/first-launch"
+import { linkBypassesWelcome } from "@/lib/first-launch-core"
 import { resolveGreenTillQaPath } from "@/lib/green-till-qa-link"
 import { resolveOnboardingContinuationLink } from "@/lib/onboarding-continuation-link"
 import {
@@ -22,11 +24,20 @@ import Constants from "expo-constants"
 let continuationAttempt = 0
 
 export async function redirectSystemPath({
+  initial,
   path,
 }: {
   initial: boolean
   path: string
 }) {
+  const resolved = await resolveSystemPath(path)
+  // A link that opened the app on first launch skips the welcome steps.
+  if (linkBypassesWelcome(initial, resolved))
+    await markWelcomeStepsSeen().catch(() => undefined)
+  return resolved
+}
+
+async function resolveSystemPath(path: string) {
   const greenTillQa = resolveGreenTillQaPath(
     path,
     __DEV__ && isDevelopmentAppVariant(),

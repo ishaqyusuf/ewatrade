@@ -156,6 +156,7 @@ const InitialLayout = ({
         <Stack.Screen name="index" options={gateOptions} />
         <Stack.Screen name="(customer)" options={gateOptions} />
         <Stack.Screen name="onboarding" options={gateOptions} />
+        <Stack.Screen name="welcome" options={gateOptions} />
         <Stack.Screen name="continue-onboarding" options={gateOptions} />
         <Stack.Screen name="assistant-response" options={gateOptions} />
         <Stack.Screen name="login" options={gateOptions} />

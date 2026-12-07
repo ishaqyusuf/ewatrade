@@ -1,4 +1,5 @@
 import { StartupSplash } from "@/components/mobile/startup-splash"
+import { FirstLaunchGate } from "@/components/mobile/welcome/first-launch-gate"
 import { useAuthContext } from "@/hooks/use-auth"
 import { getCustomerConversationSession } from "@/lib/customer-conversation-store"
 import {
@@ -103,7 +104,8 @@ export default function StartRoute() {
   }
 
   if (destination.kind === "login") {
-    return <Redirect href="/login" />
+    // First launch: shop handoff → /shop/continue, else welcome steps once.
+    return <FirstLaunchGate />
   }
 
   if (destination.kind === "no-access") return <Redirect href="/no-access" />
