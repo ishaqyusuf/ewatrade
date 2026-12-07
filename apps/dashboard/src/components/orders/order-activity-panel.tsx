@@ -41,6 +41,11 @@ function contentPath(attachmentId: string) {
   return `/api/orders/attachments/${encodeURIComponent(attachmentId)}/content`
 }
 
+/** ≈320 px WebP of an order photo, for tiles; the link opens the original. */
+function thumbnailPath(attachmentId: string) {
+  return `${contentPath(attachmentId)}?variant=thumbnail`
+}
+
 /** The note box at the foot of an order's Activity: text, photos, PDFs, videos. */
 export function OrderNoteComposer({ orderId }: { orderId: string }) {
   const attachments = useAttachmentAccess(orderId)
@@ -298,11 +303,15 @@ export function OrderNoteAttachments({
             rel="noreferrer"
             target="_blank"
           >
-            {/* Authenticated, uncached content; next/image cannot optimise it. */}
+            {/* Authenticated private content; next/image cannot optimise it. */}
             <img
               alt={attachment.originalFileName ?? "Order photo"}
               className="size-20 border border-border object-cover"
-              src={contentPath(attachment.id)}
+              decoding="async"
+              height={80}
+              loading="lazy"
+              src={thumbnailPath(attachment.id)}
+              width={80}
             />
           </a>
         ) : (

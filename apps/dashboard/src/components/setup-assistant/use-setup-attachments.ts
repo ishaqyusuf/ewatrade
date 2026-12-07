@@ -169,9 +169,11 @@ export function useSetupAttachments(input: {
           fileName: row.fileName,
           kind: row.kind,
           previewUrl:
-            row.kind === "AUDIO" || row.kind === "IMAGE"
+            row.kind === "AUDIO"
               ? `/api/assistant/attachments/${encodeURIComponent(row.id)}/content`
-              : null,
+              : row.kind === "IMAGE"
+                ? `/api/assistant/attachments/${encodeURIComponent(row.id)}/content?variant=thumbnail`
+                : null,
           phase: "reading" as const,
           attachmentId: row.id,
           summary: row.summary,

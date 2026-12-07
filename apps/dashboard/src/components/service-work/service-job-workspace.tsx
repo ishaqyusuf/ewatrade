@@ -67,6 +67,7 @@ import {
   JOB_PHOTO_ACCEPT,
   jobPhotoProblem,
   jobPhotoSource,
+  jobPhotoThumbnail,
   useJobPhotoUpload,
 } from "@/components/service-work/use-job-photo-upload"
 import { useJobQuickStep } from "@/components/service-work/use-job-quick-step"
@@ -804,12 +805,15 @@ function JobActivity({
                 rel="noreferrer"
                 target="_blank"
               >
-                {/* Authenticated, uncached content; next/image cannot optimise it. */}
+                {/* Authenticated private content; next/image cannot optimise it. */}
                 <img
                   alt={entry.label || "Job photo"}
                   className="h-24 w-32 rounded-[var(--ui-radius-item)] border border-border object-cover"
+                  decoding="async"
+                  height={96}
                   loading="lazy"
-                  src={jobPhotoSource(entry.id)}
+                  src={jobPhotoThumbnail(entry.id)}
+                  width={128}
                 />
               </a>
             ) : null}

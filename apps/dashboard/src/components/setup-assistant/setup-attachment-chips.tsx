@@ -47,10 +47,14 @@ export function AttachmentThumbnail({
   const [broken, setBroken] = useState(false)
   if (src && kind === "IMAGE" && !broken)
     return (
-      // Private, owner-only preview bytes: no image optimizer or cache.
+      // Private, owner-only preview bytes: no image optimizer.
       <img
         src={src}
         alt=""
+        decoding="async"
+        height={36}
+        loading="lazy"
+        width={36}
         onError={() => setBroken(true)}
         className={cn("size-9 shrink-0 rounded-md object-cover", className)}
       />
@@ -175,7 +179,7 @@ export function SetupSentAttachment({
       <AttachmentThumbnail
         src={
           data.kind === "IMAGE" && !data.expired
-            ? `/api/assistant/attachments/${encodeURIComponent(data.attachmentId)}/content`
+            ? `/api/assistant/attachments/${encodeURIComponent(data.attachmentId)}/content?variant=thumbnail`
             : null
         }
         kind={data.kind}

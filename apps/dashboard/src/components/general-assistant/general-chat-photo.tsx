@@ -4,9 +4,14 @@ import { Attachment01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useState } from "react"
 
-/** Owner-only bytes of a file sent in this chat; never public or cached. */
+/** Owner-only bytes of a file sent in this chat; never public. */
 export function chatAttachmentUrl(attachmentId: string) {
   return `/api/assistant/attachments/${encodeURIComponent(attachmentId)}/content`
+}
+
+/** ≈320 px WebP of a chat photo (HEIC included), for small squares. */
+export function chatAttachmentThumbnailUrl(attachmentId: string) {
+  return `${chatAttachmentUrl(attachmentId)}?variant=thumbnail`
 }
 
 /**
@@ -33,10 +38,12 @@ export function GeneralSentFile({
         rel="noreferrer"
         className="block max-w-[85%] overflow-hidden rounded-2xl border border-border"
       >
-        {/* Private preview bytes: no image optimizer or cache. */}
+        {/* Private preview bytes: no image optimizer. */}
         <img
           src={url}
           alt={file.fileName}
+          decoding="async"
+          loading="lazy"
           onError={() => setBroken(true)}
           className="block max-h-80 w-auto max-w-full sm:max-w-72"
         />
@@ -65,8 +72,12 @@ export function GeneralChatPhotoThumb({
   if (broken) return null
   return (
     <img
-      src={chatAttachmentUrl(attachmentId)}
+      src={chatAttachmentThumbnailUrl(attachmentId)}
       alt=""
+      decoding="async"
+      height={64}
+      loading="lazy"
+      width={64}
       onError={() => setBroken(true)}
       className={cn(
         "size-16 shrink-0 rounded-md border object-cover",

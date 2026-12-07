@@ -101,3 +101,8 @@ export function useJobPhotoUpload(jobId: string) {
 export function jobPhotoSource(evidenceId: string) {
   return `/api/services/evidence/${encodeURIComponent(evidenceId)}/content`
 }
+
+/** ≈320 px WebP of a job photo, for tiles; the link opens the original. */
+export function jobPhotoThumbnail(evidenceId: string) {
+  return `${jobPhotoSource(evidenceId)}?variant=thumbnail`
+}

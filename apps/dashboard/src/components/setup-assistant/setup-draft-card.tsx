@@ -139,7 +139,7 @@ export function SetupDraftCard({
           {photoId ? (
             <div className="mt-2 flex items-center gap-2">
               <AttachmentThumbnail
-                src={`/api/assistant/attachments/${encodeURIComponent(photoId)}/content`}
+                src={`/api/assistant/attachments/${encodeURIComponent(photoId)}/content?variant=thumbnail`}
                 kind="IMAGE"
               />
               <span className="text-[11px] text-muted-foreground">
