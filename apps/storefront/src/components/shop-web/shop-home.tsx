@@ -64,7 +64,7 @@ export function ShopHome({
   const router = useRouter()
   const device = useShopDevice()
   const { choice, remember } = useEntryChoice()
-  const download = useShopDownload(shop, device)
+  const download = useShopDownload(shop, device, () => remember("web"))
   const [guestSheet, setGuestSheet] = useState(false)
   const [keepSheet, setKeepSheet] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -404,13 +404,7 @@ function OnlineCatalog({
         <div className="grid">
           {catalog.items.map((item) => (
             <a key={item.id} className="pi" href={item.href}>
-              <span className="tile">
-                {item.photoUrl ? (
-                  <img src={item.photoUrl} alt="" loading="lazy" />
-                ) : (
-                  <span>{item.name.slice(0, 2).toUpperCase()}</span>
-                )}
-              </span>
+              <ItemTile name={item.name} photoUrl={item.photoUrl} />
               <b>{item.name}</b>
               <span className="price">
                 {item.priceMinor === null
@@ -491,5 +485,30 @@ function NotAvailable({ shop }: { shop: ShopView }) {
         ) : null}
       </ul>
     </section>
+  )
+}
+
+/** Photo, or the name's first letters when there is none or it fails. */
+function ItemTile({
+  name,
+  photoUrl,
+}: {
+  name: string
+  photoUrl: string | null
+}) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <span className="tile">
+      {photoUrl && !failed ? (
+        <img
+          src={photoUrl}
+          alt=""
+          loading="lazy"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span>{name.slice(0, 2).toUpperCase()}</span>
+      )}
+    </span>
   )
 }

@@ -196,7 +196,12 @@ type DownloadState =
  * finds the shop), then the App Store; Android opens Google Play with the
  * referrer, which the app reads on first launch.
  */
-export function useShopDownload(shop: ShopView, device: ShopDevice | null) {
+export function useShopDownload(
+  shop: ShopView,
+  device: ShopDevice | null,
+  /** "Continue on the web instead": the shopper picked the web after all. */
+  onWeb?: () => void,
+) {
   const [state, setState] = useState<DownloadState>({ step: "closed" })
 
   const start = useCallback(() => {
@@ -257,6 +262,10 @@ export function useShopDownload(shop: ShopView, device: ShopDevice | null) {
   }, [device, shop.token])
 
   const close = useCallback(() => setState({ step: "closed" }), [])
+  const continueOnWeb = useCallback(() => {
+    onWeb?.()
+    setState({ step: "closed" })
+  }, [onWeb])
 
   const copyAgain = useCallback(async (handoff: Handoff) => {
     try {
@@ -275,7 +284,7 @@ export function useShopDownload(shop: ShopView, device: ShopDevice | null) {
             shop={shop}
             state={state}
             onCopy={copyAgain}
-            onClose={close}
+            onClose={continueOnWeb}
           />
         </div>
       </Sheet>
