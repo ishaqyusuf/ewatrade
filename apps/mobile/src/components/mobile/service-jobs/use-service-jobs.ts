@@ -10,6 +10,7 @@ import {
   readOrderAttachmentFile,
   uploadOrderAttachment,
 } from "@/lib/order-attachment-upload"
+import { prepareImageForUpload } from "@/lib/prepare-image-for-upload"
 import { useOperationalModeStore } from "@/store/operationalModeStore"
 import { useTRPC } from "@/trpc/client"
 import type { RouterInputs } from "@ewatrade/api/trpc/routers/_app"
@@ -736,7 +737,8 @@ export function useServiceJobs(focusedJob?: FocusedServiceJob) {
       const options: ImagePicker.ImagePickerOptions = {
         mediaTypes: ["images"],
         allowsEditing: false,
-        quality: 0.7,
+        // Copied as is; prepareImageForUpload does the one re-encode.
+        quality: 1,
       }
       const result =
         source === "camera"
@@ -756,16 +758,20 @@ export function useServiceJobs(focusedJob?: FocusedServiceJob) {
       if (command.isMounted()) setCaptureBusy(false)
     }
     if (!command.canAct() || !asset) return
-    const contentType = asset.mimeType ?? "image/jpeg"
-    if (!JOB_PHOTO_TYPES.includes(contentType)) {
+    if (!JOB_PHOTO_TYPES.includes(asset.mimeType ?? "image/jpeg")) {
       setError("Choose a photo (JPG, PNG, WebP or HEIC).")
       return
     }
-    if ((asset.fileSize ?? 0) > JOB_PHOTO_MAX_BYTES) {
+    // Shrunk to fit the 4 MB limit instead of refusing a large photo.
+    const photo = await prepareImageForUpload(asset, {
+      maxBytes: JOB_PHOTO_MAX_BYTES,
+    })
+    if (!command.canAct()) return
+    if (photo.sizeBytes > JOB_PHOTO_MAX_BYTES) {
       setError("This photo is too large. Choose one under 4 MB.")
       return
     }
-    const uri = asset.uri
+    const { uri, mimeType: contentType } = photo
     // Fixed at review, so a retry resumes this same photo.
     const clientEvidenceId = `photo-${Crypto.randomUUID()}`
     command.stage({

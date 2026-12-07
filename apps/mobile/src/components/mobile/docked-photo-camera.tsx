@@ -4,7 +4,9 @@ import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { useColorScheme, useColors } from "@/hooks/use-color"
 import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
+import { prepareImageForUpload } from "@/lib/prepare-image-for-upload"
 import { CameraView, useCameraPermissions } from "expo-camera"
+import { File } from "expo-file-system"
 import { useEffect, useRef, useState } from "react"
 import {
   ActivityIndicator,
@@ -15,6 +17,22 @@ import {
   useWindowDimensions,
 } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+
+/** A taken photo, already shrunk for upload. */
+export type CapturedPhoto = {
+  uri: string
+  mimeType: string
+  width: number
+  height: number
+}
+
+function discardFile(uri: string) {
+  try {
+    new File(uri).delete()
+  } catch {
+    // The camera's temporary file is already gone.
+  }
+}
 
 const SHUTTER = 72
 // Room the bottom control row takes, kept clear of the permission prompt.
@@ -33,7 +51,7 @@ export function DockedPhotoCamera({
   onChoosePhoto,
 }: {
   open: boolean
-  onCapture: (photo: { uri: string; mimeType: string }) => void
+  onCapture: (photo: CapturedPhoto) => void
   onClose: () => void
   onChoosePhoto: () => void
 }) {
@@ -62,7 +80,7 @@ function DockedPhotoCameraBody({
   onClose,
   onChoosePhoto,
 }: {
-  onCapture: (photo: { uri: string; mimeType: string }) => void
+  onCapture: (photo: CapturedPhoto) => void
   onClose: () => void
   onChoosePhoto: () => void
 }) {
@@ -110,9 +128,20 @@ function DockedPhotoCameraBody({
         setError("The photo was not taken. Try again.")
         return
       }
-      onCapture({
+      // Shrunk here once, so every caller gets a ≤2048 px photo.
+      const prepared = await prepareImageForUpload({
         uri: photo.uri,
         mimeType: photo.format === "png" ? "image/png" : "image/jpeg",
+        width: photo.width,
+        height: photo.height,
+      })
+      if (prepared.resized) discardFile(photo.uri)
+      if (!active.current) return
+      onCapture({
+        uri: prepared.uri,
+        mimeType: prepared.mimeType,
+        width: prepared.width,
+        height: prepared.height,
       })
     } catch {
       if (active.current)
@@ -267,7 +296,11 @@ function DockedPhotoCameraBody({
               // Flash and flip stack above the close button, as in the design.
               <View
                 pointerEvents="box-none"
-                style={{ bottom: SHUTTER - 14 + 8, gap: 8, position: "absolute" }}
+                style={{
+                  bottom: SHUTTER - 14 + 8,
+                  gap: 8,
+                  position: "absolute",
+                }}
               >
                 <Pressable
                   accessibilityLabel={

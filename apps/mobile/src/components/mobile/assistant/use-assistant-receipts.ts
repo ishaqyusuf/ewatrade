@@ -3,6 +3,7 @@ import {
   ORDER_ATTACHMENT_MAX_BYTES,
   readOrderAttachmentFile,
 } from "@/lib/order-attachment-upload"
+import { prepareImageForUpload } from "@/lib/prepare-image-for-upload"
 import { getSession } from "@/lib/session-store"
 import { useTRPC } from "@/trpc/client"
 import { useMutation, useQuery } from "@tanstack/react-query"
@@ -12,6 +13,7 @@ import { File } from "expo-file-system"
 import * as ImagePicker from "expo-image-picker"
 import { fetch } from "expo/fetch"
 import { useCallback, useEffect, useRef, useState } from "react"
+import type { CapturedPhoto } from "../docked-photo-camera"
 import {
   ASSISTANT_ATTACHMENT_COPY,
   ASSISTANT_ATTACHMENT_LIMITS,
@@ -44,50 +46,6 @@ const refusal: Record<string, string> = {
 
 /** Longest edge sent to the assistant; the photo reader downsizes past this. */
 const PHOTO_EDGE = ASSISTANT_ATTACHMENT_LIMITS.photo.edge
-
-/**
- * Shrinks a camera photo before it is sent: full-size photos can pass the
- * API's ~4.5 MB request cap on Vercel, and the reader gains nothing from them.
- * Loaded on demand so older dev builds without the module still work.
- */
-async function shrinkPhoto(asset: {
-  uri: string
-  fileName?: string | null
-  width?: number
-  height?: number
-}) {
-  try {
-    const { ImageManipulator, SaveFormat } = await import(
-      "expo-image-manipulator"
-    )
-    // A photo picked as a file comes without its size; read it first.
-    const size =
-      asset.width && asset.height
-        ? { width: asset.width, height: asset.height }
-        : await ImageManipulator.manipulate(asset.uri).renderAsync()
-    const longest = Math.max(size.width, size.height)
-    const context = ImageManipulator.manipulate(asset.uri)
-    if (longest > PHOTO_EDGE)
-      context.resize(
-        size.width >= size.height
-          ? { width: PHOTO_EDGE }
-          : { height: PHOTO_EDGE },
-      )
-    const image = await context.renderAsync()
-    const saved = await image.saveAsync({
-      compress: 0.8,
-      format: SaveFormat.JPEG,
-    })
-    return {
-      fileName: `${(asset.fileName ?? "receipt").replace(/\.[^.]+$/, "")}.jpg`,
-      mimeType: "image/jpeg",
-      sizeBytes: new File(saved.uri).size,
-      uri: saved.uri,
-    }
-  } catch {
-    return null
-  }
-}
 
 async function uploadBytes(path: string, buffer: ArrayBuffer, type: string) {
   const session = getSession()
@@ -318,7 +276,18 @@ export function useAssistantReceipts(
       uri: asset.uri,
     }
     if (!checkAssistantFile(original).ok) return add(original)
-    await add((await shrinkPhoto(asset)) ?? original)
+    // Full-size photos can pass the API's ~4.5 MB request cap on Vercel, and
+    // the reader gains nothing from them.
+    const photo = await prepareImageForUpload(
+      { ...asset, fileName: original.fileName },
+      { maxEdge: PHOTO_EDGE },
+    )
+    await add({
+      fileName: photo.fileName,
+      mimeType: photo.mimeType,
+      sizeBytes: photo.sizeBytes,
+      uri: photo.uri,
+    })
   }
 
   /** Photos pick several at once, up to the files left for this message. */
@@ -345,30 +314,26 @@ export function useAssistantReceipts(
       allowsEditing: false,
       allowsMultipleSelection: true,
       mediaTypes: ["images"],
-      quality: 0.8,
+      // Copied as is; prepareImageForUpload does the one re-encode.
+      quality: 1,
       selectionLimit: MAX_FILES - items.length,
     })
     if (result.canceled) return
-    await Promise.all(
-      result.assets.slice(0, MAX_FILES - items.length).flatMap((asset) =>
-        asset.mimeType
-          ? [
-              addPhoto({
-                fileName: asset.fileName,
-                height: asset.height,
-                mimeType: asset.mimeType,
-                sizeBytes: asset.fileSize ?? new File(asset.uri).size,
-                uri: asset.uri,
-                width: asset.width,
-              }),
-            ]
-          : [],
-      ),
-    )
+    // One at a time, so only one photo is decoded and read at once.
+    for (const asset of result.assets.slice(0, MAX_FILES - items.length))
+      if (asset.mimeType)
+        await addPhoto({
+          fileName: asset.fileName,
+          height: asset.height,
+          mimeType: asset.mimeType,
+          sizeBytes: asset.fileSize ?? new File(asset.uri).size,
+          uri: asset.uri,
+          width: asset.width,
+        })
   }
 
   /** A photo from the docked camera. */
-  async function addCaptured(photo: { uri: string; mimeType: string }) {
+  async function addCaptured(photo: CapturedPhoto) {
     if (items.length >= MAX_FILES) return
     try {
       await addPhoto({ ...photo, sizeBytes: new File(photo.uri).size })

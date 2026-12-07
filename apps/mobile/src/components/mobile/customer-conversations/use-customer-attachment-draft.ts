@@ -1,3 +1,4 @@
+import { prepareImageForUpload } from "@/lib/prepare-image-for-upload"
 import {
   type StoreConversationAttachmentDraft,
   type StoreConversationAttachmentPolicy,
@@ -100,7 +101,8 @@ export function useCustomerAttachmentDraft(input: {
       const result = await ImagePicker.launchImageLibraryAsync({
         allowsEditing: false,
         mediaTypes: ["images"],
-        quality: 0.9,
+        // Copied as is; prepareImageForUpload does the one re-encode.
+        quality: 1,
       })
       if (activeScope.current !== scope) return
       const asset = result.canceled ? undefined : result.assets[0]
@@ -111,11 +113,21 @@ export function useCustomerAttachmentDraft(input: {
         )
         return
       }
+      const image = await prepareImageForUpload({
+        ...asset,
+        fileName: asset.fileName ?? `customer-image-${Date.now()}.jpg`,
+      })
+      if (activeScope.current !== scope) {
+        if (image.resized) new File(image.uri).delete()
+        return
+      }
       acceptSelectedFile({
-        mimeType: asset.mimeType,
-        name: asset.fileName ?? `customer-image-${Date.now()}.jpg`,
-        size: asset.fileSize,
-        uri: asset.uri,
+        // The shrunk copy is ours to delete; the picked original is not.
+        discardOnRemove: image.resized,
+        mimeType: image.mimeType,
+        name: image.fileName,
+        size: image.sizeBytes,
+        uri: image.uri,
       })
     } catch {
       if (activeScope.current !== scope) return

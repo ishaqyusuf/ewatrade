@@ -7,6 +7,7 @@ import {
   uploadOrderAttachment,
   uploadOrderAttachmentDirect,
 } from "@/lib/order-attachment-upload"
+import { prepareImageForUpload } from "@/lib/prepare-image-for-upload"
 import { useTRPC } from "@/trpc/client"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import * as Crypto from "expo-crypto"
@@ -98,7 +99,8 @@ export function useOrderActivity(orderId: string, isOffline: boolean) {
     const options: ImagePicker.ImagePickerOptions = {
       mediaTypes: ["images"],
       allowsEditing: false,
-      quality: 0.7,
+      // Copied as is; prepareImageForUpload does the one re-encode.
+      quality: 1,
     }
     const result =
       source === "camera"
@@ -110,11 +112,15 @@ export function useOrderActivity(orderId: string, isOffline: boolean) {
       setError("This photo could not be read. Try another one.")
       return
     }
-    addFile({
+    const photo = await prepareImageForUpload({
+      ...asset,
       fileName: asset.fileName ?? `photo.${asset.mimeType.split("/")[1]}`,
-      mimeType: asset.mimeType,
-      sizeBytes: asset.fileSize ?? new File(asset.uri).size,
-      uri: asset.uri,
+    })
+    addFile({
+      fileName: photo.fileName,
+      mimeType: photo.mimeType,
+      sizeBytes: photo.sizeBytes,
+      uri: photo.uri,
     })
   }
 

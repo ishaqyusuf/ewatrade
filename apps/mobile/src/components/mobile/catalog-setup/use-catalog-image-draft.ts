@@ -1,8 +1,9 @@
+import { prepareImageForUpload } from "@/lib/prepare-image-for-upload"
 import { findCatalogIllustration } from "@ewatrade/utils/catalog-illustrations"
 import * as Crypto from "expo-crypto"
-import { File } from "expo-file-system"
 import * as ImagePicker from "expo-image-picker"
 import { useEffect, useRef, useState } from "react"
+import type { CapturedPhoto } from "../docked-photo-camera"
 
 export type CatalogImageDraft = {
   id: string
@@ -64,7 +65,13 @@ export function useCatalogImageDraft(input: {
   /** Validates one picked or captured image, then makes it the draft. */
   async function take(
     source: CatalogImageDraft["source"],
-    load: () => Promise<ImagePicker.ImagePickerAsset | null>,
+    load: () => Promise<{
+      uri: string
+      mimeType?: string | null
+      fileName?: string | null
+      width: number
+      height: number
+    } | null>,
   ) {
     if (!current.current.canEdit() || picking.current) return
     const operation = ++generation.current
@@ -80,21 +87,23 @@ export function useCatalogImageDraft(input: {
     try {
       const asset = await load()
       if (!isCurrent() || !asset) return
-      const sizeBytes = asset.fileSize ?? new File(asset.uri).size
-      const mimeType = asset.mimeType
       if (
-        !mimeType ||
+        !asset.mimeType ||
         ![
           "image/jpeg",
           "image/png",
           "image/webp",
           "image/heic",
           "image/heif",
-        ].includes(mimeType)
+        ].includes(asset.mimeType)
       ) {
         setError("Choose a JPG, PNG, WebP or HEIC photo.")
         return
       }
+      // The 10 MB limit applies to what is sent, after shrinking.
+      const prepared = await prepareImageForUpload(asset)
+      if (!isCurrent()) return
+      const { mimeType, sizeBytes } = prepared
       if (
         !Number.isSafeInteger(sizeBytes) ||
         sizeBytes <= 0 ||
@@ -110,8 +119,10 @@ export function useCatalogImageDraft(input: {
       setAssetIds([])
       setImage({
         id: Crypto.randomUUID(),
-        uri: asset.uri,
-        fileName: asset.fileName ?? `catalog-photo.${mimeType.split("/")[1]}`,
+        uri: prepared.uri,
+        fileName: asset.fileName
+          ? prepared.fileName
+          : `catalog-photo.${mimeType.split("/")[1]}`,
         mimeType,
         sizeBytes,
         source,
@@ -192,14 +203,9 @@ export function useCatalogImageDraft(input: {
     camera: {
       open: cameraOpen,
       onClose: () => setCameraOpen(false),
-      onCapture: (photo: { uri: string; mimeType: string }) => {
+      onCapture: (photo: CapturedPhoto) => {
         setCameraOpen(false)
-        void take("camera", async () => ({
-          uri: photo.uri,
-          mimeType: photo.mimeType,
-          width: 0,
-          height: 0,
-        }))
+        void take("camera", async () => photo)
       },
       onChoosePhoto: () => {
         setCameraOpen(false)
