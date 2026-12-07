@@ -89,7 +89,7 @@ export function FinishShoppingSheet({
             </Text>
           ) : null}
         </Text>
-        <View className="flex-row items-center justify-between rounded-[18px] bg-muted px-4 py-3.5">
+        <View className="flex-row items-center justify-between py-1">
           <Text className="text-base font-semibold text-muted-foreground">
             {`${itemCount} item${itemCount === 1 ? "" : "s"}`}
           </Text>
