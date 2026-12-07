@@ -1,7 +1,6 @@
 import { ActionButton } from "@/components/mobile/action-button"
 import { Icon } from "@/components/ui/icon"
 import { Modal, useModal } from "@/components/ui/modal"
-import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useAuthContext } from "@/hooks/use-auth"
@@ -11,6 +10,7 @@ import { BottomSheetView } from "@gorhom/bottom-sheet"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "expo-router"
 import { useRef } from "react"
+import { FlatIconButton } from "./flat"
 
 type Next = "sign-out" | "secure" | null
 
@@ -43,22 +43,12 @@ export function ShoppingSignOutButton({
   }
   return (
     <>
-      <View className="rounded-full bg-card shadow-sm">
-        <Pressable
-          accessibilityLabel="Sign out"
-          accessibilityRole="button"
-          className="size-11 items-center justify-center rounded-full"
-          haptic
-          onPress={() => modal.present()}
-          testID="shopping-sign-out"
-        >
-          <Icon
-            className="size-[20px]"
-            color={colors.foreground}
-            name="LogOut"
-          />
-        </Pressable>
-      </View>
+      <FlatIconButton
+        icon="LogOut"
+        label="Sign out"
+        onPress={() => modal.present()}
+        testID="shopping-sign-out"
+      />
       <Modal
         ref={modal.ref}
         enableDynamicSizing

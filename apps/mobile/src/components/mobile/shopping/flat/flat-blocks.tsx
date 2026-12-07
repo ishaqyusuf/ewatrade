@@ -288,7 +288,7 @@ export function FlatEmpty({
         </Text>
       ) : null}
       {actionLabel && onAction ? (
-        <View style={{ marginTop: 22, minWidth: 220 }}>
+        <View style={{ marginTop: 22, width: 240 }}>
           <ActionButton icon={actionIcon} onPress={onAction} tone="gold">
             {actionLabel}
           </ActionButton>
