@@ -202,7 +202,12 @@ export function ShoppingScanScreen({
     )
 
   const granted = permission?.granted === true
-  const refused = cameraFlow && permission !== null && !permission.granted
+  // Undetermined is still "asking" (the system dialog is up), not refused.
+  const refused =
+    cameraFlow &&
+    permission !== null &&
+    !permission.granted &&
+    permission.status !== "undetermined"
   const showCamera = cameraFlow && granted && foreground
   const problem = phase.kind === "problem" ? phase.problem : null
   const tone =

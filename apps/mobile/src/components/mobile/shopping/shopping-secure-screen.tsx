@@ -602,6 +602,7 @@ function CodeStep({
       }
     >
       <OtpInput
+        autoFocus
         onChange={(value) => setCode(value.replace(/\D/g, "").slice(0, 6))}
         value={code}
         variant="green-till"

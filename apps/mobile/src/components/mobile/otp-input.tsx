@@ -10,6 +10,8 @@ import {
 } from "react-native"
 
 type OtpInputProps = {
+  /** Focus the first box (opens the keyboard) when the input appears. */
+  autoFocus?: boolean
   className?: string
   disableSystemKeyboard?: boolean
   length?: number
@@ -21,6 +23,7 @@ type OtpInputProps = {
 }
 
 export function OtpInput({
+  autoFocus = false,
   className,
   disableSystemKeyboard = false,
   length = 6,
@@ -92,6 +95,7 @@ export function OtpInput({
               inputMode="numeric"
               keyboardType="number-pad"
               key={id}
+              autoFocus={autoFocus && index === 0}
               maxLength={index === 0 ? length : 1}
               onChangeText={(nextValue) => updateDigit(index, nextValue)}
               onKeyPress={(event) => handleKeyPress(index, event)}

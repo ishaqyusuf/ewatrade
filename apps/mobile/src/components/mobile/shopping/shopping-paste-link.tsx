@@ -52,8 +52,15 @@ export function ShoppingPasteLink({
         leadingIcon="Link"
         onActionPress={() =>
           void Clipboard.getStringAsync().then((text) => {
+            // A pasted shop link goes straight on; anything else stays to fix.
+            const token = shoppingTokenFromText(text)
+            if (token) return onSubmit(token)
             setLink(text.trim())
-            setError(undefined)
+            setError(
+              text.trim()
+                ? "This isn’t an ẸwáTrade link. Check it and try again."
+                : undefined,
+            )
           })
         }
         onChangeText={(text) => {
