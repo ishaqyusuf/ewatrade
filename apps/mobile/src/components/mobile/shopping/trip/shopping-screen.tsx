@@ -1,6 +1,6 @@
 import { ScreenBar } from "@/components/mobile/green-till/screen-bar"
 import { useColors } from "@/hooks/use-color"
-import type { ReactNode } from "react"
+import { type ReactNode, useState } from "react"
 import { ScrollView, View } from "react-native"
 import {
   KeyboardAwareScrollView,
@@ -41,6 +41,9 @@ export function ShoppingScreen({
 }) {
   const colors = useColors()
   const insets = useSafeAreaInsets()
+  // The footer rides on top of the keyboard, so a focused field has to clear
+  // the footer as well, not just the keyboard.
+  const [footerHeight, setFooterHeight] = useState(0)
   const bodyStyle = {
     flexGrow: 1,
     gap: 14,
@@ -72,7 +75,7 @@ export function ShoppingScreen({
         <View style={{ flex: 1 }}>{children}</View>
       ) : keyboard ? (
         <KeyboardAwareScrollView
-          bottomOffset={24}
+          bottomOffset={(footer ? footerHeight : 0) + 16}
           contentContainerStyle={bodyStyle}
           keyboardShouldPersistTaps="handled"
         >
@@ -94,6 +97,9 @@ export function ShoppingScreen({
           offset={{ closed: 0, opened: insets.bottom }}
         >
           <View
+            onLayout={(event) =>
+              setFooterHeight(event.nativeEvent.layout.height)
+            }
             style={{
               backgroundColor: colors.background,
               gap: 10,

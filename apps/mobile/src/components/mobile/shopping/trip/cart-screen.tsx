@@ -38,7 +38,7 @@ import {
 import { CartLineRow, UndoBar, type UndoNotice } from "./cart-parts"
 import { KnownItemSheet, LineSheet, UnknownItemSheet } from "./scan-sheets"
 import { retainShoppingPhoto } from "./shopping-photo"
-import { ShoppingScreen } from "./shopping-screen"
+import { ShoppingScreen, ShoppingWaiting } from "./shopping-screen"
 import {
   adoptServerLines,
   dismissNotices,
@@ -143,7 +143,7 @@ export function CartScreen({ localTripId }: { localTripId: string }) {
   const client = useTRPCClient()
   const colors = useColors()
   const insets = useSafeAreaInsets()
-  const { scopeKey, access } = useShoppingAccess()
+  const { scopeKey, access, hydrated } = useShoppingAccess()
   const scope = useShoppingScopeState(scopeKey)
   const syncStatus = useShoppingSyncStatus((state) => state.status)
   const trip = scope.trips[localTripId]
@@ -208,7 +208,9 @@ export function CartScreen({ localTripId }: { localTripId: string }) {
   )
   const dismissNotice = useCallback(() => setNotice(null), [])
 
-  if (!trip || !scopeKey) return <Redirect href={"/shopping" as never} />
+  // Opened cold (deep link, restart): wait for saved trips before deciding.
+  if (!hydrated || !scopeKey) return <ShoppingWaiting />
+  if (!trip) return <Redirect href={"/shopping" as never} />
 
   const currencyCode = trip.currencyCode || access?.currencyCode || "NGN"
   const summary = summarizeCart(trip.lines)
