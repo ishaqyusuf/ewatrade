@@ -1,21 +1,24 @@
-import { MobileWorkflowChrome } from "@/components/mobile/appearances/workflow-chrome"
-import { EmptyState } from "@/components/mobile/empty-state"
-import { HeroCard } from "@/components/mobile/green-till/hero-card"
-import { RecordRow, StatusPill } from "@/components/mobile/green-till/kit"
+import { StatusPill } from "@/components/mobile/green-till/kit"
 import { StatusBanner } from "@/components/mobile/status-banner"
-import { Icon } from "@/components/ui/icon"
-import { Pressable } from "@/components/ui/pressable"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
-import { useColors } from "@/hooks/use-color"
-import { cn } from "@/lib/utils"
 import { useTRPC } from "@/trpc/client"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useRouter } from "expo-router"
 import { useMemo, useState } from "react"
 import { FlatList, RefreshControl } from "react-native"
+import {
+  FlatEmpty,
+  FlatIconButton,
+  FlatLead,
+  FlatRow,
+  FlatRowEnd,
+  FlatScreen,
+  FlatTabs,
+  FlatTotal,
+} from "../flat"
 import { formatShoppingMoney } from "../receipt/receipt-math"
 import { ShoppingExportSheet } from "./shopping-export-sheet"
 import {
@@ -32,14 +35,14 @@ export function shoppingTripDetailHref(tripId: string) {
 }
 
 /**
- * Workshop shopping-trip 01 owner "Shopping trips": this month's spend hero,
- * All / Needs receipt / Saved chips and one row per trip (mall, runner, when,
- * items, total, status). Export CSV sits in the bar.
+ * Owner "Shopping trips", flat (Workshop shopper-app 01 Plain rows): this
+ * month's spend as the one total, All / Needs receipt / Saved tabs and one
+ * plain row per trip (mall, runner, when, items, total, status). Export CSV
+ * sits in the bar.
  */
 export function OwnerTripsScreen() {
   const trpc = useTRPC()
   const router = useRouter()
-  const colors = useColors()
   const [filter, setFilter] = useState<Filter>("all")
   const [exportOpen, setExportOpen] = useState(false)
   const access = useQuery(trpc.shopping.access.queryOptions())
@@ -87,60 +90,64 @@ export function OwnerTripsScreen() {
   const close = () =>
     router.canGoBack() ? router.back() : router.replace("/shopping" as never)
 
+  const monthName = now.toLocaleDateString("en-GB", { month: "long" })
+  const monthSub = month.length
+    ? [
+        `${month.length} trip${month.length === 1 ? "" : "s"} by ${shoppers.length > 2 ? `${shoppers.length} runners` : shoppers.join(" and ")}`,
+        needsReceipt ? `${needsReceipt} need a receipt` : null,
+        differences
+          ? `${formatShoppingMoney(differences, currency)} in differences`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "No trips this month yet"
+
   return (
-    <MobileWorkflowChrome
+    <FlatScreen
       closeLabel="Close shopping trips"
-      hideHeader={false}
-      keyboardBottomOffset={0}
       onClose={close}
+      scroll={false}
       title="Shopping trips"
       trailing={
         canManage && all.length ? (
-          <View className="rounded-full bg-card shadow-sm">
-            <Pressable
-              accessibilityLabel="Export CSV"
-              accessibilityRole="button"
-              className="size-11 items-center justify-center rounded-full"
-              haptic
-              onPress={() => setExportOpen(true)}
-              testID="shopping-trips-export"
-            >
-              <Icon
-                className="size-[18px]"
-                color={colors.foreground}
-                name="Download"
-              />
-            </Pressable>
-          </View>
+          <FlatIconButton
+            icon="Download"
+            label="Export CSV"
+            onPress={() => setExportOpen(true)}
+            testID="shopping-trips-export"
+          />
         ) : undefined
       }
     >
       <FlatList
-        contentContainerStyle={{ paddingBottom: 48, paddingHorizontal: 16 }}
+        contentContainerStyle={{ paddingBottom: 48 }}
         data={trips.isSuccess ? shown : []}
         keyExtractor={(trip) => trip.id}
         ListEmptyComponent={
           trips.isPending ? (
-            <View className="gap-3">
-              <Skeleton className="h-[62px] rounded-[20px]" />
-              <Skeleton className="h-[62px] rounded-[20px]" />
+            <View className="gap-3 px-[18px] pt-2">
+              <Skeleton className="h-[62px] rounded-[14px]" />
+              <Skeleton className="h-[62px] rounded-[14px]" />
             </View>
           ) : trips.isError ? (
-            <StatusBanner
-              actionLabel="Try again"
-              message={trips.error.message}
-              onActionPress={() => void trips.refetch()}
-              title="Trips could not load"
-              tone="warning"
-            />
+            <View className="px-[18px] pt-2">
+              <StatusBanner
+                actionLabel="Try again"
+                message={trips.error.message}
+                onActionPress={() => void trips.refetch()}
+                title="Trips could not load"
+                tone="warning"
+              />
+            </View>
           ) : all.length ? (
-            <Text className="py-6 text-center text-base text-muted-foreground">
+            <Text className="px-[18px] py-6 text-center text-[16px] text-muted-foreground">
               {filter === "receipt"
                 ? "Every trip has its receipt."
                 : "No saved trips yet."}
             </Text>
           ) : (
-            <EmptyState
+            <FlatEmpty
               icon="ShoppingBag"
               message="When your runner starts a trip, it shows here with what was bought and what it cost."
               title="No shopping trips yet"
@@ -149,45 +156,26 @@ export function OwnerTripsScreen() {
         }
         ListHeaderComponent={
           all.length ? (
-            <View className="gap-4 pb-3 pt-1">
-              <HeroCard
+            <View>
+              <FlatTotal
                 amount={formatShoppingMoney(spend, currency)}
-                label={`Spent on shopping · ${now.toLocaleDateString("en-GB", { month: "long" })}`}
-                stats={[
-                  { label: "Trips", value: String(month.length) },
-                  { label: "Needs receipt", value: String(needsReceipt) },
-                  {
-                    label: "Differences",
-                    value: formatShoppingMoney(differences, currency),
-                  },
-                ]}
-                sub={
-                  month.length
-                    ? `${month.length} trip${month.length === 1 ? "" : "s"} by ${shoppers.length > 2 ? `${shoppers.length} runners` : shoppers.join(" and ")}`
-                    : "No trips this month yet"
-                }
+                label={`Spent on shopping · ${monthName}`}
+                sub={monthSub}
               />
-              <View accessibilityRole="tablist" className="flex-row gap-2">
-                <Chip
-                  label="All"
-                  onPress={() => setFilter("all")}
-                  selected={filter === "all"}
-                />
-                <Chip
-                  label={
-                    needsReceipt
+              <FlatTabs
+                onChange={setFilter}
+                tabs={[
+                  { key: "all", label: "All" },
+                  {
+                    key: "receipt",
+                    label: needsReceipt
                       ? `Needs receipt · ${needsReceipt}`
-                      : "Needs receipt"
-                  }
-                  onPress={() => setFilter("receipt")}
-                  selected={filter === "receipt"}
-                />
-                <Chip
-                  label="Saved"
-                  onPress={() => setFilter("saved")}
-                  selected={filter === "saved"}
-                />
-              </View>
+                      : "Needs receipt",
+                  },
+                  { key: "saved", label: "Saved" },
+                ]}
+                value={filter}
+              />
             </View>
           ) : null
         }
@@ -205,8 +193,7 @@ export function OwnerTripsScreen() {
         renderItem={({ item, index }) => (
           <TripListRow
             currency={currency}
-            first={index === 0}
-            last={index === shown.length - 1}
+            divider={index > 0}
             onPress={() =>
               router.push(shoppingTripDetailHref(item.id) as never)
             }
@@ -220,83 +207,40 @@ export function OwnerTripsScreen() {
           open={exportOpen}
         />
       ) : null}
-    </MobileWorkflowChrome>
+    </FlatScreen>
   )
 }
 
-/** One card row; consecutive rows read as one rounded list card. */
+/** One flat trip row: mall, runner and when, total over its status. */
 function TripListRow({
   trip,
   currency,
-  first,
-  last,
+  divider,
   onPress,
 }: {
   trip: TripRow
   currency: string
-  first: boolean
-  last: boolean
+  divider: boolean
   onPress: () => void
 }) {
   const pill = tripStatusPill(trip, currency)
   return (
-    <View
-      className={cn(
-        "bg-card px-3.5",
-        first && "rounded-t-[20px]",
-        last && "rounded-b-[20px]",
-      )}
-    >
-      {first ? null : <View className="h-px bg-border" />}
-      <RecordRow
-        accessibilityLabel={`${trip.mall.name}, ${trip.shopper.name}, ${pill.label}`}
-        amount={formatShoppingMoney(tripSpendMinor(trip), currency)}
-        avatar={{ icon: "Store", tint: "sky" }}
-        meta={[
-          `${trip.shopper.name} · ${formatTripWhen(trip.startedAt)}`,
-          `${trip.itemCount} item${trip.itemCount === 1 ? "" : "s"}${trip.missingPriceLineCount ? ` · ${trip.missingPriceLineCount} without price` : ""}`,
-        ]}
-        onPress={onPress}
-        status={<StatusPill label={pill.label} tone={pill.tone} />}
-        testID={`shopping-trip-row-${trip.id}`}
-        title={trip.mall.name}
-      />
-    </View>
-  )
-}
-
-function Chip({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string
-  selected: boolean
-  onPress: () => void
-}) {
-  return (
-    <View
-      className={cn(
-        "overflow-hidden rounded-full",
-        selected ? "bg-foreground" : "bg-card shadow-sm",
-      )}
-    >
-      <Pressable
-        accessibilityRole="tab"
-        accessibilityState={{ selected }}
-        className="min-h-9 justify-center px-3.5"
-        haptic
-        onPress={onPress}
-      >
-        <Text
-          className={cn(
-            "text-sm font-bold",
-            selected ? "text-background" : "text-foreground",
-          )}
+    <FlatRow
+      accessibilityLabel={`${trip.mall.name}, ${trip.shopper.name}, ${trip.itemCount} item${trip.itemCount === 1 ? "" : "s"}, ${pill.label}`}
+      chevron={false}
+      divider={divider}
+      end={
+        <FlatRowEnd
+          amount={formatShoppingMoney(tripSpendMinor(trip), currency)}
         >
-          {label}
-        </Text>
-      </Pressable>
-    </View>
+          <StatusPill label={pill.label} tone={pill.tone} />
+        </FlatRowEnd>
+      }
+      lead={<FlatLead icon="Receipt" />}
+      onPress={onPress}
+      sub={`${trip.shopper.name} · ${formatTripWhen(trip.startedAt)}${trip.missingPriceLineCount ? ` · ${trip.missingPriceLineCount} without price` : ""}`}
+      testID={`shopping-trip-row-${trip.id}`}
+      title={trip.mall.name}
+    />
   )
 }
