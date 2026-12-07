@@ -228,3 +228,26 @@ test("an add command needs exactly one of productId or newProduct", async () => 
       ).code,
     ).toBe("BAD_REQUEST")
 })
+
+test("shop experiences and the shop code are owner-only, whatever the errand switch says", async () => {
+  const member = caller({ role: "MEMBER", shoppingTrips: true, enabled: true })
+  for (const run of [
+    () => member.caller.shopping.settings.setExperiences({ inStore: true }),
+    () => member.caller.shopping.settings.get(),
+    () => member.caller.shopping.shopCode.current(),
+    () => member.caller.shopping.shopCode.reissue(),
+  ])
+    expect(await refusal(run)).toEqual({
+      code: "FORBIDDEN",
+      shoppingCode: "SHOPPING_OWNER_ONLY",
+    })
+  // An owner with the errand switch off is not refused by the switch.
+  const owner = caller({ role: "OWNER", shoppingTrips: false, enabled: false })
+  const outcome = await refusal(() =>
+    owner.caller.shopping.settings.setExperiences({}),
+  )
+  expect(outcome).toEqual({
+    code: "BAD_REQUEST",
+    shoppingCode: "INVALID_INPUT",
+  })
+})

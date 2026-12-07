@@ -22,6 +22,12 @@ export type ShoppingErrorCode =
   | "TRIP_NOT_RECONCILED"
   | "TRIP_CLOSED"
   | "PHOTO_NOT_READY"
+  | "SHOP_NOT_AVAILABLE"
+  | "STOREFRONT_NOT_LIVE"
+  | "HANDOFF_NOT_FOUND"
+  | "ITEM_NOT_FOUND"
+  | "ORDER_NOT_OPEN"
+  | "ORDER_EMPTY"
 
 export class ShoppingError extends Error {
   constructor(

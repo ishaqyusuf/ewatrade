@@ -53,7 +53,7 @@ export function buildShoppingCodeUrl(origin: string, token: string) {
   return `${url.origin}/s/${encodeURIComponent(token)}`
 }
 
-const codeSelect = {
+export const shoppingCodeSelect = {
   id: true,
   tenantId: true,
   kind: true,
@@ -67,10 +67,10 @@ const codeSelect = {
   revokedAt: true,
 } as const
 export type ShoppingCodeRow = Prisma.ShoppingCodeGetPayload<{
-  select: typeof codeSelect
+  select: typeof shoppingCodeSelect
 }>
 
-async function createCode(
+export async function createShoppingCodeRow(
   db: DbClient,
   input: {
     tenantId: string
@@ -104,7 +104,7 @@ async function createCode(
       maxUses: input.maxUses ?? null,
       createdByUserId: input.actorUserId,
     },
-    select: codeSelect,
+    select: shoppingCodeSelect,
   })
   return { row, token }
 }
@@ -136,10 +136,10 @@ export async function getOrCreateShoppingAccessCode(
         status: "ACTIVE",
       },
       orderBy: { createdAt: "desc" },
-      select: codeSelect,
+      select: shoppingCodeSelect,
     })
     if (current) return present(current, env)
-    const { row } = await createCode(
+    const { row } = await createShoppingCodeRow(
       tx,
       { ...input, kind: "SHOPPING_ACCESS", status: "ACTIVE" },
       env,
@@ -175,13 +175,13 @@ export async function reissueShoppingAccessCode(
       select: { id: true },
     })
     for (const code of active)
-      await revokeCodeInTransaction(tx, {
+      await revokeShoppingCodeInTransaction(tx, {
         tenantId: input.tenantId,
         codeId: code.id,
         actorUserId: input.actorUserId,
         now,
       })
-    const { row } = await createCode(
+    const { row } = await createShoppingCodeRow(
       tx,
       { ...input, kind: "SHOPPING_ACCESS", status: "ACTIVE" },
       env,
@@ -196,11 +196,11 @@ export async function revokeShoppingCode(
   now = new Date(),
 ) {
   return runInOwnTransaction(db, (tx) =>
-    revokeCodeInTransaction(tx, { ...input, now }),
+    revokeShoppingCodeInTransaction(tx, { ...input, now }),
   )
 }
 
-async function revokeCodeInTransaction(
+export async function revokeShoppingCodeInTransaction(
   tx: Prisma.TransactionClient,
   input: { tenantId: string; codeId: string; actorUserId: string; now: Date },
 ) {
@@ -336,7 +336,7 @@ export async function createInactiveShopCode(
   input: { tenantId: string; actorUserId: string },
   env: Readonly<Record<string, string | undefined>> = process.env,
 ) {
-  const { row } = await createCode(
+  const { row } = await createShoppingCodeRow(
     db,
     { ...input, kind: "SHOP", status: "INACTIVE" },
     env,
@@ -362,7 +362,8 @@ export type ResolvedShoppingCode = {
 
 /**
  * What a scanned token means. Refuses unknown, revoked, inactive, expired or
- * used-up codes, and businesses without Shopping switched on.
+ * used-up codes; access codes need the errand switch, shop codes need In-store
+ * or Online on (`resolveShopCode` adds the live-storefront check for Online).
  */
 export async function resolveShoppingCode(
   db: DbClient,
@@ -375,14 +376,16 @@ export async function resolveShoppingCode(
   const code = await db.shoppingCode.findUnique({
     where: { tokenHash: hashShoppingCodeToken(value) },
     select: {
-      ...codeSelect,
+      ...shoppingCodeSelect,
       tenant: {
         select: {
           id: true,
           name: true,
           slug: true,
           isActive: true,
-          shoppingSetting: { select: { enabled: true } },
+          shoppingSetting: {
+            select: { enabled: true, inStore: true, online: true },
+          },
           activeLogo: { select: { id: true, state: true } },
         },
       },
@@ -407,7 +410,18 @@ export async function resolveShoppingCode(
       "CODE_USED_UP",
       "This code has been used up. Ask for a new one.",
     )
-  if (code.tenant.shoppingSetting?.enabled !== true)
+  const setting = code.tenant.shoppingSetting
+  // Shop codes open the customer experiences; access codes the errand module.
+  if (
+    code.kind === "SHOP" &&
+    setting?.inStore !== true &&
+    setting?.online !== true
+  )
+    throw new ShoppingError(
+      "SHOP_NOT_AVAILABLE",
+      `${code.tenant.name} isn't taking orders on ẸwáTrade yet.`,
+    )
+  if (code.kind === "SHOPPING_ACCESS" && setting?.enabled !== true)
     throw new ShoppingError(
       "SHOPPING_NOT_ENABLED",
       "This business isn't taking shopping trips yet.",

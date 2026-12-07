@@ -5,6 +5,7 @@ model Tenant {
   shoppingTrips ShoppingTrip[]
   shoppingPhotos ShoppingPhoto[]
   shoppingCodes ShoppingCode[]
+  shopInstallHandoffs ShopInstallHandoff[]
   businessLogos BusinessLogo[]
   businessLogoRuns BusinessLogoRun[]
   productReviews ProductReview[]

@@ -41,7 +41,7 @@ export function presentResolvedCode(resolved: ResolvedShoppingCode) {
   return {
     kind: resolved.code.kind,
     grants: resolved.grants,
-    /** Only access codes can be joined in the PoC; shop codes come later. */
+    /** Access codes are joined (runner); shop codes are followed via `shop.follow`. */
     joinable: resolved.code.kind === "SHOPPING_ACCESS",
     business: {
       name: resolved.business.name,
@@ -61,9 +61,20 @@ export function requestNetwork(
 }
 
 /** Durable per-network budget for the public scan endpoints (15-minute window). */
+const SCAN_BUDGETS = {
+  resolve: 60,
+  join: 20,
+  /** Web Download taps creating install handoffs. */
+  handoff: 20,
+  /** First-launch claims and fingerprint matches. */
+  claim: 30,
+  /** New guest shoppers (app installs and browsers). */
+  guest: 20,
+} as const
+
 export async function consumeShoppingScanBudget(
   ctx: Pick<TRPCContext, "db" | "privacyClientIp" | "clientIp">,
-  kind: "resolve" | "join",
+  kind: keyof typeof SCAN_BUDGETS,
 ) {
   const network = requestNetwork(ctx)
   if (!network)
@@ -75,7 +86,7 @@ export async function consumeShoppingScanBudget(
     await consumePhoneOtpSendBudget(
       ctx.db,
       `shopping-${kind}:network:${network}`,
-      kind === "resolve" ? 60 : 20,
+      SCAN_BUDGETS[kind],
       new Date(),
     )
   } catch {

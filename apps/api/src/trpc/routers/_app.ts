@@ -46,6 +46,7 @@ import { serviceCommunicationsRouter } from "./service-communications"
 import { serviceReportingRouter } from "./service-reporting"
 import { servicesRouter } from "./services"
 import { setupAssistantRouter } from "./setup-assistant"
+import { shopRouter } from "./shop"
 import { shoppingRouter } from "./shopping"
 import { storeSubscriptionsRouter } from "./store-subscriptions"
 import { storefrontRouter } from "./storefront"
@@ -107,6 +108,7 @@ export const appRouter = createTRPCRouter({
   assistant: assistantRouter,
   tenant: tenantRouter,
   businessLogo: businessLogoRouter,
+  shop: shopRouter,
   shopping: shoppingRouter,
   stores: storesRouter,
   storefront: storefrontRouter,

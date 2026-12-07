@@ -12,6 +12,7 @@ import {
   joinShoppingAsAccount,
   joinShoppingAsGuest,
   listShoppingCodeJoins,
+  presentShop,
   reissueShoppingAccessCode,
   removeShoppingCodeJoin,
   resolveShoppingCode,
@@ -61,16 +62,23 @@ export const shoppingCodesRouter = createTRPCRouter({
   /**
    * Public, rate limited. What a scanned token means, or a refusal:
    * CODE_UNKNOWN, CODE_REVOKED, CODE_INACTIVE, CODE_EXPIRED, CODE_USED_UP,
-   * SHOPPING_NOT_ENABLED.
+   * SHOPPING_NOT_ENABLED (access code, errand off), SHOP_NOT_AVAILABLE (shop
+   * code with In-store and Online off).
    */
   resolve: publicProcedure
     .input(z.object({ token }).strict())
     .query(({ ctx, input }) =>
       mapShopping(async () => {
         await consumeShoppingScanBudget(ctx, "resolve")
-        return presentResolvedCode(
-          await resolveShoppingCode(ctx.db, input.token),
-        )
+        const resolved = await resolveShoppingCode(ctx.db, input.token)
+        return {
+          ...presentResolvedCode(resolved),
+          /** SHOP codes only: what the shop offers (see `shop.resolve`). */
+          shop:
+            resolved.code.kind === "SHOP"
+              ? await presentShop(ctx.db, resolved.business.id)
+              : null,
+        }
       }),
     ),
 

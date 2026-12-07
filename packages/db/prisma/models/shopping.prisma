@@ -57,12 +57,19 @@ enum ShoppingTripEventKind {
   RECEIPT_CHANGED
 }
 
-/// Business switch for Shopping. No row means off.
+/// Business switches for Shopping. No row means everything off.
+/// `enabled` is the errand (runner) switch; `inStore` and `online` are the two
+/// customer experiences a public shop code opens (plan 2026-12-07 shop codes).
 model ShoppingBusinessSetting {
-  tenantId        String    @id
-  enabled         Boolean   @default(false)
-  enabledAt       DateTime?
-  changedByUserId String?
+  tenantId             String    @id
+  enabled              Boolean   @default(false)
+  enabledAt            DateTime?
+  /// In-store self-scan orders, paid at the till.
+  inStore              Boolean   @default(false)
+  /// Order online through the business's live storefront.
+  online               Boolean   @default(false)
+  experiencesChangedAt DateTime?
+  changedByUserId      String?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   tenant          Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -303,4 +310,31 @@ model ShoppingCodeJoin {
   @@index([tenantId, joinedAt])
   @@index([userId])
   @@index([codeId, installationId])
+}
+
+/// Deferred deep link: created when someone without the app taps Download on a
+/// shop-code web page; the app claims it on first launch (Android Play Install
+/// Referrer token, iOS clipboard code, or a short-lived fingerprint match that
+/// the shopper always confirms). Only hashes are stored; rows expire after 24 h
+/// and are deleted on claim.
+model ShopInstallHandoff {
+  id                String   @id @default(cuid())
+  tenantId          String
+  codeId            String
+  referrerTokenHash String   @unique
+  clipboardCodeHash String   @unique
+  /// HMAC of the requester's network (IPv4, or IPv6 /64). Null when unknown.
+  networkHash       String?
+  /// HMAC of platform + language + time zone + screen size. Null when incomplete.
+  deviceHash        String?
+  /// HMAC of the OS major version, when the browser shared it.
+  osVersionHash     String?
+  platform          String?
+  createdAt         DateTime @default(now())
+  expiresAt         DateTime
+  tenant            Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([networkHash, deviceHash, createdAt])
+  @@index([expiresAt])
+  @@index([tenantId])
 }

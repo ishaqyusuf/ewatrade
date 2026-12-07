@@ -1,11 +1,17 @@
 import {
   SHOPPING_TRIPS_PERMISSION,
   ShoppingError,
+  getOrActivateShopCode,
+  getShoppingSettings,
   readShoppingAccess,
+  reissueShopCode,
+  setShopExperiences,
   setShoppingEnabled,
 } from "@ewatrade/db/shopping"
 import { z } from "zod"
+import { shoppingCodeLink } from "../../shopping/codes"
 import { mapShopping } from "../../shopping/errors"
+import { shopOwnerProcedure } from "../../shopping/procedures"
 import { createTRPCRouter, protectedProcedure } from "../init"
 import {
   shoppingCodesRouter,
@@ -21,8 +27,40 @@ import {
   shoppingTripsRouter,
 } from "./shopping-trips"
 
-/** Owner/admin switch; readable and writable while Shopping is still off. */
+/** Owner/admin switches; readable and writable while Shopping is still off. */
 const settingsRouter = createTRPCRouter({
+  /** Errand switch, the two customer experiences, and whether Online can be on. */
+  get: shopOwnerProcedure.query(({ ctx }) =>
+    mapShopping(() =>
+      getShoppingSettings(ctx.db, {
+        tenantId: ctx.shop.tenantId,
+        slug: ctx.shop.slug,
+      }),
+    ),
+  ),
+  /**
+   * In-store / Online customer experiences (both off by default). Online
+   * needs a live storefront: STOREFRONT_NOT_LIVE otherwise.
+   */
+  setExperiences: shopOwnerProcedure
+    .input(
+      z
+        .object({
+          inStore: z.boolean().optional(),
+          online: z.boolean().optional(),
+        })
+        .strict(),
+    )
+    .mutation(({ ctx, input }) =>
+      mapShopping(() =>
+        setShopExperiences(ctx.db, {
+          tenantId: ctx.shop.tenantId,
+          slug: ctx.shop.slug,
+          actorUserId: ctx.shop.userId,
+          ...input,
+        }),
+      ),
+    ),
   setEnabled: protectedProcedure
     .input(z.object({ enabled: z.boolean() }).strict())
     .mutation(({ ctx, input }) =>
@@ -43,6 +81,51 @@ const settingsRouter = createTRPCRouter({
         })
       }),
     ),
+})
+
+function presentShopCode(code: {
+  id: string
+  kind: string
+  status: string
+  token: string
+  tokenHint: string
+  createdAt: Date
+}) {
+  return {
+    id: code.id,
+    kind: code.kind,
+    status: code.status,
+    token: code.token,
+    tokenHint: code.tokenHint,
+    url: shoppingCodeLink(code.token),
+    createdAt: code.createdAt,
+  }
+}
+
+/** Owner: the public shop code to print (banner, counter card, flyer). */
+const shopCodeRouter = createTRPCRouter({
+  /** Activates the business's shop code on first ask; same code afterwards. */
+  current: shopOwnerProcedure.query(({ ctx }) =>
+    mapShopping(async () =>
+      presentShopCode(
+        await getOrActivateShopCode(ctx.db, {
+          tenantId: ctx.shop.tenantId,
+          actorUserId: ctx.shop.userId,
+        }),
+      ),
+    ),
+  ),
+  /** Switches the printed code off and issues a new one; followers keep the shop. */
+  reissue: shopOwnerProcedure.mutation(({ ctx }) =>
+    mapShopping(async () =>
+      presentShopCode(
+        await reissueShopCode(ctx.db, {
+          tenantId: ctx.shop.tenantId,
+          actorUserId: ctx.shop.userId,
+        }),
+      ),
+    ),
+  ),
 })
 
 export const shoppingRouter = createTRPCRouter({
@@ -70,6 +153,7 @@ export const shoppingRouter = createTRPCRouter({
     }
   }),
   settings: settingsRouter,
+  shopCode: shopCodeRouter,
   codes: shoppingCodesRouter,
   people: shoppingPeopleRouter,
   secure: shoppingSecureRouter,
