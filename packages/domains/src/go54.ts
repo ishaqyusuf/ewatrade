@@ -36,8 +36,14 @@ export function createGo54Token(params: {
   date?: Date
   username: string
 }) {
-  const digest = createHmac("sha256", params.apiKey)
-    .update(`${params.username}:${hourStamp(params.date)}`)
+  // PHP `hash_hmac("sha256", $apiKey, "$email:" . gmdate("y-m-d H"))`:
+  // PHP's argument order is (algo, data, key), so the API key is the
+  // message and "email:hour" is the HMAC secret.
+  const digest = createHmac(
+    "sha256",
+    `${params.username}:${hourStamp(params.date)}`,
+  )
+    .update(params.apiKey)
     .digest("hex")
   return Buffer.from(digest, "utf8").toString("base64")
 }
