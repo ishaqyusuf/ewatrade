@@ -4,6 +4,9 @@ import { Platform } from "react-native"
 /** Longest edge sent for any photo; the server derivatives top out at 1600. */
 export const UPLOAD_IMAGE_MAX_EDGE = 2048
 const JPEG_COMPRESS = 0.82
+/** A photo within the edge and this size is sent as picked. */
+const KEEP_MAX_BYTES = 2 * 1024 * 1024
+const KEEP_TYPES = new Set(["image/jpeg", "image/png", "image/webp"])
 
 export type PreparedImage = {
   uri: string
@@ -59,18 +62,20 @@ export async function prepareImageForUpload(
     resized: false,
   })
   const format = uploadImageFormat(source.mimeType)
-  const sameFormat =
-    source.mimeType?.toLowerCase() === `image/${format}` ||
-    (format === "jpeg" && source.mimeType?.toLowerCase() === "image/jpg")
-  // Already small enough in the format we would write: send it untouched.
+  // Already small, in a format every upload accepts: send it untouched, so
+  // it is not re-encoded for nothing (and keeps its exact bytes).
   if (
-    sameFormat &&
+    KEEP_TYPES.has(source.mimeType?.toLowerCase() ?? "") &&
     source.width &&
     source.height &&
     Math.max(source.width, source.height) <= maxEdge
   ) {
     const kept = original()
-    if (!options.maxBytes || kept.sizeBytes <= options.maxBytes) return kept
+    if (
+      kept.sizeBytes <=
+      Math.min(options.maxBytes ?? KEEP_MAX_BYTES, KEEP_MAX_BYTES)
+    )
+      return kept
   }
   try {
     const [{ Image }, { ImageManipulator, SaveFormat }] = await Promise.all([

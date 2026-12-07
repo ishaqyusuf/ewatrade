@@ -15,7 +15,8 @@ mock.module("expo-file-system", () => ({
   File: class {
     constructor(readonly uri: string) {}
     get size() {
-      return this.uri.startsWith("file:///cache/") ? 400_000 : 6_000_000
+      if (this.uri.startsWith("file:///cache/")) return 400_000
+      return this.uri.includes("small") ? 500_000 : 6_000_000
     }
   },
 }))
@@ -86,7 +87,7 @@ test("a large photo is decoded at 2048 px and saved once as JPEG", async () => {
   ])
 })
 
-test("a small JPEG is sent untouched", async () => {
+test("a small JPEG under 2 MB is sent untouched", async () => {
   const prepared = await prepareImageForUpload({
     uri: "file:///picked/small.jpg",
     mimeType: "image/jpeg",
@@ -98,10 +99,35 @@ test("a small JPEG is sent untouched", async () => {
   expect(calls).toEqual([])
 })
 
+test("a small PNG is sent untouched, keeping its exact bytes", async () => {
+  const prepared = await prepareImageForUpload({
+    uri: "file:///cache/small.png",
+    mimeType: "image/png",
+    width: 64,
+    height: 64,
+  })
+  expect(prepared).toMatchObject({
+    uri: "file:///cache/small.png",
+    mimeType: "image/png",
+    resized: false,
+  })
+  expect(calls).toEqual([])
+})
+
+test("a small JPEG over 2 MB is re-encoded", async () => {
+  const prepared = await prepareImageForUpload({
+    uri: "file:///picked/heavy.jpg",
+    mimeType: "image/jpeg",
+    width: 1800,
+    height: 1200,
+  })
+  expect(prepared.resized).toBe(true)
+})
+
 test("a small JPEG over the byte limit is re-encoded", async () => {
   const prepared = await prepareImageForUpload(
     {
-      uri: "file:///picked/small.jpg",
+      uri: "file:///picked/sharp.jpg",
       mimeType: "image/jpeg",
       width: 1200,
       height: 900,
