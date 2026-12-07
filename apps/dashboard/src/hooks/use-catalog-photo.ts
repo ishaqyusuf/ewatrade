@@ -1,5 +1,6 @@
 "use client"
 
+import { shrinkCatalogPhoto } from "@/lib/catalog-photo-shrink"
 import { useTRPC } from "@/trpc/client"
 import { uploadCatalogPhotoDraft } from "@ewatrade/catalog/photo-client"
 import {
@@ -24,15 +25,35 @@ export function isCatalogPhotoFile(file: File) {
 
 type UploadDraftInput = Parameters<typeof uploadCatalogPhotoDraft>[0]
 
-/** Uploads one file as a private draft photo of the Store; returns its asset. */
-export function uploadCatalogFile(input: {
+/**
+ * One shrunk copy per chosen file, so a retry of the same upload operation sends
+ * the same bytes (and digest) its intent was created with.
+ */
+const shrunkFiles = new WeakMap<File, Promise<Blob>>()
+
+function shrunkCopy(file: File) {
+  let copy = shrunkFiles.get(file)
+  if (!copy) {
+    copy = shrinkCatalogPhoto(file)
+    shrunkFiles.set(file, copy)
+  }
+  return copy
+}
+
+/**
+ * Uploads one file as a private draft photo of the Store; returns its asset.
+ * Large photos are shrunk in the browser first; the intent's type, size and
+ * digest describe the bytes actually sent.
+ */
+export async function uploadCatalogFile(input: {
   file: File
   storeId: string
   clientOperationId: string
   assertCurrent(): void
   createIntent: UploadDraftInput["createIntent"]
 }) {
-  const { file, storeId } = input
+  const { storeId } = input
+  const file = await shrunkCopy(input.file)
   return uploadCatalogPhotoDraft({
     clientOperationId: input.clientOperationId,
     storeId,
