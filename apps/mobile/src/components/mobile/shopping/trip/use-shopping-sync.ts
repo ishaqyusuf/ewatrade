@@ -94,6 +94,13 @@ function syncPorts(client: TrpcClient): ShoppingSyncPorts {
 
 let running = false
 let again = false
+let requestSync: (() => Promise<void>) | null = null
+let current: Promise<void> | null = null
+
+/** Sync now (e.g. before Finish shopping); resolves when this round ends. */
+export async function syncShoppingNow() {
+  await requestSync?.()
+}
 
 /**
  * Sends this runner's queued Shopping changes whenever something is waiting:
@@ -113,9 +120,13 @@ export function useShoppingSync() {
     if (!scopeKey || !hydrated) return
     if (running) {
       again = true
-      return
+      return current ?? undefined
     }
     running = true
+    let done: () => void = () => undefined
+    current = new Promise<void>((resolve) => {
+      done = resolve
+    })
     try {
       do {
         again = false
@@ -136,8 +147,17 @@ export function useShoppingSync() {
       } while (again)
     } finally {
       running = false
+      current = null
+      done()
     }
   }, [scopeKey, hydrated])
+
+  useEffect(() => {
+    requestSync = sync
+    return () => {
+      if (requestSync === sync) requestSync = null
+    }
+  }, [sync])
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new queued change (pending) is the trigger
   useEffect(() => {

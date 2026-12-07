@@ -184,6 +184,7 @@ const InitialLayout = ({
           <Stack.Screen name="payments-received-modal" options={modalOptions} />
           <Stack.Screen name="stock-intake-modal" options={modalOptions} />
           <Stack.Screen name="staff-invite-modal" options={modalOptions} />
+          <Stack.Screen name="shopping-access" options={modalOptions} />
           <Stack.Screen name="unit-conversion-modal" options={modalOptions} />
           <Stack.Screen
             name="stock-operation/[operationId]"
@@ -204,6 +205,7 @@ const InitialLayout = ({
         </Stack.Protected>
         <Stack.Protected guard={isAuthenticated}>
           <Stack.Screen name="no-access" options={gateOptions} />
+          <Stack.Screen name="shopping" options={{ headerShown: false }} />
           <Stack.Screen name="account" options={{ headerShown: false }} />
           <Stack.Screen name="account-phone" options={{ headerShown: false }} />
           <Stack.Screen

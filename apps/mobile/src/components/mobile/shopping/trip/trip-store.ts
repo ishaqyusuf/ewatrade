@@ -5,6 +5,7 @@ import { create } from "zustand"
 import { createJSONStorage, persist } from "zustand/middleware"
 import {
   type CatalogEntry,
+  type LocalLine,
   type LocalLineCommand,
   type LocalProduct,
   applyLocalCommand,
@@ -13,6 +14,7 @@ import {
   type LocalMall,
   type LocalPhoto,
   type LocalTrip,
+  type ServerLine,
   type ShoppingScopeState,
   emptyScopeState,
 } from "./trip-sync"
@@ -263,6 +265,16 @@ export function savePhoto(
   }))
 }
 
+/** A photo taken for an item that was then not added. */
+export function forgetPhoto(scopeKey: string, localPhotoId: string) {
+  const photo = readScope(scopeKey).photos[localPhotoId]
+  writeScope(scopeKey, (state) => {
+    const { [localPhotoId]: _gone, ...photos } = state.photos
+    return { ...state, photos }
+  })
+  return photo?.uri ?? null
+}
+
 /** A product made on this phone, so scanning it again (offline) finds it. */
 export function rememberLocalProduct(scopeKey: string, entry: CatalogEntry) {
   writeScope(scopeKey, (state) => ({
@@ -313,6 +325,7 @@ export function closeFinishedTrips(
   scopeKey: string,
   openServerTripIds: ReadonlySet<string>,
 ) {
+  let closed = 0
   writeScope(scopeKey, (state) => {
     let changed = false
     const trips = { ...state.trips }
@@ -329,8 +342,76 @@ export function closeFinishedTrips(
         continue
       trips[trip.localTripId] = { ...trip, closed: true }
       changed = true
+      closed += 1
     }
     return changed ? { ...state, trips } : state
+  })
+  return closed
+}
+
+/**
+ * The server's lines become the cart once nothing for the trip is waiting
+ * (a trip resumed from another phone, or changed by the owner). Photos taken
+ * here stay attached.
+ */
+export function adoptServerLines(
+  scopeKey: string,
+  localTripId: string,
+  lines: Array<
+    Omit<ServerLine, "removedAt"> & {
+      removedAt: Date | string | null
+      createdAt: Date | string
+    }
+  >,
+) {
+  writeScope(scopeKey, (state) => {
+    const trip = state.trips[localTripId]
+    if (
+      !trip ||
+      state.queue.some(
+        (op) => op.kind !== "createMall" && op.localTripId === localTripId,
+      )
+    )
+      return state
+    const known = new Map(trip.lines.map((line) => [line.clientLineId, line]))
+    const next: LocalLine[] = lines.map((line) => {
+      const local = known.get(line.clientLineId)
+      return {
+        clientLineId: line.clientLineId,
+        product: {
+          productId: line.product.id,
+          clientProductId: line.product.clientProductId,
+          barcode: line.product.barcode,
+          name: line.product.name,
+          photoId: line.product.photoId,
+          localPhotoId: local?.product.localPhotoId ?? null,
+        },
+        quantity: line.quantity,
+        unitPriceMinor: line.unitPriceMinor,
+        priceSource: line.priceSource,
+        removed: Boolean(line.removedAt),
+        addedAt: local?.addedAt ?? new Date(line.createdAt).getTime(),
+      }
+    })
+    const same =
+      next.length === trip.lines.length &&
+      next.every((line, index) => {
+        const old = trip.lines[index]
+        return (
+          old &&
+          old.clientLineId === line.clientLineId &&
+          old.quantity === line.quantity &&
+          old.unitPriceMinor === line.unitPriceMinor &&
+          old.removed === line.removed &&
+          old.product.photoId === line.product.photoId &&
+          old.product.name === line.product.name
+        )
+      })
+    if (same) return state
+    return {
+      ...state,
+      trips: { ...state.trips, [localTripId]: { ...trip, lines: next } },
+    }
   })
 }
 
