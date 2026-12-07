@@ -517,6 +517,37 @@ export async function submitShopOrder(
   })
 }
 
+/**
+ * "Unlock to add items": a SUBMITTED order goes back to OPEN and its QR stops
+ * working (the next Pay at the till issues a new one). Idempotent for OPEN;
+ * a cancelled order stays cancelled (ORDER_NOT_OPEN).
+ */
+export async function reopenShopOrder(
+  db: PrismaClient,
+  input: { orderId: string; shopperUserId: string },
+  env: Env = process.env,
+) {
+  return runInOwnTransaction(db, async (tx) => {
+    const order = await lockOrder(tx, input)
+    if (order.status === "OPEN")
+      return { order: presentOrder(order, env), replayed: true }
+    if (order.status !== "SUBMITTED")
+      throw new ShoppingError("ORDER_NOT_OPEN", "This order was cancelled.")
+    const updated = await tx.shopOrder.update({
+      where: { id: order.id },
+      data: {
+        status: "OPEN",
+        submittedAt: null,
+        tillTokenSalt: null,
+        tillTokenHash: null,
+        revision: { increment: 1 },
+      },
+      select: orderSelect,
+    })
+    return { order: presentOrder(updated, env), replayed: false }
+  })
+}
+
 /** The shopper gives up the order (open or waiting at the till). Idempotent. */
 export async function cancelShopOrder(
   db: PrismaClient,

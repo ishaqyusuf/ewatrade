@@ -14,6 +14,7 @@ import {
   getShopOrder,
   listShopOrders,
   lookupShopItem,
+  reopenShopOrder,
   submitShopOrder,
 } from "./shop-orders"
 
@@ -374,6 +375,19 @@ check(
         scanned: till.qrValue,
       }),
     ).toBeNull()
+
+    // Unlock to add items: back to OPEN, the old QR stops working, a new submit issues another.
+    const reopened = await reopenShopOrder(db, shopper)
+    expect(reopened.order).toMatchObject({ status: "OPEN", till: null })
+    expect((await reopenShopOrder(db, shopper)).replayed).toBe(true)
+    expect(
+      await findShopOrderByTillCode(db, {
+        tenantId: a.tenantId,
+        scanned: till.qrValue,
+      }),
+    ).toBeNull()
+    const resubmitted = await submitShopOrder(db, shopper)
+    expect(resubmitted.order.till?.qrValue).not.toBe(till.qrValue)
 
     // Empty orders can't go to the till.
     const empty = await createShopOrder(db, {

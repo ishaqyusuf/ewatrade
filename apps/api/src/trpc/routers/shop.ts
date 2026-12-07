@@ -14,6 +14,7 @@ import {
   lookupShopItem,
   matchShopInstallHandoffs,
   openFollowedShop,
+  reopenShopOrder,
   resolveShopCode,
   startShopperGuest,
   submitShopOrder,
@@ -311,6 +312,17 @@ const shopOrdersRouter = createTRPCRouter({
     .mutation(({ ctx, input }) =>
       mapShopping(() =>
         submitShopOrder(ctx.db, {
+          orderId: input.orderId,
+          shopperUserId: ctx.session.user.id,
+        }),
+      ),
+    ),
+  /** "Unlock to add items": back to OPEN; the till QR stops working. */
+  reopen: authenticatedProcedure
+    .input(z.object({ orderId }).strict())
+    .mutation(({ ctx, input }) =>
+      mapShopping(() =>
+        reopenShopOrder(ctx.db, {
           orderId: input.orderId,
           shopperUserId: ctx.session.user.id,
         }),
