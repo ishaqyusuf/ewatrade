@@ -1,5 +1,4 @@
 import { ActionButton } from "@/components/mobile/action-button"
-import { StatusPill } from "@/components/mobile/green-till/kit"
 import { Icon } from "@/components/ui/icon"
 import { Modal, useModal } from "@/components/ui/modal"
 import { Text } from "@/components/ui/text"
@@ -125,41 +124,30 @@ export function KnownItemSheet({
           <>
             <ProductHeader entry={entry} localUri={localUri} />
             {price && age ? (
-              <View className="gap-1 rounded-[18px] border border-border bg-muted px-4 py-3">
-                <View className="flex-row items-center justify-between gap-2">
-                  <Text className="text-2xl font-extrabold tabular-nums [-rn-line-height:30] text-foreground">
-                    {formatShoppingMinor(price.priceMinor, currencyCode)}
-                  </Text>
-                  {age.stale ? (
-                    <StatusPill label="May have changed" tone="warn" />
-                  ) : null}
-                </View>
-                <View className="flex-row items-center gap-1.5">
-                  <Icon
-                    className="size-[14px] text-muted-foreground"
-                    name="Clock"
-                  />
-                  <Text className="text-sm text-muted-foreground">
-                    {age.stale
-                      ? `${age.label} · may have changed`
-                      : `Remembered · ${age.label}`}
-                  </Text>
-                </View>
+              <View className="gap-0.5 py-1">
+                <Text className="text-[26px] font-extrabold tracking-[-0.6px] tabular-nums [-rn-line-height:32] text-foreground">
+                  {formatShoppingMinor(price.priceMinor, currencyCode)}
+                </Text>
+                <Text
+                  className={
+                    age.stale
+                      ? "text-[14px] font-bold [-rn-line-height:20] text-tint-amber-foreground"
+                      : "text-[14px] [-rn-line-height:20] text-muted-foreground"
+                  }
+                >
+                  {age.stale
+                    ? `May have changed · ${age.label}`
+                    : `Remembered · ${age.label}`}
+                </Text>
               </View>
             ) : (
-              <View className="flex-row items-center gap-3 rounded-[18px] border border-border bg-muted px-4 py-3">
-                <Icon
-                  className="size-[20px] text-muted-foreground"
-                  name="Tag"
-                />
-                <View className="min-w-0 flex-1">
-                  <Text className="text-base font-bold text-foreground">
-                    Price not listed here yet
-                  </Text>
-                  <Text className="text-sm text-muted-foreground">
-                    Check the shelf, or leave it for the receipt.
-                  </Text>
-                </View>
+              <View className="gap-0.5 py-1">
+                <Text className="text-[16px] font-bold [-rn-line-height:22] text-tint-amber-foreground">
+                  Price not listed here yet
+                </Text>
+                <Text className="text-[14px] [-rn-line-height:20] text-muted-foreground">
+                  Check the shelf, or leave it for the receipt.
+                </Text>
               </View>
             )}
             <View className="flex-row items-center justify-between py-1">
@@ -169,6 +157,7 @@ export function KnownItemSheet({
               <MiniStepper
                 label={productName(entry)}
                 onChange={onQuantity}
+                outlined
                 size={40}
                 value={quantity}
               />
@@ -238,12 +227,12 @@ export function UnknownItemSheet({
     >
       {(choose) => (
         <>
-          <View className="flex-row items-center gap-2.5 self-start rounded-full bg-muted px-3.5 py-2">
+          <View className="flex-row items-center gap-2.5">
             <Icon
-              className="size-[18px] text-muted-foreground"
+              className="size-[20px] text-muted-foreground"
               name="BarcodeScan"
             />
-            <Text className="text-[15px] font-extrabold tabular-nums text-foreground">
+            <Text className="text-[16px] font-bold tabular-nums text-foreground">
               {barcode ?? ""}
             </Text>
           </View>
@@ -294,9 +283,9 @@ export function LineSheet({
           <>
             <ProductHeader entry={line.product} localUri={localUri} />
             {line.unitPriceMinor === null ? (
-              <View className="flex-row">
-                <StatusPill label="Price not listed" tone="warn" />
-              </View>
+              <Text className="text-[14px] font-bold text-tint-amber-foreground">
+                Price not listed
+              </Text>
             ) : (
               <Text className="text-sm tabular-nums text-muted-foreground">
                 {`${formatShoppingMinor(line.unitPriceMinor, currencyCode)} each`}
@@ -306,6 +295,7 @@ export function LineSheet({
               <MiniStepper
                 label={productName(line.product)}
                 onChange={onQuantity}
+                outlined
                 size={40}
                 value={line.quantity}
               />
