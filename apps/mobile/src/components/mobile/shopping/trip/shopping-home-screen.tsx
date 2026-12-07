@@ -9,6 +9,7 @@ import {
 } from "@/components/mobile/green-till/kit"
 import { ListCreateFab } from "@/components/mobile/list-create-fab"
 import { ShoppingSecureReminderSheet } from "@/components/mobile/shopping/shopping-secure-reminder-sheet"
+import { ShoppingSignOutButton } from "@/components/mobile/shopping/shopping-sign-out"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Icon } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
@@ -156,6 +157,14 @@ export function ShoppingHomeScreen() {
           {businessName}
         </Text>
       </View>
+      {/* Nothing to go back to: this is a Shopping runner's only screen, so
+          it carries their sign-out. */}
+      {router.canGoBack() ? null : (
+        <ShoppingSignOutButton
+          businessName={businessName}
+          waiting={pendingCount(scope)}
+        />
+      )}
     </View>
   )
 
