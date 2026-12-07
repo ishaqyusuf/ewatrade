@@ -151,7 +151,7 @@ export function TripSavedScreen({ tripId }: { tripId: string }) {
                 onPress={() =>
                   router.push(SHOPPING_SECURE_ACCESS_HREF as never)
                 }
-                sub="Add your email or WhatsApp so a new phone just signs in."
+                sub="Add an email or WhatsApp number"
                 title="Keep access on any phone"
               />
             </>
