@@ -1,9 +1,6 @@
+import { stashShopHandoffCheck } from "@/components/mobile/shopper/shop-continue-store"
 import { StartupSplash } from "@/components/mobile/startup-splash"
-import {
-  markWelcomeStepsSeen,
-  readWelcomeStepsSeen,
-  setFirstLaunchShopHandoff,
-} from "@/lib/first-launch"
+import { markWelcomeStepsSeen, readWelcomeStepsSeen } from "@/lib/first-launch"
 import {
   type FirstLaunchRoute,
   resolveFirstLaunchRoute,
@@ -17,6 +14,7 @@ import { useEffect, useState } from "react"
 /** Owned by the shopper screens (`/shop/continue`, "Continue at <Shop>?"). */
 const SHOP_CONTINUE_HREF = "/shop/continue" as Href
 
+type ShopHandoffModule = typeof import("@/lib/shop-handoff")
 type ShopHandoffClient = ReturnType<typeof useTRPCClient>["shop"]["handoff"]
 
 /**
@@ -41,7 +39,7 @@ export function FirstLaunchGate() {
     }).then((next) => {
       if (cancelled) return
       if (next.kind === "shop") {
-        setFirstLaunchShopHandoff(next.handoff)
+        stashShopHandoffCheck(next.handoff)
         // A shopper from a shop code never gets the business intro later.
         void markWelcomeStepsSeen().catch(() => undefined)
       }
@@ -66,11 +64,9 @@ export function FirstLaunchGate() {
 async function checkShopHandoff(
   handoff: ShopHandoffClient,
 ): Promise<ShopHandoffCheck> {
-  let helper: typeof import("@/lib/shop-handoff")
+  let helper: ShopHandoffModule
   try {
-    helper = require("@/lib/shop-handoff") as typeof import(
-      "@/lib/shop-handoff",
-    )
+    helper = require("@/lib/shop-handoff") as ShopHandoffModule
   } catch {
     return { kind: "none", pasteOffered: false, alreadyChecked: false }
   }
