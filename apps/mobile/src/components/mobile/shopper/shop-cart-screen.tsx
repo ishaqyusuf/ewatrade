@@ -483,7 +483,7 @@ export function ShopSentScreen({ shopId }: { shopId: string }) {
   const home = () => router.replace(`${shopHref(shopId)}?tab=online` as never)
   const steps = [
     ["Order sent", `${shopName} has your order`, true],
-    ["Confirmed", `${shopName} checks stock and sets delivery`, false],
+    ["Confirmed", `${shopName} checks stock and confirms your order`, false],
     ["Pay", "The payment link shows on your receipt page", false],
   ] as const
   return (

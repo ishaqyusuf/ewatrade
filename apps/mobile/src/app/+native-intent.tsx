@@ -18,6 +18,7 @@ import {
   savePendingOnboarding,
 } from "@/lib/onboarding-continuation-store"
 import { resolveSavedRecordLink } from "@/lib/saved-record-link"
+import { resolveShopAppLink } from "@/lib/shop-app-link"
 import { resolveShoppingCodeLink } from "@/lib/shopping-code-link"
 import Constants from "expo-constants"
 
@@ -43,6 +44,10 @@ async function resolveSystemPath(path: string) {
     __DEV__ && isDevelopmentAppVariant(),
   )
   if (greenTillQa) return greenTillQa
+  const shop = resolveShopAppLink(path, {
+    errandEnabled: isShoppingErrandEnabled(),
+  })
+  if (shop) return shop
   const shoppingCode = resolveShoppingCodeLink(path, {
     enabled: isShoppingErrandEnabled(),
   })

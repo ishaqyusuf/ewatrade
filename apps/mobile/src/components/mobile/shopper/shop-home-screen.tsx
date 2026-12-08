@@ -20,7 +20,12 @@ import { useAuthContext } from "@/hooks/use-auth"
 import { setLastMobileShell } from "@/lib/customer-shell-preference"
 import { useTRPC } from "@/trpc/client"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Redirect, useLocalSearchParams, useRouter } from "expo-router"
+import {
+  Redirect,
+  useFocusEffect,
+  useLocalSearchParams,
+  useRouter,
+} from "expo-router"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ScrollView, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -63,6 +68,8 @@ export function ShopHomeScreen({ shopId }: { shopId: string }) {
   const userId = auth.profile?.id ?? null
   const cart = useCartLines(userId, shopId)
   const [switcher, setSwitcher] = useState(false)
+  // A link that opens another screen on top must not leave the sheet up.
+  useFocusEffect(useCallback(() => () => setSwitcher(false), []))
   const [tab, setTab] = useState<Tab>(
     params.tab === "online" ? "online" : "store",
   )

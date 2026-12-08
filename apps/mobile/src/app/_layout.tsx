@@ -166,6 +166,8 @@ const InitialLayout = ({
         <Stack.Screen name="staff-onboarding" options={gateOptions} />
         <Stack.Screen name="shopping-join" options={gateOptions} />
         <Stack.Screen name="shopping-secure" options={gateOptions} />
+        {/* Shopper (shop codes H5): guests reach it before any sign-in. */}
+        <Stack.Screen name="shop" options={gateOptions} />
         <Stack.Protected
           guard={isAuthenticated && canReceiveSharedDocument(profile)}
         >

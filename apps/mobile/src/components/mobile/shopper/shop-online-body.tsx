@@ -67,7 +67,9 @@ export function itemPrice(item: CatalogItem) {
 export function stockLine(option: CatalogOption | null) {
   if (!option) return "Out of stock"
   if (option.availability === "MADE_TO_ORDER") return "Made to order"
-  if (option.stock) return option.stock
+  if (option.stock === "in_stock") return "In stock"
+  if (option.stock === "low_stock") return "Few left"
+  if (option.stock === "out_of_stock") return "Out of stock"
   return null
 }
 
