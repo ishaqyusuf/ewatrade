@@ -34,7 +34,9 @@ export function TripSavedScreen({ tripId }: { tripId: string }) {
   const secure = useQuery(
     trpc.shopping.secure.status.queryOptions(undefined, { retry: false }),
   )
-  const home = () => router.replace("/shopping" as never)
+  // Back down to the trips home, dropping the saved trip's cart and receipt
+  // so Back there can't reopen them.
+  const home = () => router.dismissTo("/shopping" as never)
   const trip = detail.data?.trip
   const lines = (detail.data?.lines ?? []).filter((line) => !line.removedAt)
   const remembered = new Set(

@@ -131,7 +131,11 @@ export function ReceiptEntryScreen({
       effectiveReceiptLine(line, draft[line.id]).unitPriceMinor === null,
   ).length
 
+  // Cached detail can still say OPEN right after the cart finished the trip;
+  // wait for the fresh copy so it isn't asked to finish twice.
+  const settled = !detail.isFetching
   useEffect(() => {
+    if (!settled) return
     if (trip?.status === "OPEN" && !finishAsked.current) {
       finishAsked.current = true
       setFinishOpen(true)
@@ -141,7 +145,7 @@ export function ReceiptEntryScreen({
     if (trip.receiptPhotoId)
       setPhoto({ state: "saved", photoId: trip.receiptPhotoId })
     else if (openCamera && trip.status !== "RECONCILED") setCameraOpen(true)
-  }, [trip, openCamera])
+  }, [trip, openCamera, settled])
 
   const createIntent = useMutation(
     trpc.shopping.photos.createIntent.mutationOptions(),
