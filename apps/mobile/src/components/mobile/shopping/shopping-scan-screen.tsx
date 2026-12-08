@@ -25,6 +25,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import {
   type ShoppingScanProblem,
+  shoppingErrorCode,
   shoppingScanProblem,
   shoppingTokenFromText,
 } from "./shopping-errors"
@@ -41,6 +42,11 @@ type Phase =
   | { kind: "problem"; problem: ShoppingScanProblem; token: string | null }
 
 const RETICLE = 236
+
+/** The shopper app's route that opens a shop from its code (guest + follow). */
+export function shopOpenHref(token: string) {
+  return `/shop/open?token=${encodeURIComponent(token)}`
+}
 
 /**
  * Scan-to-join (Workshop mobile/shopping-scan-to-join, 02 Camera first): a
@@ -112,6 +118,11 @@ export function ShoppingScanScreen({
           ),
         )
         if (!mounted.current) return
+        // A shop's own code: the shopper app opens that shop instead.
+        if (code.shop) {
+          router.replace(shopOpenHref(token) as never)
+          return
+        }
         if (!code.joinable) {
           setPhase({
             kind: "problem",
@@ -126,6 +137,10 @@ export function ShoppingScanScreen({
         setPhase({ kind: "join", token, code })
       } catch (error) {
         if (!mounted.current) return
+        if (shoppingErrorCode(error) === "CODE_WRONG_KIND") {
+          router.replace(shopOpenHref(token) as never)
+          return
+        }
         setPhase({
           kind: "problem",
           token,
@@ -133,7 +148,7 @@ export function ShoppingScanScreen({
         })
       }
     },
-    [queryClient, trpc],
+    [queryClient, router, trpc],
   )
 
   const started = useRef(false)

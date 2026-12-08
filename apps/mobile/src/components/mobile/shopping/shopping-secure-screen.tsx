@@ -76,7 +76,22 @@ function accountSession(
  * Google or Apple; when the email or number already has an account, signs
  * in to it and attaches this phone's trips and access instead.
  */
-export function ShoppingSecureScreen({ from }: { from?: string }) {
+export function ShoppingSecureScreen({
+  from,
+  home = SHOPPING_HOME,
+  heading = "Keep access on any phone",
+  lede = "Add a sign-in. On a new phone, just sign in.",
+  doneLabel = "Start shopping",
+}: {
+  from?: string
+  /** Where Done / leaving goes (the shopper app passes its own home). */
+  home?: string
+  /** Form step heading and lede. */
+  heading?: string
+  lede?: string
+  /** Done step's button. */
+  doneLabel?: string
+}) {
   const router = useRouter()
   const trpc = useTRPC()
   const auth = useAuthContext()
@@ -110,12 +125,12 @@ export function ShoppingSecureScreen({ from }: { from?: string }) {
 
   const leave = useCallback(() => {
     if (signedIn) {
-      auth.applyAuthenticatedSession(signedIn, SHOPPING_HOME)
+      auth.applyAuthenticatedSession(signedIn, home)
       return
     }
     if (from !== "join" && router.canGoBack()) router.back()
-    else router.replace(SHOPPING_HOME as never)
-  }, [auth, from, router, signedIn])
+    else router.replace(home as never)
+  }, [auth, from, home, router, signedIn])
 
   const back = useCallback(() => {
     setError(null)
@@ -362,7 +377,7 @@ export function ShoppingSecureScreen({ from }: { from?: string }) {
       <FlatScreen
         footer={
           <ActionButton onPress={leave} tone="gold">
-            Start shopping
+            {doneLabel}
           </ActionButton>
         }
         scroll={false}
@@ -488,8 +503,8 @@ export function ShoppingSecureScreen({ from }: { from?: string }) {
       : phone.length >= 7
   return (
     <ShoppingFormScreen
-      heading="Keep access on any phone"
-      lede="Add a sign-in. On a new phone, just sign in."
+      heading={heading}
+      lede={lede}
       onClose={leave}
       closeLabel="Close"
       trailing={later}
