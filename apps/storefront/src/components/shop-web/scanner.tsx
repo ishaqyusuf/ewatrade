@@ -8,7 +8,7 @@ import { Icon } from "./icons"
 type CameraState =
   | "starting"
   | "live"
-  /** Camera on, but this browser can't read barcodes (iPhone Safari today). */
+  /** Camera on, but no reader: the wasm decoder failed to load (offline first open). */
   | "nodecoder"
   | "refused"
   /** No camera API (not HTTPS, very old browser) or no camera at all. */
@@ -99,7 +99,8 @@ export function Scanner({
         stream.current = media
         if (video.current) {
           video.current.srcObject = media
-          await video.current.play().catch(() => undefined)
+          // Don't wait for the first frame: the loop skips until there is one.
+          void video.current.play().catch(() => undefined)
         }
         decoder = await createBarcodeDecoder()
         if (cancelled) return
@@ -200,7 +201,7 @@ export function Scanner({
             <Icon name="keyboard" />
             <b>
               {camera === "nodecoder"
-                ? "This browser can’t read barcodes yet"
+                ? "The barcode reader didn’t load"
                 : "No camera here"}
             </b>
             <small>Type the number under the barcode below.</small>
