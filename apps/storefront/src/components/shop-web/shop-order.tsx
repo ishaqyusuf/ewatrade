@@ -333,7 +333,9 @@ export function ShopOrder({
   const priceLine = (line: WebLine, paidView = false) => {
     if (line.name === null)
       return (
-        <small className="muted">Price shows when you’re back online</small>
+        <small className="muted">
+          {online ? "Checking…" : "Price shows when you’re back online"}
+        </small>
       )
     if (line.unitPriceMinor === null)
       return <small className="ask">Ask the cashier for the price</small>
