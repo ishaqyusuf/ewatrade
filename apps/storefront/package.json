@@ -29,6 +29,7 @@
     "@ewatrade/utils": "workspace:*",
     "@sentry/nextjs": "^10.78.0",
     "@trpc/client": "^11.16.0",
+    "barcode-detector": "3.2.5",
     "next": "catalog:",
     "qrcode": "^1.5.4",
     "react": "catalog:",
