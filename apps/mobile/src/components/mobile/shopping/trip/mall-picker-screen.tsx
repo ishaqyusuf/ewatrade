@@ -5,7 +5,13 @@ import { useTRPC } from "@/trpc/client"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "expo-router"
 import { useEffect, useMemo, useState } from "react"
-import { FlatLead, FlatRow, FlatRows, FlatSection, useFlatColors } from "../flat"
+import {
+  FlatLead,
+  FlatRow,
+  FlatRows,
+  FlatSection,
+  useFlatColors,
+} from "../flat"
 import { describePriceAge } from "./cart-model"
 import { shoppingCartHref } from "./shopping-home-screen"
 import { ShoppingScreen } from "./shopping-screen"
