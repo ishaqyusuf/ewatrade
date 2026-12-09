@@ -27,12 +27,16 @@ function proxy(path: string[] = []): unknown {
   })
 }
 mock.module("@/trpc/client", () => ({ useTRPC: () => proxy() }))
+mock.module("next/navigation", () => ({
+  useRouter: () => ({ replace() {}, push() {}, refresh() {} }),
+}))
 mock.module("@/trpc/query-read-errors", () => ({
   readPollInterval: (_: unknown, ms: number) => ms,
 }))
 
 const { DomainPayment, ResultScreen } = await import("./domain-payment")
 const { DomainConnection } = await import("./domain-connection")
+const { SetupDomain } = await import("./setup-domain")
 
 const naira = (amountMinor: number) => ({ amountMinor, currencyCode: "NGN" })
 function intent(overrides: Partial<DomainIntent> = {}): DomainIntent {
@@ -320,5 +324,42 @@ describe("after Paystack", () => {
     expect(connection(order("REFUNDED", "FAILED"))).toContain(
       "Your payment was refunded",
     )
+  })
+})
+
+describe("setup page link for a paid domain", () => {
+  // Back button, email or bookmark: /setup/domain?intent=… without domainOrderId.
+  test("shows the real progress, not a fixed 'registering' screen", () => {
+    const client = new QueryClient()
+    client.setQueryData(
+      ["domainIntent.current", { intentId: "intent-1" }],
+      intent({
+        status: "PAID",
+        order: {
+          id: "o1",
+          paymentStatus: "PAID",
+          registrationStatus: "REGISTERED",
+          checkoutUrl: null,
+          amount: naira(940_000),
+        } as DomainIntent["order"],
+      }),
+    )
+    client.setQueryData(
+      ["domains.list", {}],
+      [{ hostname: "mamaputkitchen.com.ng", status: "ACTIVE" }],
+    )
+    const html = renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client },
+        createElement(SetupDomain, {
+          intentId: "intent-1",
+          domainOrderId: null,
+          storeName: "Mama Put Kitchen",
+        }),
+      ),
+    )
+    expect(html).toContain("mamaputkitchen.com.ng is live")
+    expect(html).not.toContain("is paid for")
   })
 })

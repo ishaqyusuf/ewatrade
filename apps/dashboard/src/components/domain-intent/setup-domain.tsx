@@ -48,6 +48,12 @@ function SetupDomainContent({
     retry: false,
   })
   const id = intentId ?? current.data?.id ?? null
+  // Same query DomainPayment and DomainConnection read, so no extra request.
+  const intent = useQuery({
+    ...trpc.domainIntent.current.queryOptions({ intentId: id ?? "" }),
+    enabled: Boolean(id),
+    retry: false,
+  })
   const toDashboard = () => {
     router.replace("/")
     router.refresh()
@@ -66,7 +72,8 @@ function SetupDomainContent({
         </div>
       </div>
     )
-  if (domainOrderId)
+  // Paid already (Back button, email, bookmark): show the real progress.
+  if (domainOrderId || intent.data?.status === "PAID")
     return (
       <DomainConnection
         intentId={id}
