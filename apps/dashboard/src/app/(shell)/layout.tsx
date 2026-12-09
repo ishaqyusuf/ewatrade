@@ -19,6 +19,7 @@ import {
   canUseSalesOperations,
 } from "@/lib/sales-operations"
 import { getServerSession } from "@/lib/session"
+import { setupRedirectPath } from "@/lib/setup-redirect"
 import { getActiveTenant } from "@/lib/tenant"
 import { canManageTenant, normalizeRole } from "@ewatrade/auth/roles"
 import { isWebsiteDomainsLaunchApproved } from "@ewatrade/db/website-domains-launch-gate"
@@ -36,6 +37,8 @@ async function ResolvedShell({ children }: { children: React.ReactNode }) {
   }
 
   const ctx = await getActiveTenant(session.user.id)
+  // Unfinished setup: keep a domain picked on the website (?domain=&intent=).
+  const toSetup = setupRedirectPath(headerStore.get("x-search"))
 
   // Verified owners already have a Store, but must finish its descriptive setup.
   if (
@@ -45,7 +48,7 @@ async function ResolvedShell({ children }: { children: React.ReactNode }) {
       (store) => store.businessOnboarding?.setupStatus === "pending",
     )
   ) {
-    redirect("/setup")
+    redirect(toSetup)
   }
 
   // No store yet: the owner sets one up; staff can't, so /setup would only
@@ -57,7 +60,7 @@ async function ResolvedShell({ children }: { children: React.ReactNode }) {
   )
     redirect("/access-unavailable")
   if (ctx && ctx.stores.length === 0) {
-    redirect("/setup")
+    redirect(toSetup)
   }
 
   // No tenant membership found: account issue.
@@ -68,7 +71,7 @@ async function ResolvedShell({ children }: { children: React.ReactNode }) {
   const pathname = headerStore.get("x-pathname") ?? "/"
   const store = ctx.activeStore ?? ctx.stores[0]
   if (!store) {
-    redirect("/setup")
+    redirect(toSetup)
   }
   // A failed plan read leaves navigation ungated; the API still enforces.
   const planFeatures = await getDashboardPlanFeatures(ctx.tenant)

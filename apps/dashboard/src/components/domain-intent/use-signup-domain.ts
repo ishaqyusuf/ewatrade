@@ -5,6 +5,7 @@ import {
   type DomainIntentCarry,
   clearDomainIntentCarry,
   readDomainIntentCarry,
+  resolveDomainIntentCarry,
   writeDomainIntentCarry,
 } from "@ewatrade/onboarding/lib/domain-intent-carry"
 import { useMutation } from "@tanstack/react-query"
@@ -42,7 +43,9 @@ export function useSignupDomain() {
   useEffect(() => {
     if (started.current) return
     started.current = true
-    const saved = readDomainIntentCarry()
+    // `?domain=&intent=` arrives here too when an Owner with unfinished
+    // setup picked a domain on the website.
+    const saved = resolveDomainIntentCarry(window.location.search)
     if (!saved) return
     setCarry(saved)
     if (saved.claimed) return

@@ -214,6 +214,7 @@ export function middleware(request: NextRequest) {
   requestHeaders.set("x-tenant-surface", "dashboard")
   requestHeaders.set("x-is-custom-domain", result.isCustomDomain ? "1" : "0")
   requestHeaders.set("x-pathname", request.nextUrl.pathname)
+  requestHeaders.set("x-search", request.nextUrl.search)
 
   return withReviewPrivacy(
     NextResponse.next({
