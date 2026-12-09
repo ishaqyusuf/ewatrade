@@ -184,12 +184,15 @@ export function createDomainAvailabilityChecker(
     url.searchParams.set("show_price", "1")
     try {
       const response = await within(doFetch(url), dynadotTimeoutMs)
-      const verdict = readDynadotSearch(
-        await response.json().catch(() => null),
-        domain,
-      )
+      const payload = await response.json().catch(() => null)
+      const verdict = readDynadotSearch(payload, domain)
       if (!response.ok || !verdict) {
-        reasons.push(`dynadot ${response.status}`)
+        // e.g. {"Response":{"ResponseCode":"-1","Error":"invalid key"}}
+        const body = asRecord(payload)
+        const error = asRecord(body.Response ?? body.SearchResponse).Error
+        reasons.push(
+          `dynadot ${response.status}${error ? ` (${String(error).slice(0, 80)})` : ""}`,
+        )
         return null
       }
       return verdict

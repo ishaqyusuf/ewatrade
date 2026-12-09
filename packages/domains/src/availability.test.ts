@@ -153,6 +153,24 @@ describe("domain availability checker", () => {
     )
   })
 
+  test("passes on Dynadot's own error, such as a bad key", async () => {
+    const { fake } = fetchFrom({
+      "https://rdap.nic.net.ng": () => new Response("down", { status: 502 }),
+      "https://api.dynadot.com/api3.json": () =>
+        Response.json({
+          Response: { Error: "invalid key", ResponseCode: "-1" },
+        }),
+    })
+    const check = createDomainAvailabilityChecker({
+      dynadotApiKey: "bad",
+      fetch: fake,
+      resolveNs: noDns,
+    })
+    await expect(check("amana.com.ng")).rejects.toThrow(
+      "dynadot 200 (invalid key)",
+    )
+  })
+
   test("reads Dynadot's answer and premium flag", () => {
     const answer = (Available: string, Price: string, code = "0") => ({
       SearchResponse: {
