@@ -165,5 +165,6 @@ describe("customer statement PDF", () => {
     ])
       expect(text).toContain(expected.replace(/\s+/g, ""))
     await pdf.destroy()
-  })
+    // The first PDF render loads fonts; under the parallel release run it passes 5 s.
+  }, 30_000)
 })
