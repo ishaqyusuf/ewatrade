@@ -24,6 +24,7 @@ const handler = createDomainSearchHandler({
   providerTimeoutMs: positiveInt(env.DOMAIN_SEARCH_PROVIDER_TIMEOUT_MS, 2000),
   secret,
   version: packageJson.version,
+  warmUp: true,
 })
 
 const server = Bun.serve({

@@ -12,6 +12,16 @@ visitor ─▶ marketing site ─▶ ewatrade-api ──(signed HTTPS, 2.5 s)─
                        continue; re-check before payment               Openprovider (.com)
 ```
 
+`.com.ng` availability does not come from GO54: its API refuses
+`/domains/lookup` outside WHMCS ("Action is not allowed"). For those names the
+service asks, in order, DNS (nameservers → taken; via 1.1.1.1/8.8.8.8), NiRA's
+RDAP (`rdap.nic.net.ng`, 200 taken / 404 free; skipped for 60 s after a
+failure) and Dynadot's API3 `search` (`DYNADOT_API_KEY`). DNS and RDAP run
+together, so the worst case stays inside the 2 s provider limit. Prices come
+from GO54's `GET /tlds/pricing` (NGN rows), loaded at start-up and refreshed
+hourly in the background. If no source answers, the name is reported as a
+`provider_error`, never guessed. See `@ewatrade/domains` `availability.ts`.
+
 Plan and contract: `.brain/plans/2026-12-05-feature-domain-first-signup.md`.
 
 ## What's in the package
@@ -78,6 +88,7 @@ secret returns `unconfigured` without any network call.
 | `DOMAIN_SEARCH_SERVICE_URL` | API (Vercel `ewatrade-api`, and local `.env`) | Public base URL of the tunnel, e.g. `https://domain-search.example.com`. Empty → search reports `offline/unconfigured`. |
 | `GO54_API_USERNAME`, `GO54_API_KEY`, `GO54_API_BASE_URL` | service | Same names as `@ewatrade/domains`. Missing → `.com.ng` names return `provider_unconfigured`. |
 | `OPENPROVIDER_API_USERNAME`, `OPENPROVIDER_API_PASSWORD`, `OPENPROVIDER_API_BASE_URL` | service | Same for `.com`. |
+| `DYNADOT_API_KEY`, `DYNADOT_API_BASE_URL` | service | Dynadot API3 key: the `.com.ng` fallback when NiRA's RDAP is down. Missing → those names return `provider_error` while NiRA is down. Dynadot marks API3 as legacy; swap to its REST API once that documents search. |
 | `DOMAIN_SEARCH_HOST` | service | Default `127.0.0.1` (only the tunnel connector needs to reach it). |
 | `DOMAIN_SEARCH_PORT` | service | Default `4610`. |
 | `DOMAIN_SEARCH_PROVIDER_TIMEOUT_MS` | service | Default `2000`. Keep it below the client timeout. |

@@ -42,6 +42,11 @@ export type DomainSearchHandlerOptions = {
   providerTimeoutMs?: number
   secret: string
   version?: string
+  /**
+   * Load slow registrar data (GO54's price list) at start-up so the first
+   * search doesn't wait for it. The server turns this on; tests leave it off.
+   */
+  warmUp?: boolean
 }
 
 export type DomainSearchHandler = (request: Request) => Promise<Response>
@@ -169,6 +174,24 @@ export function createDomainSearchHandler(
   const log = options.log ?? (() => {})
   const getProvider =
     options.getProvider ?? memoizedEnvProviders(options.env ?? process.env)
+
+  if (options.warmUp) {
+    for (const name of DOMAIN_PROVIDERS) {
+      const provider = (() => {
+        try {
+          return getProvider(name) as DomainProvider & {
+            getTldPricing?: () => Promise<unknown>
+          }
+        } catch {
+          return null
+        }
+      })()
+      provider?.getTldPricing?.().then(
+        () => log(`warm-up: ${name} prices loaded`),
+        () => log(`warm-up: ${name} prices not loaded`),
+      )
+    }
+  }
 
   const limiters = new Map<DomainProviderName, Limiter>(
     DOMAIN_PROVIDERS.map((name) => [

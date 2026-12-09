@@ -1,3 +1,4 @@
+import { createDomainAvailabilityCheckerFromEnv } from "./availability"
 import { normalizeDomainName } from "./domain-name"
 import { Go54DomainProvider } from "./go54"
 import { OpenproviderDomainProvider } from "./openprovider"
@@ -21,6 +22,8 @@ export function createDomainProvider(
 
     return new Go54DomainProvider({
       apiKey,
+      // GO54 refuses `/domains/lookup` outside WHMCS: DNS → RDAP → Dynadot.
+      availability: createDomainAvailabilityCheckerFromEnv(env),
       baseUrl: env.GO54_API_BASE_URL,
       username,
     })
