@@ -87,7 +87,7 @@
         "simulator": false
       },
       "environment": "preview",
-      "credentialsSource": "local"
+      "credentialsSource": "remote"
     },
     "play-preview": {
       "extends": "preview",
