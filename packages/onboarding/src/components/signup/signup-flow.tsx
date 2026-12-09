@@ -54,7 +54,12 @@ const blank = {
   terms: false,
 }
 
-export function SignupFlow() {
+export function SignupFlow({
+  domainsEnabled = true,
+}: {
+  /** Website domains launched (server gate); off drops a carried domain. */
+  domainsEnabled?: boolean
+} = {}) {
   const [legacy, setLegacy] = useState<boolean | null>(null)
   useEffect(() => {
     setLegacy(new URLSearchParams(window.location.search).has("access_token"))
@@ -66,10 +71,10 @@ export function SignupFlow() {
       </main>
     )
   if (legacy) return <LegacySignupFlow />
-  return <AccountFirstSignup />
+  return <AccountFirstSignup domainsEnabled={domainsEnabled} />
 }
 
-function AccountFirstSignup() {
+function AccountFirstSignup({ domainsEnabled }: { domainsEnabled: boolean }) {
   const [account, setAccount] = useState(blank)
   const [age, setAge] = useState<EligibleAgeBand | "UNDER_13" | null>(null)
   const [settings, setSettings] = useState<Settings | null>(null)
@@ -97,6 +102,11 @@ function AccountFirstSignup() {
     [],
   )
   useEffect(() => {
+    // Domains not launched: an old ?domain=&intent= link signs up without it.
+    if (!domainsEnabled) {
+      clearDomainIntentCarry()
+      return
+    }
     const found = resolveDomainIntentCarry(window.location.search)
     if (!found) return
     setCarry(found)
@@ -107,19 +117,7 @@ function AccountFirstSignup() {
     // alternatives when it is taken.
     setSlugEdited(true)
     setAccount((current) => (current.slug ? current : { ...current, slug }))
-  }, [])
-  useEffect(() => {
-    const found = resolveDomainIntentCarry(window.location.search)
-    if (!found) return
-    setCarry(found)
-    const slug = storeLinkFromDomain(found.domain)
-    if (!slug) return
-    // The store link starts as the domain's name; typing the business name
-    // no longer replaces it. The link field still checks it and offers
-    // alternatives when it is taken.
-    setSlugEdited(true)
-    setAccount((current) => (current.slug ? current : { ...current, slug }))
-  }, [])
+  }, [domainsEnabled])
   useEffect(() => {
     const controller = new AbortController()
     fetch("/api/owner-signup", { cache: "no-store", signal: controller.signal })
