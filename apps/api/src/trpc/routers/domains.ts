@@ -32,6 +32,7 @@ import {
   checkSingleDomain,
   domainSearchClientFromEnv,
 } from "../../domains/domain-search"
+import { parseExternalDomain } from "../../domains/external-domain"
 import { saveDomainRegistrant } from "../../domains/registrant"
 import {
   connectExternalDomainSchema,
@@ -263,7 +264,7 @@ export const domainsRouter = createTRPCRouter({
     .input(connectExternalDomainSchema)
     .mutation(async ({ ctx, input }) => {
       assertCanManageDomains(ctx.tenantContext.membership.role)
-      const parsed = normalizeDomainName(input.domain)
+      const parsed = parseExternalDomain(input.domain)
       const token = randomBytes(24).toString("base64url")
       const tokenHash = createHash("sha256").update(token).digest("hex")
       const connection = await createExternalDomainConnection(ctx.db, {

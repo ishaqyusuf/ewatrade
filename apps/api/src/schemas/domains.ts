@@ -80,7 +80,8 @@ export const domainOrderSchema = z.object({
 })
 
 export const connectExternalDomainSchema = z.object({
-  domain: supportedDomainSchema,
+  // Checked in the procedure so the owner sees the rule's own words.
+  domain: z.string().trim().max(253),
   storeId: z.string().trim().min(1),
 })
 
