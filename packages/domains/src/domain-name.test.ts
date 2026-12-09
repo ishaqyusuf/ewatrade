@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test"
 
-import { normalizeDomainName, providerNameForDomain } from "./index"
+import {
+  normalizeConnectableDomain,
+  normalizeDomainName,
+  providerNameForDomain,
+} from "./index"
 
 describe("domain normalization and routing", () => {
   test("normalizes supported public domains", () => {
@@ -25,5 +29,20 @@ describe("domain normalization and routing", () => {
   test("routes .com.ng to GO54 and .com to Openprovider", () => {
     expect(providerNameForDomain("acme.com.ng")).toBe("GO54")
     expect(providerNameForDomain("acme.com")).toBe("OPENPROVIDER")
+  })
+
+  test("connect-your-own also takes .ng and a leading www.", () => {
+    expect(normalizeConnectableDomain("www.Acme.ng")).toEqual({
+      label: "acme",
+      normalizedDomain: "www.acme.ng",
+      tld: "ng",
+      www: true,
+    })
+    expect(normalizeConnectableDomain("acme.com.ng").tld).toBe("com.ng")
+    expect(() => normalizeConnectableDomain("acme.org")).toThrow(".ng")
+    expect(() => normalizeConnectableDomain("shop.acme.com")).toThrow("letters")
+    expect(() => normalizeConnectableDomain("www.-acme.ng")).toThrow(
+      "cannot begin",
+    )
   })
 })
