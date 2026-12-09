@@ -39,6 +39,9 @@ export function DomainContent({
                 `/setup/domain?intent=${encodeURIComponent(intentId)}&domainOrderId=paid`,
               )
         }
+        onIntentChange={(id) =>
+          void setParams({ domainMode: "pay", domainIntentId: id })
+        }
         onSearchAgain={(name) => {
           // Close through nuqs first: a bare router.replace left the sheet
           // open over the search it had just filled in.

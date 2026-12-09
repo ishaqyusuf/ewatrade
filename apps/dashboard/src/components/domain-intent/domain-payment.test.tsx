@@ -363,3 +363,16 @@ describe("setup page link for a paid domain", () => {
     expect(html).not.toContain("is paid for")
   })
 })
+
+describe("closed domain request", () => {
+  // Old link, or the sheet URL after a close match replaced the request.
+  test("shows it was closed instead of offering payment", () => {
+    const html = render({
+      intent: intent({ status: "CANCELLED" }),
+      search: searchOk(),
+    })
+    expect(html).toContain("This domain request was closed")
+    expect(html).not.toContain("securely")
+    expect(html).not.toContain("Price per year")
+  })
+})

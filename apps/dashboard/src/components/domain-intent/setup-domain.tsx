@@ -93,6 +93,9 @@ function SetupDomainContent({
           `/setup/domain?intent=${encodeURIComponent(paidId)}${orderId ? `&domainOrderId=${encodeURIComponent(orderId)}` : "&domainOrderId=paid"}`,
         )
       }
+      onIntentChange={(newId) =>
+        router.replace(`/setup/domain?intent=${encodeURIComponent(newId)}`)
+      }
       onSearchAgain={(name) =>
         router.push(`/settings/domains?q=${encodeURIComponent(name)}`)
       }

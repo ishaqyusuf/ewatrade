@@ -31,6 +31,7 @@ export function DomainPayment({
   onExit,
   onPaid,
   onSearchAgain,
+  onIntentChange,
 }: {
   intentId: string
   surface: "page" | "sheet"
@@ -39,6 +40,8 @@ export function DomainPayment({
   onPaid: (input: { intentId: string; orderId: string | null }) => void
   /** Settings only: go back to the Domains search with this name. */
   onSearchAgain?: (domain: string) => void
+  /** A close match replaced the request: keep the URL on the new one. */
+  onIntentChange?: (intentId: string) => void
 }) {
   const trpc = useTRPC()
   const queryClient = useQueryClient()
@@ -152,6 +155,7 @@ export function DomainPayment({
         .mutateAsync({ action: "cancel", intentId: intent.id })
         .catch(() => undefined)
       setIntentId(claimed.id)
+      onIntentChange?.(claimed.id)
       setView(null)
       setStep("review")
       setAccepted(false)
@@ -278,6 +282,29 @@ export function DomainPayment({
             See progress
           </button>
         </div>
+      </Frame>
+    )
+
+  // A closed request (old link, or replaced by a close match) can't be paid.
+  if (intent.status === "CANCELLED" && !view)
+    return (
+      <Frame
+        surface={surface}
+        domain={domain}
+        storeName={storeName}
+        mode={mode}
+      >
+        <ResultScreen
+          view={{ kind: "cancelled", domain }}
+          error={error}
+          busy={busy}
+          switching={switching}
+          onExit={onExit}
+          onSuggestion={(s) => void pickSuggestion(s)}
+          onRetry={pay}
+          onCancel={() => exitWith("cancel")}
+          onSearchAgain={onSearchAgain}
+        />
       </Frame>
     )
 
