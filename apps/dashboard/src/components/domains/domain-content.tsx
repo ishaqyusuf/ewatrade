@@ -39,9 +39,14 @@ export function DomainContent({
                 `/setup/domain?intent=${encodeURIComponent(intentId)}&domainOrderId=paid`,
               )
         }
-        onSearchAgain={(name) =>
-          router.replace(`/settings/domains?q=${encodeURIComponent(name)}`)
-        }
+        onSearchAgain={(name) => {
+          // Close through nuqs first: a bare router.replace left the sheet
+          // open over the search it had just filled in.
+          void queryClient.invalidateQueries(trpc.domainIntent.pathFilter())
+          void setParams(null).then(() =>
+            router.replace(`/settings/domains?q=${encodeURIComponent(name)}`),
+          )
+        }}
       />
     )
   if (mode === "buy") return <DomainPurchaseFlow store={store} />
