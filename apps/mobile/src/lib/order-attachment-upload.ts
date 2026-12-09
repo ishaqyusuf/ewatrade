@@ -70,6 +70,19 @@ export async function digestOrderAttachmentFile(uri: string) {
   return { contentDigest: hex(new Uint8Array(digest)), sizeBytes }
 }
 
+/**
+ * What an order post sends for one file. Videos (up to 100 MB) skip the
+ * SHA-256: hashing reads the whole file into memory, so the server checks a
+ * video by its size and file signature as it stores it instead.
+ */
+export async function readOrderAttachmentFile(
+  uri: string,
+  contentType: string,
+): Promise<{ contentDigest?: string; sizeBytes: number }> {
+  if (contentType.startsWith("video/")) return { sizeBytes: new File(uri).size }
+  return digestOrderAttachmentFile(uri)
+}
+
 function uploadError(body: unknown) {
   return new Error(
     body &&

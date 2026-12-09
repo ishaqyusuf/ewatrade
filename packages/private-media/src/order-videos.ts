@@ -88,7 +88,8 @@ function directTarget(target: OrderAttachmentTarget) {
  * live data (Vercel caps request bodies), so the device uploads straight to
  * private Blob storage with a short-lived token bound to one path, type and
  * size, and the server confirms the stored object afterwards. QA data streams
- * through the API into the local test store, checking size and SHA-256.
+ * through the API into the local test store, checking size, signature and,
+ * when the app sent one, SHA-256.
  * Playback streams with Range support so phones can seek. On live data the
  * same direct upload carries photos and PDFs too, which would otherwise hit
  * the same body cap.
@@ -214,8 +215,9 @@ function localVideoStorage(environment: Environment) {
     provider: "local_test" as const,
     storeId: LOCAL_TEST_OBJECT_STORE_ID,
     /**
-     * Streams the request body to disk; the length, SHA-256 and file
-     * signature must match what the intent promised, or nothing is kept.
+     * Streams the request body to disk; the length, file signature and (when
+     * the intent has one) SHA-256 must match, or nothing is kept. Only the
+     * checked bytes are renamed into place.
      */
     async write(
       target: OrderAttachmentTarget,
@@ -251,7 +253,8 @@ function localVideoStorage(environment: Environment) {
         )
         if (
           received !== target.sizeBytes ||
-          hash.digest("hex") !== target.contentDigest ||
+          (target.contentDigest !== null &&
+            hash.digest("hex") !== target.contentDigest) ||
           String.fromCharCode(...signature.subarray(4, 8)) !== "ftyp"
         )
           throw new PrivateObjectStorageError("INTEGRITY_MISMATCH")

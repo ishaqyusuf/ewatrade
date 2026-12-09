@@ -77,6 +77,7 @@ mock.module("./session-store", () => ({
 
 const {
   digestOrderAttachmentFile,
+  readOrderAttachmentFile,
   uploadOrderAttachment,
   uploadOrderAttachmentDirect,
 } = await import("./order-attachment-upload")
@@ -109,6 +110,22 @@ test("a video is hashed natively in one read too", async () => {
     contentDigest: expected,
     sizeBytes: 13 * MB + 123,
   })
+  expect(wholeReads).toBe(1)
+})
+
+test("an order post never reads a video into memory", async () => {
+  fileOf("file:///video.mp4", 60 * MB)
+  expect(
+    await readOrderAttachmentFile("file:///video.mp4", "video/quicktime"),
+  ).toEqual({ sizeBytes: 60 * MB })
+  expect(wholeReads).toBe(0)
+})
+
+test("an order post still hashes photos and PDFs", async () => {
+  const expected = fileOf("file:///receipt.pdf", 3 * MB)
+  expect(
+    await readOrderAttachmentFile("file:///receipt.pdf", "application/pdf"),
+  ).toEqual({ contentDigest: expected, sizeBytes: 3 * MB })
   expect(wholeReads).toBe(1)
 })
 

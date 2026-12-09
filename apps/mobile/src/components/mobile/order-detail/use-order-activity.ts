@@ -3,7 +3,7 @@ import {
   ORDER_ATTACHMENT_TYPES,
   ORDER_VIDEO_MAX_BYTES,
   ORDER_VIDEO_TYPES,
-  digestOrderAttachmentFile,
+  readOrderAttachmentFile,
   uploadOrderAttachment,
   uploadOrderAttachmentDirect,
 } from "@/lib/order-attachment-upload"
@@ -199,14 +199,18 @@ export function useOrderActivity(orderId: string, isOffline: boolean) {
     setError(null)
     Keyboard.dismiss()
     try {
-      // One file at a time: each is hashed and dropped before the next, and
-      // uploads stream from disk, so a post never holds six files at once.
+      // One file at a time: each photo or PDF is hashed and dropped before
+      // the next, videos aren't hashed at all, and uploads stream from disk,
+      // so a post never holds a video or six files in memory.
       const read: (OrderActivityDraftFile & {
-        contentDigest: string
+        contentDigest?: string
         sizeBytes: number
       })[] = []
       for (const file of files)
-        read.push({ ...file, ...(await digestOrderAttachmentFile(file.uri)) })
+        read.push({
+          ...file,
+          ...(await readOrderAttachmentFile(file.uri, file.mimeType)),
+        })
       const entry = await addMutation.mutateAsync({
         attachments: read.map((file) => ({
           contentDigest: file.contentDigest,

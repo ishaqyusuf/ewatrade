@@ -68,7 +68,8 @@ export type OrderAttachmentTarget = {
   tenantId: string
   orderId: string
   attachmentId: string
-  contentDigest: string
+  /** Null only for a video sent without one (see orderAttachmentStoragePath). */
+  contentDigest: string | null
   contentType: string
   sizeBytes: number
 }
@@ -79,11 +80,23 @@ function id(value: string) {
   return value
 }
 
+/**
+ * Files are named by their SHA-256. A video the app sent without one (hashing
+ * 100 MB on the phone costs too much memory) is named by its attachment id,
+ * which is unique and written once, so the key is still immutable.
+ */
 export function orderAttachmentStoragePath(target: OrderAttachmentTarget) {
   const extension = ORDER_ATTACHMENT_EXTENSIONS[target.contentType]
-  if (!extension || !/^[a-f0-9]{64}$/.test(target.contentDigest))
-    throw new PrivateObjectStorageError("INVALID_OBJECT")
-  return `orders/attachments/${id(target.tenantId)}/${id(target.orderId)}/${id(target.attachmentId)}/${target.contentDigest}.${extension}`
+  const name =
+    target.contentDigest === null
+      ? orderAttachmentKind(target.contentType) === "VIDEO"
+        ? "video"
+        : null
+      : /^[a-f0-9]{64}$/.test(target.contentDigest)
+        ? target.contentDigest
+        : null
+  if (!extension || !name) throw new PrivateObjectStorageError("INVALID_OBJECT")
+  return `orders/attachments/${id(target.tenantId)}/${id(target.orderId)}/${id(target.attachmentId)}/${name}.${extension}`
 }
 
 /**
@@ -130,12 +143,17 @@ export function createOrderAttachmentStorage(
   })
   const descriptor = (
     target: OrderAttachmentTarget,
-  ): PrivateObjectDescriptor<string> => ({
-    storagePath: orderAttachmentStoragePath(target),
-    contentDigest: target.contentDigest,
-    contentType: target.contentType,
-    sizeBytes: target.sizeBytes,
-  })
+  ): PrivateObjectDescriptor<string> => {
+    // Photos and PDFs always carry their digest; only videos may not.
+    if (target.contentDigest === null)
+      throw new PrivateObjectStorageError("INVALID_OBJECT")
+    return {
+      storagePath: orderAttachmentStoragePath(target),
+      contentDigest: target.contentDigest,
+      contentType: target.contentType,
+      sizeBytes: target.sizeBytes,
+    }
+  }
   return {
     provider: config.provider,
     storeId: config.storeId,

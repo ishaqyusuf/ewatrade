@@ -67,7 +67,7 @@ function target(row: {
   id: string
   tenantId: string
   orderId: string
-  contentDigest: string
+  contentDigest: string | null
   contentType: string
   sizeBytes: number
 }) {
@@ -160,10 +160,17 @@ export function registerOrderAttachmentRoutes(
           tenantId,
           dataClassification,
         })
-      const bytes = await readVerifiedUpload(context.req.raw, row, {
-        maxBytes: ORDER_ATTACHMENT_MAX_BYTES,
-        accepts: acceptsOrderAttachmentBytes,
-      })
+      // Photos and PDFs always carry their SHA-256; only videos may not.
+      if (row.contentDigest === null)
+        return refuse(context, 400, "UPLOAD_REFUSED", "Invalid file.")
+      const bytes = await readVerifiedUpload(
+        context.req.raw,
+        { ...row, contentDigest: row.contentDigest },
+        {
+          maxBytes: ORDER_ATTACHMENT_MAX_BYTES,
+          accepts: acceptsOrderAttachmentBytes,
+        },
+      )
       const storage = createOrderAttachmentStorage(dataClassification)
       const { storagePath } = await storage.stage({
         target: target(row),
@@ -228,6 +235,8 @@ export function registerOrderAttachmentRoutes(
         return refuse(context, 404, "NO_THUMBNAIL", "This file has no preview.")
       if (row.kind === "VIDEO")
         return await streamVideo(context, row, dataClassification)
+      if (row.contentDigest === null)
+        return refuse(context, 404, "NOT_READY", "This file is unavailable.")
       const etag = attachmentContentEtag(row.contentDigest, variant)
       if (matchesAttachmentEtag(context.req.header("if-none-match"), etag))
         return attachmentNotModified(etag)
@@ -253,7 +262,9 @@ export function registerOrderAttachmentRoutes(
 type AttachmentRow = Awaited<ReturnType<typeof readCommercialOrderAttachment>>
 
 /**
- * QA videos stream through the API into the local test store. Live videos
+ * QA videos stream through the API into the local test store; the store
+ * checks size and signature on the bytes it keeps, and the SHA-256 when the
+ * app sent one (it doesn't for videos, to spare phone memory). Live videos
  * upload straight to storage (orders.activity.uploadTarget), so they are
  * refused here: Vercel would cut the body off anyway.
  */

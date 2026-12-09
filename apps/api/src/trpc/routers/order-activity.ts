@@ -24,7 +24,11 @@ import { assertCanOperateOrders } from "./orders"
 const attachmentInputSchema = z
   .object({
     contentType: z.string().trim().min(1).max(100),
-    contentDigest: z.string().regex(/^[a-f0-9]{64}$/),
+    /** Required for photos and PDFs. Videos may leave it out: phones can't hash 100 MB cheaply. */
+    contentDigest: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional(),
     sizeBytes: z.number().int().positive().max(ORDER_VIDEO_MAX_BYTES),
     fileName: z.string().trim().max(200).optional(),
   })
@@ -114,8 +118,13 @@ export const orderActivityRouter = createTRPCRouter({
                 ? "Videos can be up to 100 MB. Record a shorter one."
                 : "Files can be up to 10 MB.",
           })
+        if (!attachment.contentDigest && kind !== "VIDEO")
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "A file could not be read. Attach it again.",
+          })
         return {
-          contentDigest: attachment.contentDigest,
+          contentDigest: attachment.contentDigest ?? null,
           contentType: attachment.contentType,
           kind,
           originalFileName: attachment.fileName,
@@ -245,7 +254,7 @@ function uploadTarget(row: {
   id: string
   tenantId: string
   orderId: string
-  contentDigest: string
+  contentDigest: string | null
   contentType: string
   sizeBytes: number
 }) {

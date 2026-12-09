@@ -46,3 +46,21 @@ test("keys objects by business, order and attachment", () => {
     }),
   ).toThrow()
 })
+
+test("names a video sent without a digest by its attachment id only", () => {
+  const video = {
+    attachmentId: "att1",
+    contentDigest: null,
+    contentType: "video/quicktime",
+    orderId: "ord1",
+    sizeBytes: 10,
+    tenantId: "ten1",
+  }
+  expect(orderAttachmentStoragePath(video)).toBe(
+    "orders/attachments/ten1/ord1/att1/video.mov",
+  )
+  // Photos and PDFs must always carry their SHA-256.
+  expect(() =>
+    orderAttachmentStoragePath({ ...video, contentType: "image/jpeg" }),
+  ).toThrow()
+})

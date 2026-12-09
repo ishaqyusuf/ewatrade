@@ -17,7 +17,8 @@ export const ORDER_ATTACHMENT_UPLOAD_WINDOW_MS = 30 * 60 * 1000
 export type CommercialOrderAttachmentInput = {
   kind: CommercialOrderAttachmentKind
   contentType: string
-  contentDigest: string
+  /** Required for photos and PDFs; a video may come without one. */
+  contentDigest: string | null
   sizeBytes: number
   originalFileName?: string
 }
@@ -146,7 +147,9 @@ function validate(input: AddCommercialOrderActivityInput) {
     )
   for (const attachment of input.attachments) {
     if (
-      !/^[a-f0-9]{64}$/.test(attachment.contentDigest) ||
+      (attachment.contentDigest === null
+        ? attachment.kind !== "VIDEO"
+        : !/^[a-f0-9]{64}$/.test(attachment.contentDigest)) ||
       !Number.isSafeInteger(attachment.sizeBytes) ||
       attachment.sizeBytes < 1
     )

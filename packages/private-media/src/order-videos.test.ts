@@ -43,14 +43,15 @@ describe("QA videos in the local test store", async () => {
     ...Array.from({ length: 52 }, (_, index) => index),
   ])
   const target = (
-    overrides: Partial<{ contentDigest: string; id: string }>,
+    overrides: Partial<{ contentDigest: string | null; id: string }>,
   ) => ({
     tenantId: "tenant",
     orderId: "order",
     attachmentId: overrides.id ?? "video",
     contentDigest:
-      overrides.contentDigest ??
-      createHash("sha256").update(bytes).digest("hex"),
+      overrides.contentDigest === undefined
+        ? createHash("sha256").update(bytes).digest("hex")
+        : overrides.contentDigest,
     contentType: "video/mp4",
     sizeBytes: bytes.byteLength,
   })
@@ -81,6 +82,53 @@ describe("QA videos in the local test store", async () => {
     expect(
       new TextDecoder().decode(await new Response(part.body).arrayBuffer()),
     ).toBe("ftyp")
+  })
+
+  test("keeps a video sent without a digest when size and signature match", async () => {
+    const storage = createOrderVideoStorage("QA", environment)
+    if (storage.mode !== "api") throw new Error("expected the local store")
+    const intent = target({ id: "nodigest", contentDigest: null })
+    const saved = await storage.write(intent, body(bytes))
+    expect(saved.storagePath).toBe(
+      "orders/attachments/tenant/order/nodigest/video.mp4",
+    )
+    const whole = await storage.open(intent, null)
+    expect(
+      new Uint8Array(await new Response(whole.body).arrayBuffer()),
+    ).toEqual(bytes)
+  })
+
+  test("refuses a digest-less video that is the wrong size or not a video", async () => {
+    const storage = createOrderVideoStorage("QA", environment)
+    if (storage.mode !== "api") throw new Error("expected the local store")
+    // More bytes than promised: stopped before the cap is passed.
+    await expect(
+      storage.write(
+        { ...target({ id: "long", contentDigest: null }), sizeBytes: 10 },
+        body(bytes),
+      ),
+    ).rejects.toBeInstanceOf(PrivateObjectStorageError)
+    // Fewer bytes than promised.
+    await expect(
+      storage.write(
+        { ...target({ id: "short", contentDigest: null }), sizeBytes: 100 },
+        body(bytes),
+      ),
+    ).rejects.toBeInstanceOf(PrivateObjectStorageError)
+    // Right size, but not an MP4/QuickTime file.
+    const notVideo = bytes.slice()
+    notVideo.set([0x6a, 0x75, 0x6e, 0x6b], 4)
+    await expect(
+      storage.write(
+        target({ id: "junk", contentDigest: null }),
+        body(notVideo),
+      ),
+    ).rejects.toBeInstanceOf(PrivateObjectStorageError)
+    // Nothing half-written is left behind for any of them.
+    for (const id of ["long", "short", "junk"])
+      await expect(
+        storage.open(target({ id, contentDigest: null }), null),
+      ).rejects.toBeInstanceOf(PrivateObjectStorageError)
   })
 
   test("refuses bytes that don't match the intent", async () => {
@@ -118,6 +166,13 @@ describe("live direct uploads", () => {
     expect(photo.clientToken).toStartWith("vercel_blob_client_")
     const video = await storage.uploadToken(target("video/mp4", 80_000_000))
     expect(video.pathname).toEndWith(".mp4")
+    const unhashed = await storage.uploadToken({
+      ...target("video/mp4", 80_000_000),
+      contentDigest: null,
+    })
+    expect(unhashed.pathname).toBe(
+      "orders/attachments/tenant/order/file/video.mp4",
+    )
   })
 
   test("refuse files past their kind's limit", async () => {

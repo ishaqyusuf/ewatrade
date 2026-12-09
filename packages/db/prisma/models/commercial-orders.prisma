@@ -402,7 +402,10 @@ model CommercialOrderAttachment {
   kind             CommercialOrderAttachmentKind
   status           CommercialOrderAttachmentStatus @default(PENDING_UPLOAD)
   contentType      String
-  contentDigest    String
+  /// SHA-256 the client sent and the server checks. Null for videos sent
+  /// without one: the app can't hash 100 MB cheaply, so those are stored
+  /// under the attachment id and checked by size and file signature.
+  contentDigest    String?
   sizeBytes        Int
   originalFileName String?
   storageProvider  String?
