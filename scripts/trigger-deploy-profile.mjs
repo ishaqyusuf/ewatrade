@@ -44,6 +44,28 @@ const ownerBillingReaderKeys = [
   "APP_STORE_REVIEW_OWNER_IDS",
 ]
 
+// Website & domain jobs (packages/jobs/src/handlers/domain-*.ts): the
+// domain-intent re-check calls the domain search service; registration,
+// reconciliation and connection checks call the registrars and Vercel and
+// decrypt the saved owner details.
+const domainJobKeys = [
+  "DOMAIN_SEARCH_SERVICE_URL",
+  "DOMAIN_SEARCH_SERVICE_SECRET",
+  "DOMAIN_DATA_ENCRYPTION_KEY",
+  "DOMAIN_MANAGED_NAMESERVERS",
+  "GO54_API_BASE_URL",
+  "GO54_API_USERNAME",
+  "GO54_API_KEY",
+  "OPENPROVIDER_API_BASE_URL",
+  "OPENPROVIDER_API_USERNAME",
+  "OPENPROVIDER_API_PASSWORD",
+  "DYNADOT_API_BASE_URL",
+  "DYNADOT_API_KEY",
+  "VERCEL_API_TOKEN",
+  "VERCEL_TEAM_ID",
+  "VERCEL_STOREFRONT_PROJECT_ID",
+]
+
 export const TRIGGER_JOB_ENV_KEYS = [
   "APP_ENV",
   ...ownerBillingReaderKeys,
@@ -124,6 +146,7 @@ export const TRIGGER_JOB_ENV_KEYS = [
   TRIGGER_SECRET_KEY_ENV,
   "WEBSITE_DOMAINS_LAUNCH_APPROVED",
   "WHATSAPP_WEBHOOK_VERIFY_TOKEN",
+  ...domainJobKeys,
 ]
 
 const isolatedPreviewKeys = new Set([
@@ -153,6 +176,12 @@ const isolatedPreviewKeys = new Set([
   TRIGGER_SECRET_KEY_ENV,
   "WEBSITE_DOMAINS_LAUNCH_APPROVED",
   "WHATSAPP_WEBHOOK_VERIFY_TOKEN",
+  // Preview jobs must never buy names or change DNS with Production accounts.
+  "DOMAIN_DATA_ENCRYPTION_KEY",
+  "GO54_API_KEY",
+  "OPENPROVIDER_API_PASSWORD",
+  "DYNADOT_API_KEY",
+  "VERCEL_API_TOKEN",
 ])
 
 function assertAssistantWorkerProtection(env) {

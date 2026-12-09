@@ -578,6 +578,46 @@ describe("Trigger jobs selected deployment profile", () => {
     ).toThrow()
   })
 
+  test("domain job settings reach hosted jobs and Preview refuses Production registrar keys", () => {
+    const domains = {
+      DOMAIN_SEARCH_SERVICE_URL: "https://domain-search.example.test",
+      DOMAIN_SEARCH_SERVICE_SECRET: "fixture-search-secret-not-real",
+      DOMAIN_DATA_ENCRYPTION_KEY: "fixture-domain-key-not-real",
+      GO54_API_USERNAME: "fixture-go54",
+      GO54_API_KEY: "fixture-go54-key-not-real",
+      OPENPROVIDER_API_USERNAME: "fixture-op",
+      OPENPROVIDER_API_PASSWORD: "fixture-op-password-not-real",
+      DYNADOT_API_KEY: "fixture-dynadot-not-real",
+      VERCEL_API_TOKEN: "fixture-vercel-token-not-real",
+      VERCEL_TEAM_ID: "team_fixture",
+      VERCEL_STOREFRONT_PROJECT_ID: "prj_fixture",
+    }
+    const synced = syncedTriggerJobEnvironment(
+      selectedTriggerDeployEnvironment(
+        preview,
+        { ...preview, ...domains },
+        production,
+      ),
+    )
+    for (const [key, value] of Object.entries(domains))
+      expect(synced[key]).toBe(value)
+    for (const key of [
+      "GO54_API_KEY",
+      "OPENPROVIDER_API_PASSWORD",
+      "DYNADOT_API_KEY",
+      "VERCEL_API_TOKEN",
+      "DOMAIN_DATA_ENCRYPTION_KEY",
+    ] as const) {
+      expect(() =>
+        selectedTriggerDeployEnvironment(
+          preview,
+          { ...preview, [key]: "shared-production-value" },
+          { ...production, [key]: "shared-production-value" },
+        ),
+      ).toThrow(`Preview jobs refuses the Production value for ${key}`)
+    }
+  })
+
   test("syncs each Catalog image key from its own profile and refuses Production reuse in Preview", () => {
     const selectedProduction = {
       ...production,
