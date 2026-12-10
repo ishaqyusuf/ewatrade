@@ -41,11 +41,10 @@ dimensions, color depth and opacity.
 
 ## Capture and release handoff
 
-Use one approved synthetic owner workspace on the selected signed build for each
-platform. A combined retail and service demo could use **Kora Paper & Print**
-with A5 Notebooks and Kraft Gift Bags. Two ₦2,500 notebooks and three ₦650 bags
-total ₦6,950. A demo payment of ₦4,000 on that amount leaves ₦2,950 outstanding.
-Use the balances, quantities and timestamps shown by the app when capturing.
+Use one synthetic owner workspace on each selected signed build. The
+[Kora Paper & Print demo records](demo-records.md) define the same basket,
+stock movement, part-paid order, service job and period totals across all
+six images.
 
 | Order | Headline | Capture and review | Draft Play alt text |
 | --- | --- | --- | --- |
