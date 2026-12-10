@@ -51,6 +51,7 @@ import { registerCatalogPhotoUploadRoutes } from "./catalog/photo-upload"
 import { registerAssistantTelegramRoutes } from "./communications/telegram-routes"
 import { registerWhatsAppEmbeddedSignupRoutes } from "./communications/whatsapp-embedded-signup"
 import { registerWhatsAppWebhookRoutes } from "./communications/whatsapp-webhook"
+import { readDomainOrders } from "./domains/oversight-orders"
 import { registerDomainPaystackWebhook } from "./domains/paystack-webhook"
 import { registerFinanceExpenseReceiptDeliveryRoutes } from "./finance/expense-receipt-delivery"
 import {
@@ -255,6 +256,7 @@ registerFinanceExpenseReceiptDeliveryRoutes(app, {
   secret: () => process.env.RECEIPT_DOWNLOAD_SECRET,
 })
 registerDomainPaystackWebhook(app)
+app.get("/api/oversight/domain-orders", (c) => readDomainOrders(c.req.raw))
 registerManualPaymentReceiptRoutes(app)
 registerSelfServiceStoreDetectionRoutes(app)
 registerAssistantChatRoutes(app)

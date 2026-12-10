@@ -7,9 +7,9 @@ import {
 } from "@ewatrade/db/queries"
 import {
   type DomainSearchClient,
-  createDomainSearchClient,
   isDomainSearchResultError,
 } from "@ewatrade/domain-search/client"
+import { createDomainLookup } from "@ewatrade/domain-search/lookup"
 import {
   createEmailMessage,
   createManagedQaEmailMessages,
@@ -201,10 +201,7 @@ export function domainIntentRecheckDeps(
     },
     record: (input) =>
       recordDomainIntentCheck(prisma, { ...input, checkedAt: new Date() }),
-    search: createDomainSearchClient({
-      baseUrl: env.DOMAIN_SEARCH_SERVICE_URL,
-      secret: env.DOMAIN_SEARCH_SERVICE_SECRET,
-    }),
+    search: createDomainLookup({ env }),
   }
 }
 

@@ -1,9 +1,9 @@
 import {
   type DomainSearchCheckOutcome,
   type DomainSearchClient,
-  createDomainSearchClient,
   isDomainSearchResultError,
 } from "@ewatrade/domain-search/client"
+import { createDomainLookup } from "@ewatrade/domain-search/lookup"
 import {
   type DomainAvailability,
   type DomainMoney,
@@ -17,26 +17,15 @@ export const DOMAIN_TLDS: readonly DomainTld[] = ["com.ng", "com"]
 
 export type DomainSearchCheck = Pick<DomainSearchClient, "check">
 
-let cachedClient: { client: DomainSearchClient; key: string } | null = null
+let cachedClient: DomainSearchClient | undefined
 
-/**
- * One client per process so its offline memory (~30 s) is shared by every
- * request. Reads DOMAIN_SEARCH_SERVICE_URL / DOMAIN_SEARCH_SERVICE_SECRET;
- * missing config answers "offline: unconfigured" without a network call.
- */
+/** Hosted API requests share the process-local provider cache. */
 export function domainSearchClientFromEnv(
   env: Record<string, string | undefined> = process.env,
 ): DomainSearchClient {
-  const baseUrl = env.DOMAIN_SEARCH_SERVICE_URL?.trim() ?? ""
-  const secret = env.DOMAIN_SEARCH_SERVICE_SECRET?.trim() ?? ""
-  const key = `${baseUrl}\u0000${secret}`
-  if (cachedClient?.key !== key) {
-    cachedClient = {
-      client: createDomainSearchClient({ baseUrl, secret }),
-      key,
-    }
-  }
-  return cachedClient.client
+  if (env !== process.env) return createDomainLookup({ env })
+  cachedClient ??= createDomainLookup({ env, warmUp: true })
+  return cachedClient
 }
 
 export type ParsedDomainQuery =

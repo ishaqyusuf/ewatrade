@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./client": "./src/client.ts",
-    "./handler": "./src/handler.ts"
+    "./handler": "./src/handler.ts",
+    "./lookup": "./src/lookup.ts"
   },
   "scripts": {
     "dev": "node ../../scripts/with-workspace-env.mjs bun --watch src/server.ts",
