@@ -1,0 +1,182 @@
+{
+  "referenceSources": {
+    "iphone": {
+      "archive": ".scratch/mobile-sales-quality/runs/2026-10-17-phase1-ios",
+      "device": "iPhone 15 Pro simulator",
+      "captureDate": "2026-10-17",
+      "app": "EwaTrade Dev",
+      "signing": "Simulator Development app, local API. No TestFlight or release-build evidence.",
+      "platform": "iPhone",
+      "appearance": "light"
+    },
+    "iphone-service": {
+      "archive": ".scratch/mobile-sales-quality/runs/2026-10-18-phase3-ios",
+      "device": "iPhone 15 Pro simulator",
+      "captureDate": "2026-10-18",
+      "app": "EwaTrade Dev",
+      "signing": "Simulator Development app, local API. No TestFlight or release-build evidence.",
+      "platform": "iPhone",
+      "appearance": "light"
+    },
+    "android-preview": {
+      "archive": ".scratch/store-listing-artwork-2026-12-10",
+      "device": "Android QA emulator",
+      "captureDate": "2026-12-10",
+      "app": "EwaTrade Preview 1.0.0 (39)",
+      "applicationId": "com.ewatrade.preview",
+      "platform": "Android",
+      "appearance": "light",
+      "signing": "Installed Preview app. Separate from Play build 37. The capture is for layout review."
+    },
+    "android-orders-archive": {
+      "archive": ".scratch/store-listing-artwork-2026-12-10",
+      "device": "Android Development device reference",
+      "captureDate": "2026-10-09",
+      "app": "EwaTrade Dev",
+      "platform": "Android",
+      "appearance": "light",
+      "signing": "Historical Android QA screen extracted from the native half of a Workshop comparison.",
+      "archiveOriginal": "artifacts/mobile-quality-workshop/implementation-screenshots/05-catalog/2026-10-09-batch3/10-orders-after-vs-workshop.png",
+      "archiveOriginalSha256": "88d5c40cd25b9c7d927a9117b4ea79b5b052aac4f11f91653a78f58d23f2c0ce",
+      "archiveExtract": {
+        "left": 411,
+        "top": 37,
+        "width": 411,
+        "height": 583
+      }
+    }
+  },
+  "cards": [
+    {
+      "id": "01-business-home",
+      "headline": ["Run your business", "from your phone"],
+      "reviewNote": "Owner Home shows recent synthetic activity. The Android Preview reference has no sales today. Capture a populated day on the final build.",
+      "captureBrief": "Show populated owner Home with the workspace name, today’s sales and order activity. Use the same store and currency as cards 2–4.",
+      "playAltTextDraft": "EwaTrade Home for a demo business, showing today’s sales, order activity and shortcuts.",
+      "captures": {
+        "iphone": {
+          "source": "iphone",
+          "file": "phase1-ios-offline-account-synced-home.png",
+          "sha256": "e0b75f633eeb52cebbdccda0ba21641c449a56c9d4ea5be9bd20567173ddfa72",
+          "crop": {
+            "left": 0,
+            "top": 133,
+            "width": 1179,
+            "height": 1712
+          }
+        },
+        "android": {
+          "source": "android-preview",
+          "file": "preview39-android-home.png",
+          "sha256": "22124b3c672d542e7062adf5a2ec4b020ff68c4e9c5cf509c44bc38100aae94d",
+          "crop": {
+            "left": 0,
+            "top": 95,
+            "width": 1080,
+            "height": 1735
+          }
+        }
+      }
+    },
+    {
+      "id": "02-record-a-sale",
+      "headline": ["Record a sale", "at the counter"],
+      "reviewNote": "Checkout for an unsaved two-item QA sale, totaling ₦5,500. Use ordinary catalog item names for the signed capture.",
+      "captureBrief": "Open New sale and add demo catalog products. Show names, exact quantities and total above the fold before confirmation.",
+      "playAltTextDraft": "EwaTrade New sale for a demo business, showing catalog items, quantities and the naira total.",
+      "captures": {
+        "iphone": {
+          "source": "iphone",
+          "file": "phase1-ios-sale-s1-immediate-ready.png",
+          "sha256": "01018d287cb4800c5e004899c598e597b022c51a78a994d6748a845d8ae9c02a",
+          "crop": {
+            "left": 0,
+            "top": 145,
+            "width": 1179,
+            "height": 1807
+          }
+        }
+      }
+    },
+    {
+      "id": "03-know-your-stock",
+      "headline": ["Know what’s", "in stock"],
+      "reviewNote": "Layer feed product detail shows stock in bags. Use a signed-candidate view with one recent movement if available.",
+      "captureBrief": "Open the same product’s stock detail in the demo store. Keep its name, balance, unit and one recent movement readable.",
+      "playAltTextDraft": "EwaTrade stock detail for a demo product, showing its on-hand quantity, unit and recent movement.",
+      "captures": {
+        "iphone": {
+          "source": "iphone",
+          "file": "phase1-ios-stock-back-product.png",
+          "sha256": "209a272f33f8792dde69ef14d43a799ecac54f78e0727a0e65141e635a644350",
+          "crop": {
+            "left": 0,
+            "top": 156,
+            "width": 1179,
+            "height": 1742
+          }
+        }
+      }
+    },
+    {
+      "id": "04-orders-and-payments",
+      "headline": ["Track orders", "and payments"],
+      "reviewNote": "An existing part-paid QA order shows ₦500 paid and ₦5,000 due.",
+      "captureBrief": "Show a part-paid order with the paid amount, balance due and status visible.",
+      "playAltTextDraft": "EwaTrade order detail showing the order status, recorded payment and outstanding balance.",
+      "captures": {
+        "iphone": {
+          "source": "iphone",
+          "file": "phase1-ios-offline-account-order-ready.png",
+          "sha256": "362ac55b2db9fab8dbc50a74de685c93c4b8b4140563c6537fd0537e0808597e",
+          "crop": {
+            "left": 0,
+            "top": 180,
+            "width": 1179,
+            "height": 880
+          }
+        }
+      }
+    },
+    {
+      "id": "05-manage-service-jobs",
+      "headline": ["Manage jobs from", "intake to completion"],
+      "reviewNote": "The archived service job shows workflow stages and the queued work. The broader completion wording fits the visible evidence.",
+      "captureBrief": "Show a real demo job with its status, due date or next action. Switch to pickup wording only after signed-device verification.",
+      "playAltTextDraft": "EwaTrade service job showing its progress stages, assignment and queued work.",
+      "captures": {
+        "iphone": {
+          "source": "iphone-service",
+          "file": "phase3-ios-m09-paid-service-ready.png",
+          "sha256": "215e579bcfa63a218731285912732e98869a56163f18158b7c70642a781a3e3c",
+          "crop": {
+            "left": 0,
+            "top": 190,
+            "width": 1179,
+            "height": 1670
+          }
+        }
+      }
+    },
+    {
+      "id": "06-business-performance",
+      "headline": ["See how your", "business is doing"],
+      "reviewNote": "Native Orders sales summary with sales, order count and unpaid figures. Use the signed build’s operational Reports tab if available.",
+      "captureBrief": "Open Reports for one period and show Sales, Received and Still owed. Use a populated demo workspace.",
+      "playAltTextDraft": "EwaTrade sales summary showing sales, order count and unpaid amounts for the selected period.",
+      "captures": {
+        "android": {
+          "source": "android-orders-archive",
+          "file": "orders-android-light-device-reference.png",
+          "sha256": "77bcd731aa67e2061cdd8cac4675b76e59c28a74debeb990b11183d2696dc26d",
+          "crop": {
+            "left": 0,
+            "top": 0,
+            "width": 411,
+            "height": 583
+          }
+        }
+      }
+    }
+  ]
+}

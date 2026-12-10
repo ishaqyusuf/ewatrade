@@ -22,7 +22,7 @@ const sans = openSync(
   resolve(repo, "apps/dashboard/public/fonts/figtree-600.ttf"),
 )
 const { cards, referenceSources } = JSON.parse(
-  await readFile(new URL("opening-cards.json", artwork)),
+  await readFile(new URL("gallery-cards.json", artwork)),
 )
 const rawInput = process.argv[3] && resolve(process.argv[3])
 const reviewFont = await readFile(
@@ -43,12 +43,31 @@ const colors = {
   edge: "#B8CEC0",
 }
 
+const iphone = {
+  label: "App Store · iPhone",
+  source: "iphone",
+  note: "Light-mode handset references. The receipt records the source device for each card.",
+  width: 1320,
+  height: 2868,
+  margin: 92,
+  logoY: 98,
+  logoWidth: 297,
+  titleY: 362,
+  titleSize: 134,
+  leading: 130,
+  screenY: 665,
+  screenWidth: 1144,
+  screenHeight: 2070,
+  radius: 58,
+}
+const mediumWidth = 1206
+const mediumScale = mediumWidth / iphone.width
 const formats = [
   {
     id: "android",
     label: "Google Play · Android phone",
     source: "android",
-    note: "Native Android Development captures from the synthetic retail workspace.",
+    note: "Light-mode references. Cards without Android captures use labeled iPhone references.",
     width: 1080,
     height: 1920,
     margin: 72,
@@ -63,28 +82,27 @@ const formats = [
     radius: 44,
   },
   {
+    ...iphone,
+    ...Object.fromEntries(
+      Object.entries(iphone)
+        .filter(([, value]) => typeof value === "number")
+        .map(([key, value]) => [key, Math.round(value * mediumScale)]),
+    ),
+    id: "iphone-medium",
+    label: "App Store · iPhone medium",
+    width: mediumWidth,
+    height: 2622,
+  },
+  {
+    ...iphone,
     id: "iphone",
-    label: "App Store · iPhone",
-    source: "iphone",
-    note: "Native iPhone simulator Development captures from the same workspace.",
-    width: 1320,
-    height: 2868,
-    margin: 92,
-    logoY: 98,
-    logoWidth: 297,
-    titleY: 362,
-    titleSize: 134,
-    leading: 130,
-    screenY: 665,
-    screenWidth: 1144,
-    screenHeight: 2070,
-    radius: 58,
+    label: "App Store · iPhone large",
   },
   {
     id: "ipad",
     label: "App Store · 13-inch iPad",
-    source: "iphone",
-    note: "iPhone references show where native iPad captures will sit.",
+    source: "ipad",
+    note: "Handset references show where native 13-inch iPad captures will sit.",
     width: 2064,
     height: 2752,
     margin: 134,
@@ -221,7 +239,8 @@ function compose(format, card, crop, cropPng) {
 }
 
 async function writeContactSheet(groups, { filename, cardWidth, title }) {
-  const sheetWidth = 240 + 3 * cardWidth + 4 * 24
+  const columns = groups[0].entries.length
+  const sheetWidth = 264 + columns * (cardWidth + 24)
   const gutter = 20
   const frames = []
   let y = 133
@@ -272,7 +291,7 @@ async function writeContactSheet(groups, { filename, cardWidth, title }) {
     `
     <rect width="${sheetWidth}" height="${y + 12}" fill="#FBFCF9"/>
     ${outlinedText(title, display, 38, 34, 55, colors.ink)}
-    ${outlinedText("Development captures · iPad uses iPhone references · Review only", sans, 18, 34, 91, colors.green)}
+    ${outlinedText("Light-mode app references · Review only", sans, 18, 34, 91, colors.green)}
   `,
   )
   await sharp(Buffer.from(background))
@@ -282,7 +301,7 @@ async function writeContactSheet(groups, { filename, cardWidth, title }) {
     .toFile(resolve(output, filename))
 }
 
-function reviewPage(groups) {
+function reviewPage(groups, feature) {
   const sections = (small) =>
     groups
       .map(
@@ -295,7 +314,7 @@ function reviewPage(groups) {
           (entry, index) => `
         <figure>
           <a href="${entry.png}"><img src="${entry.png}" width="${format.width}" height="${format.height}" alt="${escapeXml(cards[index].headline.join(" "))}"></a>
-          ${small ? "" : `<figcaption>${escapeXml(cards[index].reviewNote)} <a href="${entry.svg}">Editable SVG</a></figcaption>`}
+          ${small ? "" : `<figcaption>${escapeXml(entry.captureLabel)}. ${escapeXml(cards[index].reviewNote)} <a href="${entry.svg}">Editable SVG</a></figcaption>`}
         </figure>`,
         )
         .join("")}
@@ -321,17 +340,74 @@ function reviewPage(groups) {
       @media(max-width:600px){.cards:not(.small){grid-template-columns:1fr;gap:24px}.cards:not(.small) figure{max-width:340px}}
     </style>
     <header><h1>EwaTrade store listing proof</h1>
-    <p>These opening cards use real Development app captures from one synthetic retail workspace. The iPad row uses iPhone references. Select any card to open its full-size proof.</p>
-    <nav aria-label="Proof views"><a href="#thumbnails">Storefront thumbnails</a><a href="#layouts">Readable layouts</a><a href="proof-receipt.json">Capture and export receipt</a></nav></header>
+    <p>All six cards use light-mode app references from QA. See each card’s caption for its actual source device. Select any card to open its full-size proof.</p>
+    <nav aria-label="Proof views"><a href="#thumbnails">Storefront thumbnails</a><a href="#layouts">Readable layouts</a><a href="#feature">Play feature graphic</a><a href="proof-receipt.json">Capture and export receipt</a></nav></header>
     <main><h2 id="thumbnails">Storefront thumbnails</h2>${sections(true)}
-    <h2 id="layouts">Readable layouts</h2>${sections(false)}</main></html>`
+    <h2 id="layouts">Readable layouts</h2>${sections(false)}
+    <h2 id="feature">Google Play feature graphic</h2>
+    <figure><a href="${feature.png}"><img style="width:100%;height:auto" src="${feature.png}" width="1024" height="500" alt="${escapeXml(feature.altText)}"></a><figcaption><a href="${feature.svg}">Editable SVG</a></figcaption></figure>
+    </main></html>`
+}
+
+async function exportArtwork(name, source, width, height) {
+  const svgName = `${name}.svg`
+  const png = `${name}.png`
+  const bytes = await sharp(Buffer.from(source))
+    .removeAlpha()
+    .toColourspace("srgb")
+    .png()
+    .toBuffer()
+  const info = await sharp(bytes).metadata()
+  if (
+    info.width !== width ||
+    info.height !== height ||
+    info.channels !== 3 ||
+    info.depth !== "uchar" ||
+    info.hasAlpha
+  ) {
+    throw new Error(`Unexpected proof export format for ${png}`)
+  }
+  await Promise.all([
+    writeFile(resolve(output, svgName), source),
+    writeFile(resolve(output, png), bytes),
+  ])
+  return { png, svg: svgName, sha256: sha256(bytes) }
+}
+
+async function writeFeatureGraphic() {
+  const width = 1024
+  const height = 500
+  const tagline = "Come. Trade. Together."
+  const fontSize = 31
+  const taglineWidth =
+    (display.layout(tagline).advanceWidth * fontSize) / display.unitsPerEm
+  const altText =
+    "ẸwáTrade logo with the tagline Come. Trade. Together. on a light green background."
+  const source = svg(
+    width,
+    height,
+    `
+    <title>${escapeXml(altText)}</title>
+    <rect width="${width}" height="${height}" fill="${colors.paper}"/>
+    <path d="M0 444 1024 220V500H0Z" fill="${colors.lower}"/>
+    <g opacity=".07">${placeImage(mark, "image/svg+xml", 695, 155, 432, 432)}</g>
+    <g id="wordmark">${placeImage(lockup, "image/svg+xml", 272, 174, 480, (120 * 480) / 548)}</g>
+    <g id="tagline">${outlinedText(tagline, display, fontSize, (width - taglineWidth) / 2, 327, colors.green)}</g>
+  `,
+  )
+  return {
+    ...(await exportArtwork("play-feature-graphic", source, width, height)),
+    width,
+    height,
+    altText,
+  }
 }
 
 await mkdir(resolve(output, "raw"), { recursive: true })
 const captures = new Map()
-for (const [platform, reference] of Object.entries(referenceSources)) {
-  for (const card of cards) {
-    const record = card.captures[platform]
+for (const card of cards) {
+  for (const record of Object.values(card.captures)) {
+    const reference = referenceSources[record.source]
     const directory = rawInput || resolve(repo, reference.archive)
     const source = await readFile(resolve(directory, record.file))
     if (sha256(source) !== record.sha256) {
@@ -349,11 +425,17 @@ const groups = await Promise.all(
   formats.map(async (format) => {
     const entries = await Promise.all(
       cards.map(async (card) => {
+        const capture =
+          card.captures[format.source] ??
+          card.captures.iphone ??
+          card.captures.android
         const {
           file,
           crop,
+          source: captureSource,
           sha256: captureSha256,
-        } = card.captures[format.source]
+        } = capture
+        const reference = referenceSources[captureSource]
         const name = `${format.id}-${card.id}-reference`
         const { artwork: source, screen } = compose(
           format,
@@ -361,34 +443,19 @@ const groups = await Promise.all(
           crop,
           captures.get(file),
         )
-        const svgName = `${name}.svg`
-        const png = `${name}.png`
-        await writeFile(resolve(output, svgName), source)
-        const bytes = await sharp(Buffer.from(source))
-          .removeAlpha()
-          .toColourspace("srgb")
-          .png()
-          .toBuffer()
-        const metadata = await sharp(bytes).metadata()
-        if (
-          metadata.width !== format.width ||
-          metadata.height !== format.height ||
-          metadata.channels !== 3 ||
-          metadata.depth !== "uchar" ||
-          metadata.hasAlpha
-        ) {
-          throw new Error(`Unexpected proof export format for ${png}`)
-        }
-        await writeFile(resolve(output, png), bytes)
         return {
-          png,
-          svg: svgName,
-          sha256: sha256(bytes),
+          ...(await exportArtwork(name, source, format.width, format.height)),
           capture: `raw/${file}`,
-          capturePlatform: format.source,
+          captureSource,
+          capturePlatform: reference.platform,
+          captureLabel: `${reference.device} · ${reference.app}`,
           captureSha256,
           crop,
           visibleScreen: screen,
+          headline: card.headline.join(" "),
+          ...(format.id === "android" && {
+            playAltTextDraft: card.playAltTextDraft,
+          }),
         }
       }),
     )
@@ -400,6 +467,7 @@ const receipt = {
   status: "Layout proof, reference only",
   workspace: "Jawdah Poultry QA (synthetic)",
   referenceSources,
+  featureGraphic: await writeFeatureGraphic(),
   platforms: groups.map(({ format, entries }) => ({
     id: format.id,
     width: format.width,
@@ -415,12 +483,32 @@ await Promise.all([
     cardWidth: 135,
     title: "Storefront thumbnails",
   }),
-  writeContactSheet(groups, {
-    filename: "readable-layouts.png",
-    cardWidth: 306,
-    title: "EwaTrade · Opening screenshot cards",
-  }),
-  writeFile(resolve(output, "index.html"), reviewPage(groups)),
+  writeContactSheet(
+    groups.map(({ format, entries }) => ({
+      format,
+      entries: entries.slice(0, 3),
+    })),
+    {
+      filename: "readable-layouts-01-03.png",
+      cardWidth: 306,
+      title: "EwaTrade · Cards 1–3",
+    },
+  ),
+  writeContactSheet(
+    groups.map(({ format, entries }) => ({
+      format,
+      entries: entries.slice(3),
+    })),
+    {
+      filename: "readable-layouts-04-06.png",
+      cardWidth: 306,
+      title: "EwaTrade · Cards 4–6",
+    },
+  ),
+  writeFile(
+    resolve(output, "index.html"),
+    reviewPage(groups, receipt.featureGraphic),
+  ),
   writeFile(
     resolve(output, "proof-receipt.json"),
     `${JSON.stringify(receipt, null, 2)}\n`,

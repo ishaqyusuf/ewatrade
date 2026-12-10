@@ -5,25 +5,28 @@ type in a light green composition. A single benefit leads each card. The crop
 keeps the useful part of the real app large and leaves the interface pixels
 unaltered apart from proportional resizing and the rounded outer crop.
 
-## Opening proof
+## Full gallery proof
 
-The review package contains three cards at each requested canvas size, full-size
-PNGs, editable SVGs, an HTML gallery, a 135-pixel thumbnail sheet, a 306-pixel
-layout sheet, the six original PNGs, and a receipt with hashes and crop
-coordinates. The three 13-inch iPad compositions use iPhone references. The
-frame is sized to accept native iPad content at the next pass.
+The owner approved the opening treatment and requested light mode everywhere
+on 10 December. The review package contains six cards each at 1080 × 1920
+Android and 1320 × 2868 iPhone, six 2064 × 2752 iPad layout studies, an
+additional six iPhone medium proofs at 1206 × 2622 for Apple’s observed
+required slot, and a 1024 × 500 Play feature graphic. It includes full-size
+PNGs, editable SVGs, original app references, a thumbnail sheet, readable
+boards, and a receipt with hashes and crop coordinates.
 
-Android is a Galaxy S24 Ultra running EwaTrade Dev in dark mode. iPhone is an
-iPhone 15 Pro simulator running EwaTrade Dev in light mode. Both used the
-synthetic Jawdah Poultry QA workspace and local API on 17–18 October 2026. The
-dates, filenames, and source hashes are in `opening-cards.json`. Proof
-headlines and captured UI are in English with NGN examples. Historical
-observations include Home activity, a ₦5,500 checkout draft, and Layer feed
-stock counted in bags. The app builds, plan coverage and country availability
-for release require signed-candidate evidence.
+All app references are light mode. The gallery captions and receipt identify
+the actual source device for each image. Several cards use references from a
+different handset, and all iPad layout studies use handset references.
+The crops use QA-only app activity in English with NGN examples. The Android
+Preview Home has recent synthetic orders and no sales on the day of capture.
+The final opening capture should show an active day. The synthetic QA screens
+in this gallery are for local design review. The release set needs fresh
+native captures from the selected signed candidates, with release entitlement
+and locale evidence.
 [Historical device and fixture receipt](../../../.brain/qa/2026-10-17-mobile-phase1-acceptance.md)
 
-Edit copy and capture crops in `opening-cards.json`. Edit layout, palette, type
+Edit copy and capture crops in `gallery-cards.json`. Edit layout, palette, type
 size and placement in `render-proof.mjs`. Its named SVG layers preserve the
 backdrop, wordmark, headline outlines, and app capture separately. From the
 repository root, use the existing Bun dependencies to recreate the package.
@@ -50,13 +53,13 @@ Use the balances, quantities and timestamps shown by the app when capturing.
 | 2 | Record a sale at the counter | Start a catalog sale. Show the item names, quantities and naira total. Use a draft screen. | EwaTrade New sale for a demo business, showing catalog items, quantities and the naira total. |
 | 3 | Know what’s in stock | Open the same product’s stock detail. Show on-hand quantity, unit, and one recent movement if present. | EwaTrade stock detail for a demo product, showing its on-hand quantity, unit and recent movement. |
 | 4 | Track orders and payments | Open an existing demo order with a visible status, amount paid and balance due. | EwaTrade order detail showing the order status, recorded payment and outstanding balance. |
-| 5 | Manage jobs from intake to pickup | Open an existing demo service job showing status and pickup or due time. If pickup is unavailable, use “Manage jobs from intake to completion” and describe the observed state. | EwaTrade service job showing its status and scheduled pickup time. |
-| 6 | See how your business is doing | Open the available Reports or Finance summary with actual demo sales and collections values. | EwaTrade business summary showing sales and collections for the selected period. |
+| 5 | Manage jobs from intake to completion | Open an existing demo service job showing status and its next step. Use “Manage jobs from intake to pickup” when the selected signed capture clearly shows pickup. | EwaTrade service job showing progress stages, assignment and queued work. |
+| 6 | See how your business is doing | Open the operational Reports summary with demo Sales, Received and Still owed. The Orders sales summary is a reasonable proof reference. | EwaTrade sales summary showing sales and open balances for the selected period. |
 
-Revise alt text from the exact export. For the separate Play feature graphic,
-use a 1024 × 500 composition built from the approved identity, with the focal
-point near center and room for store overlays and edge cropping. Approve the
-composition and its alt text after the opening cards are reviewed.
+Revise the draft Play alt text from the exact export. The 1024 × 500 Play
+feature graphic centers the existing brand lockup and tagline with room for
+store overlays and edge cropping. Draft alt text is “ẸwáTrade logo with the
+tagline Come. Trade. Together. on a light green background.”
 
 ### Candidate evidence to record
 
@@ -89,13 +92,31 @@ files and their order.
 · [Historical Play asset provenance](../../../.brain/launch/android-v32-native-qa-2026-10-12.md)
 · [Play default listing](https://play.google.com/console/u/0/developers/9017957593475991384/app/4972793687190568960/store-listings/0)
 
-The 29 September Apple receipt showed empty iPhone and iPad sets. The 20 October
-receipt showed **Dynamic Island medium iPhone 0/10** and a separate **13-inch
-iPad** tab. The Apple review owner encountered the sign-in gate on 10 December.
-Current counts, media sets, locales, order and the selected build require
-authenticated readback. The requested 1320 × 2868 proof is valid for Apple’s
-large iPhone slot. Confirm the actual slot before export. Keep the requested
-2064 × 2752 iPad deliverable if the selected binary supports iPad.
+The authenticated Apple review on 10 December confirmed **four iPhone medium
+screenshots at 1206 × 2622** and **four 13-inch iPad screenshots at 2064 ×
+2752** in English (US), with TestFlight 1.0.0 (10) selected for the review.
+Apple exposes the existing file order and dimensions, with no capture-build
+provenance. The 1320 × 2868 iPhone proofs are an additional supported size.
+Lead with the observed medium slot when preparing the signed replacement.
 [Apple review checkpoint](../../verification/2026-12-10-ios-app-review.md)
 · [Apple screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
 · [Google Play preview asset requirements](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en)
+
+## Financial Reports disclosure
+
+The October Android reference shows a prominent amber “Partial financial
+records” notice. In the current source the header shows “Recorded entries
+only” and a “Partial records” pill, with an expandable “What’s missing from
+this report” row. The November Workshop selected report tabs and kept that
+qualification. It is meaningful because the financial totals reflect posted
+entries while coverage of order sales, stock costs and starting balances is
+incomplete. The gallery uses an operational order-sales summary, which shows
+sales activity without suggesting a complete accounting statement.
+
+A tighter mobile treatment would use one quiet “Recorded entries only”
+caption directly under the headline amount and a “What’s missing?” disclosure
+for the three plain-language coverage gaps. Preserve the disclosure, accounting
+semantics, snapshot links and any genuine error or imbalance notices.
+[Native screen](../../../apps/mobile/src/components/mobile/finance-reports/finance-reports-screen.tsx)
+· [Finance reporting history](../../../.brain/features/finance-reporting.md)
+· [November Workshop and implementation](../../../.brain/tasks/2026-11-30-ui-quality-audit.md)
