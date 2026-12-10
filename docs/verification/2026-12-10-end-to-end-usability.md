@@ -15,7 +15,8 @@ permission outcomes are proven on the applicable candidate.
 | Preview release tags | `46575c6e53370de93b1707bac0f41c29f448746a` for API, dashboard, DB, jobs, marketing, mobile and storefront | Local and remote tag values match. Tags alone identify release baselines, not tenant features, signed artifacts, or a matching deployed smoke receipt. |
 | Production release tags | `528a53e344b98427df3dd9375ca17648aac4bfd6` for API, dashboard and marketing; `41684891d1ace61b7668287a23b996e8c75390a9` for DB and jobs | [Published API readback](2026-12-01-api-query-audit/README.md) covers `528a53e34`. No Production tag for storefront or mobile was returned. |
 | iOS paid | TestFlight `1.0.0 (10)`, source `2d4424b1525c4aa05e6ced39ce888e31d7f8140e`, EAS build `50f69a74-5dae-4d0a-b481-9ad6164146f4`, Production API | The [10 December readback](2026-12-10-ios-app-review.md) confirms the listed signed production build and links the original successful Sandbox purchase and Restore. The [store gate](../releases/store-release-gate.json) still has combined current signed-path acceptance open. Apple sign-in is needed to confirm the App Review submission's selected build. |
-| Android paid | Signed Play candidate to resolve; local emulator has `com.ewatrade.dev` | Play-installed signed Android acceptance is open in the store gate. |
+| Android paid | Play `com.ewatrade.app` `1.0.0 (37)`, source `a7f98a409fad658c6b1c44f59465f62ae9a74daa`, EAS `29be911e-c5c8-4d3a-82e8-e2663a79e0f9`, Play artifact `4860257435869896443` | [Play review checkpoint](2026-12-10-google-play-review.md) confirms artifact and test-track status. The connected Samsung has Play-installed build 33. Build 37 must reach a licensed tester before clean sign-in and paid purchase/Restore can count. |
+| Android Preview | Internal `com.ewatrade.preview` `1.0.0 (39)`, source `46575c6e53370de93b1707bac0f41c29f448746a`, EAS `da5a7d1d-46d8-483a-b80b-5a3d3f8bd1d2` | EAS finished 9 December. `apksigner verify` passed, APK SHA-256 `457df5085a872fc4a9247d6d663333c5d80ac7bb6818dcfbb38633404b8a44e8`. Installed separately on the Android emulator. |
 
 ## 1. Retail and service operations
 
@@ -57,7 +58,40 @@ and service activation have their separate approval boundaries.
 | Scoped fast checks | 339 tests, 1,996 assertions; Biome and QA-tooling types pass | Scoped to the owned test and this checklist because the checkout contains concurrent edits and an unmapped attachment. |
 
 The 10 December local QA doctor passed for Dashboard, API DB and QA capability.
-Local browser smoke initially failed before any check; its receipt is failed and
-runtime-unverified. The Portless API alias is held by the shared process; the
-attempt to start a second API on 3295 left that process undisturbed. Its source
+Local browser smoke first found two stale config values. The exact QA profile name
+now includes the Store, and the configured variant label was no longer the Catalog
+item name. Using the same QA owner and the existing Quail Eggs item, smoke reached
+all four steps (₦80 draft, cancelled without submission). The runner flagged a
+concurrent checkout change and correctly discarded that receipt. The shared API's
 revision remains unverified. No register dispositions changed at this checkpoint.
+
+## Second verification checkpoint
+
+- Local source returned HTTP 500 for `auth.storeLinkAvailability` with an
+  unregistered reserved test email domain. A fresh API from the current source
+  on local port 3295 returned HTTP 400 `RULE_REJECTED` with an actionable email
+  message. Router HTTP coverage and the QA-policy suite passed (18 and 5 tests).
+  The refusal uses the existing QA policy and makes no DB call. Accepted domains
+  retain the same one rate-bucket upsert and two bounded candidate lookups; query
+  count, filters and results are unchanged there. Policy outages still fail closed.
+- Two disposable Development manual-bank tests passed (28 assertions). A submitted
+  ₦50 report left the ₦100 order unpaid and created zero payments. Concurrent
+  review from two SQL sessions produced one ₦50 payment and a replay. Races across
+  different orders verified one consumption for an identical artifact and NIBSS
+  transfer identity. The first fixture leaked due to an activity-event foreign key.
+  Both fixture teardowns now clear their own activity rows; the exact leaked tenant
+  and user were removed with zero-row readback before the passing rerun.
+- The disposable cancellation test separately passed removal of the charge once,
+  refundable deposit and closing the unpaid order. Live customer transfer review
+  and handover on one linked browser journey remain open.
+- Chromium checked the local and Production public Support email and deletion links.
+  Local offers the email fallback; Production shows its verification form. Neither
+  form generated mail. The local dashboard recovery request UI reached the generic
+  result with a browser-intercepted request. Verification of the missing-token link
+  in the browser remains open; the recovery contract tests cover missing, expired
+  and already-used tokens and concurrent consumption.
+- Scanner, guided assistant setup, catalog review and public listing checks passed
+  40 tests/236 assertions, including the mounted sale scanner's cancelled lookup
+  and duplicate guard cases. Current shop web/mobile histories cover shopper-to-QR.
+  The H6 cashier scan, item verification and canonical checkout remain unshipped in
+  source; the current cashier-side implementation stops at a repository lookup.

@@ -288,6 +288,7 @@ async function raceDecisions(
     } finally {
       await prisma.$transaction(
         async (tx) => {
+          await tx.businessActivityEvent.deleteMany({ where: { tenantId } })
           await tx.manualReceiptAssessment.deleteMany({ where: { tenantId } })
           await tx.manualPaymentTransferConsumption.deleteMany({
             where: { tenantId },

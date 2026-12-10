@@ -112,6 +112,17 @@ function client(tx: Prisma.TransactionClient): PrismaClient {
             claimedAmountMinor: 5000,
           })
           await submitManualPaymentReport(db, { reportId: report.report.id })
+          expect(
+            await tx.commercialOrder.findUniqueOrThrow({
+              where: { id: order.id },
+              select: { amountPaidMinor: true },
+            }),
+          ).toEqual({ amountPaidMinor: 0 })
+          expect(
+            await tx.commercialOrderPayment.count({
+              where: { tenantId, orderId: order.id },
+            }),
+          ).toBe(0)
           return {
             ...actor,
             reportId: report.report.id,
@@ -169,6 +180,7 @@ function client(tx: Prisma.TransactionClient): PrismaClient {
       // Only this run's newly created synthetic QA rows can be removed.
       await prisma.$transaction(
         async (tx) => {
+          await tx.businessActivityEvent.deleteMany({ where: { tenantId } })
           await tx.manualPaymentReport.deleteMany({
             where: { link: { tenantId } },
           })

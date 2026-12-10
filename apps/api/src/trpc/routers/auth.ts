@@ -61,7 +61,10 @@ import {
   isSignupAvailableForLegalPublication,
   resolveLegalSignupChoice,
 } from "@ewatrade/utils/legal-approval"
-import { getQaPolicyEnvironment } from "@ewatrade/utils/qa-policy-server"
+import {
+  ManagedQaIdentityUnavailableError,
+  getQaPolicyEnvironment,
+} from "@ewatrade/utils/qa-policy-server"
 import { isValidStoreLink } from "@ewatrade/utils/store-link"
 import { TRPCError } from "@trpc/server"
 import { z } from "zod"
@@ -390,6 +393,16 @@ export const authRouter = createTRPCRouter({
           input.emailDomain,
         )
       } catch (error) {
+        if (error instanceof ManagedQaIdentityUnavailableError) {
+          const refusal = new Error(
+            "This email domain cannot be used for signup. Use another email address.",
+          )
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: refusal.message,
+            cause: ruleRejectedError(refusal, "auth.storeLinkAvailability"),
+          })
+        }
         if (error instanceof StoreLinkRateLimitError)
           throw new TRPCError({
             code: "TOO_MANY_REQUESTS",

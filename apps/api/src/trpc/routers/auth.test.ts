@@ -1,5 +1,7 @@
 import { describe, expect, spyOn, test } from "bun:test"
 import { auth } from "@ewatrade/auth"
+import { fetchRequestHandler } from "@trpc/server/adapters/fetch"
+import type { TRPCContext } from "../init"
 import { createCallerFactory } from "../init"
 import {
   authRouter,
@@ -10,6 +12,53 @@ import {
   verifyMobileGoogleSchema,
   verifyMobileOwnerOtpSchema,
 } from "./auth"
+
+test("reserved test email domains get an actionable signup refusal without a database read", async () => {
+  const previousAppEnv = process.env.APP_ENV
+  process.env.APP_ENV = "production"
+  const databaseAccess = new Proxy(
+    {},
+    {
+      get() {
+        throw new Error("A refused email domain must not access the database")
+      },
+    },
+  )
+  const input = encodeURIComponent(
+    JSON.stringify({
+      json: { slug: "poultry-store", emailDomain: "unregistered.example.test" },
+    }),
+  )
+  try {
+    const response = await fetchRequestHandler({
+      endpoint: "/trpc",
+      req: new Request(
+        `https://dashboard.example/trpc/storeLinkAvailability?input=${input}`,
+      ),
+      router: authRouter,
+      createContext: () =>
+        ({
+          db: databaseAccess,
+          requestHeaders: new Headers(),
+          session: null,
+        }) as unknown as TRPCContext,
+    })
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({
+      error: {
+        json: {
+          message:
+            "This email domain cannot be used for signup. Use another email address.",
+          data: { code: "BAD_REQUEST" },
+        },
+      },
+    })
+  } finally {
+    if (previousAppEnv === undefined)
+      Reflect.deleteProperty(process.env, "APP_ENV")
+    else process.env.APP_ENV = previousAppEnv
+  }
+})
 
 test("unverified mobile password account never reaches Better Auth sign-in", async () => {
   const previousSecret = process.env.BETTER_AUTH_SECRET

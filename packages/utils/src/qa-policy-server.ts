@@ -25,6 +25,8 @@ export function qaPolicyTarget(
 
 const qaUnavailableInProduction = "QA is not available in production."
 
+export class ManagedQaIdentityUnavailableError extends Error {}
+
 /** Server-only central read. A failed refresh never extends the 60-second validity. */
 export async function getQaPolicy(
   env: Record<string, string | undefined> = process.env,
@@ -122,7 +124,8 @@ export async function managedQaIdentity(
   // Production has no QA identities: reserved QA logins are refused and every
   // other identity is ordinary, whatever an old policy or client says.
   if (isQaForbiddenRuntime()) {
-    if (reserved || input.entryId) throw new Error(qaUnavailableInProduction)
+    if (reserved || input.entryId)
+      throw new ManagedQaIdentityUnavailableError(qaUnavailableInProduction)
     return null
   }
   let policy: QaPolicy
@@ -153,14 +156,17 @@ export async function managedQaIdentity(
     throw new Error("The selected QA phone no longer matches.")
   if (entry?.accountId && input.userId && entry.accountId !== input.userId)
     throw new Error("QA account binding does not match.")
-  if (reserved && !entry) throw new Error("This QA identity is not configured.")
+  if (reserved && !entry)
+    throw new ManagedQaIdentityUnavailableError(
+      "This QA identity is not configured.",
+    )
   const target = qaPolicyTarget()
   if (
     entry &&
     options.requireActive !== false &&
     (!entry.active || !target || !policy.environments[target])
   )
-    throw new Error("QA entry is disabled.")
+    throw new ManagedQaIdentityUnavailableError("QA entry is disabled.")
   return entry
 }
 
