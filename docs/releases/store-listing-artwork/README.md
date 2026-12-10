@@ -129,6 +129,23 @@ uploads and edits in that state. The existing version and its asset sets
 remain in review. [App Store Connect version](https://appstoreconnect.apple.com/apps/6815837585/distribution/ios/version/inflight)
 · [Apple review status rules](https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-submission-statuses/)
 
+### Signed setup follow-up
+
+The owner approved recreating the Kora sample records on the signed app. The
+Samsung disconnected after launching build 37. A fresh, separate Google Play
+emulator installed the exact Play universal APK whose SHA-256 matches the
+[review receipt](../../verification/2026-12-10-google-play-review.md#decision-candidate-and-reuse).
+Launching it redirected to Google Play sign-in, so that install produced no
+usable EwaTrade captures. Use the Play-installed build on the Samsung or a
+separate device already signed into the approved Play testing account.
+
+Production delivered the operator's sign-in emails. The two verification
+attempts returned `BAD_REQUEST` without opening a session. Production runtime
+logs confirmed both failures. Dashboard email-code sign-in uses the same API
+and reported its request limit. No Production Kora workspace or sample
+records were created, and there were no screenshot uploads. Apple still
+showed Waiting for Review on the subsequent check.
+
 ## Financial Reports disclosure
 
 The October Android reference shows a prominent amber “Partial financial
