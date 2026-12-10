@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test"
+import { describe, expect, mock, test } from "bun:test"
 
 import { ServiceCommerceBookingError } from "@ewatrade/db/queries"
 import { createCallerFactory } from "../../init"
@@ -110,5 +110,68 @@ describe("Service Commerce bookings router", () => {
       }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" })
     expect(calls).toEqual([])
+  })
+})
+
+describe("public booking confirmation capability", () => {
+  const input = {
+    accessToken: "test-confirm-capability",
+    clientOperationId: "confirm-operation",
+    holdId: "hold-1",
+  }
+
+  test("passes an unexpired rotated capability for the same hold to the replay transaction", async () => {
+    const preflight = mock(async () => ({
+      offeringConfig: { offeringId: "offering-1" },
+      sourceId: "request-1",
+      sourceType: "SERVICE_REQUEST",
+      storeId: "store-1",
+      tenantId: "tenant-1",
+    }))
+    const transaction = mock(async () => {
+      throw new Error("private infrastructure detail")
+    })
+    const client = createCaller({
+      db: {
+        $transaction: transaction,
+        serviceBookingAccessCapability: { findFirst: preflight },
+      },
+      session: null,
+      tenantContext: null,
+    } as never)
+
+    await expect(client.publicConfirmBooking(input)).rejects.toMatchObject({
+      code: "SERVICE_UNAVAILABLE",
+      message: "Booking confirmation is temporarily unavailable.",
+    })
+    expect(preflight).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          expiresAt: { gt: expect.any(Date) },
+          hold: { id: input.holdId },
+          purpose: "CONFIRM",
+          status: { in: ["ACTIVE", "ROTATED"] },
+        }),
+      }),
+    )
+    expect(transaction).toHaveBeenCalledTimes(1)
+  })
+
+  test("keeps missing, expired, or mismatched capabilities opaque before opening a transaction", async () => {
+    const transaction = mock()
+    const client = createCaller({
+      db: {
+        $transaction: transaction,
+        serviceBookingAccessCapability: { findFirst: async () => null },
+      },
+      session: null,
+      tenantContext: null,
+    } as never)
+
+    await expect(client.publicConfirmBooking(input)).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      message: "This booking action is unavailable.",
+    })
+    expect(transaction).not.toHaveBeenCalled()
   })
 })

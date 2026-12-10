@@ -341,6 +341,7 @@ export const serviceCommerceBookingsRouter = createTRPCRouter({
           ctx.db,
           {
             accessToken: input.accessToken,
+            holdId: input.holdId,
             purpose: "confirm",
           },
         )
@@ -352,9 +353,19 @@ export const serviceCommerceBookingsRouter = createTRPCRouter({
           storeId: scope.storeId,
           tenantId: scope.tenantId,
         })
-        return enqueueBookingNotifications(result, scope)
-      } catch {
-        publicFailure()
+        return await enqueueBookingNotifications(result, scope)
+      } catch (error) {
+        if (
+          (error instanceof ServiceCommerceBookingError &&
+            error.code !== "BOOKING_CONFIRMATION_RETRYABLE") ||
+          error instanceof ServiceCommercePolicyError
+        ) {
+          publicFailure()
+        }
+        throw new TRPCError({
+          code: "SERVICE_UNAVAILABLE",
+          message: "Booking confirmation is temporarily unavailable.",
+        })
       }
     }),
 

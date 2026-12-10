@@ -1,8 +1,10 @@
 "use client"
 
-import { useActionState, useMemo, useRef, useState } from "react"
+import { useRouter } from "next/navigation"
+import { useActionState, useEffect, useMemo, useRef, useState } from "react"
 
-import { type PublicBookingActionState, submitPublicBooking } from "./actions"
+import { submitPublicBooking } from "./actions"
+import type { PublicBookingActionState } from "./booking-public-state"
 
 const INITIAL_PUBLIC_BOOKING_STATE: PublicBookingActionState = {
   kind: "idle",
@@ -58,12 +60,26 @@ export function BookingClient({
     submitPublicBooking,
     INITIAL_PUBLIC_BOOKING_STATE,
   )
-  const [selected, setSelected] = useState<Slot | null>(null)
+  const router = useRouter()
+  const [selection, setSelection] = useState<{
+    slot: Slot
+    operationId: string
+  } | null>(null)
+  const expired = state.kind === "expired"
+  const selected =
+    expired && selection?.operationId === state.clientOperationId
+      ? null
+      : selection
   const operationId = useRef(crypto.randomUUID())
+
+  useEffect(() => {
+    if (expired) router.refresh()
+  }, [expired, router])
+
   const selectedLabel = useMemo(
     () =>
       selected
-        ? `${selected.resourceLabel}, ${formatSlot(selected.startAt, timezone)}`
+        ? `${selected.slot.resourceLabel}, ${formatSlot(selected.slot.startAt, timezone)}`
         : null,
     [selected, timezone],
   )
@@ -219,20 +235,29 @@ export function BookingClient({
             Hold expires {formatSlot(state.expiresAt, timezone)}.
           </p>
         </div>
+        {state.retryMessage ? (
+          <p className="text-sm text-destructive" role="alert">
+            {state.retryMessage}
+          </p>
+        ) : null}
         <form action={action} className="grid gap-3">
           <input name="intent" type="hidden" value="confirm" />
           <input name="accessToken" type="hidden" value={state.confirmToken} />
           <input
             name="clientOperationId"
             type="hidden"
-            value={operationId.current}
+            value={state.clientOperationId ?? operationId.current}
           />
           <button
             className="min-h-12 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60"
             disabled={pending}
             type="submit"
           >
-            {pending ? "Confirming…" : "Confirm appointment"}
+            {pending
+              ? "Confirming…"
+              : state.retryMessage
+                ? "Retry confirmation"
+                : "Confirm appointment"}
           </button>
         </form>
       </section>
@@ -243,6 +268,11 @@ export function BookingClient({
     return (
       <section className="grid gap-3 rounded-xl border border-border bg-muted/40 p-5">
         <h2 className="font-semibold">No times are available yet</h2>
+        {state.kind === "expired" ? (
+          <p className="text-sm text-destructive" role="alert">
+            {state.message}
+          </p>
+        ) : null}
         <p className="text-sm text-muted-foreground">
           Try again later or contact the business for another appointment time.
         </p>
@@ -270,8 +300,8 @@ export function BookingClient({
         <legend className="sr-only">Available appointment times</legend>
         {slots.map((slot) => {
           const active =
-            selected?.resourceId === slot.resourceId &&
-            new Date(selected.startAt).getTime() ===
+            selected?.slot.resourceId === slot.resourceId &&
+            new Date(selected.slot.startAt).getTime() ===
               new Date(slot.startAt).getTime()
           return (
             <button
@@ -280,7 +310,10 @@ export function BookingClient({
                 active ? "border-primary bg-primary/5" : "border-border bg-card"
               }`}
               key={`${slot.resourceId}:${String(slot.startAt)}`}
-              onClick={() => setSelected(slot)}
+              onClick={() => {
+                if (!active)
+                  setSelection({ slot, operationId: crypto.randomUUID() })
+              }}
               type="button"
             >
               <span>
@@ -322,7 +355,7 @@ export function BookingClient({
         <input
           name="clientOperationId"
           type="hidden"
-          value={operationId.current}
+          value={selected?.operationId ?? ""}
         />
         <input
           name="expectedConfigurationRevision"
@@ -333,17 +366,17 @@ export function BookingClient({
         <input
           name="resourceId"
           type="hidden"
-          value={selected?.resourceId ?? ""}
+          value={selected?.slot.resourceId ?? ""}
         />
         <input
           name="slotStartAt"
           type="hidden"
-          value={selected ? new Date(selected.startAt).toISOString() : ""}
+          value={selected ? new Date(selected.slot.startAt).toISOString() : ""}
         />
         <input
           name="slotEndAt"
           type="hidden"
-          value={selected ? new Date(selected.endAt).toISOString() : ""}
+          value={selected ? new Date(selected.slot.endAt).toISOString() : ""}
         />
         <p aria-live="polite" className="text-sm text-muted-foreground">
           {selectedLabel
@@ -358,6 +391,11 @@ export function BookingClient({
           {pending ? "Holding time…" : "Continue to confirmation"}
         </button>
       </form>
+      {state.kind === "expired" ? (
+        <p className="text-sm text-destructive" role="alert">
+          {state.message}
+        </p>
+      ) : null}
       {state.kind === "error" ? <BookingError message={state.message} /> : null}
     </section>
   )

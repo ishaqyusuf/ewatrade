@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "2026-12-10-public-booking-confirmation-recovery",
+  "tickets": ["H02"],
+  "summary": "Storefront booking confirmation preserves a live hold for retry, refreshes availability after expiry, and replays the original confirmation without creating another booking.",
+  "noAssistantImpact": "The customer confirmation form and its existing public procedure own recovery. The rotated capability is bound to the same hold and can only replay an existing booking. Staff and assistant permissions, capabilities, and prepared command routing remain unchanged.",
+  "capabilities": [],
+  "procedures": [],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/service-commerce.md"
+    },
+    {
+      "topic": "api",
+      "status": "local_only",
+      "path": ".brain/api/contracts.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "apps/storefront/src/app/booking/[token]/booking-confirmation.test.ts",
+      "executed": true,
+      "result": "The real server action retains retry identity, accepts a fresh selection after expiry, and skips a queued duplicate after success."
+    },
+    {
+      "kind": "test",
+      "path": "packages/db/src/queries/service-commerce-bookings/public-confirmation.test.ts",
+      "executed": true,
+      "result": "The real confirmation transaction replays the same booking, refuses a different hold or operation, and classifies a serialization conflict as retryable."
+    }
+  ]
+}

@@ -536,6 +536,7 @@ async function resolveCapability(
   input: {
     accessToken: string
     now: Date
+    holdId?: string
     purpose: ServiceBookingAccessPurpose
     requiredCustomerAction?: "cancel" | "reschedule"
     status?: ServiceBookingAccessStatus | { in: ServiceBookingAccessStatus[] }
@@ -545,6 +546,7 @@ async function resolveCapability(
     include: { booking: true, offeringConfig: true },
     where: {
       expiresAt: { gt: input.now },
+      ...(input.holdId ? { hold: { id: input.holdId } } : {}),
       purpose: input.purpose,
       status: input.status ?? ServiceBookingAccessStatus.ACTIVE,
       tokenDigest: bookingTokenDigest(input.accessToken),
@@ -620,11 +622,10 @@ async function resolveSlotCapability(
 
 export async function resolveServiceCommerceBookingCapabilityScope(
   db: DbClient,
-  input: {
-    accessToken: string
-    now?: Date
-    purpose: "confirm" | "view_and_manage" | "view_slots"
-  },
+  input: { accessToken: string; now?: Date } & (
+    | { holdId: string; purpose: "confirm" }
+    | { purpose: "view_and_manage" | "view_slots" }
+  ),
 ) {
   const now = input.now ?? new Date()
   const capability =
@@ -641,7 +642,18 @@ export async function resolveServiceCommerceBookingCapabilityScope(
               input.purpose === "confirm"
                 ? ServiceBookingAccessPurpose.CONFIRM
                 : ServiceBookingAccessPurpose.VIEW_AND_MANAGE,
-            status: ServiceBookingAccessStatus.ACTIVE,
+            // The confirmation transaction will only replay a rotated token.
+            ...(input.purpose === "confirm"
+              ? {
+                  hold: { id: input.holdId },
+                  status: {
+                    in: [
+                      ServiceBookingAccessStatus.ACTIVE,
+                      ServiceBookingAccessStatus.ROTATED,
+                    ],
+                  },
+                }
+              : { status: ServiceBookingAccessStatus.ACTIVE }),
             tokenDigest: bookingTokenDigest(input.accessToken),
           },
         })) ??
@@ -1567,6 +1579,7 @@ export async function runServiceCommerceBookingConfirmationInTransaction(
   } else if (input.accessToken) {
     const capability = await resolveCapability(tx, {
       accessToken: input.accessToken,
+      holdId: input.holdId,
       now,
       purpose: ServiceBookingAccessPurpose.CONFIRM,
       status: {
@@ -2001,6 +2014,16 @@ export async function confirmServiceCommerceBooking(
       notificationDispatches: result.notificationDispatches,
     }
   } catch (error) {
+    if (
+      input.accessToken &&
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      (error.code === "P2002" || error.code === "P2034")
+    ) {
+      throw new ServiceCommerceBookingError(
+        "BOOKING_CONFIRMATION_RETRYABLE",
+        "Booking facts changed concurrently. Retry this confirmation.",
+      )
+    }
     return translateBookingTransactionError(error)
   }
 }
