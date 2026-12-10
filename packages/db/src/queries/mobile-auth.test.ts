@@ -201,6 +201,9 @@ function createMockMobileAuthDb(input?: {
 
   const rateBuckets = new Map<string, number>()
   const db = {
+    domainIntent: {
+      findFirst: async () => null,
+    },
     accountPrivacyRateBucket: {
       upsert: async ({ where }: { where: { bucketDigest: string } }) => {
         const sentCount = (rateBuckets.get(where.bucketDigest) ?? 0) + 1
