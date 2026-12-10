@@ -1,0 +1,78 @@
+{
+  "referenceSources": {
+    "android": {
+      "archive": ".scratch/mobile-sales-quality/runs/2026-10-17-phase1-android",
+      "device": "Samsung Galaxy S24 Ultra (SM-S928U1)",
+      "captureDate": "2026-10-18",
+      "app": "EwaTrade Dev",
+      "applicationId": "com.ewatrade.dev",
+      "signing": "Development app, local API. No Play delivery or release-build evidence."
+    },
+    "iphone": {
+      "archive": ".scratch/mobile-sales-quality/runs/2026-10-17-phase1-ios",
+      "device": "iPhone 15 Pro simulator",
+      "captureDate": "2026-10-17",
+      "app": "EwaTrade Dev",
+      "signing": "Simulator Development app, local API. No TestFlight or release-build evidence."
+    }
+  },
+  "cards": [
+    {
+      "id": "01-business-home",
+      "headline": ["Run your business", "from your phone"],
+      "captures": {
+        "android": {
+          "file": "phase1-android-stock-a-back-home.png",
+          "sha256": "1b6fc9722c267995e07d9aae1daab60ac74a4fa3308e2f9dd003eaf98355ca8f",
+          "crop": { "left": 15, "top": 128, "width": 1050, "height": 1404 }
+        },
+        "iphone": {
+          "file": "phase1-ios-offline-account-synced-home.png",
+          "sha256": "e0b75f633eeb52cebbdccda0ba21641c449a56c9d4ea5be9bd20567173ddfa72",
+          "crop": { "left": 0, "top": 133, "width": 1179, "height": 1712 }
+        }
+      },
+      "reviewNote": "Owner Home in the synthetic Jawdah Poultry QA workspace. Each device shows the activity available at capture time.",
+      "captureBrief": "Show populated owner Home with the workspace name, today’s sales and order activity. Use the same store and currency as cards 2–4.",
+      "playAltTextDraft": "EwaTrade Home for a demo business, showing today’s sales, order activity and shortcuts."
+    },
+    {
+      "id": "02-record-a-sale",
+      "headline": ["Record a sale", "at the counter"],
+      "captures": {
+        "android": {
+          "file": "phase1-android-sale-s1-checkout.png",
+          "sha256": "2347320f01a636f607adeed77a783630b4edc22938cead3207db52c3aac50822",
+          "crop": { "left": 15, "top": 118, "width": 1050, "height": 1280 }
+        },
+        "iphone": {
+          "file": "phase1-ios-sale-s1-immediate-ready.png",
+          "sha256": "01018d287cb4800c5e004899c598e597b022c51a78a994d6748a845d8ae9c02a",
+          "crop": { "left": 0, "top": 145, "width": 1179, "height": 1807 }
+        }
+      },
+      "reviewNote": "Checkout for an unsaved two-item QA sale, totaling ₦5,500. Use ordinary catalog item names for the signed capture.",
+      "captureBrief": "Open New sale and add demo catalog products. Show names, exact quantities and total above the fold before confirmation.",
+      "playAltTextDraft": "EwaTrade New sale for a demo business, showing catalog items, quantities and the naira total."
+    },
+    {
+      "id": "03-know-your-stock",
+      "headline": ["Know what’s", "in stock"],
+      "captures": {
+        "android": {
+          "file": "phase1-android-stock-a-product-after.png",
+          "sha256": "3d324e9c4b7175184c8ff3bedc0ef53c53209212634c867453fe533e82238b54",
+          "crop": { "left": 15, "top": 140, "width": 1050, "height": 1300 }
+        },
+        "iphone": {
+          "file": "phase1-ios-stock-back-product.png",
+          "sha256": "209a272f33f8792dde69ef14d43a799ecac54f78e0727a0e65141e635a644350",
+          "crop": { "left": 0, "top": 156, "width": 1179, "height": 1742 }
+        }
+      },
+      "reviewNote": "Layer feed product detail shows stock in bags. Use a signed-candidate view with one recent movement if available.",
+      "captureBrief": "Open the same product’s stock detail in the demo store. Keep its name, balance, unit and one recent movement readable.",
+      "playAltTextDraft": "EwaTrade stock detail for a demo product, showing its on-hand quantity, unit and recent movement."
+    }
+  ]
+}
