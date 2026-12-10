@@ -187,19 +187,40 @@ test("partial debt is accurate; invalid accounts, customers and overpayments are
     ),
   ).rejects.toThrow("exceed")
 })
-test("new account needs Finance authority and cashier cannot use composite write", async () => {
+test("cashiers can record a sale with existing cash but cannot create a Finance account", async () => {
+  const cashier = context("CASHIER")
+  expect(assertGeneralAction(cashier, "sale_record")).toMatchObject({
+    tenantId: "tenant",
+    storeId: "store",
+  })
   await expect(
     simpleSaleRecord.validate(
-      context("MANAGER"),
+      cashier,
       simpleSaleAction.parse({
         action: "sale_record",
-        createAccount: true,
-        accountName: "New bank",
+        moneyAccountId: "cash",
+        method: "cash",
+        receivedMinor: 5000,
+        totalMinor: 12500,
+        partial: true,
+        customerChoice: "walk_in",
+        description: "Poultry sale",
       }),
-      false,
+      true,
     ),
+  ).resolves.toMatchObject({ id: "store" })
+
+  const newAccount = simpleSaleAction.parse({
+    action: "sale_record",
+    createAccount: true,
+    accountName: "New bank",
+  })
+  await expect(
+    simpleSaleRecord.validate(cashier, newAccount, false),
   ).rejects.toThrow()
-  expect(() => assertGeneralAction(context("CASHIER"), "sale_record")).toThrow()
+  await expect(
+    simpleSaleRecord.validate(context("MANAGER"), newAccount, false),
+  ).rejects.toThrow()
 })
 test("incomplete draft gets no approval token", () => {
   const row = {
