@@ -20,7 +20,7 @@ export const domainSearchRouter = createTRPCRouter({
   /**
    * Public marketing search. Gated by the website-domains launch approval
    * ("disabled" when off), rate-limited per IP on the shared rate bucket
-   * table, answered only by the domain search service (never providers).
+   * table, and answered through the hosted registrar adapters.
    */
   search: publicProcedure
     .input(domainSearchInputSchema)

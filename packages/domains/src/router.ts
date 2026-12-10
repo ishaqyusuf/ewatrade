@@ -20,10 +20,20 @@ export function createDomainProvider(
       throw new Error("GO54_API_USERNAME and GO54_API_KEY are required.")
     }
 
+    const openprovider =
+      env.OPENPROVIDER_API_USERNAME?.trim() &&
+      env.OPENPROVIDER_API_PASSWORD?.trim()
+        ? createDomainProvider("OPENPROVIDER", env)
+        : undefined
+
     return new Go54DomainProvider({
       apiKey,
-      // GO54 refuses `/domains/lookup` outside WHMCS: DNS → RDAP → Dynadot.
-      availability: createDomainAvailabilityCheckerFromEnv(env),
+      // GO54 provides pricing and registration. Availability uses registry and registrar lookups.
+      availability: createDomainAvailabilityCheckerFromEnv(env, {
+        checkWithOpenprovider: openprovider
+          ? (domain) => openprovider.checkAvailability(domain)
+          : undefined,
+      }),
       baseUrl: env.GO54_API_BASE_URL,
       username,
     })

@@ -11,12 +11,17 @@ import { normalizeDomainName } from "./domain-name"
  * 2. The registry's RDAP: Verisign for `.com`, NiRA for `.com.ng`. 200 means
  *    taken, 404 means free. A failing registry is skipped for a minute.
  *    DNS and RDAP run together, so the worst case stays under 2 s.
- * 3. Dynadot's `search` command (API3), when `DYNADOT_API_KEY` is set.
+ * 3. Openprovider for .com.ng when the registry cannot answer.
+ * 4. Dynadot's `search` command (API3), when `DYNADOT_API_KEY` is set.
  *
  * Throws `DomainAvailabilityUnknownError` when no source could answer, so the
  * caller reports the name as not checked rather than guessing.
  */
-export type DomainAvailabilitySource = "dns" | "rdap" | "dynadot"
+export type DomainAvailabilitySource =
+  | "dns"
+  | "rdap"
+  | "openprovider"
+  | "dynadot"
 
 export type DomainAvailabilityVerdict = {
   available: boolean
@@ -49,6 +54,9 @@ export type DomainAvailabilityCheckerOptions = {
   dynadotTimeoutMs?: number
   fetch?: typeof fetch
   now?: () => number
+  checkWithOpenprovider?: (
+    domain: string,
+  ) => Promise<Pick<DomainAvailabilityVerdict, "available" | "isPremium">>
   /** Skip an RDAP server for this long after it fails. Default 60 s. */
   rdapCooldownMs?: number
   rdapTimeoutMs?: number
@@ -216,6 +224,19 @@ export function createDomainAvailabilityChecker(
     }
     if (rdap !== null) {
       return { available: rdap, domain, isPremium: false, source: "rdap" }
+    }
+    if (tld === "com.ng" && options.checkWithOpenprovider) {
+      try {
+        const result = await within(options.checkWithOpenprovider(domain), 2800)
+        return {
+          available: result.available,
+          domain,
+          isPremium: result.isPremium,
+          source: "openprovider",
+        }
+      } catch {
+        reasons.push("openprovider unavailable")
+      }
     }
     const dynadot = await viaDynadot(domain, reasons)
     if (dynadot) return { ...dynadot, domain, source: "dynadot" }

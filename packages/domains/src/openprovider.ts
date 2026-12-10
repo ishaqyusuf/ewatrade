@@ -214,6 +214,17 @@ export class OpenproviderDomainProvider implements DomainProvider {
     const result = Array.isArray(payload.data)
       ? asRecord(payload.data[0])
       : asRecord(results[0] ?? payload.data)
+    const status = String(result.status).toLowerCase()
+    if (
+      parsed.extension === "com.ng" &&
+      !["free", "active", "reserved", "unavailable"].includes(status)
+    ) {
+      throw new DomainProviderError({
+        code: "OPENPROVIDER_AVAILABILITY_UNKNOWN",
+        message: "Openprovider did not confirm domain availability.",
+        provider: "OPENPROVIDER",
+      })
+    }
     const price = asRecord(result.price)
     const registrationPrice = (result.is_premium
       ? readPremiumCreatePrice(result.premium)
@@ -223,7 +234,7 @@ export class OpenproviderDomainProvider implements DomainProvider {
     }
 
     return {
-      available: String(result.status).toLowerCase() === "free",
+      available: status === "free",
       domain: `${parsed.name}.${parsed.extension}`,
       isPremium: Boolean(result.is_premium),
       provider: "OPENPROVIDER",

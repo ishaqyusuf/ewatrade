@@ -6,6 +6,7 @@ import {
   readDynadotSearch,
 } from "./availability"
 import { Go54DomainProvider } from "./go54"
+import { OpenproviderDomainProvider } from "./openprovider"
 
 function noDns() {
   return Promise.reject(
@@ -137,6 +138,57 @@ describe("domain availability checker", () => {
       "rdap 502",
       expect.stringContaining("[key]"),
     ])
+  })
+
+  test("uses Openprovider for .com.ng when NiRA is unavailable", async () => {
+    const { fake } = fetchFrom({
+      "https://rdap.nic.net.ng": () =>
+        new Response("bad gateway", { status: 502 }),
+      "https://api.openprovider.eu/v1beta/auth/login": () =>
+        Response.json({ data: { token: "test-token" } }),
+      "https://api.openprovider.eu/v1beta/domains/check": () =>
+        Response.json({ data: { results: [{ status: "free" }] } }),
+    })
+    const provider = new OpenproviderDomainProvider({
+      fetch: fake,
+      password: "test-password",
+      username: "tester",
+    })
+    const check = createDomainAvailabilityChecker({
+      checkWithOpenprovider: (domain) => provider.checkAvailability(domain),
+      fetch: fake,
+      resolveNs: noDns,
+    })
+    expect(await check("amana.com.ng")).toEqual({
+      available: true,
+      domain: "amana.com.ng",
+      isPremium: false,
+      source: "openprovider",
+    })
+  })
+
+  test("keeps .com.ng unknown when Openprovider gives no usable verdict", async () => {
+    const { fake } = fetchFrom({
+      "https://rdap.nic.net.ng": () =>
+        new Response("bad gateway", { status: 502 }),
+      "https://api.openprovider.eu/v1beta/auth/login": () =>
+        Response.json({ data: { token: "test-token" } }),
+      "https://api.openprovider.eu/v1beta/domains/check": () =>
+        Response.json({ data: { results: [{ status: "unknown" }] } }),
+    })
+    const provider = new OpenproviderDomainProvider({
+      fetch: fake,
+      password: "test-password",
+      username: "tester",
+    })
+    const check = createDomainAvailabilityChecker({
+      checkWithOpenprovider: (domain) => provider.checkAvailability(domain),
+      fetch: fake,
+      resolveNs: noDns,
+    })
+    await expect(check("amana.com.ng")).rejects.toThrow(
+      "openprovider unavailable",
+    )
   })
 
   test("without a Dynadot key an RDAP outage is reported as unknown", async () => {
