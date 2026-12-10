@@ -1,79 +1,61 @@
 {
+  "workspace": "Kora Paper & Print",
   "referenceSources": {
-    "iphone": {
-      "archive": ".scratch/mobile-sales-quality/runs/2026-10-17-phase1-ios",
-      "device": "iPhone 15 Pro simulator",
-      "captureDate": "2026-10-17",
-      "app": "EwaTrade Dev",
-      "signing": "Simulator Development app, local API. No TestFlight or release-build evidence.",
-      "platform": "iPhone",
-      "appearance": "light"
-    },
-    "iphone-service": {
-      "archive": ".scratch/mobile-sales-quality/runs/2026-10-18-phase3-ios",
-      "device": "iPhone 15 Pro simulator",
-      "captureDate": "2026-10-18",
-      "app": "EwaTrade Dev",
-      "signing": "Simulator Development app, local API. No TestFlight or release-build evidence.",
-      "platform": "iPhone",
-      "appearance": "light"
-    },
-    "android-preview": {
-      "archive": ".scratch/store-listing-artwork-2026-12-10",
-      "device": "Android QA emulator",
+    "kora-iphone": {
+      "archive": ".scratch/store-listing-kora-device-2026-12-10",
+      "device": "iPhone 15 Pro simulator, iOS 26.5",
       "captureDate": "2026-12-10",
-      "app": "EwaTrade Preview 1.0.0 (39)",
-      "applicationId": "com.ewatrade.preview",
-      "platform": "Android",
+      "app": "EwaTrade Development 1.0.0 (1)",
+      "applicationId": "com.ewatrade.dev",
+      "platform": "iPhone",
       "appearance": "light",
-      "signing": "Installed Preview app. Separate from Play build 37. The capture is for layout review."
+      "backend": "Local Development API via local Metro",
+      "locale": "English UI, NGN workspace",
+      "captureTool": "Maestro captures and a native simctl checkout PNG",
+      "signing": "Development simulator build for local review; no TestFlight or store-build evidence."
     },
-    "android-orders-archive": {
-      "archive": ".scratch/store-listing-artwork-2026-12-10",
-      "device": "Android Development device reference",
-      "captureDate": "2026-10-09",
-      "app": "EwaTrade Dev",
-      "platform": "Android",
+    "kora-ipad": {
+      "archive": ".scratch/store-listing-kora-device-2026-12-10",
+      "device": "13-inch iPad Pro (M5) simulator, iPadOS 26.5",
+      "captureDate": "2026-12-10",
+      "app": "EwaTrade Development 1.0.0 (1)",
+      "applicationId": "com.ewatrade.dev",
+      "platform": "iPad",
       "appearance": "light",
-      "signing": "Historical Android QA screen extracted from the native half of a Workshop comparison.",
-      "archiveOriginal": "artifacts/mobile-quality-workshop/implementation-screenshots/05-catalog/2026-10-09-batch3/10-orders-after-vs-workshop.png",
-      "archiveOriginalSha256": "88d5c40cd25b9c7d927a9117b4ea79b5b052aac4f11f91653a78f58d23f2c0ce",
-      "archiveExtract": {
-        "left": 411,
-        "top": 37,
-        "width": 411,
-        "height": 583
-      }
+      "backend": "Local Development API via local Metro",
+      "locale": "English UI, NGN workspace",
+      "captureTool": "Native iPad simulator captures",
+      "signing": "Development simulator build for local review; no TestFlight or store-build evidence."
     }
   },
   "cards": [
     {
       "id": "01-business-home",
       "headline": ["Run your business", "from your phone"],
-      "reviewNote": "Owner Home shows recent synthetic activity. The Android Preview reference has no sales today. Capture a populated day on the final build.",
+      "reviewNote": "Owner Home shows the Kora workspace and all three orders on the day of capture.",
       "captureBrief": "Show populated owner Home with the workspace name, today’s sales and order activity. Use the same store and currency as cards 2–4.",
       "playAltTextDraft": "EwaTrade Home for a demo business, showing today’s sales, order activity and shortcuts.",
       "captures": {
         "iphone": {
-          "source": "iphone",
-          "file": "phase1-ios-offline-account-synced-home.png",
-          "sha256": "e0b75f633eeb52cebbdccda0ba21641c449a56c9d4ea5be9bd20567173ddfa72",
+          "source": "kora-iphone",
+          "file": "iphone-01-kora-home.png",
+          "sha256": "b1e884f700690dca63d20390360399b6b140cf69b735105967c1d5754839e21f",
           "crop": {
             "left": 0,
-            "top": 133,
-            "width": 1179,
-            "height": 1712
+            "top": 155,
+            "width": 1178,
+            "height": 1800
           }
         },
-        "android": {
-          "source": "android-preview",
-          "file": "preview39-android-home.png",
-          "sha256": "22124b3c672d542e7062adf5a2ec4b020ff68c4e9c5cf509c44bc38100aae94d",
+        "ipad": {
+          "source": "kora-ipad",
+          "file": "ipad-01-kora-home.png",
+          "sha256": "f9df0c5c38601d48c53f242b9b49c5c68dbee9bcde4fbd01878204a99922b99c",
           "crop": {
             "left": 0,
-            "top": 95,
-            "width": 1080,
-            "height": 1735
+            "top": 83,
+            "width": 2064,
+            "height": 567
           }
         }
       }
@@ -81,19 +63,30 @@
     {
       "id": "02-record-a-sale",
       "headline": ["Record a sale", "at the counter"],
-      "reviewNote": "Checkout for an unsaved two-item QA sale, totaling ₦5,500. Use ordinary catalog item names for the signed capture.",
+      "reviewNote": "Unsaved checkout for two A5 Notebooks and three Kraft Gift Bags. The ₦6,950 total and item rows come from the app; QA Quick Fill is absent from this step.",
       "captureBrief": "Open New sale and add demo catalog products. Show names, exact quantities and total above the fold before confirmation.",
-      "playAltTextDraft": "EwaTrade New sale for a demo business, showing catalog items, quantities and the naira total.",
+      "playAltTextDraft": "EwaTrade checkout showing two notebook and gift bag line items and the ₦6,950 total.",
       "captures": {
         "iphone": {
-          "source": "iphone",
-          "file": "phase1-ios-sale-s1-immediate-ready.png",
-          "sha256": "01018d287cb4800c5e004899c598e597b022c51a78a994d6748a845d8ae9c02a",
+          "source": "kora-iphone",
+          "file": "iphone-02-kora-clean-checkout.png",
+          "sha256": "ca4ffc375c0d142f3de3ba8f33047fb403f8b88285bc22a8460f0c9a3e7c9547",
           "crop": {
             "left": 0,
-            "top": 145,
+            "top": 165,
             "width": 1179,
-            "height": 1807
+            "height": 2078
+          }
+        },
+        "ipad": {
+          "source": "kora-ipad",
+          "file": "ipad-02-kora-checkout.png",
+          "sha256": "56a6b0b8bbec288dc23fbdb30dcf74d161a40847dfba9dc7fe0910138cf851f9",
+          "crop": {
+            "left": 0,
+            "top": 64,
+            "width": 2064,
+            "height": 1410
           }
         }
       }
@@ -101,19 +94,30 @@
     {
       "id": "03-know-your-stock",
       "headline": ["Know what’s", "in stock"],
-      "reviewNote": "Layer feed product detail shows stock in bags. Use a signed-candidate view with one recent movement if available.",
+      "reviewNote": "The existing catalog detail shows 24 A5 Notebooks on hand and zero reserved.",
       "captureBrief": "Open the same product’s stock detail in the demo store. Keep its name, balance, unit and one recent movement readable.",
       "playAltTextDraft": "EwaTrade stock detail for a demo product, showing its on-hand quantity, unit and recent movement.",
       "captures": {
         "iphone": {
-          "source": "iphone",
-          "file": "phase1-ios-stock-back-product.png",
-          "sha256": "209a272f33f8792dde69ef14d43a799ecac54f78e0727a0e65141e635a644350",
+          "source": "kora-iphone",
+          "file": "iphone-03-kora-stock.png",
+          "sha256": "e8362b3f98679fc0277293e659c92455734455157203f82026dadfb846a72b77",
           "crop": {
             "left": 0,
-            "top": 156,
-            "width": 1179,
-            "height": 1742
+            "top": 191,
+            "width": 1178,
+            "height": 1103
+          }
+        },
+        "ipad": {
+          "source": "kora-ipad",
+          "file": "ipad-03-kora-stock.png",
+          "sha256": "d535b9f3609457f0553d82778a8c7aa006c2640113eaa4de10e671f092950b22",
+          "crop": {
+            "left": 0,
+            "top": 65,
+            "width": 2064,
+            "height": 723
           }
         }
       }
@@ -121,19 +125,30 @@
     {
       "id": "04-orders-and-payments",
       "headline": ["Track orders", "and payments"],
-      "reviewNote": "An existing part-paid QA order shows ₦500 paid and ₦5,000 due.",
+      "reviewNote": "Actual ORD-002 detail shows ₦12,200 total, ₦5,000 recorded and ₦7,200 due.",
       "captureBrief": "Show a part-paid order with the paid amount, balance due and status visible.",
       "playAltTextDraft": "EwaTrade order detail showing the order status, recorded payment and outstanding balance.",
       "captures": {
         "iphone": {
-          "source": "iphone",
-          "file": "phase1-ios-offline-account-order-ready.png",
-          "sha256": "362ac55b2db9fab8dbc50a74de685c93c4b8b4140563c6537fd0537e0808597e",
+          "source": "kora-iphone",
+          "file": "iphone-04-kora-orders-payments.png",
+          "sha256": "d80345ee76748f683a634d9f4c04242d97c19623fc18ce42e834ccc83df279cf",
           "crop": {
             "left": 0,
-            "top": 180,
-            "width": 1179,
-            "height": 880
+            "top": 190,
+            "width": 1178,
+            "height": 928
+          }
+        },
+        "ipad": {
+          "source": "kora-ipad",
+          "file": "ipad-04-kora-order.png",
+          "sha256": "5c9a66a77786839a40cfe5b140f5154c332bcffac10b89856903a8f866fdb44d",
+          "crop": {
+            "left": 0,
+            "top": 67,
+            "width": 2064,
+            "height": 622
           }
         }
       }
@@ -141,19 +156,30 @@
     {
       "id": "05-manage-service-jobs",
       "headline": ["Manage jobs from", "intake to completion"],
-      "reviewNote": "The archived service job shows workflow stages and the queued work. The broader completion wording fits the visible evidence.",
+      "reviewNote": "Actual ORD-003 detail shows Spiral Binding paid in full and ready to collect.",
       "captureBrief": "Show a real demo job with its status, due date or next action. Switch to pickup wording only after signed-device verification.",
       "playAltTextDraft": "EwaTrade service job showing its progress stages, assignment and queued work.",
       "captures": {
         "iphone": {
-          "source": "iphone-service",
-          "file": "phase3-ios-m09-paid-service-ready.png",
-          "sha256": "215e579bcfa63a218731285912732e98869a56163f18158b7c70642a781a3e3c",
+          "source": "kora-iphone",
+          "file": "iphone-05-kora-service-job.png",
+          "sha256": "8c8e571365ff854f6078d919868c61b1546a92e713fc541ad2b01accce36eb65",
           "crop": {
             "left": 0,
-            "top": 190,
-            "width": 1179,
-            "height": 1670
+            "top": 171,
+            "width": 1178,
+            "height": 1751
+          }
+        },
+        "ipad": {
+          "source": "kora-ipad",
+          "file": "ipad-05-kora-service.png",
+          "sha256": "c9a4a451feb58af5c7abf06cd67f0cd2081cecfd8e1f2fbe6085ee684b15df11",
+          "crop": {
+            "left": 0,
+            "top": 68,
+            "width": 2064,
+            "height": 1092
           }
         }
       }
@@ -161,19 +187,30 @@
     {
       "id": "06-business-performance",
       "headline": ["See how your", "business is doing"],
-      "reviewNote": "Native Orders sales summary with sales, order count and unpaid figures. Use the signed build’s operational Reports tab if available.",
+      "reviewNote": "Operational Reports shows this week’s ₦23,650 sales, ₦16,450 received and ₦7,200 still owed.",
       "captureBrief": "Open Reports for one period and show Sales, Received and Still owed. Use a populated demo workspace.",
-      "playAltTextDraft": "EwaTrade sales summary showing sales, order count and unpaid amounts for the selected period.",
+      "playAltTextDraft": "EwaTrade Reports showing sales, cash received and balance still owed for the selected week.",
       "captures": {
-        "android": {
-          "source": "android-orders-archive",
-          "file": "orders-android-light-device-reference.png",
-          "sha256": "77bcd731aa67e2061cdd8cac4675b76e59c28a74debeb990b11183d2696dc26d",
+        "iphone": {
+          "source": "kora-iphone",
+          "file": "iphone-06-kora-reports.png",
+          "sha256": "b7488c4366a91e60aa5513382766c28753b831ab4ceaea3ee4f3e7a05c725f5d",
           "crop": {
             "left": 0,
-            "top": 0,
-            "width": 411,
-            "height": 583
+            "top": 159,
+            "width": 1178,
+            "height": 1576
+          }
+        },
+        "ipad": {
+          "source": "kora-ipad",
+          "file": "ipad-06-kora-reports.png",
+          "sha256": "5f84fe2a5441cf6527ef9c919ed857b4e89bd574bb0e8ba2c1579a22acd41c69",
+          "crop": {
+            "left": 0,
+            "top": 65,
+            "width": 2064,
+            "height": 945
           }
         }
       }

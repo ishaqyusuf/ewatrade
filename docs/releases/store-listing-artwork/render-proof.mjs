@@ -21,7 +21,7 @@ const display = openSync(
 const sans = openSync(
   resolve(repo, "apps/dashboard/public/fonts/figtree-600.ttf"),
 )
-const { cards, referenceSources } = JSON.parse(
+const { cards, referenceSources, workspace } = JSON.parse(
   await readFile(new URL("gallery-cards.json", artwork)),
 )
 const rawInput = process.argv[3] && resolve(process.argv[3])
@@ -102,7 +102,7 @@ const formats = [
     id: "ipad",
     label: "App Store · 13-inch iPad",
     source: "ipad",
-    note: "Handset references show where native 13-inch iPad captures will sit.",
+    note: "Each caption names the capture device. Native iPad captures use the 13-inch layout directly.",
     width: 2064,
     height: 2752,
     margin: 134,
@@ -306,7 +306,7 @@ function reviewPage(groups, feature) {
     groups
       .map(
         ({ format, entries }) => `
-    <section class="platform">
+    <section class="platform"${small ? "" : ` id="${format.id}"`}>
       <h3>${escapeXml(format.label)} <span>${format.width} × ${format.height}</span></h3>
       <p>${escapeXml(format.note)}</p>
       <div class="cards ${small ? "small" : ""}">${entries
@@ -314,7 +314,7 @@ function reviewPage(groups, feature) {
           (entry, index) => `
         <figure>
           <a href="${entry.png}"><img src="${entry.png}" width="${format.width}" height="${format.height}" alt="${escapeXml(cards[index].headline.join(" "))}"></a>
-          ${small ? "" : `<figcaption>${escapeXml(entry.captureLabel)}. ${escapeXml(cards[index].reviewNote)} <a href="${entry.svg}">Editable SVG</a></figcaption>`}
+          ${small ? "" : `<figcaption>${escapeXml(entry.captureLabel)}. ${escapeXml(cards[index].reviewNote)} <a href="${entry.png}">Full-resolution PNG</a> · <a href="${entry.svg}">Editable SVG</a></figcaption>`}
         </figure>`,
         )
         .join("")}
@@ -333,26 +333,35 @@ function reviewPage(groups, feature) {
       h3 span{color:#4b6457;font-size:14px;margin-left:.5em;white-space:nowrap}
       p{line-height:1.55;margin:0 0 16px;max-width:70ch} a{color:#17684f}
       nav{display:flex;gap:1.25rem;flex-wrap:wrap} figure{margin:0;min-width:0}
-      .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2vw,22px)}
-      .cards.small{max-width:440px}.cards img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid #c9d8cd}
+      .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2vw,24px)}
+      .cards.small{max-width:440px;grid-template-columns:repeat(3,minmax(0,1fr))}.cards img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid #c9d8cd}
       figcaption{font-size:14px;line-height:1.5;margin-top:10px}
       figcaption a{display:inline-block}
-      @media(max-width:600px){.cards:not(.small){grid-template-columns:1fr;gap:24px}.cards:not(.small) figure{max-width:340px}}
+      @media(max-width:600px){.cards:not(.small){grid-template-columns:1fr;gap:24px}}
     </style>
     <header><h1>EwaTrade store listing proof</h1>
-    <p>All six cards use light-mode app references from QA. See each card’s caption for its actual source device. Select any card to open its full-size proof.</p>
-    <nav aria-label="Proof views"><a href="#thumbnails">Storefront thumbnails</a><a href="#layouts">Readable layouts</a><a href="#feature">Play feature graphic</a><a href="proof-receipt.json">Capture and export receipt</a></nav></header>
-    <main><h2 id="thumbnails">Storefront thumbnails</h2>${sections(true)}
-    <h2 id="layouts">Readable layouts</h2>${sections(false)}
+    <p>All six cards show light-mode activity in ${escapeXml(workspace)}. Each caption names its capture device. Open any PNG to inspect the exported pixels.</p>
+    <nav aria-label="Proof views">
+      ${groups.map(({ format }) => `<a href="#${format.id}">${escapeXml(format.label.split(" · ")[1])}</a>`).join("")}
+      <a href="#feature">Play feature graphic</a><a href="#thumbnails">Storefront thumbnails</a><a href="proof-receipt.json">Capture and export receipt</a>
+    </nav></header>
+    <main><h2>Full-size artwork</h2>${sections(false)}
     <h2 id="feature">Google Play feature graphic</h2>
     <figure><a href="${feature.png}"><img style="width:100%;height:auto" src="${feature.png}" width="1024" height="500" alt="${escapeXml(feature.altText)}"></a><figcaption><a href="${feature.svg}">Editable SVG</a></figcaption></figure>
+    <h2 id="thumbnails">Storefront thumbnails</h2>${sections(true)}
     </main></html>`
 }
 
-async function exportArtwork(name, source, width, height) {
+async function exportArtwork(
+  name,
+  source,
+  width,
+  height,
+  rasterSource = source,
+) {
   const svgName = `${name}.svg`
   const png = `${name}.png`
-  const bytes = await sharp(Buffer.from(source))
+  const bytes = await sharp(Buffer.from(rasterSource))
     .removeAlpha()
     .toColourspace("srgb")
     .png()
@@ -437,14 +446,29 @@ const groups = await Promise.all(
         } = capture
         const reference = referenceSources[captureSource]
         const name = `${format.id}-${card.id}-reference`
-        const { artwork: source, screen } = compose(
-          format,
-          card,
-          crop,
-          captures.get(file),
+        const rawCrop = captures.get(file)
+        const { artwork: source, screen } = compose(format, card, crop, rawCrop)
+        // Sample the real app pixels once at their final size. Keep the
+        // original crop in the editable SVG.
+        const sampled = await sharp(rawCrop)
+          .resize(screen.width, screen.height, {
+            fit: "fill",
+            kernel: "lanczos3",
+          })
+          .png()
+          .toBuffer()
+        const rasterSource = source.replace(
+          dataUrl(rawCrop, "image/png"),
+          dataUrl(sampled, "image/png"),
         )
         return {
-          ...(await exportArtwork(name, source, format.width, format.height)),
+          ...(await exportArtwork(
+            name,
+            source,
+            format.width,
+            format.height,
+            rasterSource,
+          )),
           capture: `raw/${file}`,
           captureSource,
           capturePlatform: reference.platform,
@@ -465,7 +489,7 @@ const groups = await Promise.all(
 
 const receipt = {
   status: "Layout proof, reference only",
-  workspace: "Jawdah Poultry QA (synthetic)",
+  workspace,
   referenceSources,
   featureGraphic: await writeFeatureGraphic(),
   platforms: groups.map(({ format, entries }) => ({

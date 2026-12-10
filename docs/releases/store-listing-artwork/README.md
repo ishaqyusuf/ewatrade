@@ -15,16 +15,22 @@ required slot, and a 1024 × 500 Play feature graphic. It includes full-size
 PNGs, editable SVGs, original app references, a thumbnail sheet, readable
 boards, and a receipt with hashes and crop coordinates.
 
-All app references are light mode. The gallery captions and receipt identify
-the actual source device for each image. Several cards use references from a
-different handset, and all iPad layout studies use handset references.
-The crops use QA-only app activity in English with NGN examples. The Android
-Preview Home has recent synthetic orders and no sales on the day of capture.
-The final opening capture should show an active day. The synthetic QA screens
-in this gallery are for local design review. The release set needs fresh
-native captures from the selected signed candidates, with release entitlement
-and locale evidence.
-[Historical device and fixture receipt](../../../.brain/qa/2026-10-17-mobile-phase1-acceptance.md)
+All current proof cards show real light-mode app screens from **Kora Paper &
+Print**, the synthetic local Development workspace. There are six iPhone and
+six native 13-inch iPad source captures. The Android layouts use the iPhone
+captures as labeled design references. The sale artwork shows the ordinary
+checkout review, where the Quick Fill control is absent. It shows the basket
+and total before confirmation. The original app pixels are kept inside the
+editable SVGs, and each source file is included in the review package.
+
+The gallery leads with the full-size PNGs. The thumbnail grid is a separate
+storefront-scale check. The raster exporter resamples the source crop once
+at the size used in the final PNG. Open each full-resolution PNG to inspect
+small app text.
+
+The release set needs fresh native captures from the selected signed candidates,
+with release entitlement and locale evidence.
+[Kora capture content and QA fixture](demo-records.md)
 
 Edit copy and capture crops in `gallery-cards.json`. Edit layout, palette, type
 size and placement in `render-proof.mjs`. Its named SVG layers preserve the
@@ -35,7 +41,7 @@ repository root, use the existing Bun dependencies to recreate the package.
 bun docs/releases/store-listing-artwork/render-proof.mjs /path/to/output /path/to/package/raw
 ```
 
-The third argument is optional in the original checkout while the historical
+The third argument is optional in the original checkout while the local
 capture folders are present. The renderer verifies the source hashes and PNG
 dimensions, color depth and opacity.
 
