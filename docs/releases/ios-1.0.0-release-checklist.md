@@ -4,6 +4,14 @@ Gate: `bun scripts/check-teen-release-readiness.mjs --platform ios`, evidence in
 `docs/releases/store-release-gate.json`. Items 1–3 pass (30 Nov 2026). Release is
 MANUAL in App Store Connect, so nothing goes live until you click Release.
 
+## App Review status on 10 December
+
+Apple flagged the missing App Store Description EULA link on 2 December. The
+corrected English (U.S.) Description now links to Apple’s Standard EULA. The
+resubmitted build 1.0.0 (10), subscription group and three monthly products are
+all **Waiting for Review**. Complete the signed-path gate below before release.
+[App Review and listing evidence](../verification/2026-12-10-ios-app-review.md)
+
 ## Item 4 — App Store age rating
 
 Done 30 Nov: override to **13+** saved (calculated 4+), matching the Terms'
@@ -33,3 +41,8 @@ subscriptions renew quickly. This build talks to the Production API.
 
 Report: pass/fail per step, plus a screenshot of steps 5 and 6. A fail on any
 step keeps the gate closed.
+
+The [November receipt](../verification/2026-11-08-apple-purchase-verification.md)
+records Starter purchase and Restore for this same signed build. Reuse it for
+that verified run. Before testing a new purchase, confirm the designated
+reviewer’s current Sandbox eligibility and prior purchase binding.

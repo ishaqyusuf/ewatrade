@@ -1,23 +1,48 @@
-# iOS App Review checkpoint — 10 December 2026
+# iOS App Review — 10 December 2026
 
-## Apple submission
+## Submission and Apple’s finding
 
-[Apple’s 2 December email](https://mail.google.com/mail/u/?authuser=ishaqyusuf024%40gmail.com#all/1a236614d91d5d9c) records submission `459f94c5-fb5e-4ad9-b2b4-23578ae5821c`, submitted 30 November at 13:51 WAT. The HTML notice lists five submitted items and names **App Version 1.0.0 for iOS** in the issue section. It gives no guideline, build number, other item names or requested remedy. The exact [App Store Connect version URL](https://appstoreconnect.apple.com/apps/6815837585/distribution/ios/version/inflight) redirected to Apple sign-in on 10 December. The current console status, full review message, selected build, all item statuses and reviewer-note contents still require authenticated readback. The 30 November release gate records the historical status as Waiting for Review.
+App Store Connect’s [version history](https://appstoreconnect.apple.com/apps/6815837585/distribution/activity/ios/versions) records the original submission on 30 November at 13:51 WAT. Apple entered In Review on 2 December at 10:29 WAT and Rejected at 11:50 WAT. The owner submitted it again at 14:05 WAT, after the 11:51 WAT issue notice. On 10 December, the [same submission ID `459f94c5-fb5e-4ad9-b2b4-23578ae5821c`](https://appstoreconnect.apple.com/apps/6815837585/distribution/reviewsubmissions/details/459f94c5-fb5e-4ad9-b2b4-23578ae5821c) shows **Waiting for Review**, and these five items each show the same status.
+
+| Type | Item |
+| --- | --- |
+| App version | iOS 1.0.0, build **1.0.0 (10)** |
+| Subscription group | EwaTrade Owner Plans |
+| Subscription | EwaTrade Starter Monthly |
+| Subscription | EwaTrade Growth Monthly |
+| Subscription | EwaTrade Pro Monthly |
+
+Apple’s 2 December App Version message, headed **App Review Guideline Issue**, gives the following issue and remedy. It identifies the app version and names the three subscriptions as examples. The message gives no guideline number, review device, or OS.
+
+> This is an automated message. The review of this submission cannot proceed. See below for more information.
+>
+> The submission offers auto-renewable subscriptions, such as EwaTrade Pro Monthly, EwaTrade Growth Monthly, EwaTrade Starter Monthly, but does not include a functional link to the Terms of Use (EULA) in the app metadata that appears on the app's App Store product page.
+>
+> If you are using the [standard Apple Terms of Use (EULA)](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/), include a link to the Terms of Use in the App Description for every localization. If you are using a custom EULA, [add it in App Store Connect](https://developer.apple.com/help/app-store-connect/manage-app-information/provide-a-custom-license-agreement).
+
+## Correction verified
+
+The current [iOS 1.0.0 product page metadata](https://appstoreconnect.apple.com/apps/6815837585/distribution/ios/version/inflight) displays English (U.S.) as the available localization. Its saved Description includes `Terms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/` in the subscriptions section. The exact URL returned HTTP 200 and the Apple Licensed Application End User License Agreement. [App Information](https://appstoreconnect.apple.com/apps/6815837585/distribution/info) shows English (U.S.) as primary and Apple’s Standard License Agreement selected. The version retains manual release.
+
+Apple’s finding concerns store metadata. The owner’s existing correction is visible on the version currently awaiting review with build 10 and the original five items. The affected path is the Description and its link, verified against the selected version record and live Apple URL. A new binary, reviewer login change, subscription product change, or repeat submission is unnecessary for this finding. Apple’s review of the corrected submission is pending.
+
+If Apple asks for confirmation, the owner can use this reply.
+
+> Hello App Review, the English (U.S.) App Description for EwaTrade iOS 1.0.0 now includes a working link to Apple’s Standard Terms of Use (EULA) in the subscriptions section: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/. The current submission `459f94c5-fb5e-4ad9-b2b4-23578ae5821c` includes build 1.0.0 (10), the EwaTrade Owner Plans group and its Starter, Growth and Pro monthly subscriptions. Thank you for continuing the review.
 
 ## Signed candidate and release gate
 
-- Expo's read-only build list and exact build lookup show 1.0.0 (10) as the latest iOS build listed for the EwaTrade project. It finished 8 November at 18:51 WAT under `testflight-production`, `STORE` distribution, source `2d4424b1525c4aa05e6ced39ce888e31d7f8140e`, EAS ID `50f69a74-5dae-4d0a-b481-9ad6164146f4`. The prior receipt records Apple build ID `75d31ddf-d530-4cfc-8532-7036d9c7c20a`. [Build and signing receipt](2026-11-08-production-testflight-paid-candidate.md)
-- The November receipt records the original Starter Sandbox purchase, explicit business enrollment and one Restore on installed 1.0.0 (10). The owner reported Starter after refresh and Restore. Scoped server verification found the original purchase and coverage remained unique after Restore. This was the original licensed test on the dedicated reviewer workspace. The prior owner-binding assessment identifies a potential conflict when another Apple transaction chain uses the same EwaTrade owner while its original subscription slot is occupied. Current owner eligibility and a new reviewer purchase have not been checked. [Purchase and Restore](2026-11-08-apple-purchase-verification.md) · [Owner binding assessment](2026-11-09-app-review-owner-binding-assessment.md)
-- The [iOS release checklist](../releases/ios-1.0.0-release-checklist.md) and [release gate](../releases/store-release-gate.json) remain the operational record. Running `bun scripts/check-teen-release-readiness.mjs --platform ios` found `ios.signedPathAcceptance` open. No new device run or Apple-facing change occurred in this checkpoint.
+- The submission links to Apple build ID `75d31ddf-d530-4cfc-8532-7036d9c7c20a`. Expo’s read-only exact build lookup confirms the `testflight-production` store build `50f69a74-5dae-4d0a-b481-9ad6164146f4`, finished 8 November at 18:51 WAT, from source `2d4424b1525c4aa05e6ced39ce888e31d7f8140e`. The [signing receipt](2026-11-08-production-testflight-paid-candidate.md) covers the same artifact.
+- The [November purchase and Restore receipt](2026-11-08-apple-purchase-verification.md) documents a Starter Sandbox purchase, business enrollment and one Restore on this build using the dedicated reviewer workspace. Starter survived refresh and Restore, and the original purchase and coverage remained unique. That test remains historical. The metadata correction required no fresh device transaction. Before any future initial purchase run, check current reviewer eligibility and the previous transaction chain. [Owner binding assessment](2026-11-09-app-review-owner-binding-assessment.md)
+- The separate [iOS release checklist](../releases/ios-1.0.0-release-checklist.md) and [release gate](../releases/store-release-gate.json) still require `ios.signedPathAcceptance`. The current review finding does not establish chat, age restriction or full native lifecycle acceptance.
 
-## Listing assets
+## Listing assets on the selected version
 
-- The tracked store-listing folder contains six 1080 × 1920 Android screenshots, a 1024 × 500 Play feature graphic and a 512 × 512 Play icon. The capture manifest identifies the Android package, version code 32 and Pixel device. No iPhone or iPad candidate captures were identified in that folder. [Capture manifest](../../apps/mobile/assets/store-listing/v32-native/capture-manifest.json)
-- The 20 October console receipt shows an empty iPhone Dynamic Island medium display slot and a separate 13-inch iPad tab. Build 10’s source enables iPad support. Apple’s current required-size summary lists Dynamic Island medium iPhone (1179 × 2556 or 1206 × 2622 portrait) and 13-inch iPad for iPad-enabled apps. The artwork plan proposes 1320 × 2868, which Apple lists under large iPhone. Reconcile the proposed export with the version’s actual required slot before approving artwork. The current asset counts, locales, ordering, UI and claims still require console readback. [October console receipt](../../.brain/launch/mobile-release-acceptance-2026-10-20.md) · [Apple screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
+The English (U.S.) version record has four screenshots in each required slot. The dimensions below are from the opened Media Manager previews.
 
-## Resume after Apple sign-in
+| Required set | Dimensions | Saved order |
+| --- | --- | --- |
+| [iPhone Dynamic Island medium](https://appstoreconnect.apple.com/apps/6815837585/distribution/ios/version/inflight/media-manager/iphone) | 1206 × 2622 | `iphone-01-home.png`, `iphone-02-orders.png`, `iphone-03-catalog.png`, `iphone-05-tools.png` |
+| [13-inch iPad](https://appstoreconnect.apple.com/apps/6815837585/distribution/ios/version/inflight/media-manager/ipad) | 2064 × 2752 | `ipad-01-home.png`, `ipad-02-orders.png`, `ipad-03-catalog.png`, `ipad-04-more.png` |
 
-1. Open **App Review** and select the submission above. Record the exact message, date, guideline, review device and OS if given, and the names and statuses of all five items. From the version record, confirm the selected build and check whether the subscriptions listed in the submission match the ones available on that candidate.
-2. Inventory the live iPhone and iPad media sets by locale and compare each visible feature and entitlement with the selected signed build. Keep replacement artwork behind approval of the existing listing plan.
-3. Exercise the affected reviewer path on the selected signed build using ordinary sign-in and the dedicated workspace. If the issue involves a new purchase or Restore, check the current reviewer owner and sandbox purchase eligibility before initiating a transaction. Use the existing signed-path checklist for the rest of the gate. Keep credentials and recovery details out of evidence.
-4. Draft the exact response and any change for the owner once the issue and fix are verified. Apple permits a metadata-only correction to reuse the build. The first in-app purchases or subscriptions must accompany an app version in review. Confirm the correct branch from the submitted items before preparing any provider change or upload. [Reply to App Review](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/reply-to-app-review-messages/) · [Submit an in-app purchase](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase/)
+Both required slots are populated at accepted sizes. The December message names the EULA only. Build 10’s source enables iPad support. Media Manager associates the sets with the version but exposes no capture-build provenance. Use the native iPhone medium slot observed here when preparing a replacement for the required slot. The artwork proof’s 1320 × 2868 is an optional large iPhone size. The separate artwork process owns content and capture approval. [Apple screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
