@@ -107,6 +107,28 @@ Lead with the observed medium slot when preparing the signed replacement.
 · [Apple screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
 · [Google Play preview asset requirements](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en)
 
+## Upload receipt — 10 December 2026
+
+The new `play-feature-graphic.png` was uploaded to the default English (US)
+Google Play listing and saved as a draft. The editor showed the new filename
+and 1024 × 500 dimensions after a reload. It still listed the six original
+phone screenshots in the same order. The uploaded file is an opaque RGB PNG
+with SHA-256 `b1a5d2c46a7230ea3bc4abc4b8626c477ca5c0540f14fc21952bfd3802bf2ef5`.
+The Play asset details exposed title and tags but no alt text field. The
+graphic's alt text is recorded above. The listing draft awaits review
+submission. [Google Play draft editor](https://play.google.com/console/u/0/developers/9017957593475991384/app/4972793687190568960/store-listings/default/edit)
+
+| Screenshot set | Candidate observed | Remaining dependency |
+| --- | --- | --- |
+| Android phone | Play-installed `com.ewatrade.app` 1.0.0 (37) on the Samsung Galaxy S24 Ultra. | The app opened to sign-in. The Kora dataset is on the local Development backend. Capture needs an authenticated Kora workspace with verified role, plan and records on the candidate's backend. |
+| iPhone | `com.ewatrade.app` 1.0.0 (10) is installed on the paired iPhone 15 Pro Max. | iPhone Mirroring requires the Mac login. Capture needs access to the signed app and the populated Kora workspace. |
+| 13-inch iPad | Xcode listed the 13-inch iPads as simulators. The paired physical iPad mini was unavailable. | Capture needs a 13-inch iPad running the signed build with access to the same populated Kora workspace. |
+
+App Store Connect showed build 10 Waiting for Review. Apple locks screenshot
+uploads and edits in that state. The existing version and its asset sets
+remain in review. [App Store Connect version](https://appstoreconnect.apple.com/apps/6815837585/distribution/ios/version/inflight)
+· [Apple review status rules](https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-submission-statuses/)
+
 ## Financial Reports disclosure
 
 The October Android reference shows a prominent amber “Partial financial
