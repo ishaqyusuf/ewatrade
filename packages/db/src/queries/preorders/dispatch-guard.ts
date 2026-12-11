@@ -15,13 +15,15 @@ export async function assertPreorderOrderDispatchable(
     amountPaidMinor: number
   },
 ) {
+  // Fully paid Orders (most of them) skip the booking read.
+  if (!(order.totalMinor - order.amountPaidMinor > 0)) return
   const booking = await tx.preorderBooking.findFirst({
     where: { tenantId: order.tenantId, orderId: order.id },
     select: { reference: true },
   })
-  if (!booking || order.amountPaidMinor >= order.totalMinor) return
+  if (!booking) return
   throw new CatalogError(
     "INVALID_ORDER",
-    `Preorder ${booking.reference} still has a balance. Collect it, including shipping, before handing over the goods.`,
+    `Preorder ${booking.reference} still has a balance due. Collect the remaining balance, including shipping, before handing over.`,
   )
 }

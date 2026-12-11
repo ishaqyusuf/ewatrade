@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test"
+import { describe, expect, test } from "bun:test"
 import { createHash } from "node:crypto"
 import { Prisma, type PrismaClient } from "../../generated/prisma/client"
 import {
@@ -51,6 +51,11 @@ type FixtureOptions = {
   forbidCompletionRead?: boolean
   initialCompletedAt?: Date | null
   outstandingService?: boolean
+  /** Order money; defaults to fully paid. */
+  totalMinor?: number
+  amountPaidMinor?: number
+  /** The Order came from this converted preorder booking. */
+  preorderReference?: string
 }
 
 function fulfillmentFixture(options: FixtureOptions = {}) {
@@ -85,6 +90,8 @@ function fulfillmentFixture(options: FixtureOptions = {}) {
     customerId: "customer-a",
     currencyCode: "NGN",
     deliveryDueAt: null,
+    totalMinor: options.totalMinor ?? 1_000,
+    amountPaidMinor: options.amountPaidMinor ?? options.totalMinor ?? 1_000,
     status: options.initialCompletedAt === null ? "CONFIRMED" : "COMPLETED",
     completedAt:
       options.initialCompletedAt === undefined
@@ -168,6 +175,14 @@ function fulfillmentFixture(options: FixtureOptions = {}) {
         if (update.data.completedAt instanceof Date)
           order.completedAt = update.data.completedAt
         return order
+      },
+    },
+    preorderBooking: {
+      findFirst: async () => {
+        events.push("read:preorder-booking")
+        return options.preorderReference
+          ? { reference: options.preorderReference }
+          : null
       },
     },
     commercialOrderLine: {
@@ -709,4 +724,54 @@ test("fresh mixed-Service obligations keep fulfillment open and later completion
   expect(
     f.events.filter((event) => event === "read:completion-lines"),
   ).toHaveLength(3)
+})
+
+describe("preorder dispatch gate", () => {
+  const batchInput = {
+    actorUserId,
+    clientOperationId: "batch-preorder",
+    orderId,
+    reason: "Packing",
+    schemaVersion: 1,
+    tenantId,
+  }
+
+  test("a normal Order with a balance (pay on delivery) fulfils unchanged", async () => {
+    const fixture = fulfillmentFixture({
+      totalMinor: 1_000,
+      amountPaidMinor: 0,
+    })
+    expect(
+      await fulfillCommercialOrderProducts(fixture.db, batchInput),
+    ).toEqual({ fulfilledLineCount: 1, status: "COMPLETED" })
+    expect(fixture.fulfillmentCreateCount).toBe(1)
+  })
+
+  test("a fully paid Order skips the booking read", async () => {
+    const fixture = fulfillmentFixture({ preorderReference: "P-ABC" })
+    await fulfillCommercialOrderProducts(fixture.db, batchInput)
+    expect(fixture.events).not.toContain("read:preorder-booking")
+    expect(fixture.fulfillmentCreateCount).toBe(1)
+  })
+
+  test("a converted preorder with a balance due is refused on both paths, with no writes", async () => {
+    for (const run of [
+      (db: PrismaClient) => fulfillCommercialOrderProducts(db, batchInput),
+      (db: PrismaClient) =>
+        fulfillCommercialOrderProductLine(db, fulfillmentInput),
+    ]) {
+      const fixture = fulfillmentFixture({
+        totalMinor: 1_100,
+        amountPaidMinor: 600,
+        preorderReference: "P-ABC",
+      })
+      await expect(run(fixture.db)).rejects.toMatchObject({
+        code: "INVALID_ORDER",
+        message: expect.stringContaining("Collect the remaining balance"),
+      })
+      expect(fixture.fulfillmentCreateCount).toBe(0)
+      expect(fixture.batchCommandCreateCount).toBe(0)
+      expect(fixture.orderUpdates).toHaveLength(0)
+    }
+  })
 })

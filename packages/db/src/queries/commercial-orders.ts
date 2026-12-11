@@ -96,6 +96,7 @@ import {
   openOrderWhere,
 } from "./order-visibility"
 import { runInOwnTransaction } from "./own-transaction"
+import { assertPreorderOrderDispatchable } from "./preorders/dispatch-guard"
 import { assertSaleProductUsage } from "./product-usage"
 import { assertRetailOpsOrderAllowance } from "./retail-ops-subscriptions"
 import {
@@ -1956,6 +1957,7 @@ export async function fulfillCommercialOrderProductLineInTransaction(
       "INVALID_ORDER",
       "This Order cannot be fulfilled in its current state.",
     )
+  await assertPreorderOrderDispatchable(tx, lockedOrder.order)
   const line = await tx.commercialOrderLine.findFirst({
     include: { order: true, stockReservation: true },
     where: {
@@ -2111,6 +2113,7 @@ export async function fulfillCommercialOrderProductsInTransaction(
     },
   })
   if (previous) return serializeProductBatchReplay(previous, input)
+  await assertPreorderOrderDispatchable(tx, lockedOrder.order)
 
   // Without a review there is no lock between this read and the effects, so
   // the effects reuse it. The held Order lock already returned the Order row.
