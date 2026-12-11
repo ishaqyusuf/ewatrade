@@ -559,7 +559,7 @@ function BookingsSection({
                     className="cursor-pointer"
                     onClick={() => onOpen("booking", b.id)}
                   >
-                    <TableCell className="tabular-nums">
+                    <TableCell className="whitespace-nowrap tabular-nums">
                       <button
                         type="button"
                         className="font-medium hover:underline"
