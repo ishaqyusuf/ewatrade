@@ -19,7 +19,7 @@ import { ZodError } from "zod"
 
 /**
  * Buyer preorder actions. Scope comes from the request Host; the booking page
- * is reached only with its private token (`/booking/<token>`).
+ * is reached only with its private token (`/preorder/<token>`).
  */
 
 type Failure = {
@@ -92,7 +92,7 @@ export async function bookStorefrontPreorder(input: unknown) {
       reference: result.reference,
       status: result.status,
       holdExpiresAt: result.holdExpiresAt,
-      bookingPath: `/booking/${result.token}`,
+      bookingPath: `/preorder/${result.token}`,
     }
   } catch (error) {
     return failure(error)
