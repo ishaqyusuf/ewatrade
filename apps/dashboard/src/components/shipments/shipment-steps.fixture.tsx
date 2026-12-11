@@ -191,6 +191,19 @@ port("apps/dashboard/src/components/sheets/sheet-frame", {
 port("apps/dashboard/src/hooks/use-sheet-dismissal", {
   useSheetDismissal: () => ({ requestClose: () => {} }),
 })
+// Preorder setup has its own tests; the record shows no preorder section here.
+port("apps/dashboard/src/components/shipments/preorder/preorder-section", {
+  PreorderSection: () => null,
+})
+port("apps/dashboard/src/components/shipments/preorder/preorder-setup", {
+  PreorderSetup: () => null,
+})
+port("apps/dashboard/src/components/shipments/preorder/use-preorder-params", {
+  usePreorderParams: () => ({
+    preorderLineId: null,
+    setPreorderLine: () => {},
+  }),
+})
 port("apps/dashboard/src/hooks/use-shipment-params", {
   useShipmentParams: () => ({
     shipmentId: "shipment",

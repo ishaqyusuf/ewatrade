@@ -37,6 +37,9 @@ import {
 } from "@ewatrade/utils/shipments"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
+import { PreorderSection } from "./preorder/preorder-section"
+import { PreorderSetup } from "./preorder/preorder-setup"
+import { usePreorderParams } from "./preorder/use-preorder-params"
 import {
   OPEN_SHIPMENT,
   type ShipmentDetail,
@@ -69,9 +72,11 @@ export function ShipmentSheet({
 }: { book: Book; store: StoreSummary }) {
   const trpc = useTRPC()
   const { shipmentId, step, lineId, setParams } = useShipmentParams()
-  const { closeError, requestClose } = useSheetDismissal(() =>
-    setParams({ shipment: null, shipmentStep: null, shipmentLine: null }),
-  )
+  const { preorderLineId, setPreorderLine } = usePreorderParams()
+  const { closeError, requestClose } = useSheetDismissal(() => {
+    void setPreorderLine(null)
+    return setParams({ shipment: null, shipmentStep: null, shipmentLine: null })
+  })
   const existing = shipmentId && shipmentId !== "new" ? shipmentId : null
   const detail = useQuery(
     trpc.finance.shipments.detail.queryOptions(
@@ -110,6 +115,9 @@ export function ShipmentSheet({
     )
   else if (detail.data) {
     const d = detail.data
+    const preorderLine = preorderLineId
+      ? d.lines.find((line) => line.id === preorderLineId)
+      : undefined
     const draftStep =
       d.status === "DRAFT" &&
       (step === "edit" || step === "rates" || step === "costs")
@@ -124,6 +132,15 @@ export function ShipmentSheet({
           step={step}
           onStep={(next) => goTo(next)}
           onDone={() => goTo(null)}
+        />
+      )
+    else if (preorderLine)
+      content = (
+        <PreorderSetup
+          detail={d}
+          line={preorderLine}
+          storeName={store.name}
+          onBack={() => void setPreorderLine(null)}
         />
       )
     else if (step === "costs")
@@ -194,6 +211,7 @@ export function ShipmentSheet({
           store={store}
           currencyCode={book.currencyCode}
           onStep={goTo}
+          onPreorder={(line) => void setPreorderLine(line)}
         />
       )
   }
@@ -213,10 +231,12 @@ function ShipmentRecord({
   store,
   currencyCode,
   onStep,
+  onPreorder,
 }: {
   detail: ShipmentDetail
   store: StoreSummary
   currencyCode: string
+  onPreorder: (lineId: string) => void
   onStep: (
     step: "edit" | "rates" | "costs" | "prices" | "arrival" | "close" | null,
   ) => void
@@ -378,6 +398,11 @@ function ShipmentRecord({
             </TableBody>
           </Table>
         </Section>
+        <PreorderSection
+          detail={d}
+          onOpen={onPreorder}
+          onChooseStock={() => onStep("edit")}
+        />
         <Section title="Costs" action={["Review costs", () => onStep("costs")]}>
           <dl className="divide-y divide-border border border-border text-sm">
             {[
