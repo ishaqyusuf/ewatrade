@@ -32,6 +32,7 @@
     {
       "id": "01-business-home",
       "headline": ["Run your business", "from your phone"],
+      "support": "See today’s sales, what’s been paid and what’s still to collect.",
       "reviewNote": "Owner Home shows the Kora workspace and all three orders on the day of capture.",
       "captureBrief": "Show populated owner Home with the workspace name, today’s sales and order activity. Use the same store and currency as cards 2–4.",
       "playAltTextDraft": "EwaTrade Home for a demo business, showing today’s sales, order activity and shortcuts.",
@@ -42,9 +43,24 @@
           "sha256": "b1e884f700690dca63d20390360399b6b140cf69b735105967c1d5754839e21f",
           "crop": {
             "left": 0,
-            "top": 155,
+            "top": 150,
             "width": 1178,
-            "height": 1800
+            "height": 2406
+          },
+          "closeUp": {
+            "left": 54,
+            "top": 432,
+            "width": 1072,
+            "height": 617,
+            "radius": 96,
+            "placement": {
+              "iphone": {
+                "lensBottomAt": 1280
+              },
+              "android": {
+                "lensBottomAt": 1432
+              }
+            }
           }
         },
         "ipad": {
@@ -53,9 +69,22 @@
           "sha256": "f9df0c5c38601d48c53f242b9b49c5c68dbee9bcde4fbd01878204a99922b99c",
           "crop": {
             "left": 0,
-            "top": 83,
+            "top": 64,
             "width": 2064,
-            "height": 567
+            "height": 2688
+          },
+          "closeUp": {
+            "left": 36,
+            "top": 235,
+            "width": 1992,
+            "height": 412,
+            "radius": 52,
+            "placement": {
+              "ipad": {
+                "lensBottomAt": 782,
+                "width": 0.8
+              }
+            }
           }
         }
       }
@@ -63,6 +92,7 @@
     {
       "id": "02-record-a-sale",
       "headline": ["Record a sale", "at the counter"],
+      "support": "Paid in full, part payment or collect later. Pick one at checkout.",
       "reviewNote": "Unsaved checkout for two A5 Notebooks and three Kraft Gift Bags. The ₦6,950 total and item rows come from the app; QA Quick Fill is absent from this step.",
       "captureBrief": "Open New sale and add demo catalog products. Show names, exact quantities and total above the fold before confirmation.",
       "playAltTextDraft": "EwaTrade checkout showing two notebook and gift bag line items and the ₦6,950 total.",
@@ -73,9 +103,25 @@
           "sha256": "ca4ffc375c0d142f3de3ba8f33047fb403f8b88285bc22a8460f0c9a3e7c9547",
           "crop": {
             "left": 0,
-            "top": 165,
-            "width": 1179,
-            "height": 2078
+            "top": 150,
+            "width": 1178,
+            "height": 2406
+          },
+          "closeUp": {
+            "left": 28,
+            "top": 772,
+            "width": 1122,
+            "height": 790,
+            "radius": 56,
+            "placement": {
+              "iphone": {
+                "lensBottomAt": 1715,
+                "width": 0.78
+              },
+              "android": {
+                "lensBottomAt": 2092
+              }
+            }
           }
         },
         "ipad": {
@@ -86,7 +132,20 @@
             "left": 0,
             "top": 64,
             "width": 2064,
-            "height": 1410
+            "height": 2688
+          },
+          "closeUp": {
+            "left": 12,
+            "top": 463,
+            "width": 2040,
+            "height": 538,
+            "radius": 44,
+            "placement": {
+              "ipad": {
+                "lensBottomAt": 991,
+                "width": 0.9
+              }
+            }
           }
         }
       }
@@ -94,6 +153,7 @@
     {
       "id": "03-know-your-stock",
       "headline": ["Know what’s", "in stock"],
+      "support": "Each item shows how many are on hand and how many are reserved.",
       "reviewNote": "The existing catalog detail shows 24 A5 Notebooks on hand and zero reserved.",
       "captureBrief": "Open the same product’s stock detail in the demo store. Keep its name, balance, unit and one recent movement readable.",
       "playAltTextDraft": "EwaTrade stock detail for a demo product, showing its on-hand quantity, unit and recent movement.",
@@ -104,9 +164,26 @@
           "sha256": "e8362b3f98679fc0277293e659c92455734455157203f82026dadfb846a72b77",
           "crop": {
             "left": 0,
-            "top": 191,
+            "top": 150,
             "width": 1178,
-            "height": 1103
+            "height": 2406
+          },
+          "closeUp": {
+            "left": 54,
+            "top": 983,
+            "width": 1072,
+            "height": 263,
+            "radius": 60,
+            "placement": {
+              "iphone": {
+                "lensBottomAt": 1330,
+                "width": 0.92
+              },
+              "android": {
+                "lensBottomAt": 1335,
+                "width": 0.94
+              }
+            }
           }
         },
         "ipad": {
@@ -115,9 +192,22 @@
           "sha256": "d535b9f3609457f0553d82778a8c7aa006c2640113eaa4de10e671f092950b22",
           "crop": {
             "left": 0,
-            "top": 65,
+            "top": 64,
             "width": 2064,
-            "height": 723
+            "height": 2688
+          },
+          "closeUp": {
+            "left": 36,
+            "top": 599,
+            "width": 1992,
+            "height": 181,
+            "radius": 36,
+            "placement": {
+              "ipad": {
+                "lensBottomAt": 842,
+                "width": 0.84
+              }
+            }
           }
         }
       }
@@ -125,6 +215,7 @@
     {
       "id": "04-orders-and-payments",
       "headline": ["Track orders", "and payments"],
+      "support": "See what’s been paid and the balance still due on each order.",
       "reviewNote": "Actual ORD-002 detail shows ₦12,200 total, ₦5,000 recorded and ₦7,200 due.",
       "captureBrief": "Show a part-paid order with the paid amount, balance due and status visible.",
       "playAltTextDraft": "EwaTrade order detail showing the order status, recorded payment and outstanding balance.",
@@ -135,9 +226,24 @@
           "sha256": "d80345ee76748f683a634d9f4c04242d97c19623fc18ce42e834ccc83df279cf",
           "crop": {
             "left": 0,
-            "top": 190,
+            "top": 150,
             "width": 1178,
-            "height": 928
+            "height": 2406
+          },
+          "closeUp": {
+            "left": 54,
+            "top": 403,
+            "width": 1072,
+            "height": 681,
+            "radius": 96,
+            "placement": {
+              "iphone": {
+                "lensBottomAt": 1350
+              },
+              "android": {
+                "lensBottomAt": 1545
+              }
+            }
           }
         },
         "ipad": {
@@ -146,9 +252,22 @@
           "sha256": "5c9a66a77786839a40cfe5b140f5154c332bcffac10b89856903a8f866fdb44d",
           "crop": {
             "left": 0,
-            "top": 67,
+            "top": 64,
             "width": 2064,
-            "height": 622
+            "height": 2688
+          },
+          "closeUp": {
+            "left": 36,
+            "top": 215,
+            "width": 1992,
+            "height": 455,
+            "radius": 52,
+            "placement": {
+              "ipad": {
+                "lensBottomAt": 922,
+                "width": 0.9
+              }
+            }
           }
         }
       }
@@ -156,6 +275,7 @@
     {
       "id": "05-manage-service-jobs",
       "headline": ["Manage jobs from", "intake to completion"],
+      "support": "Move each job from Received to Ready, then mark it collected.",
       "reviewNote": "Actual ORD-003 detail shows Spiral Binding paid in full and ready to collect.",
       "captureBrief": "Show a real demo job with its status, due date or next action. Switch to pickup wording only after signed-device verification.",
       "playAltTextDraft": "EwaTrade service job showing its progress stages, assignment and queued work.",
@@ -166,9 +286,24 @@
           "sha256": "8c8e571365ff854f6078d919868c61b1546a92e713fc541ad2b01accce36eb65",
           "crop": {
             "left": 0,
-            "top": 171,
+            "top": 150,
             "width": 1178,
-            "height": 1751
+            "height": 2406
+          },
+          "closeUp": {
+            "left": 53,
+            "top": 350,
+            "width": 1074,
+            "height": 820,
+            "radius": 96,
+            "placement": {
+              "iphone": {
+                "lensBottomAt": 1192
+              },
+              "android": {
+                "lensBottomAt": 1428
+              }
+            }
           }
         },
         "ipad": {
@@ -177,9 +312,22 @@
           "sha256": "c9a4a451feb58af5c7abf06cd67f0cd2081cecfd8e1f2fbe6085ee684b15df11",
           "crop": {
             "left": 0,
-            "top": 68,
+            "top": 64,
             "width": 2064,
-            "height": 1092
+            "height": 2688
+          },
+          "closeUp": {
+            "left": 36,
+            "top": 180,
+            "width": 1992,
+            "height": 479,
+            "radius": 52,
+            "placement": {
+              "ipad": {
+                "lensBottomAt": 839,
+                "width": 0.8
+              }
+            }
           }
         }
       }
@@ -187,6 +335,7 @@
     {
       "id": "06-business-performance",
       "headline": ["See how your", "business is doing"],
+      "support": "Sales, money received and what’s still owed, by day, week or month.",
       "reviewNote": "Operational Reports shows this week’s ₦23,650 sales, ₦16,450 received and ₦7,200 still owed.",
       "captureBrief": "Open Reports for one period and show Sales, Received and Still owed. Use a populated demo workspace.",
       "playAltTextDraft": "EwaTrade Reports showing sales, cash received and balance still owed for the selected week.",
@@ -197,9 +346,24 @@
           "sha256": "b7488c4366a91e60aa5513382766c28753b831ab4ceaea3ee4f3e7a05c725f5d",
           "crop": {
             "left": 0,
-            "top": 159,
+            "top": 150,
             "width": 1178,
-            "height": 1576
+            "height": 2406
+          },
+          "closeUp": {
+            "left": 54,
+            "top": 683,
+            "width": 1072,
+            "height": 615,
+            "radius": 96,
+            "placement": {
+              "iphone": {
+                "lensBottomAt": 1500
+              },
+              "android": {
+                "lensBottomAt": 1390
+              }
+            }
           }
         },
         "ipad": {
@@ -208,12 +372,32 @@
           "sha256": "5f84fe2a5441cf6527ef9c919ed857b4e89bd574bb0e8ba2c1579a22acd41c69",
           "crop": {
             "left": 0,
-            "top": 65,
+            "top": 64,
             "width": 2064,
-            "height": 945
+            "height": 2688
+          },
+          "closeUp": {
+            "left": 36,
+            "top": 300,
+            "width": 1992,
+            "height": 411,
+            "radius": 52,
+            "placement": {
+              "ipad": {
+                "lensBottomAt": 834
+              }
+            }
           }
         }
       }
     }
-  ]
+  ],
+  "featureGraphic": {
+    "headline": ["Run your business", "from your phone"],
+    "support": "Sales, stock, orders and payments in one app",
+    "altText": "EwaTrade Home on a phone with today’s sales enlarged, beside the headline Run your business from your phone.",
+    "card": "01-business-home",
+    "focusRow": 740,
+    "lensBottomAt": 1280
+  }
 }

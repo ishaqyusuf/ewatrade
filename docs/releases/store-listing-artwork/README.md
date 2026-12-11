@@ -5,6 +5,16 @@ type in a light green composition. A single benefit leads each card. The crop
 keeps the useful part of the real app large and leaves the interface pixels
 unaltered apart from proportional resizing and the rounded outer crop.
 
+The gallery now uses the 03 Close-up treatment picked in the
+[Workshop](https://workshop.localhost/ewatrade/marketing/store-listing) on
+11 December 2026. A handset with the full screen sits on a brand-green band, and
+a close-up cropped from the same capture lies over the detail it enlarges.
+`gallery-cards.json` holds each close-up rectangle and `lensBottomAt`, the
+capture row the close-up's bottom edge lines up with. When signed captures
+replace these, verify every close-up rectangle and both of its edges: the
+receipt's `coveredRows` should fall in gaps between rows, and the renderer
+warns when they do not.
+
 ## Full gallery proof
 
 The owner approved the opening treatment and requested light mode everywhere

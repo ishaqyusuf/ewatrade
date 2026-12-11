@@ -15,108 +15,132 @@ if (!output) {
 }
 
 const brandDirectory = resolve(repo, "apps/marketing/public/brand")
+const fontDirectory = resolve(repo, "apps/dashboard/public/fonts")
 const display = openSync(
   resolve(repo, "apps/marketing/public/shop-v3/cal-sans.woff2"),
 )
-const sans = openSync(
-  resolve(repo, "apps/dashboard/public/fonts/figtree-600.ttf"),
-)
-const { cards, referenceSources, workspace } = JSON.parse(
+const sans = openSync(resolve(fontDirectory, "figtree-600.ttf"))
+const body = openSync(resolve(fontDirectory, "figtree-500.ttf"))
+const { cards, featureGraphic, referenceSources, workspace } = JSON.parse(
   await readFile(new URL("gallery-cards.json", artwork)),
 )
 const rawInput = process.argv[3] && resolve(process.argv[3])
-const reviewFont = await readFile(
-  resolve(repo, "apps/dashboard/public/fonts/figtree-600.ttf"),
-)
-const lockup = await readFile(
-  resolve(brandDirectory, "ewatrade-logo-precision-rise-v1.svg"),
-)
-const mark = await readFile(
-  resolve(brandDirectory, "ewatrade-mark-precision-rise-v1.svg"),
+const reviewFont = await readFile(resolve(fontDirectory, "figtree-600.ttf"))
+const reverseLockup = await readFile(
+  resolve(brandDirectory, "ewatrade-logo-precision-rise-v1-reverse.svg"),
 )
 
+// 03 Close-up, picked in the Workshop on 11 December 2026: a brand-green band
+// over paper, a handset with the full screen, and a close-up cropped from the
+// same capture.
 const colors = {
   ink: "#182420",
   green: "#17684F",
   paper: "#F2F6EF",
-  lower: "#E2EFE3",
-  edge: "#B8CEC0",
+  support: "#DCEFE4",
+  handset: "#111814",
+  handsetEdge: "#34413B",
+  screen: "#F0F3F8",
+  handsetShadow: "rgb(24,36,32)",
+  lensShadow: "rgb(12,40,30)",
 }
 
-const iphone = {
-  label: "App Store · iPhone",
-  source: "iphone",
-  note: "Light-mode handset references. The receipt records the source device for each card.",
-  width: 1320,
-  height: 2868,
-  margin: 92,
-  logoY: 98,
-  logoWidth: 297,
-  titleY: 362,
-  titleSize: 134,
-  leading: 130,
-  screenY: 665,
-  screenWidth: 1144,
-  screenHeight: 2070,
-  radius: 58,
+// Type and spacing in design units. One unit is 1/1320 of a phone canvas.
+const type = {
+  brandHeight: 60,
+  side: 100,
+  headlineLeading: 1.02,
+  headlineTracking: -0.012,
+  support: 48,
+  supportGap: 36,
+  supportLeading: 1.34,
+  supportMeasure: 22,
 }
-const mediumWidth = 1206
-const mediumScale = mediumWidth / iphone.width
+// Baselines follow the CSS line box as Chrome lays it out on macOS: half the
+// leading plus the font's horizontal-header ascender.
+function baselineOffset(font, size, lineHeight) {
+  const ascent = (font.ascent * size) / font.unitsPerEm
+  const descent = (-font.descent * size) / font.unitsPerEm
+  return (lineHeight - ascent - descent) / 2 + ascent
+}
+
+const phone = { bezel: 0.03, bodyRadius: 0.13, screenRadius: 0.1 }
+const tablet = { bezel: 0.025, bodyRadius: 0.06, screenRadius: 0.038 }
+const appStore = {
+  split: 1210,
+  brandTop: 104,
+  copyTop: 168,
+  copyTopAfterBrand: 56,
+  headline: 124,
+  device: phone,
+  deviceWidth: 0.72,
+  deviceTop: 750,
+  deviceTopWithBrand: 800,
+  lensWidth: 0.86,
+}
 const formats = [
   {
     id: "android",
     label: "Google Play · Android phone",
     source: "android",
+    placement: "android",
     note: "Light-mode references. Cards without Android captures use labeled iPhone references.",
     width: 1080,
     height: 1920,
-    margin: 72,
-    logoY: 63,
-    logoWidth: 239,
-    titleY: 244,
-    titleSize: 103,
-    leading: 101,
-    screenY: 458,
-    screenWidth: 940,
-    screenHeight: 1376,
-    radius: 44,
+    layout: {
+      ...appStore,
+      split: 1000,
+      brandTop: 80,
+      copyTop: 124,
+      copyTopAfterBrand: 44,
+      headline: 120,
+      deviceWidth: 0.6,
+      deviceTop: 640,
+      deviceTopWithBrand: 700,
+      lensWidth: 0.88,
+    },
   },
   {
-    ...iphone,
-    ...Object.fromEntries(
-      Object.entries(iphone)
-        .filter(([, value]) => typeof value === "number")
-        .map(([key, value]) => [key, Math.round(value * mediumScale)]),
-    ),
     id: "iphone-medium",
     label: "App Store · iPhone medium",
-    width: mediumWidth,
+    source: "iphone",
+    placement: "iphone",
+    note: "The 6.9-inch layout scaled to the medium slot. Close-ups come from the same iPhone captures.",
+    width: 1206,
     height: 2622,
+    layout: appStore,
   },
   {
-    ...iphone,
     id: "iphone",
     label: "App Store · iPhone large",
+    source: "iphone",
+    placement: "iphone",
+    note: "Light-mode handset references. The receipt records the source device and close-up crop for each card.",
+    width: 1320,
+    height: 2868,
+    layout: appStore,
   },
   {
     id: "ipad",
     label: "App Store · 13-inch iPad",
     source: "ipad",
-    note: "Each caption names the capture device. Native iPad captures use the 13-inch layout directly.",
+    placement: "ipad",
+    note: "Native iPad captures. Each close-up is cropped from the same iPad screen.",
     width: 2064,
     height: 2752,
-    margin: 134,
-    logoY: 92,
-    logoWidth: 368,
-    titleY: 372,
-    titleSize: 167,
-    leading: 160,
-    screenY: 695,
-    screenWidth: 1796,
-    screenHeight: 1930,
-    radius: 65,
+    // 1.3 px per design unit keeps the phone type proportions on the wider canvas.
+    unit: 1.3,
+    layout: {
+      ...appStore,
+      split: 1015,
+      device: tablet,
+      deviceWidth: 0.62,
+      deviceTop: 692,
+      deviceTopWithBrand: 738,
+      lensWidth: 0.76,
+    },
   },
-]
+].map((format) => ({ unit: format.width / 1320, ...format }))
 
 function escapeXml(value) {
   return String(value).replace(
@@ -172,67 +196,256 @@ function placeImage(bytes, type, x, y, width, height) {
   return `<image x="${x}" y="${y}" width="${width}" height="${height}" xlink:href="${dataUrl(bytes, type)}"/>`
 }
 
-function compose(format, card, crop, cropPng) {
-  const { width, height, margin, radius, screenY } = format
-  const scale = Math.min(
-    format.screenWidth / crop.width,
-    format.screenHeight / crop.height,
-  )
-  const screen = {
-    width: Math.round(crop.width * scale),
-    height: Math.round(crop.height * scale),
+const round = (value) => Math.round(value * 100) / 100
+
+function textWidth(text, font, size, tracking = 0) {
+  const line = font.layout(text)
+  const spacing = tracking * font.unitsPerEm * line.glyphs.length
+  return ((line.advanceWidth + spacing) * size) / font.unitsPerEm
+}
+
+function textLine(text, font, size, x, baseline, color, tracking = 0) {
+  const line = font.layout(text)
+  const scale = size / font.unitsPerEm
+  let position = 0
+  const glyphs = line.glyphs.map((glyph, index) => {
+    const { xAdvance, xOffset, yOffset } = line.positions[index]
+    const path = `<path transform="translate(${position + xOffset} ${yOffset})" d="${glyph.path.toSVG()}" />`
+    position += xAdvance + tracking * font.unitsPerEm
+    return path
+  })
+  return `<g aria-label="${escapeXml(text)}" fill="${color}" transform="translate(${round(x)} ${round(baseline)}) scale(${scale} -${scale})">${glyphs.join("")}</g>`
+}
+
+function wrap(text, font, size, width) {
+  const lines = []
+  for (const word of text.split(" ")) {
+    const line = lines.at(-1)
+    if (line && textWidth(`${line} ${word}`, font, size) <= width) {
+      lines[lines.length - 1] = `${line} ${word}`
+    } else {
+      lines.push(word)
+    }
   }
-  const x = Math.round((width - screen.width) / 2)
-  const y = screenY + Math.round((format.screenHeight - screen.height) * 0.12)
-  const screenRect = `x="${x}" y="${y}" width="${screen.width}" height="${screen.height}" rx="${radius}"`
-  const maxLineWidth = width - margin * 2
-  const titleSize = Math.min(
-    format.titleSize,
-    ...card.headline.map(
-      (line) =>
-        (maxLineWidth * display.unitsPerEm) / display.layout(line).advanceWidth,
+  return lines
+}
+
+function region({ left, top, width, height }) {
+  return { left, top, width, height }
+}
+
+function placeCapture(bytes, { x, y, width, height }) {
+  return `<image x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="none" xlink:href="${dataUrl(bytes, "image/png")}"/>`
+}
+
+function roundRect({ x, y, width, height }, radius, attributes = "") {
+  return `<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" height="${round(height)}" rx="${round(radius)}" ${attributes}/>`
+}
+
+function blur(id, deviation) {
+  return `<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${round(deviation)}"/></filter>`
+}
+
+// The handset shows the whole capture below the status bar, unaltered apart
+// from proportional resizing and the rounded screen corners.
+function device(spec, x, y, width, crop) {
+  const scale = (width * (1 - 2 * spec.bezel)) / crop.width
+  const screenTop = y + width * spec.bezel
+  return {
+    x,
+    y,
+    width,
+    height: width * 2 * spec.bezel + crop.height * scale,
+    scale,
+    screenTop,
+    bodyRadius: width * spec.bodyRadius,
+    screenRadius: width * spec.screenRadius,
+    screen: {
+      x: Math.round(x + width * spec.bezel),
+      y: Math.round(screenTop),
+      width: Math.round(width * (1 - 2 * spec.bezel)),
+      height: Math.round(crop.height * scale),
+    },
+  }
+}
+
+function lens(closeUp, width, centre, handset, crop, lensBottomAt) {
+  const scale = width / closeUp.width
+  const height = closeUp.height * scale
+  const bottom = handset.screenTop + (lensBottomAt - crop.top) * handset.scale
+  const rect = {
+    x: Math.round(centre - width / 2),
+    y: Math.round(bottom - height),
+    width: Math.round(width),
+    height: Math.round(height),
+  }
+  const row = (y) =>
+    Math.round((y - handset.screenTop) / handset.scale + crop.top)
+  return {
+    rect,
+    radius: closeUp.radius * scale,
+    coveredRows: [row(rect.y), row(rect.y + rect.height)],
+  }
+}
+
+// A close-up edge should fall in a gap between rows of the screen behind it.
+// Text, icons and the sides of cards make sharp steps between neighbouring
+// pixels; shadows and empty rows do not. Check the visible rows just outside
+// each edge, away from the screen sides.
+function edgeClear({ data, info }, crop, [top, bottom]) {
+  const rows = [top - 4, top - 3, top - 2, bottom + 1, bottom + 2, bottom + 3]
+  return rows.every((row) => {
+    if (row < crop.top || row >= crop.top + crop.height) return true
+    for (let x = crop.left + 64; x < crop.left + crop.width - 65; x++) {
+      const offset = (row * info.width + x) * info.channels
+      for (let channel = 0; channel < 3; channel++) {
+        const step =
+          data[offset + channel] - data[offset + info.channels + channel]
+        if (Math.abs(step) > 16) return false
+      }
+    }
+    return true
+  })
+}
+
+function captureLayers(handset, closeUp, images, shadows) {
+  const shadowOffset = handset.width * 0.05
+  const ring = handset.width * 0.0045
+  return {
+    defs: `
+        ${blur("handset-shadow", handset.width * 0.06)}
+        ${shadows.map(({ deviation }, index) => blur(`close-up-shadow-${index}`, deviation)).join("")}
+        <clipPath id="screen">${roundRect(handset.screen, handset.screenRadius)}</clipPath>
+        <clipPath id="close-up-crop">${roundRect(closeUp.rect, closeUp.radius)}</clipPath>`,
+    layers: `
+      <g id="handset">
+        ${roundRect({ ...handset, y: handset.y + shadowOffset }, handset.bodyRadius, `fill="${colors.handsetShadow}" opacity=".2" filter="url(#handset-shadow)"`)}
+        ${roundRect(handset, handset.bodyRadius, `fill="${colors.handset}"`)}
+        ${roundRect({ x: handset.x + ring / 2, y: handset.y + ring / 2, width: handset.width - ring, height: handset.height - ring }, handset.bodyRadius - ring / 2, `fill="none" stroke="${colors.handsetEdge}" stroke-width="${round(ring)}"`)}
+        ${roundRect(handset.screen, handset.screenRadius, `fill="${colors.screen}"`)}
+        <g id="native-capture" clip-path="url(#screen)">${placeCapture(images.screen, handset.screen)}</g>
+      </g>
+      <g id="close-up">
+        ${shadows.map(({ offset, opacity }, index) => roundRect({ ...closeUp.rect, y: closeUp.rect.y + offset }, closeUp.radius, `fill="${colors.lensShadow}" opacity="${opacity}" filter="url(#close-up-shadow-${index})"`)).join("")}
+        <g clip-path="url(#close-up-crop)">${placeCapture(images.closeUp, closeUp.rect)}</g>
+      </g>`,
+  }
+}
+
+function compose(format, card, index, capture, source) {
+  const { width, height, unit, layout } = format
+  const branded = index === 0
+  const side = type.side * unit
+  const column = width - side * 2
+  let headlineSize = layout.headline * unit
+  const widest = Math.max(
+    ...card.headline.map((line) =>
+      textWidth(line, display, headlineSize, type.headlineTracking),
     ),
   )
-  const verticalBand = Math.round(height * 0.69)
-  const brandGraphic = Math.round(width * (format.id === "ipad" ? 0.66 : 0.8))
+  if (widest > column) headlineSize *= (column / widest) * 0.995
+  const headlineLeading = headlineSize * type.headlineLeading
+  const headlineTop =
+    (branded
+      ? layout.brandTop + type.brandHeight + layout.copyTopAfterBrand
+      : layout.copyTop) * unit
   const headline = card.headline
-    .map((line, index) =>
-      outlinedText(
+    .map((line, row) =>
+      textLine(
         line,
         display,
-        titleSize,
-        margin,
-        format.titleY + format.leading * index,
-        index === 0 ? colors.ink : colors.green,
+        headlineSize,
+        side,
+        headlineTop +
+          row * headlineLeading +
+          baselineOffset(display, headlineSize, headlineLeading),
+        "#FFFFFF",
+        type.headlineTracking,
       ),
     )
     .join("")
+  const supportSize = type.support * unit
+  const supportLeading = supportSize * type.supportLeading
+  const supportTop =
+    headlineTop +
+    card.headline.length * headlineLeading +
+    type.supportGap * unit
+  const supportLines = wrap(
+    card.support,
+    body,
+    supportSize,
+    Math.min(column, supportSize * type.supportMeasure),
+  )
+  const support = supportLines
+    .map((line, row) =>
+      textLine(
+        line,
+        body,
+        supportSize,
+        side,
+        supportTop +
+          row * supportLeading +
+          baselineOffset(body, supportSize, supportLeading),
+        colors.support,
+      ),
+    )
+    .join("")
+  const copyBottom = supportTop + supportLines.length * supportLeading
+
+  const placement = capture.closeUp.placement[format.placement]
+  const deviceWidth = layout.deviceWidth * width
+  const deviceTop =
+    (branded ? layout.deviceTopWithBrand : layout.deviceTop) * unit
+  const handset = device(
+    layout.device,
+    (width - deviceWidth) / 2,
+    deviceTop,
+    deviceWidth,
+    capture.crop,
+  )
+  const closeUp = lens(
+    capture.closeUp,
+    (placement.width ?? layout.lensWidth) * width,
+    width / 2,
+    handset,
+    capture.crop,
+    placement.lensBottomAt,
+  )
+  if (copyBottom > Math.min(handset.y, closeUp.rect.y) - 8) {
+    throw new Error(`Copy runs into the handset on ${format.id} ${card.id}`)
+  }
+  const { defs, layers } = captureLayers(handset, closeUp, source.images, [
+    { offset: 36 * unit, deviation: 40 * unit, opacity: 0.28 },
+    { offset: 8 * unit, deviation: 9 * unit, opacity: 0.16 },
+  ])
+  const brandHeight = type.brandHeight * unit
 
   return {
-    screen: { ...screen, x, y },
+    handset,
+    closeUp: {
+      crop: region(capture.closeUp),
+      radius: capture.closeUp.radius,
+      lensWidth: placement.width ?? layout.lensWidth,
+      lensBottomAt: placement.lensBottomAt,
+      rect: closeUp.rect,
+      coveredRows: closeUp.coveredRows,
+      edgesClear: edgeClear(source.pixels, capture.crop, closeUp.coveredRows),
+    },
     artwork: svg(
       width,
       height,
       `
       <title>${escapeXml(card.headline.join(" "))} · ${escapeXml(format.label)} reference</title>
-      <defs>
-        <clipPath id="capture"><rect ${screenRect}/></clipPath>
-        <filter id="shadow" x="-15%" y="-10%" width="130%" height="125%">
-          <feGaussianBlur stdDeviation="${Math.round(width * 0.018)}"/>
-        </filter>
+      <defs>${defs}
       </defs>
       <g id="backdrop">
         <rect width="${width}" height="${height}" fill="${colors.paper}"/>
-        <path d="M0 ${verticalBand + Math.round(width * 0.22)} L${width} ${verticalBand} V${height} H0Z" fill="${colors.lower}"/>
-        <g opacity=".075">${placeImage(mark, "image/svg+xml", width - brandGraphic * 0.69, height - brandGraphic * 0.82, brandGraphic, brandGraphic)}</g>
+        <rect width="${width}" height="${round(layout.split * unit)}" fill="${colors.green}"/>
       </g>
-      <g id="wordmark">${placeImage(lockup, "image/svg+xml", margin, format.logoY, format.logoWidth, (120 * format.logoWidth) / 548)}</g>
+      ${branded ? `<g id="wordmark">${placeImage(reverseLockup, "image/svg+xml", side, layout.brandTop * unit, (brandHeight * 548) / 120, brandHeight)}</g>` : ""}
       <g id="headline">${headline}</g>
-      <g id="native-capture">
-        <rect ${screenRect} transform="translate(0 ${Math.round(width * 0.016)})" fill="${colors.green}" opacity=".17" filter="url(#shadow)"/>
-        <g clip-path="url(#capture)">${placeImage(cropPng, "image/png", x, y, screen.width, screen.height)}</g>
-        <rect ${screenRect} fill="none" stroke="${colors.edge}" stroke-width="${Math.round(width * 0.0023)}"/>
-      </g>
+      <g id="support">${support}</g>
+      ${layers}
     `,
     ),
   }
@@ -383,37 +596,137 @@ async function exportArtwork(
   return { png, svg: svgName, sha256: sha256(bytes) }
 }
 
+// Sample the real app pixels once at their final size. Keep the original
+// crops in the editable SVG.
+async function rasterize(source, images, rects) {
+  let raster = source
+  for (const [key, rect] of Object.entries(rects)) {
+    const sampled = await sharp(images[key])
+      .resize(rect.width, rect.height, { fit: "fill", kernel: "lanczos3" })
+      .png()
+      .toBuffer()
+    raster = raster.replace(
+      dataUrl(images[key], "image/png"),
+      dataUrl(sampled, "image/png"),
+    )
+  }
+  return raster
+}
+
 async function writeFeatureGraphic() {
   const width = 1024
   const height = 500
-  const tagline = "Come. Trade. Together."
-  const fontSize = 31
-  const taglineWidth =
-    (display.layout(tagline).advanceWidth * fontSize) / display.unitsPerEm
-  const altText =
-    "ẸwáTrade logo with the tagline Come. Trade. Together. on a light green background."
-  const source = svg(
+  const { headline: lines, support: supportText, altText } = featureGraphic
+  const card = cards.find(({ id }) => id === featureGraphic.card)
+  const capture = card.captures.iphone
+  const source = sources.get(capture.file)
+  const handsetWidth = 250
+  const handsetX = 640
+  // Line the capture's focus row up with y = 250 in the graphic.
+  const scale = (handsetWidth * (1 - 2 * phone.bezel)) / capture.crop.width
+  const handset = device(
+    phone,
+    handsetX,
+    250 -
+      (handsetWidth * phone.bezel +
+        (featureGraphic.focusRow - capture.crop.top) * scale),
+    handsetWidth,
+    capture.crop,
+  )
+  const closeUp = lens(
+    capture.closeUp,
+    312,
+    handsetX + handsetWidth / 2,
+    handset,
+    capture.crop,
+    featureGraphic.lensBottomAt,
+  )
+
+  const brandHeight = 36
+  const headlineSize = 50
+  const headlineLeading = headlineSize * type.headlineLeading
+  const supportSize = 21
+  const supportLeading = supportSize * 1.2
+  const copyHeight =
+    brandHeight + 28 + lines.length * headlineLeading + 18 + supportLeading
+  const brandTop = (height - copyHeight) / 2
+  const headlineTop = brandTop + brandHeight + 28
+  const supportTop = headlineTop + lines.length * headlineLeading + 18
+  const textRight =
+    56 +
+    Math.max(
+      ...lines.map((line) =>
+        textWidth(line, display, headlineSize, type.headlineTracking),
+      ),
+      textWidth(supportText, sans, supportSize),
+    )
+  if (textRight > Math.min(closeUp.rect.x, handsetX) - 16) {
+    throw new Error("Feature graphic copy runs into the handset")
+  }
+  const { defs, layers } = captureLayers(handset, closeUp, source.images, [
+    { offset: 16, deviation: 18, opacity: 0.3 },
+    { offset: 4, deviation: 5, opacity: 0.16 },
+  ])
+  const artwork = svg(
     width,
     height,
     `
     <title>${escapeXml(altText)}</title>
-    <rect width="${width}" height="${height}" fill="${colors.paper}"/>
-    <path d="M0 444 1024 220V500H0Z" fill="${colors.lower}"/>
-    <g opacity=".07">${placeImage(mark, "image/svg+xml", 695, 155, 432, 432)}</g>
-    <g id="wordmark">${placeImage(lockup, "image/svg+xml", 272, 174, 480, (120 * 480) / 548)}</g>
-    <g id="tagline">${outlinedText(tagline, display, fontSize, (width - taglineWidth) / 2, 327, colors.green)}</g>
+    <defs>${defs}
+    </defs>
+    <g id="backdrop">
+      <rect width="${width}" height="${height}" fill="${colors.paper}"/>
+      <rect width="690" height="${height}" fill="${colors.green}"/>
+    </g>
+    <g id="wordmark">${placeImage(reverseLockup, "image/svg+xml", 56, round(brandTop), (brandHeight * 548) / 120, brandHeight)}</g>
+    <g id="headline">${lines
+      .map((line, row) =>
+        textLine(
+          line,
+          display,
+          headlineSize,
+          56,
+          headlineTop +
+            row * headlineLeading +
+            baselineOffset(display, headlineSize, headlineLeading),
+          "#FFFFFF",
+          type.headlineTracking,
+        ),
+      )
+      .join("")}</g>
+    <g id="support">${textLine(supportText, sans, supportSize, 56, supportTop + baselineOffset(sans, supportSize, supportLeading), colors.support)}</g>
+    ${layers}
   `,
   )
   return {
-    ...(await exportArtwork("play-feature-graphic", source, width, height)),
+    ...(await exportArtwork(
+      "play-feature-graphic",
+      artwork,
+      width,
+      height,
+      await rasterize(artwork, source.images, {
+        screen: handset.screen,
+        closeUp: closeUp.rect,
+      }),
+    )),
     width,
     height,
     altText,
+    capture: `raw/${capture.file}`,
+    crop: region(capture.crop),
+    closeUp: {
+      crop: region(capture.closeUp),
+      radius: capture.closeUp.radius,
+      lensBottomAt: featureGraphic.lensBottomAt,
+      rect: closeUp.rect,
+      coveredRows: closeUp.coveredRows,
+      edgesClear: edgeClear(source.pixels, capture.crop, closeUp.coveredRows),
+    },
   }
 }
 
 await mkdir(resolve(output, "raw"), { recursive: true })
-const captures = new Map()
+const sources = new Map()
 for (const card of cards) {
   for (const record of Object.values(card.captures)) {
     const reference = referenceSources[record.source]
@@ -423,60 +736,70 @@ for (const card of cards) {
       throw new Error(`Unexpected capture bytes for ${record.file}`)
     }
     await writeFile(resolve(output, "raw", record.file), source)
-    captures.set(
-      record.file,
-      await sharp(source).extract(record.crop).png().toBuffer(),
-    )
+    sources.set(record.file, {
+      pixels: await sharp(source)
+        .removeAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true }),
+      images: {
+        screen: await sharp(source)
+          .extract(region(record.crop))
+          .png()
+          .toBuffer(),
+        closeUp: await sharp(source)
+          .extract(region(record.closeUp))
+          .png()
+          .toBuffer(),
+      },
+    })
   }
 }
 
 const groups = await Promise.all(
   formats.map(async (format) => {
     const entries = await Promise.all(
-      cards.map(async (card) => {
+      cards.map(async (card, index) => {
         const capture =
           card.captures[format.source] ??
           card.captures.iphone ??
           card.captures.android
-        const {
-          file,
-          crop,
-          source: captureSource,
-          sha256: captureSha256,
-        } = capture
+        const { file, crop, source: captureSource } = capture
         const reference = referenceSources[captureSource]
+        const source = sources.get(file)
         const name = `${format.id}-${card.id}-reference`
-        const rawCrop = captures.get(file)
-        const { artwork: source, screen } = compose(format, card, crop, rawCrop)
-        // Sample the real app pixels once at their final size. Keep the
-        // original crop in the editable SVG.
-        const sampled = await sharp(rawCrop)
-          .resize(screen.width, screen.height, {
-            fit: "fill",
-            kernel: "lanczos3",
-          })
-          .png()
-          .toBuffer()
-        const rasterSource = source.replace(
-          dataUrl(rawCrop, "image/png"),
-          dataUrl(sampled, "image/png"),
+        const { artwork, handset, closeUp } = compose(
+          format,
+          card,
+          index,
+          capture,
+          source,
         )
+        if (!closeUp.edgesClear) {
+          console.warn(
+            `Check ${name}: a close-up edge crosses capture rows ${closeUp.coveredRows.join("–")}`,
+          )
+        }
         return {
           ...(await exportArtwork(
             name,
-            source,
+            artwork,
             format.width,
             format.height,
-            rasterSource,
+            await rasterize(artwork, source.images, {
+              screen: handset.screen,
+              closeUp: closeUp.rect,
+            }),
           )),
           capture: `raw/${file}`,
           captureSource,
           capturePlatform: reference.platform,
           captureLabel: `${reference.device} · ${reference.app}`,
-          captureSha256,
-          crop,
-          visibleScreen: screen,
+          captureSha256: capture.sha256,
+          crop: region(crop),
+          visibleScreen: handset.screen,
+          closeUp,
           headline: card.headline.join(" "),
+          support: card.support,
           ...(format.id === "android" && {
             playAltTextDraft: card.playAltTextDraft,
           }),
@@ -489,6 +812,7 @@ const groups = await Promise.all(
 
 const receipt = {
   status: "Layout proof, reference only",
+  design: "03 Close-up, picked in the Workshop on 11 December 2026",
   workspace,
   referenceSources,
   featureGraphic: await writeFeatureGraphic(),
