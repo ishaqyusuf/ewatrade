@@ -1,6 +1,10 @@
 "use client"
 
 import {
+  PreorderDialogPanel,
+  useProductPreorder,
+} from "@ewatrade/storefront-runtime/features/preorder"
+import {
   StorefrontArtwork,
   StorefrontPrice,
   availabilityLabel,
@@ -45,13 +49,19 @@ export function CommerceItemDialog({
     itemAction,
     action,
   } = detail
-  const addToBag = useQuickAddToBag(selected, currentOption?.id)
+  const quickAdd = useQuickAddToBag(selected, currentOption?.id)
   const { business } = useStorefrontContext()
-  const ahead = useRequestAhead(
+  const requestAhead = useRequestAhead(
     selected,
     currentOption?.id,
     business.timezone ?? undefined,
   )
+  // Preorder items book through their own panel, never the bag.
+  const preorder = useProductPreorder(selected?.id ?? "")
+  const preordering = preorder.items.length > 0
+  const settled = preorder.loaded && !preordering
+  const addToBag = settled ? quickAdd : undefined
+  const ahead = settled ? requestAhead : undefined
   const [aheadDate, setAheadDate] = useState("")
   const dateId = useId()
   const [bagNotice, setBagNotice] = useState({ itemId: "", message: "" })
@@ -86,8 +96,15 @@ export function CommerceItemDialog({
                 optionPhotoUrl={currentOption?.photoUrl}
               />
             ) : null}
-            <StorefrontPrice item={selected} chatAvailable={!!itemAction} />
-            {options.length ? (
+            {preordering ? (
+              <PreorderDialogPanel
+                key={`preorder-${selected.id}`}
+                preorder={preorder}
+              />
+            ) : (
+              <StorefrontPrice item={selected} chatAvailable={!!itemAction} />
+            )}
+            {!preordering && options.length ? (
               <label>
                 Option
                 <select
@@ -110,7 +127,8 @@ export function CommerceItemDialog({
                 </select>
               </label>
             ) : null}
-            {availabilityLabel(
+            {!preordering &&
+            availabilityLabel(
               currentOption?.availability ?? selected.availability,
             ) ? (
               <p>
@@ -182,7 +200,8 @@ export function CommerceItemDialog({
                   ↗
                 </Button>
               ) : null}
-              {!addToBag &&
+              {settled &&
+              !addToBag &&
               !ahead &&
               !requestAction &&
               !itemAction &&

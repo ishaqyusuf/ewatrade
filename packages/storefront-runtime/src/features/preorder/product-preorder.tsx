@@ -16,7 +16,10 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { formatMoney, shopPageHref } from "../../commerce/model"
 import { CommerceLink } from "../../commerce/navigation"
-import { useStorefrontCommerce } from "../../commerce/provider"
+import {
+  useOptionalStorefrontCommerce,
+  useStorefrontCommerce,
+} from "../../commerce/provider"
 import { CommerceGallery } from "../gallery"
 import { QuantityStepper } from "../quantity-stepper"
 import {
@@ -28,6 +31,7 @@ import {
   type StorefrontPreorderActions,
   type StorefrontPreorderFactsView,
   preorderDayTime,
+  preorderInstantDay,
   preorderLineDue,
   preorderLineLabel,
   preorderMonth,
@@ -40,21 +44,85 @@ const MAX_PER_BOOKING = 50
 
 /** The adapter's optional preorder actions (absent in Studio previews). */
 export function usePreorderActions() {
-  const { adapter, preview } = useStorefrontCommerce()
-  if (preview) return undefined
-  return (adapter as { preorders?: StorefrontPreorderActions }).preorders
+  // Optional: template dialogs can render outside a commerce-enabled page.
+  const commerce = useOptionalStorefrontCommerce()
+  if (!commerce || commerce.preview) return undefined
+  return (commerce.adapter as { preorders?: StorefrontPreorderActions })
+    .preorders
+}
+
+/**
+ * Preorder inside a template's own item dialog (e.g. catalog-v4), where the
+ * shared product page never renders. Shows the same status, plan and booking
+ * steps as the product page, without the gallery and breadcrumb.
+ */
+export function PreorderDialogPanel({
+  preorder,
+}: {
+  preorder: ProductPreorderState
+}) {
+  const commerce = useOptionalStorefrontCommerce()
+  // One catalog option can be on several preorder shipments: pick by preorder item.
+  const [preorderItemId, setPreorderItemId] = useState(
+    preorder.items[0]?.preorderItemId ?? "",
+  )
+  const facts =
+    preorder.items.find((entry) => entry.preorderItemId === preorderItemId) ??
+    preorder.items[0]
+  if (!facts || !commerce) return null
+  return (
+    <div
+      className="sf-feature-root sf-preorder sf-preorder--dialog"
+      style={commerce.themeStyle}
+    >
+      <PreorderPrice facts={facts} />
+      <PreorderStatusBlock facts={facts} />
+      <PreorderOptionPicker
+        items={preorder.items}
+        selectedId={facts.preorderItemId}
+        onSelect={setPreorderItemId}
+      />
+      <PreorderBooking
+        key={facts.preorderItemId}
+        facts={facts}
+        onStale={preorder.reload}
+      />
+    </div>
+  )
 }
 
 /** Preorder facts for a product page; empty when the item isn't offered for preorder. */
 export function useProductPreorder(itemId: string) {
   const actions = usePreorderActions()
   const [items, setItems] = useState<StorefrontPreorderFactsView[]>([])
-  const [loaded, setLoaded] = useState(!actions)
+  const [loaded, setLoaded] = useState(!actions || !itemId)
+  const [checkedItemId, setCheckedItemId] = useState(itemId)
+  const latest = useRef(itemId)
+  latest.current = itemId
+  // A different item must not show the last item's preorder or skip its check.
+  if (checkedItemId !== itemId) {
+    setCheckedItemId(itemId)
+    setItems([])
+    setLoaded(!actions || !itemId)
+  }
   const reload = useCallback(async () => {
-    if (!actions) return
-    const result = await actions.read(itemId)
-    if (result.ok) setItems(result.items)
-    setLoaded(true)
+    if (!actions || !itemId) return
+    try {
+      // A server action cut off by navigation may never settle; don't keep
+      // the buy area waiting on it.
+      const result = await Promise.race([
+        actions.read(itemId),
+        new Promise<{ ok: false }>((resolve) =>
+          setTimeout(() => resolve({ ok: false }), 4000),
+        ),
+      ])
+      if (latest.current !== itemId) return
+      if (result.ok) setItems(result.items)
+    } catch {
+      // A failed check falls back to the normal product page.
+    } finally {
+      if (latest.current === itemId) setLoaded(true)
+    }
   }, [actions, itemId])
   useEffect(() => {
     void reload()
@@ -66,6 +134,52 @@ export type ProductPreorderState = ReturnType<typeof useProductPreorder>
 
 function newRequestId() {
   return crypto.randomUUID()
+}
+
+/** Options on preorder; repeated names get their book-by day to tell them apart. */
+function PreorderOptionPicker({
+  items,
+  selectedId,
+  onSelect,
+}: {
+  items: StorefrontPreorderFactsView[]
+  selectedId: string
+  onSelect(id: string): void
+}) {
+  if (items.length < 2) return null
+  const repeated = (name: string) =>
+    items.filter((entry) => entry.optionName === name).length > 1
+  return (
+    <FieldSet className="sf-feature-options">
+      <FieldLegend variant="label">Choose an option</FieldLegend>
+      <ToggleGroup
+        className="sf-feature-option-group"
+        value={[selectedId]}
+        onValueChange={(value: string[]) => {
+          if (value[0]) onSelect(value[0])
+        }}
+        aria-label="Options"
+      >
+        {items.map((entry) => (
+          <ToggleGroupItem
+            key={entry.preorderItemId}
+            value={entry.preorderItemId}
+            className="sf-feature-option"
+          >
+            <span className="sf-feature-option__name">
+              {entry.optionName}
+              {repeated(entry.optionName)
+                ? ` · book by ${preorderInstantDay(entry.commitDeadline)}`
+                : ""}
+            </span>
+            <span className="sf-feature-option__price">
+              {formatMoney(entry.unitPriceMinor, entry.currencyCode)}
+            </span>
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </FieldSet>
+  )
 }
 
 /** Product page for an item offered for preorder (Workshop 01 Shop rows). */
@@ -81,11 +195,12 @@ export function ProductPreorderDetail({
   onWriteReview(): void
 }) {
   const { snapshot, href } = useStorefrontCommerce()
-  const [offeringId, setOfferingId] = useState(
-    preorder.items[0]?.offeringId ?? "",
+  // One catalog option can be on several preorder shipments: pick by preorder item.
+  const [preorderItemId, setPreorderItemId] = useState(
+    preorder.items[0]?.preorderItemId ?? "",
   )
   const facts =
-    preorder.items.find((entry) => entry.offeringId === offeringId) ??
+    preorder.items.find((entry) => entry.preorderItemId === preorderItemId) ??
     preorder.items[0]
   const option = item.options.find((entry) => entry.id === facts?.offeringId)
   if (!facts) return null
@@ -112,7 +227,7 @@ export function ProductPreorderDetail({
       <div className="sf-feature-product__grid">
         <div className="sf-feature-product__media">
           <CommerceGallery
-            key={facts.offeringId}
+            key={facts.preorderItemId}
             item={item}
             kind="product"
             optionPhotoUrl={option?.photoUrl}
@@ -130,34 +245,11 @@ export function ProductPreorderDetail({
               {item.description}
             </p>
           ) : null}
-          {preorder.items.length > 1 ? (
-            <FieldSet className="sf-feature-options">
-              <FieldLegend variant="label">Choose an option</FieldLegend>
-              <ToggleGroup
-                className="sf-feature-option-group"
-                value={[facts.offeringId]}
-                onValueChange={(value: string[]) => {
-                  if (value[0]) setOfferingId(value[0])
-                }}
-                aria-label="Options"
-              >
-                {preorder.items.map((entry) => (
-                  <ToggleGroupItem
-                    key={entry.offeringId}
-                    value={entry.offeringId}
-                    className="sf-feature-option"
-                  >
-                    <span className="sf-feature-option__name">
-                      {entry.optionName}
-                    </span>
-                    <span className="sf-feature-option__price">
-                      {formatMoney(entry.unitPriceMinor, entry.currencyCode)}
-                    </span>
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </FieldSet>
-          ) : null}
+          <PreorderOptionPicker
+            items={preorder.items}
+            selectedId={facts.preorderItemId}
+            onSelect={setPreorderItemId}
+          />
           <PreorderBooking
             key={facts.preorderItemId}
             facts={facts}
@@ -345,7 +437,7 @@ function PreorderBooking({
 
   if (step === "details")
     return (
-      <div className="sf-preorder-book">
+      <div className="sf-preorder-book" data-step="details">
         <h2 className="sf-feature-subtitle" tabIndex={-1} ref={headingRef}>
           Book {qty} {qty === 1 ? "unit" : "units"}
         </h2>

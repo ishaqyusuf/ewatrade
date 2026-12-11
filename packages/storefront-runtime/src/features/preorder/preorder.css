@@ -370,3 +370,27 @@
 .sf-preorder-nowrap {
   white-space: nowrap;
 }
+
+/* Inside a template's own item dialog (catalog-v4, shared item dialog). */
+.sf-preorder--dialog {
+  background: transparent;
+  margin-top: 4px;
+}
+
+/* Phones: the details form ends with its own buttons, so they don't stick over
+   the name, number and terms fields. Fields elsewhere keep clear of the
+   sticky Book bar when focused or scrolled to. */
+@container storefront (max-width: 599px) {
+  .sf-preorder-book[data-step="details"] .sf-feature-product__actions {
+    position: static;
+    border-top: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .sf-preorder input,
+  .sf-preorder textarea,
+  .sf-preorder select,
+  .sf-preorder [role="checkbox"],
+  .sf-preorder button[data-slot="toggle-group-item"] {
+    scroll-margin-bottom: 140px;
+  }
+}

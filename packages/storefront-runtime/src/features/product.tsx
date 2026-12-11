@@ -226,232 +226,266 @@ function ProductDetailBody({ item }: { item: PublicCatalogItem }) {
           <h1 className="sf-feature-display sf-feature-display--product">
             {item.name}
           </h1>
-          <p className="sf-feature-product__price">
-            {priceOnRequest ? (
-              "Price on request"
-            ) : (
-              <>
-                {formatMoney(option.priceMinor as number, option.currencyCode)}
-                {unit ? (
-                  <span className="sf-feature-unit"> per {unit}</span>
-                ) : null}
-              </>
-            )}
-          </p>
-          <ProductRatingLink item={item} />
-          {item.description ? (
-            <p className="sf-feature-lead sf-feature-product__desc">
-              {item.description}
-            </p>
-          ) : null}
-          {item.options.length > 1 ? (
-            <FieldSet className="sf-feature-options">
-              <FieldLegend variant="label">Choose an option</FieldLegend>
-              <ToggleGroup
-                className="sf-feature-option-group"
-                value={[option.id]}
-                onValueChange={(value: string[]) => {
-                  const next = value[0]
-                  if (next) {
-                    setOptionId(next)
-                    setError(null)
-                    setDateError(null)
-                  }
-                }}
-                aria-label="Options"
-              >
-                {item.options.map((entry) => {
-                  const wording = stockWording(
-                    entry.stock,
-                    entry.lowStockQuantity,
-                  )
-                  return (
+          {/* Until the preorder check returns, don't offer a purchase the
+              preorder layout would replace. */}
+          {!preorder.loaded ? (
+            <div
+              className="sf-feature-pending"
+              aria-busy="true"
+              aria-label="Loading price and options"
+            >
+              <span className="sf-feature-bone sf-feature-bone--amount" />
+              <span className="sf-feature-bone sf-feature-bone--lead-short" />
+              <span className="sf-feature-bone sf-feature-bone--input" />
+            </div>
+          ) : (
+            <>
+              <p className="sf-feature-product__price">
+                {priceOnRequest ? (
+                  "Price on request"
+                ) : (
+                  <>
+                    {formatMoney(
+                      option.priceMinor as number,
+                      option.currencyCode,
+                    )}
+                    {unit ? (
+                      <span className="sf-feature-unit"> per {unit}</span>
+                    ) : null}
+                  </>
+                )}
+              </p>
+              <ProductRatingLink item={item} />
+              {item.description ? (
+                <p className="sf-feature-lead sf-feature-product__desc">
+                  {item.description}
+                </p>
+              ) : null}
+              {item.options.length > 1 ? (
+                <FieldSet className="sf-feature-options">
+                  <FieldLegend variant="label">Choose an option</FieldLegend>
+                  <ToggleGroup
+                    className="sf-feature-option-group"
+                    value={[option.id]}
+                    onValueChange={(value: string[]) => {
+                      const next = value[0]
+                      if (next) {
+                        setOptionId(next)
+                        setError(null)
+                        setDateError(null)
+                      }
+                    }}
+                    aria-label="Options"
+                  >
+                    {item.options.map((entry) => {
+                      const wording = stockWording(
+                        entry.stock,
+                        entry.lowStockQuantity,
+                      )
+                      return (
+                        <ToggleGroupItem
+                          key={entry.id}
+                          value={entry.id}
+                          className="sf-feature-option"
+                          aria-label={`${entry.name}, ${entry.priceMinor === null ? "price on request" : formatMoney(entry.priceMinor, entry.currencyCode)}, ${wording.label}`}
+                        >
+                          <span className="sf-feature-option__name">
+                            {entry.name}
+                          </span>
+                          <span className="sf-feature-option__price">
+                            {entry.priceMinor === null
+                              ? "On request"
+                              : formatMoney(
+                                  entry.priceMinor,
+                                  entry.currencyCode,
+                                )}
+                          </span>
+                          {entry.stock === "low_stock" ||
+                          entry.stock === "out_of_stock" ? (
+                            <span
+                              className="sf-feature-stock"
+                              data-tone={wording.tone}
+                            >
+                              {wording.label}
+                            </span>
+                          ) : null}
+                        </ToggleGroupItem>
+                      )
+                    })}
+                  </ToggleGroup>
+                </FieldSet>
+              ) : null}
+              {orderable && bookAhead && !blockedNow ? (
+                <FieldSet className="sf-feature-options">
+                  <FieldLegend variant="label">
+                    When do you need it?
+                  </FieldLegend>
+                  <ToggleGroup
+                    className="sf-feature-option-group"
+                    value={[intent]}
+                    onValueChange={(value: string[]) => {
+                      const next = value[0]
+                      if (next === "purchase" || next === "preorder") {
+                        setIntent(next)
+                        setDateError(null)
+                      }
+                    }}
+                    aria-label="When do you need it?"
+                  >
                     <ToggleGroupItem
-                      key={entry.id}
-                      value={entry.id}
+                      value="purchase"
                       className="sf-feature-option"
-                      aria-label={`${entry.name}, ${entry.priceMinor === null ? "price on request" : formatMoney(entry.priceMinor, entry.currencyCode)}, ${wording.label}`}
+                    >
+                      <span className="sf-feature-option__name">Now</span>
+                    </ToggleGroupItem>
+                    <ToggleGroupItem
+                      value="preorder"
+                      className="sf-feature-option"
                     >
                       <span className="sf-feature-option__name">
-                        {entry.name}
+                        A later date
                       </span>
-                      <span className="sf-feature-option__price">
-                        {entry.priceMinor === null
-                          ? "On request"
-                          : formatMoney(entry.priceMinor, entry.currencyCode)}
-                      </span>
-                      {entry.stock === "low_stock" ||
-                      entry.stock === "out_of_stock" ? (
-                        <span
-                          className="sf-feature-stock"
-                          data-tone={wording.tone}
-                        >
-                          {wording.label}
-                        </span>
-                      ) : null}
                     </ToggleGroupItem>
-                  )
-                })}
-              </ToggleGroup>
-            </FieldSet>
-          ) : null}
-          {orderable && bookAhead && !blockedNow ? (
-            <FieldSet className="sf-feature-options">
-              <FieldLegend variant="label">When do you need it?</FieldLegend>
-              <ToggleGroup
-                className="sf-feature-option-group"
-                value={[intent]}
-                onValueChange={(value: string[]) => {
-                  const next = value[0]
-                  if (next === "purchase" || next === "preorder") {
-                    setIntent(next)
-                    setDateError(null)
-                  }
-                }}
-                aria-label="When do you need it?"
-              >
-                <ToggleGroupItem value="purchase" className="sf-feature-option">
-                  <span className="sf-feature-option__name">Now</span>
-                </ToggleGroupItem>
-                <ToggleGroupItem value="preorder" className="sf-feature-option">
-                  <span className="sf-feature-option__name">A later date</span>
-                </ToggleGroupItem>
-              </ToggleGroup>
-            </FieldSet>
-          ) : null}
-          {orderable && requestAhead ? (
-            <Field
-              className="sf-feature-qty"
-              data-invalid={dateError ? true : undefined}
-            >
-              <FieldLabel htmlFor={ids.date}>Preferred date</FieldLabel>
-              <FieldDescription id={`${ids.date}-help`}>
-                A preference, not a reservation.{" "}
-                {snapshot.resources.business.name} confirms stock and the date
-                before you pay.
-              </FieldDescription>
-              <Input
-                id={ids.date}
-                ref={dateRef}
-                type="date"
-                min={earliest}
-                value={date}
-                aria-invalid={dateError ? true : undefined}
-                aria-describedby={`${ids.date}-help${dateError ? ` ${ids.date}-error` : ""}`}
-                onChange={(event) => {
-                  setDate(event.target.value)
-                  setDateError(null)
-                }}
-              />
-              {dateError ? (
-                <FieldError id={`${ids.date}-error`}>{dateError}</FieldError>
+                  </ToggleGroup>
+                </FieldSet>
               ) : null}
-            </Field>
-          ) : null}
-          {orderable ? (
-            <Field
-              className="sf-feature-qty"
-              data-invalid={error ? true : undefined}
-            >
-              <FieldLabel htmlFor={ids.qty}>
-                Quantity{unit ? ` (${unit})` : ""}
-              </FieldLabel>
-              <div className="sf-feature-qty__row">
-                <QuantityStepper
-                  id={ids.qty}
-                  value={quantity}
-                  scale={scale}
-                  label="Quantity"
-                  invalid={Boolean(error)}
-                  describedBy={error ? ids.qtyError : undefined}
-                  onChange={(value) => {
-                    setQuantity(value)
-                    setError(null)
-                  }}
-                />
-                {requestAhead ? null : (
-                  <span className="sf-feature-stock" data-tone={stock.tone}>
-                    {stock.label}
-                  </span>
-                )}
+              {orderable && requestAhead ? (
+                <Field
+                  className="sf-feature-qty"
+                  data-invalid={dateError ? true : undefined}
+                >
+                  <FieldLabel htmlFor={ids.date}>Preferred date</FieldLabel>
+                  <FieldDescription id={`${ids.date}-help`}>
+                    A preference, not a reservation.{" "}
+                    {snapshot.resources.business.name} confirms stock and the
+                    date before you pay.
+                  </FieldDescription>
+                  <Input
+                    id={ids.date}
+                    ref={dateRef}
+                    type="date"
+                    min={earliest}
+                    value={date}
+                    aria-invalid={dateError ? true : undefined}
+                    aria-describedby={`${ids.date}-help${dateError ? ` ${ids.date}-error` : ""}`}
+                    onChange={(event) => {
+                      setDate(event.target.value)
+                      setDateError(null)
+                    }}
+                  />
+                  {dateError ? (
+                    <FieldError id={`${ids.date}-error`}>
+                      {dateError}
+                    </FieldError>
+                  ) : null}
+                </Field>
+              ) : null}
+              {orderable ? (
+                <Field
+                  className="sf-feature-qty"
+                  data-invalid={error ? true : undefined}
+                >
+                  <FieldLabel htmlFor={ids.qty}>
+                    Quantity{unit ? ` (${unit})` : ""}
+                  </FieldLabel>
+                  <div className="sf-feature-qty__row">
+                    <QuantityStepper
+                      id={ids.qty}
+                      value={quantity}
+                      scale={scale}
+                      label="Quantity"
+                      invalid={Boolean(error)}
+                      describedBy={error ? ids.qtyError : undefined}
+                      onChange={(value) => {
+                        setQuantity(value)
+                        setError(null)
+                      }}
+                    />
+                    {requestAhead ? null : (
+                      <span className="sf-feature-stock" data-tone={stock.tone}>
+                        {stock.label}
+                      </span>
+                    )}
+                  </div>
+                  {scale > 0 ? (
+                    <FieldDescription>
+                      You can order part of a {unit ?? "unit"}, up to {scale}{" "}
+                      decimal places.
+                    </FieldDescription>
+                  ) : null}
+                  {error ? (
+                    <FieldError id={ids.qtyError}>{error}</FieldError>
+                  ) : null}
+                </Field>
+              ) : null}
+              <div className="sf-feature-product__actions">
+                {blockedNow ? (
+                  <output
+                    className="sf-feature-stock sf-feature-stock--block"
+                    data-tone="out"
+                  >
+                    {bookAhead && !priceOnRequest
+                      ? "Sold out now: request ahead"
+                      : manualUnavailable
+                        ? "Unavailable"
+                        : item.options.length > 1
+                          ? "This option is sold out."
+                          : "Sold out right now."}
+                  </output>
+                ) : null}
+                {orderable ? (
+                  <Button
+                    size="lg"
+                    className="sf-feature-primary sf-feature-add"
+                    onClick={add}
+                    disabled={preview && false}
+                  >
+                    {requestAhead ? "Request ahead" : "Add to bag"}
+                    {total !== null
+                      ? ` · ${formatMoney(total, option.currencyCode)}`
+                      : ""}
+                  </Button>
+                ) : null}
+                {(!orderable || blockedNow) && enquiry ? (
+                  <CommerceLink
+                    className={buttonVariants({
+                      size: "lg",
+                      variant: orderable ? "outline" : "default",
+                      className: "sf-feature-add",
+                    })}
+                    href={enquiry}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <HugeiconsIcon icon={WhatsappIcon} strokeWidth={1.8} />
+                    Ask on WhatsApp
+                  </CommerceLink>
+                ) : null}
               </div>
-              {scale > 0 ? (
-                <FieldDescription>
-                  You can order part of a {unit ?? "unit"}, up to {scale}{" "}
-                  decimal places.
-                </FieldDescription>
+              {orderable && requestAhead ? (
+                <p className="sf-feature-fine" id={ids.note}>
+                  This is a request ahead, not a reservation.{" "}
+                  {snapshot.resources.business.name} confirms stock, the date
+                  {snapshot.resources.commerce?.fulfilment.includes("delivery")
+                    ? " and any delivery fee"
+                    : ""}{" "}
+                  before you pay.
+                </p>
+              ) : orderable ? (
+                <p className="sf-feature-fine" id={ids.note}>
+                  This is an order request. {snapshot.resources.business.name}{" "}
+                  confirms stock
+                  {snapshot.resources.commerce?.fulfilment.includes("delivery")
+                    ? " and any delivery fee"
+                    : ""}{" "}
+                  before you pay.
+                  {option.stock === "unknown"
+                    ? " Stock for this item is confirmed by the shop."
+                    : ""}
+                </p>
               ) : null}
-              {error ? (
-                <FieldError id={ids.qtyError}>{error}</FieldError>
-              ) : null}
-            </Field>
-          ) : null}
-          <div className="sf-feature-product__actions">
-            {blockedNow ? (
-              <output
-                className="sf-feature-stock sf-feature-stock--block"
-                data-tone="out"
-              >
-                {bookAhead && !priceOnRequest
-                  ? "Sold out now: request ahead"
-                  : manualUnavailable
-                    ? "Unavailable"
-                    : item.options.length > 1
-                      ? "This option is sold out."
-                      : "Sold out right now."}
-              </output>
-            ) : null}
-            {orderable ? (
-              <Button
-                size="lg"
-                className="sf-feature-primary sf-feature-add"
-                onClick={add}
-                disabled={preview && false}
-              >
-                {requestAhead ? "Request ahead" : "Add to bag"}
-                {total !== null
-                  ? ` · ${formatMoney(total, option.currencyCode)}`
-                  : ""}
-              </Button>
-            ) : null}
-            {(!orderable || blockedNow) && enquiry ? (
-              <CommerceLink
-                className={buttonVariants({
-                  size: "lg",
-                  variant: orderable ? "outline" : "default",
-                  className: "sf-feature-add",
-                })}
-                href={enquiry}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <HugeiconsIcon icon={WhatsappIcon} strokeWidth={1.8} />
-                Ask on WhatsApp
-              </CommerceLink>
-            ) : null}
-          </div>
-          {orderable && requestAhead ? (
-            <p className="sf-feature-fine" id={ids.note}>
-              This is a request ahead, not a reservation.{" "}
-              {snapshot.resources.business.name} confirms stock, the date
-              {snapshot.resources.commerce?.fulfilment.includes("delivery")
-                ? " and any delivery fee"
-                : ""}{" "}
-              before you pay.
-            </p>
-          ) : orderable ? (
-            <p className="sf-feature-fine" id={ids.note}>
-              This is an order request. {snapshot.resources.business.name}{" "}
-              confirms stock
-              {snapshot.resources.commerce?.fulfilment.includes("delivery")
-                ? " and any delivery fee"
-                : ""}{" "}
-              before you pay.
-              {option.stock === "unknown"
-                ? " Stock for this item is confirmed by the shop."
-                : ""}
-            </p>
-          ) : null}
+            </>
+          )}
         </div>
       </div>
       <ProductReviews

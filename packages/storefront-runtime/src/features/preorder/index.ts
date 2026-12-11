@@ -1,5 +1,6 @@
 export * from "./model"
 export {
+  PreorderDialogPanel,
   ProductPreorderDetail,
   useProductPreorder,
   type ProductPreorderState,

@@ -6,6 +6,10 @@ import {
 } from "@ewatrade/events/storefront-client"
 
 import {
+  PreorderDialogPanel,
+  useProductPreorder,
+} from "@ewatrade/storefront-runtime/features/preorder"
+import {
   handleStorefrontItemClick,
   productWhatsAppUrl,
   serviceRequestUrl,
@@ -86,7 +90,11 @@ export function StorefrontCatalog({
     (selected?.options.length === 1 ? selected.options[0] : undefined)
   const events = useStorefrontEvents()
   useStorefrontItemView(selected)
-  const addToBag = useQuickAddToBag(selected, photoOption?.id)
+  const quickAdd = useQuickAddToBag(selected, photoOption?.id)
+  // Preorder items book through their own panel, never the bag.
+  const preorder = useProductPreorder(selected?.id ?? "")
+  const preordering = preorder.items.length > 0
+  const addToBag = preorder.loaded && !preordering ? quickAdd : undefined
   const [feedback, setFeedback] = useState("")
   const [manualLink, setManualLink] = useState<string | null>(null)
   const [sharing, setSharing] = useState(false)
@@ -516,11 +524,13 @@ export function StorefrontCatalog({
                 <DialogTitle className="sf-detail-title">
                   {selected.name}
                 </DialogTitle>
-                <StorefrontPrice
-                  item={selected}
-                  chatAvailable={!!chatUrl || !!store.whatsAppPhone}
-                />
-                {availabilityLabel(selected.availability) ? (
+                {preordering ? null : (
+                  <StorefrontPrice
+                    item={selected}
+                    chatAvailable={!!chatUrl || !!store.whatsAppPhone}
+                  />
+                )}
+                {!preordering && availabilityLabel(selected.availability) ? (
                   <p className="sf-detail-availability">
                     {availabilityLabel(selected.availability)}
                     {selected.availability === "MADE_TO_ORDER"
@@ -536,7 +546,13 @@ export function StorefrontCatalog({
                     {selected.description}
                   </DialogDescription>
                 ) : null}
-                {selected.options.length > 1 ? (
+                {preordering ? (
+                  <PreorderDialogPanel
+                    key={`preorder-${selected.id}`}
+                    preorder={preorder}
+                  />
+                ) : null}
+                {!preordering && selected.options.length > 1 ? (
                   <section
                     className="sf-options"
                     aria-label="Available options"
