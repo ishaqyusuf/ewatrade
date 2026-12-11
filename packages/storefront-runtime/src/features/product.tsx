@@ -34,6 +34,7 @@ import {
 } from "../commerce/model"
 import { useStorefrontCommerce } from "../commerce/provider"
 import { CommerceGallery } from "./gallery"
+import { ProductPreorderDetail, useProductPreorder } from "./preorder"
 import {
   ProductRatingLink,
   ProductReviews,
@@ -64,6 +65,7 @@ function ProductDetailBody({ item }: { item: PublicCatalogItem }) {
     refresh,
   } = useStorefrontCommerce()
   const reviews = useProductReviews(item.id)
+  const preorder = useProductPreorder(item.id)
   const [writing, setWriting] = useState(false)
   // Account links open the write page directly: `?item=…&review=write`.
   useEffect(() => {
@@ -113,6 +115,15 @@ function ProductDetailBody({ item }: { item: PublicCatalogItem }) {
         own={own}
         onClose={() => void closeWrite(false)}
         onSaved={() => closeWrite(true)}
+      />
+    )
+  if (preorder.items.length)
+    return (
+      <ProductPreorderDetail
+        item={item}
+        preorder={preorder}
+        reviews={reviews}
+        onWriteReview={() => setWriting(true)}
       />
     )
   const scale = option.unit?.scale ?? 0
