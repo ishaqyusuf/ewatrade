@@ -65,7 +65,12 @@ function baselineOffset(font, size, lineHeight) {
 }
 
 const phone = { bezel: 0.03, bodyRadius: 0.13, screenRadius: 0.1 }
-const tablet = { bezel: 0.025, bodyRadius: 0.06, screenRadius: 0.038 }
+const tablet = {
+  bezel: 0.022,
+  bodyRadius: 0.048,
+  screenRadius: 0.026,
+  ring: 0.0035,
+}
 const appStore = {
   split: 1210,
   brandTop: 104,
@@ -125,19 +130,22 @@ const formats = [
     label: "App Store · 13-inch iPad",
     source: "ipad",
     placement: "ipad",
-    note: "Native iPad captures. Each close-up is cropped from the same iPad screen.",
+    note: "Native iPad captures. The iPad runs off the bottom of each card at a gap between rows, and each close-up is cropped from the same iPad screen.",
+    design: "ipad-01 Bleed, picked in the Workshop on 11 December 2026",
     width: 2064,
     height: 2752,
-    // 1.3 px per design unit keeps the phone type proportions on the wider canvas.
-    unit: 1.3,
+    unit: 1.5,
+    // ipad-01 Bleed: a large framed iPad runs off the bottom of the card. The
+    // capture crop ends at the bleed row, and each close-up is drawn at
+    // lensScale card pixels per capture pixel.
     layout: {
       ...appStore,
-      split: 1015,
+      split: 1600 / 1.5,
       device: tablet,
-      deviceWidth: 0.62,
-      deviceTop: 692,
-      deviceTopWithBrand: 738,
-      lensWidth: 0.76,
+      deviceWidth: 0.9,
+      bleed: true,
+      lensMargin: 56,
+      handsetShadow: { offset: 30, deviation: 45, opacity: 0.22 },
     },
   },
 ].map((format) => ({ unit: format.width / 1320, ...format }))
@@ -292,43 +300,196 @@ function lens(closeUp, width, centre, handset, crop, lensBottomAt) {
 // Text, icons and the sides of cards make sharp steps between neighbouring
 // pixels; shadows and empty rows do not. Check the visible rows just outside
 // each edge, away from the screen sides.
-function edgeClear({ data, info }, crop, [top, bottom]) {
-  const rows = [top - 4, top - 3, top - 2, bottom + 1, bottom + 2, bottom + 3]
-  return rows.every((row) => {
-    if (row < crop.top || row >= crop.top + crop.height) return true
-    for (let x = crop.left + 64; x < crop.left + crop.width - 65; x++) {
-      const offset = (row * info.width + x) * info.channels
-      for (let channel = 0; channel < 3; channel++) {
-        const step =
-          data[offset + channel] - data[offset + info.channels + channel]
-        if (Math.abs(step) > 16) return false
-      }
+function rowClear({ data, info }, crop, row) {
+  for (let x = crop.left + 64; x < crop.left + crop.width - 65; x++) {
+    const offset = (row * info.width + x) * info.channels
+    for (let channel = 0; channel < 3; channel++) {
+      const step =
+        data[offset + channel] - data[offset + info.channels + channel]
+      if (Math.abs(step) > 16) return false
     }
-    return true
-  })
+  }
+  return true
 }
 
-function captureLayers(handset, closeUp, images, shadows) {
-  const shadowOffset = handset.width * 0.05
-  const ring = handset.width * 0.0045
+function edgeClear(pixels, crop, [top, bottom]) {
+  const rows = [top - 4, top - 3, top - 2, bottom + 1, bottom + 2, bottom + 3]
+  return rows.every(
+    (row) =>
+      row < crop.top ||
+      row >= crop.top + crop.height ||
+      rowClear(pixels, crop, row),
+  )
+}
+
+// Every edge that cuts the iPad screen (the bleed at the card bottom and both
+// close-up edges) must fall in a gap: the two capture rows on each side of the
+// cut have no text or control edges.
+function cutClear(pixels, crop, row) {
+  return [row - 2, row - 1, row, row + 1].every((each) =>
+    rowClear(pixels, crop, each),
+  )
+}
+
+function captureLayers(
+  handset,
+  closeUp,
+  images,
+  shadows,
+  handsetShadow = {
+    offset: handset.width * 0.05,
+    deviation: handset.width * 0.06,
+    opacity: 0.2,
+  },
+) {
+  const shadowOffset = handsetShadow.offset
+  const ring = handset.width * (handset.ring ?? 0.0045)
+  const screenClip = handset.screenClip ?? handset.screen
   return {
     defs: `
-        ${blur("handset-shadow", handset.width * 0.06)}
+        ${blur("handset-shadow", handsetShadow.deviation)}
         ${shadows.map(({ deviation }, index) => blur(`close-up-shadow-${index}`, deviation)).join("")}
-        <clipPath id="screen">${roundRect(handset.screen, handset.screenRadius)}</clipPath>
+        <clipPath id="screen">${roundRect(screenClip, handset.screenRadius)}</clipPath>
         <clipPath id="close-up-crop">${roundRect(closeUp.rect, closeUp.radius)}</clipPath>`,
     layers: `
       <g id="handset">
-        ${roundRect({ ...handset, y: handset.y + shadowOffset }, handset.bodyRadius, `fill="${colors.handsetShadow}" opacity=".2" filter="url(#handset-shadow)"`)}
+        ${roundRect({ ...handset, y: handset.y + shadowOffset }, handset.bodyRadius, `fill="${colors.handsetShadow}" opacity="${String(handsetShadow.opacity).replace(/^0/, "")}" filter="url(#handset-shadow)"`)}
         ${roundRect(handset, handset.bodyRadius, `fill="${colors.handset}"`)}
         ${roundRect({ x: handset.x + ring / 2, y: handset.y + ring / 2, width: handset.width - ring, height: handset.height - ring }, handset.bodyRadius - ring / 2, `fill="none" stroke="${colors.handsetEdge}" stroke-width="${round(ring)}"`)}
-        ${roundRect(handset.screen, handset.screenRadius, `fill="${colors.screen}"`)}
+        ${roundRect(screenClip, handset.screenRadius, `fill="${colors.screen}"`)}
         <g id="native-capture" clip-path="url(#screen)">${placeCapture(images.screen, handset.screen)}</g>
       </g>
       <g id="close-up">
         ${shadows.map(({ offset, opacity }, index) => roundRect({ ...closeUp.rect, y: closeUp.rect.y + offset }, closeUp.radius, `fill="${colors.lensShadow}" opacity="${opacity}" filter="url(#close-up-shadow-${index})"`)).join("")}
         <g clip-path="url(#close-up-crop)">${placeCapture(images.closeUp, closeUp.rect)}</g>
       </g>`,
+  }
+}
+
+// A handset with the whole screen below the copy, and the close-up laid over
+// its source.
+function handsetLayout(
+  { width, unit, layout },
+  capture,
+  placement,
+  branded,
+  pixels,
+) {
+  const deviceWidth = layout.deviceWidth * width
+  const deviceTop =
+    (branded ? layout.deviceTopWithBrand : layout.deviceTop) * unit
+  const handset = device(
+    layout.device,
+    (width - deviceWidth) / 2,
+    deviceTop,
+    deviceWidth,
+    capture.crop,
+  )
+  const closeUp = lens(
+    capture.closeUp,
+    (placement.width ?? layout.lensWidth) * width,
+    width / 2,
+    handset,
+    capture.crop,
+    placement.lensBottomAt,
+  )
+  return {
+    handset,
+    closeUp,
+    closeUpReceipt: {
+      crop: region(capture.closeUp),
+      radius: capture.closeUp.radius,
+      lensWidth: placement.width ?? layout.lensWidth,
+      lensBottomAt: placement.lensBottomAt,
+      rect: closeUp.rect,
+      coveredRows: closeUp.coveredRows,
+      edgesClear: edgeClear(pixels, capture.crop, closeUp.coveredRows),
+    },
+  }
+}
+
+// ipad-01 Bleed. The capture crop ends at the bleed row, which lines up with
+// the bottom of the card, so the iPad runs off the card in a gap between rows.
+// The close-up is wider than the screen and covers its whole source.
+function bleedLayout(
+  { id, width, height, layout },
+  capture,
+  placement,
+  pixels,
+) {
+  const { crop } = capture
+  const deviceWidth = layout.deviceWidth * width
+  const scale = (deviceWidth * (1 - 2 * layout.device.bezel)) / crop.width
+  const screenTop = height - crop.height * scale
+  const handset = device(
+    layout.device,
+    (width - deviceWidth) / 2,
+    screenTop - deviceWidth * layout.device.bezel,
+    deviceWidth,
+    crop,
+  )
+  // Carry the frame and the rounded screen below the card edge.
+  const reach = handset.bodyRadius * 2
+  handset.ring = layout.device.ring
+  handset.height += reach
+  handset.screen.height = height - handset.screen.y
+  handset.screenClip = {
+    ...handset.screen,
+    height: handset.screen.height + reach,
+  }
+  const lensScale = Math.min(
+    placement.lensScale,
+    (width - 2 * layout.lensMargin) / capture.closeUp.width,
+  )
+  const closeUp = lens(
+    capture.closeUp,
+    capture.closeUp.width * lensScale,
+    width / 2,
+    handset,
+    crop,
+    placement.lensBottomAt,
+  )
+  const bleedRow = crop.top + crop.height
+  const edges = [
+    { edge: "bleed", row: bleedRow },
+    { edge: "closeUpTop", row: closeUp.coveredRows[0] },
+    { edge: "closeUpBottom", row: placement.lensBottomAt },
+  ].map((each) => ({ ...each, clear: cutClear(pixels, crop, each.row) }))
+  const source = capture.closeUp
+  const name = `${id} ${capture.file}`
+  if (
+    closeUp.coveredRows[0] > source.top + 2 ||
+    placement.lensBottomAt < source.top + source.height - 2
+  ) {
+    throw new Error(`The close-up does not cover its source on ${name}`)
+  }
+  if (
+    closeUp.rect.width < handset.screen.width + 20 ||
+    closeUp.rect.x > handset.screen.x - 10
+  ) {
+    throw new Error(`The close-up is narrower than the screen on ${name}`)
+  }
+  for (const { edge, row, clear } of edges) {
+    if (!clear) console.warn(`Check ${name}: the ${edge} edge cuts row ${row}`)
+  }
+  return {
+    handset,
+    closeUp,
+    closeUpReceipt: {
+      crop: region(source),
+      radius: source.radius,
+      lensScale: Math.round(lensScale * 1000) / 1000,
+      lensBottomAt: placement.lensBottomAt,
+      rect: closeUp.rect,
+      coveredRows: closeUp.coveredRows,
+      edgesClear: edges.every(({ clear }) => clear),
+      bleed: {
+        row: bleedRow,
+        visibleRows: [crop.top, bleedRow],
+        screenScale: round(scale),
+      },
+      edges,
+    },
   }
 }
 
@@ -393,44 +554,31 @@ function compose(format, card, index, capture, source) {
   const copyBottom = supportTop + supportLines.length * supportLeading
 
   const placement = capture.closeUp.placement[format.placement]
-  const deviceWidth = layout.deviceWidth * width
-  const deviceTop =
-    (branded ? layout.deviceTopWithBrand : layout.deviceTop) * unit
-  const handset = device(
-    layout.device,
-    (width - deviceWidth) / 2,
-    deviceTop,
-    deviceWidth,
-    capture.crop,
-  )
-  const closeUp = lens(
-    capture.closeUp,
-    (placement.width ?? layout.lensWidth) * width,
-    width / 2,
-    handset,
-    capture.crop,
-    placement.lensBottomAt,
-  )
+  const { handset, closeUp, closeUpReceipt } = layout.bleed
+    ? bleedLayout(format, capture, placement, source.pixels)
+    : handsetLayout(format, capture, placement, branded, source.pixels)
   if (copyBottom > Math.min(handset.y, closeUp.rect.y) - 8) {
     throw new Error(`Copy runs into the handset on ${format.id} ${card.id}`)
   }
-  const { defs, layers } = captureLayers(handset, closeUp, source.images, [
-    { offset: 36 * unit, deviation: 40 * unit, opacity: 0.28 },
-    { offset: 8 * unit, deviation: 9 * unit, opacity: 0.16 },
-  ])
+  const { defs, layers } = captureLayers(
+    handset,
+    closeUp,
+    source.images,
+    [
+      { offset: 36 * unit, deviation: 40 * unit, opacity: 0.28 },
+      { offset: 8 * unit, deviation: 9 * unit, opacity: 0.16 },
+    ],
+    layout.handsetShadow && {
+      offset: layout.handsetShadow.offset * unit,
+      deviation: layout.handsetShadow.deviation * unit,
+      opacity: layout.handsetShadow.opacity,
+    },
+  )
   const brandHeight = type.brandHeight * unit
 
   return {
     handset,
-    closeUp: {
-      crop: region(capture.closeUp),
-      radius: capture.closeUp.radius,
-      lensWidth: placement.width ?? layout.lensWidth,
-      lensBottomAt: placement.lensBottomAt,
-      rect: closeUp.rect,
-      coveredRows: closeUp.coveredRows,
-      edgesClear: edgeClear(source.pixels, capture.crop, closeUp.coveredRows),
-    },
+    closeUp: closeUpReceipt,
     artwork: svg(
       width,
       height,
@@ -774,7 +922,7 @@ const groups = await Promise.all(
           capture,
           source,
         )
-        if (!closeUp.edgesClear) {
+        if (!closeUp.edgesClear && !closeUp.edges) {
           console.warn(
             `Check ${name}: a close-up edge crosses capture rows ${closeUp.coveredRows.join("–")}`,
           )
@@ -818,6 +966,7 @@ const receipt = {
   featureGraphic: await writeFeatureGraphic(),
   platforms: groups.map(({ format, entries }) => ({
     id: format.id,
+    ...(format.design && { design: format.design }),
     width: format.width,
     height: format.height,
     note: format.note,

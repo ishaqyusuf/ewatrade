@@ -71,18 +71,18 @@
             "left": 0,
             "top": 64,
             "width": 2064,
-            "height": 2688
+            "height": 1786
           },
           "closeUp": {
             "left": 36,
             "top": 235,
-            "width": 1992,
+            "width": 1284,
             "height": 412,
             "radius": 52,
             "placement": {
               "ipad": {
-                "lensBottomAt": 782,
-                "width": 0.8
+                "lensScale": 1.487,
+                "lensBottomAt": 907
               }
             }
           }
@@ -132,18 +132,18 @@
             "left": 0,
             "top": 64,
             "width": 2064,
-            "height": 2688
+            "height": 1796
           },
           "closeUp": {
             "left": 12,
             "top": 463,
-            "width": 2040,
+            "width": 1000,
             "height": 538,
             "radius": 44,
             "placement": {
               "ipad": {
-                "lensBottomAt": 991,
-                "width": 0.9
+                "lensScale": 1.8,
+                "lensBottomAt": 1589
               }
             }
           }
@@ -194,18 +194,18 @@
             "left": 0,
             "top": 64,
             "width": 2064,
-            "height": 2688
+            "height": 1706
           },
           "closeUp": {
-            "left": 36,
-            "top": 599,
-            "width": 1992,
-            "height": 181,
-            "radius": 36,
+            "left": 1160,
+            "top": 583,
+            "width": 884,
+            "height": 212,
+            "radius": 44,
             "placement": {
               "ipad": {
-                "lensBottomAt": 842,
-                "width": 0.84
+                "lensScale": 2.036,
+                "lensBottomAt": 1071
               }
             }
           }
@@ -254,18 +254,18 @@
             "left": 0,
             "top": 64,
             "width": 2064,
-            "height": 2688
+            "height": 1786
           },
           "closeUp": {
             "left": 36,
             "top": 215,
-            "width": 1992,
+            "width": 1284,
             "height": 455,
             "radius": 52,
             "placement": {
               "ipad": {
-                "lensBottomAt": 922,
-                "width": 0.9
+                "lensScale": 1.502,
+                "lensBottomAt": 1006
               }
             }
           }
@@ -314,18 +314,18 @@
             "left": 0,
             "top": 64,
             "width": 2064,
-            "height": 2688
+            "height": 1656
           },
           "closeUp": {
             "left": 36,
             "top": 180,
-            "width": 1992,
+            "width": 1478,
             "height": 479,
             "radius": 52,
             "placement": {
               "ipad": {
-                "lensBottomAt": 839,
-                "width": 0.8
+                "lensScale": 1.318,
+                "lensBottomAt": 911
               }
             }
           }
@@ -374,17 +374,18 @@
             "left": 0,
             "top": 64,
             "width": 2064,
-            "height": 2688
+            "height": 1776
           },
           "closeUp": {
-            "left": 36,
-            "top": 300,
-            "width": 1992,
-            "height": 411,
-            "radius": 52,
+            "left": 20,
+            "top": 164,
+            "width": 1300,
+            "height": 548,
+            "radius": 60,
             "placement": {
               "ipad": {
-                "lensBottomAt": 834
+                "lensScale": 1.5,
+                "lensBottomAt": 1119
               }
             }
           }

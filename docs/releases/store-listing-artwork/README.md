@@ -13,7 +13,9 @@ a close-up cropped from the same capture lies over the detail it enlarges.
 capture row the close-up's bottom edge lines up with. When signed captures
 replace these, verify every close-up rectangle and both of its edges: the
 receipt's `coveredRows` should fall in gaps between rows, and the renderer
-warns when they do not.
+warns when they do not. The iPad cards use the ipad-01 Bleed layout picked in
+the Workshop, where the iPad runs off the bottom of the card at a gap between
+rows and the renderer also warns when that bleed cuts a row.
 
 ## Full gallery proof
 
