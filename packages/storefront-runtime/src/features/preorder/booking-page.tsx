@@ -195,8 +195,10 @@ function BookingBody({
           <p className="sf-preorder-label">First payment</p>
           <p className="sf-preorder-next__amount">{money(dueNowMinor)}</p>
           <p className="sf-feature-muted">
-            Transfer to the account below, with {booking.reference} as the note.{" "}
-            {booking.businessName} checks it, then your booking is confirmed.
+            Transfer to the account below, with{" "}
+            <span className="sf-preorder-nowrap">{booking.reference}</span> as
+            the note. {booking.businessName} checks it, then your booking is
+            confirmed.
           </p>
         </section>
       ) : booking.status === "ACTIVE" && next ? (
@@ -212,7 +214,9 @@ function BookingBody({
             {nextLine
               ? next.status === "OVERDUE"
                 ? `${preorderLineLabel(nextLine)} was due ${nextLine.dueDate ? preorderInstantDay(next.dueAt ?? "") : "at booking"}. Pay now to keep your booking.`
-                : `${preorderLineLabel(nextLine)} · ${preorderLineDue(nextLine).toLowerCase()}`
+                : nextLine.atBooking
+                  ? `${preorderLineLabel(nextLine)} · due at booking`
+                  : `${preorderLineLabel(nextLine)} · due by ${preorderInstantDay(next.dueAt ?? "")}`
               : null}
           </p>
         </section>
@@ -237,15 +241,13 @@ function BookingBody({
                 <span>
                   {preorderLineLabel(line)}
                   <small>
-                    {line.status === "PAID"
-                      ? "Paid"
-                      : line.atBooking
-                        ? booking.status === "AWAITING_APPROVAL"
-                          ? "Due after approval"
-                          : "Due at booking"
-                        : line.dueAt
-                          ? `By ${preorderInstantDay(line.dueAt)}`
-                          : preorderLineDue(line)}
+                    {line.atBooking
+                      ? booking.status === "AWAITING_APPROVAL"
+                        ? "Due after approval"
+                        : "Due at booking"
+                      : line.dueAt
+                        ? `By ${preorderInstantDay(line.dueAt)}`
+                        : preorderLineDue(line)}
                   </small>
                 </span>
                 <span className="sf-preorder-rows__end">
@@ -286,8 +288,10 @@ function BookingBody({
                   <span className="sf-preorder-steps__dot" aria-hidden="true" />
                   <span>
                     {entry.label}
-                    {done ? (
-                      <span className="sf-feature-muted"> · done</span>
+                    {index === stageIndex && booking.progress.updatedAt ? (
+                      <small>
+                        Since {preorderInstantDay(booking.progress.updatedAt)}
+                      </small>
                     ) : null}
                     {entry.stage === "ARRIVED" &&
                     !done &&

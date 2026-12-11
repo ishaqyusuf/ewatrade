@@ -367,3 +367,6 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+.sf-preorder-nowrap {
+  white-space: nowrap;
+}
