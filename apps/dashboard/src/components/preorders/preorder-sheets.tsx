@@ -16,7 +16,8 @@ import {
   toast,
 } from "@ewatrade/ui"
 import { parseFinanceMoney } from "@ewatrade/utils/finance-money"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import Link from "next/link"
 import { type ReactNode, useState } from "react"
 import {
   type PreorderBooking,
@@ -145,7 +146,7 @@ export function PreorderSheets(props: {
     content = <ProgressSheet {...props} onDone={close} />
   else if (sheet === "close") content = <CloseSheet {...props} onDone={close} />
   else if (sheet === "convert")
-    content = <ConvertSheet {...props} onProgress={() => go("progress")} />
+    content = <ConvertSheet {...props} onDone={close} />
   return (
     <Sheet
       open={Boolean(sheet)}
@@ -1284,62 +1285,217 @@ function CloseSheet({
   )
 }
 
+const BLOCK_TEXT: Record<string, string> = {
+  NOT_ACTIVE: "Not active",
+  SHIPPING_NOT_SET: "Shipping not set",
+  NOT_ARRIVED: "Stock not arrived",
+  STOCK_NOT_MAPPED: "Line not linked to stock",
+  NO_CUSTOMER: "No customer record",
+}
+const OUTCOME: Record<string, [string, "ok" | "neutral" | "warn" | "bad"]> = {
+  CONVERTED: ["Order created", "ok"],
+  ALREADY_CONVERTED: ["Already an order", "neutral"],
+  SKIPPED: ["Skipped", "warn"],
+  FAILED: ["Failed", "bad"],
+}
+type ConvertResult =
+  RouterOutputs["preorders"]["convertBookings"]["results"][number]
+
 function ConvertSheet({
-  items,
-  stage,
-  shipmentName,
-  onProgress,
+  item,
+  shipmentId,
+  onDone,
 }: {
-  items: PreorderItem[]
-  stage: Stage | null
-  shipmentName: string
-  onProgress: () => void
+  item: PreorderItem
+  shipmentId: string
+  onDone: () => void
 }) {
-  const arrived = stage === "ARRIVED"
-  const live = items.filter((i) => i.status !== "CANCELLED")
-  const units = live.reduce((n, i) => n + i.counts.activeUnits, 0)
-  // TODO(P5 preorder-convert): wire to the conversion procedure once P1/P5 publish it
-  // in the plan doc's P5 section; the button stays disabled until then.
-  const convertReady = false
+  const trpc = useTRPC()
+  const refresh = useRefresh()
+  const review = useQuery(
+    trpc.preorders.conversionReview.queryOptions({ itemId: item.id }),
+  )
+  const convert = useMutation(trpc.preorders.convertBookings.mutationOptions())
+  const [confirming, setConfirming] = useState(false)
+  const [results, setResults] = useState<ConvertResult[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const cur = item.currencyCode
+  const rows = review.data?.bookings ?? []
+  const eligible = rows.filter((b) => b.eligible)
+  const blocked = rows.filter((b) => !b.eligible)
+  async function run() {
+    setError(null)
+    try {
+      const out = await convert.mutateAsync({
+        itemId: item.id,
+        bookingIds: eligible.map((b) => b.bookingId),
+      })
+      setResults(out.results)
+      setConfirming(false)
+      await Promise.all([refresh(), review.refetch()])
+      const made = out.results.filter((r) => r.outcome === "CONVERTED").length
+      toast.success(made === 1 ? "1 order created." : `${made} orders created.`)
+    } catch (e) {
+      setError(message(e))
+    }
+  }
+  let footer: ReactNode
+  if (results) footer = <Button onClick={onDone}>Done</Button>
+  else if (confirming)
+    footer = (
+      <>
+        <Button variant="outline" onClick={() => setConfirming(false)}>
+          Back
+        </Button>
+        <Button disabled={convert.isPending} onClick={() => void run()}>
+          {convert.isPending
+            ? "Converting…"
+            : `Yes, create ${eligible.length} ${eligible.length === 1 ? "order" : "orders"}`}
+        </Button>
+      </>
+    )
+  else
+    footer = (
+      <>
+        <Button variant="outline" onClick={onDone}>
+          Cancel
+        </Button>
+        <Button disabled={!eligible.length} onClick={() => setConfirming(true)}>
+          Convert {eligible.length}{" "}
+          {eligible.length === 1 ? "booking" : "bookings"}
+        </Button>
+      </>
+    )
   return (
     <SheetFrame
       title="Convert to orders"
-      description={`${shipmentName} · ${arrived ? "arrived" : "not arrived yet"}`}
-      footer={
-        <Button disabled={!arrived || !convertReady || !units}>
-          Convert bookings
-        </Button>
-      }
+      description={itemLabel(item)}
+      footer={footer}
     >
       <div className="grid gap-4">
-        {!arrived ? (
-          <div className="flex flex-wrap items-center gap-3 rounded-[var(--ui-radius-control)] border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm text-amber-800 dark:text-amber-200">
-            <span className="min-w-0 flex-1">
-              Available once the shipment is marked Arrived.
-            </span>
-            <Button size="sm" variant="outline" onClick={onProgress}>
-              Update progress
-            </Button>
-          </div>
-        ) : null}
-        <ul className={cn(box, "divide-y divide-border text-sm")}>
-          {live.map((i) => (
-            <li key={i.id} className="flex justify-between gap-3 px-3 py-2.5">
-              <span className="min-w-0 flex-1">{itemLabel(i)}</span>
-              <span className="tabular-nums">
-                {i.counts.activeUnits} verified units
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="text-sm text-muted-foreground">
-          Payments so far go onto each order. Orders can’t be dispatched until
-          fully paid. Held and unapproved bookings stay as they are.
-        </p>
-        {arrived && !convertReady ? (
-          <p className="text-sm text-muted-foreground">
-            Converting bookings is coming in the next update.
-          </p>
+        {review.isError ? (
+          <FormFeedback appearance="dashboard">
+            {review.error.message}
+          </FormFeedback>
+        ) : !review.data ? (
+          <output aria-live="polite" className="text-sm text-muted-foreground">
+            Checking bookings…
+          </output>
+        ) : results ? (
+          <section className="grid gap-2">
+            <h3 className="text-sm font-semibold">Results</h3>
+            <ul className={cn(box, "divide-y divide-border text-sm")}>
+              {results.map((r) => {
+                const tone = OUTCOME[r.outcome] ?? [r.outcome, "neutral"]
+                return (
+                  <li key={r.bookingId} className="grid gap-0.5 px-3 py-2.5">
+                    <span className="flex items-center gap-3">
+                      <span className="min-w-0 flex-1 font-medium">
+                        {r.reference}
+                        {r.orderNumber ? (
+                          <span className="whitespace-nowrap text-muted-foreground">
+                            {" "}
+                            → {r.orderNumber}
+                          </span>
+                        ) : null}
+                      </span>
+                      {r.appliedMinor && r.appliedMinor !== "0" ? (
+                        <span className="tabular-nums text-muted-foreground">
+                          {naira(r.appliedMinor, cur)} applied
+                        </span>
+                      ) : null}
+                      <ToneBadge value={tone} />
+                    </span>
+                    {r.message && r.outcome !== "CONVERTED" ? (
+                      <span className="text-muted-foreground">{r.message}</span>
+                    ) : null}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ) : (
+          <>
+            <Kv
+              rows={[
+                ["Units received", review.data.receivedUnits],
+                ["Already converted", review.data.convertedUnits],
+                ["Received, not yet allocated", review.data.unallocatedUnits],
+                [
+                  "Ready to convert",
+                  `${eligible.length} ${eligible.length === 1 ? "booking" : "bookings"}`,
+                ],
+              ]}
+            />
+            {!review.data.receivedUnits ? (
+              <div className="flex flex-wrap items-center gap-3 rounded-[var(--ui-radius-control)] border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm text-amber-800 dark:text-amber-200">
+                <span className="min-w-0 flex-1">
+                  Record what arrived on the shipment first.
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  render={
+                    <Link
+                      href={`/inventory/shipments?shipment=${shipmentId}`}
+                    />
+                  }
+                >
+                  Open shipment
+                </Button>
+              </div>
+            ) : null}
+            {confirming ? (
+              <p className="text-sm">
+                This creates {eligible.length}{" "}
+                {eligible.length === 1 ? "order" : "orders"} and moves each
+                buyer’s payments onto it. Orders can’t be dispatched until fully
+                paid.
+              </p>
+            ) : null}
+            {rows.length ? (
+              <ul className={cn(box, "divide-y divide-border text-sm")}>
+                {[...eligible, ...blocked].map((b) => (
+                  <li
+                    key={b.bookingId}
+                    className="flex items-center gap-3 px-3 py-2.5"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="font-medium">{b.customerName}</span>{" "}
+                      <span className="text-muted-foreground">
+                        {b.reference} · {b.quantity}{" "}
+                        {b.quantity === 1 ? "unit" : "units"}
+                      </span>
+                      <span className="block text-muted-foreground tabular-nums">
+                        Paid {naira(b.paidMinor, cur)} · balance{" "}
+                        {naira(b.balanceMinor, cur)}
+                      </span>
+                    </span>
+                    <ToneBadge
+                      value={
+                        b.eligible
+                          ? ["Ready", "ok"]
+                          : [BLOCK_TEXT[b.block ?? ""] ?? "Blocked", "warn"]
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No active bookings on this item.
+              </p>
+            )}
+            {!confirming ? (
+              <p className="text-sm text-muted-foreground">
+                Payments so far go onto each order. Held and unapproved bookings
+                stay as they are.
+              </p>
+            ) : null}
+          </>
+        )}
+        {error ? (
+          <FormFeedback appearance="dashboard">{error}</FormFeedback>
         ) : null}
       </div>
     </SheetFrame>
