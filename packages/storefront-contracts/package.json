@@ -18,7 +18,8 @@
     "./routes": "./src/routes.ts",
     "./features": "./src/features.ts",
     "./lifecycle": "./src/lifecycle.ts",
-    "./reviews": "./src/reviews.ts"
+    "./reviews": "./src/reviews.ts",
+    "./preorders": "./src/preorders.ts"
   },
   "dependencies": {
     "zod": "catalog:"
