@@ -7,9 +7,11 @@ import {
   cancelPreorderBooking,
   cancelPreorderItem,
   closePreorderItem,
+  convertPreorderBookings,
   createPreorderItem,
   dismissPreorderTransferReview,
   getPreorderBooking,
+  getPreorderConversionReview,
   getPreorderItem,
   getPreorderShippingSuggestion,
   listPreorderBookings,
@@ -29,6 +31,7 @@ import {
   preorderBookingRevisionSchema,
   preorderBookingSchema,
   preorderBookingsSchema,
+  preorderConvertSchema,
   preorderItemCancelSchema,
   preorderItemCloseSchema,
   preorderItemCreateSchema,
@@ -176,6 +179,16 @@ export const preordersRouter = createTRPCRouter({
     .input(preorderReviewDismissSchema)
     .mutation(({ ctx, input }) =>
       dismissPreorderTransferReview(ctx.db, { ...input, ...ctx.financeActor }),
+    ),
+  conversionReview: preorderProcedure
+    .input(preorderItemSchema)
+    .query(({ ctx, input }) =>
+      getPreorderConversionReview(ctx.db, { ...input, ...ctx.financeActor }),
+    ),
+  convertBookings: preorderProcedure
+    .input(preorderConvertSchema)
+    .mutation(({ ctx, input }) =>
+      convertPreorderBookings(ctx.db, { ...input, ...ctx.financeActor }),
     ),
   addShipmentUpdate: preorderProcedure
     .input(preorderShipmentUpdateSchema)

@@ -11,6 +11,7 @@ import type {
   PreorderPaymentPlan,
   Prisma,
 } from "../../../generated/prisma/client"
+import { storefrontOrderStage } from "../storefront-orders"
 import { effectivePreorderBookingStatus } from "./quota"
 
 /** West Africa Time; the pilot's businesses are Nigerian. */
@@ -106,3 +107,47 @@ export const preorderBookingInclude = {
   plan: true,
   payments: { orderBy: { receivedAt: "asc" } },
 } satisfies Prisma.PreorderBookingInclude
+
+/** CV-03: after conversion the booking follows its canonical Order. */
+export async function readPreorderOrders(
+  db: Pick<Prisma.TransactionClient, "commercialOrder">,
+  tenantId: string,
+  orderIds: string[],
+) {
+  const rows = orderIds.length
+    ? await db.commercialOrder.findMany({
+        where: { tenantId, id: { in: orderIds } },
+        select: {
+          id: true,
+          orderNumber: true,
+          status: true,
+          paymentStatus: true,
+          totalMinor: true,
+          amountPaidMinor: true,
+        },
+      })
+    : []
+  return new Map(
+    rows.map((order) => {
+      const stage = storefrontOrderStage({ status: "CONFIRMED", order })
+      return [
+        order.id,
+        {
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          status: order.status,
+          paymentStatus: order.paymentStatus,
+          /** Same stages as storefront order receipts. */
+          stage,
+          totalMinor: order.totalMinor,
+          paidMinor: Math.min(order.amountPaidMinor, order.totalMinor),
+          balanceMinor: Math.max(0, order.totalMinor - order.amountPaidMinor),
+        },
+      ]
+    }),
+  )
+}
+
+export type PreorderOrderFollow = NonNullable<
+  ReturnType<Awaited<ReturnType<typeof readPreorderOrders>>["get"]>
+>

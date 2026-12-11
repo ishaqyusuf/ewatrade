@@ -16,10 +16,12 @@ import { PreorderError } from "./errors"
 import { effectivePreorderBookingStatus, lockPreorderItem } from "./quota"
 import {
   type PreorderBookingWithMoney,
+  type PreorderOrderFollow,
   preorderBookingInclude,
   preorderBookingMoney,
   preorderDateOnly,
   preorderVerifiedMinor,
+  readPreorderOrders,
 } from "./view"
 
 const ZERO = BigInt(0)
@@ -51,9 +53,19 @@ export function projectPreorderBooking(
   booking: PreorderBookingWithMoney,
   item: Pick<PreorderItem, "paymentMode" | "shippingMode" | "graceDays">,
   now: Date,
+  order: PreorderOrderFollow | null = null,
 ) {
   const money = preorderBookingMoney(booking, item, now)
   return {
+    /** Present after conversion; money then lives on this Order. */
+    order: order
+      ? {
+          ...order,
+          totalMinor: String(order.totalMinor),
+          paidMinor: String(order.paidMinor),
+          balanceMinor: String(order.balanceMinor),
+        }
+      : null,
     id: booking.id,
     itemId: booking.itemId,
     reference: booking.reference,
@@ -152,7 +164,17 @@ async function readBooking(
     where: { id: bookingId },
     include: { ...preorderBookingInclude, item: true },
   })
-  return projectPreorderBooking(booking, booking.item, now)
+  const orders = await readPreorderOrders(
+    tx,
+    booking.tenantId,
+    booking.orderId ? [booking.orderId] : [],
+  )
+  return projectPreorderBooking(
+    booking,
+    booking.item,
+    now,
+    booking.orderId ? (orders.get(booking.orderId) ?? null) : null,
+  )
 }
 
 function assertRevision(
@@ -192,7 +214,19 @@ export function listPreorderBookings(
       // Status filters use the effective (lazily expired) status, so read all.
       take: 2000,
     })
-    let views = rows.map((row) => projectPreorderBooking(row, item, now))
+    const orders = await readPreorderOrders(
+      tx,
+      item.tenantId,
+      rows.flatMap((row) => (row.orderId ? [row.orderId] : [])),
+    )
+    let views = rows.map((row) =>
+      projectPreorderBooking(
+        row,
+        item,
+        now,
+        row.orderId ? (orders.get(row.orderId) ?? null) : null,
+      ),
+    )
     if (input.status?.length)
       views = views.filter((view) =>
         (input.status as string[]).includes(view.status),

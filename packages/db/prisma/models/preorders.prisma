@@ -179,6 +179,7 @@ model PreorderBooking {
   @@unique([tenantId, reference])
   @@index([itemId, status])
   @@index([tenantId, customerPhone, createdAt])
+  @@index([tenantId, orderId])
 }
 
 // A merchant-verified transfer: a Customer Ledger receipt restricted to one booking.

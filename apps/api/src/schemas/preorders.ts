@@ -194,3 +194,7 @@ export const preorderShipmentUpdateSchema = z
     note: z.string().trim().max(400).nullish(),
   })
   .strict()
+
+export const preorderConvertSchema = z
+  .object({ itemId: id, bookingIds: z.array(id).min(1).max(200).optional() })
+  .strict()

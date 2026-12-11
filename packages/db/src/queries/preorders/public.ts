@@ -26,6 +26,7 @@ import {
   preorderDateOnly,
   preorderPlanOf,
   preorderVerifiedMinor,
+  readPreorderOrders,
 } from "./view"
 
 /**
@@ -436,7 +437,15 @@ export async function getStorefrontPreorderBooking(
   const { booking, business } = found
   const item = booking.item
   const money = preorderBookingMoney(booking, item, now)
-  const showBank = ["HELD", "AWAITING_PAYMENT", "ACTIVE"].includes(money.status)
+  const order = booking.orderId
+    ? ((await readPreorderOrders(db, booking.tenantId, [booking.orderId])).get(
+        booking.orderId,
+      ) ?? null)
+    : null
+  // Converted: the Order owns the money; bank details stay while it is unpaid.
+  const showBank =
+    ["HELD", "AWAITING_PAYMENT", "ACTIVE"].includes(money.status) ||
+    (order !== null && order.balanceMinor > 0 && order.stage !== "cancelled")
   const [offering, bank, progress] = await Promise.all([
     db.sellableOffering.findFirst({
       where: { id: item.offeringId, tenantId: booking.tenantId },
@@ -476,10 +485,10 @@ export async function getStorefrontPreorderBooking(
     approvedAt: booking.approvedAt?.toISOString() ?? null,
     termsText: booking.termsText,
     termsAcceptedAt: booking.termsAcceptedAt.toISOString(),
-    totalMinor: money.totalMinor,
-    paidMinor: money.paidMinor,
-    balanceMinor: money.balanceMinor,
-    overdue: money.overdue,
+    totalMinor: order?.totalMinor ?? money.totalMinor,
+    paidMinor: order?.paidMinor ?? money.paidMinor,
+    balanceMinor: order?.balanceMinor ?? money.balanceMinor,
+    overdue: order ? false : money.overdue,
     nextDue: money.nextDue,
     lines: money.lines,
     bank: bank?.bankAccountNumber
@@ -494,6 +503,14 @@ export async function getStorefrontPreorderBooking(
       BUYER_CANCELLABLE.includes(money.status) &&
       preorderVerifiedMinor(booking.payments) === BigInt(0),
     orderId: booking.orderId,
+    /** Present after conversion: follow this Order's lifecycle. */
+    order: order
+      ? {
+          orderNumber: order.orderNumber,
+          stage: order.stage,
+          paymentStatus: order.paymentStatus,
+        }
+      : null,
   }
 }
 
