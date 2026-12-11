@@ -6,11 +6,20 @@ export async function getCustomerFundsReservedInTransaction(
   tx: Prisma.TransactionClient,
   input: { accountId: string; creditEntryId?: string },
 ) {
+  // Preorder advances stay kept for their one booking until the preorder
+  // module applies or refunds them (it lifts the restriction first).
   const rows = await tx.$queryRaw<Array<{ reservedMinor: bigint }>>`
-    SELECT COALESCE(SUM("amountMinor"), 0)::bigint AS "reservedMinor"
-    FROM "CustomerFundsRefundRequest"
-    WHERE "accountId" = ${input.accountId} AND status = 'RESERVED'
-      AND (${input.creditEntryId ?? null}::text IS NULL OR "creditEntryId" = ${input.creditEntryId ?? null})
+    SELECT (
+      (SELECT COALESCE(SUM("amountMinor"), 0)
+       FROM "CustomerFundsRefundRequest"
+       WHERE "accountId" = ${input.accountId} AND status = 'RESERVED'
+         AND (${input.creditEntryId ?? null}::text IS NULL OR "creditEntryId" = ${input.creditEntryId ?? null}))
+      +
+      (SELECT COALESCE(SUM("amountMinor" - "appliedMinor" - "refundedMinor"), 0)
+       FROM "PreorderPayment"
+       WHERE "ledgerAccountId" = ${input.accountId} AND status = 'RESTRICTED'
+         AND (${input.creditEntryId ?? null}::text IS NULL OR "creditEntryId" = ${input.creditEntryId ?? null}))
+    )::bigint AS "reservedMinor"
   `
   return rows[0]?.reservedMinor ?? 0n
 }

@@ -26,6 +26,7 @@ import { locationRouter } from "./location"
 import { marketingPreferencesRouter } from "./marketing-preferences"
 import { offlineRouter } from "./offline"
 import { ordersRouter } from "./orders"
+import { preordersRouter } from "./preorders"
 import { prescriptionAccessRouter } from "./prescription-access"
 import { prescriptionsRouter } from "./prescriptions"
 import { productAssistantRouter } from "./product-assistant"
@@ -77,6 +78,7 @@ export const appRouter = createTRPCRouter({
   inventory: inventoryRouter,
   location: locationRouter,
   finance: financeRouter,
+  preorders: preordersRouter,
   growthIntent: growthIntentRouter,
   growth: growthRouter,
   marketingPreferences: marketingPreferencesRouter,

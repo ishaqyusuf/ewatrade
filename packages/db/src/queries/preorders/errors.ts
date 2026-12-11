@@ -10,7 +10,6 @@ export type PreorderErrorCode =
   | "PRICE_CHANGED"
   | "REPLAY_MISMATCH"
   | "RATE_LIMITED"
-  | "DUPLICATE_TRANSFER"
 
 /** Rule refusals the person can act on; messages are safe to show. */
 export class PreorderError extends Error {
