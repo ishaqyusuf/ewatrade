@@ -1,0 +1,247 @@
+// Preorder layer on top of Finance Shipments. Optional: a shipment without
+// preorder items behaves exactly as before. Cross-domain ids (shipment, line,
+// catalog item/offering, money account, customer ledger) are plain columns
+// validated by the preorder writers, so no core model changes shape.
+
+enum PreorderPaymentMode {
+  PAY_TO_BOOK
+  VERIFY_THEN_PAY
+}
+
+enum PreorderShippingMode {
+  FIXED
+  LATER
+}
+
+enum PreorderItemStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  CANCELLED
+}
+
+enum PreorderPlanKind {
+  FULL
+  PLAN
+}
+
+enum PreorderPlanValueMode {
+  PERCENT
+  AMOUNT
+}
+
+enum PreorderBookingStatus {
+  HELD
+  AWAITING_APPROVAL
+  AWAITING_PAYMENT
+  ACTIVE
+  EXPIRED
+  CANCELLED
+  CONVERTED
+  REFUND_PENDING
+  REFUNDED
+}
+
+enum PreorderPaymentStatus {
+  // Customer Ledger advance kept for one booking only.
+  RESTRICTED
+  // Applied to the converted Order (P5).
+  APPLIED
+  REFUNDED
+}
+
+enum PreorderTransferReviewReason {
+  UNMATCHED
+  LATE
+}
+
+enum PreorderTransferReviewStatus {
+  OPEN
+  ASSIGNED
+  DISMISSED
+}
+
+enum PreorderShipmentStage {
+  IN_PRODUCTION
+  SHIPPED
+  ARRIVED
+}
+
+// One per Shipment line offered for preorder.
+model PreorderItem {
+  id                 String                @id @default(cuid())
+  tenantId           String
+  storeId            String
+  bookId             String
+  shipmentId         String
+  shipmentLineId     String
+  catalogItemId      String
+  offeringId         String
+  minUnits           Int?
+  maxUnits           Int?
+  commitDeadline     DateTime
+  paymentMode        PreorderPaymentMode
+  holdHours          Int                   @default(24)
+  lowPlacesThreshold Int?
+  graceDays          Int                   @default(3)
+  currencyCode       String
+  unitPriceMinor     BigInt
+  shippingMode       PreorderShippingMode
+  unitShippingMinor  BigInt?
+  // Due date for shipping set later; FIXED shipping is due at booking.
+  shippingDueAt      DateTime?
+  // Calculator inputs: { basis, plannedUnits?, markupKind, markupValue, fxBufferPercent }.
+  shippingCalculator Json?
+  termsText          String
+  // FinanceAccount (money account of bookId) whose bank details buyers see.
+  bankAccountId      String?
+  status             PreorderItemStatus    @default(DRAFT)
+  revision           Int                   @default(0)
+  currentPlanId      String?
+  openedAt           DateTime?
+  closedAt           DateTime?
+  cancelledAt        DateTime?
+  closeReason        String?
+  actorUserId        String
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+  plans              PreorderPaymentPlan[]
+  bookings           PreorderBooking[]
+
+  @@unique([tenantId, id])
+  @@unique([shipmentLineId])
+  @@index([tenantId, shipmentId])
+  @@index([tenantId, storeId, catalogItemId, status])
+}
+
+// Versioned per item. rows: [{ position, dueKind: AT_BOOKING|DATE, dueDate?, value? }];
+// the last row is the remainder (value null), so totals always equal the booking total.
+model PreorderPaymentPlan {
+  id          String                @id @default(cuid())
+  tenantId    String
+  itemId      String
+  version     Int
+  kind        PreorderPlanKind
+  valueMode   PreorderPlanValueMode
+  rows        Json
+  actorUserId String
+  createdAt   DateTime              @default(now())
+  item        PreorderItem          @relation(fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict)
+  bookings    PreorderBooking[]
+
+  @@unique([itemId, version])
+  @@unique([tenantId, id])
+}
+
+model PreorderBooking {
+  id                 String                @id @default(cuid())
+  tenantId           String
+  storeId            String
+  itemId             String
+  planId             String
+  reference          String
+  customerName       String
+  customerPhone      String
+  customerEmail      String?
+  // Storefront-verified customer, when the buyer was signed in.
+  storefrontCustomerId String?
+  // Business Customer whose ledger holds this booking's advances (set on first transfer).
+  customerId         String?
+  quantity           Int
+  currencyCode       String
+  unitPriceMinor     BigInt
+  // Null while shipping is to be set later.
+  unitShippingMinor  BigInt?
+  shippingDueAt      DateTime?
+  termsText          String
+  termsAcceptedAt    DateTime
+  status             PreorderBookingStatus
+  holdExpiresAt      DateTime?
+  approvedAt         DateTime?
+  activatedAt        DateTime?
+  cancelledAt        DateTime?
+  cancelReason       String?
+  cancelledBy        String?
+  refundedAt         DateTime?
+  orderId            String?
+  receiptTokenDigest String                @unique
+  clientRequestId    String
+  payloadHash        String
+  revision           Int                   @default(0)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+  item               PreorderItem          @relation(fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict)
+  plan               PreorderPaymentPlan   @relation(fields: [tenantId, planId], references: [tenantId, id], onDelete: Restrict)
+  payments           PreorderPayment[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, clientRequestId])
+  @@unique([tenantId, reference])
+  @@index([itemId, status])
+  @@index([tenantId, customerPhone, createdAt])
+}
+
+// A merchant-verified transfer: a Customer Ledger receipt restricted to one booking.
+model PreorderPayment {
+  id              String                @id @default(cuid())
+  tenantId        String
+  bookingId       String
+  bookId          String
+  ledgerAccountId String
+  creditEntryId   String                @unique
+  receiptId       String                @unique
+  amountMinor     BigInt
+  appliedMinor    BigInt                @default(0)
+  refundedMinor   BigInt                @default(0)
+  status          PreorderPaymentStatus @default(RESTRICTED)
+  receivedAt      DateTime
+  reference       String?
+  clientCommandId String
+  actorUserId     String
+  createdAt       DateTime              @default(now())
+  booking         PreorderBooking       @relation(fields: [tenantId, bookingId], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, clientCommandId])
+  @@index([bookingId, receivedAt])
+  @@index([ledgerAccountId, status])
+  @@index([tenantId, reference])
+}
+
+// Transfers that match no booking, or arrived after the booking lapsed. Not
+// posted anywhere until assigned.
+model PreorderTransferReview {
+  id              String                       @id @default(cuid())
+  tenantId        String
+  storeId         String
+  itemId          String?
+  bookingId       String?
+  reason          PreorderTransferReviewReason
+  status          PreorderTransferReviewStatus @default(OPEN)
+  amountMinor     BigInt
+  receivedAt      DateTime
+  payerName       String?
+  reference       String?
+  note            String?
+  paymentId       String?
+  clientCommandId String
+  actorUserId     String
+  resolvedAt      DateTime?
+  createdAt       DateTime                     @default(now())
+
+  @@unique([tenantId, clientCommandId])
+  @@index([tenantId, storeId, status, createdAt])
+}
+
+// Shipment progress shown once to every buyer. Append-only history.
+model PreorderShipmentUpdate {
+  id                 String                @id @default(cuid())
+  tenantId           String
+  shipmentId         String
+  stage              PreorderShipmentStage
+  estimatedArrivalAt DateTime?
+  note               String?
+  actorUserId        String
+  createdAt          DateTime              @default(now())
+
+  @@index([tenantId, shipmentId, createdAt])
+}
