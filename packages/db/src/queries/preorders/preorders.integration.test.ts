@@ -1,7 +1,11 @@
 import { expect, setDefaultTimeout, test } from "bun:test"
 import { randomUUID } from "node:crypto"
 import { describeWithServiceCommerceDatabase } from "../acceptance/service-commerce/database"
+import { ensureCustomerLedgerAccount } from "../customer-ledger/accounts"
+import { applyCustomerLedgerCredit } from "../customer-ledger/allocations"
 import { getCustomerFundsReservedInTransaction } from "../customer-ledger/funds-reservations"
+import { recordCustomerLedgerOpening } from "../customer-ledger/opening"
+import { recordCustomerLedgerReceipt } from "../customer-ledger/receipts"
 import { refundCustomerLedgerCredit } from "../customer-ledger/refunds"
 import { createFinanceBook } from "../finance/accounts"
 import { createFinanceShipment } from "../finance/shipments"
@@ -447,6 +451,33 @@ describeWithServiceCommerceDatabase("group preorder bookings", () => {
       )
       expect(lateTransfer.outcome).toBe("REVIEW")
 
+      // Baseline: ordinary held credit with no preorder payments is not reserved.
+      const plain = await db.customer.create({
+        data: { tenantId: actor.tenantId, name: "Walk-in customer" },
+      })
+      const plainAccount = await ensureCustomerLedgerAccount(db, {
+        ...actor,
+        customerId: plain.id,
+        currencyCode: "NGN",
+      })
+      await recordCustomerLedgerReceipt(db, {
+        ...actor,
+        bookId: f.book.id,
+        accountId: plainAccount.id,
+        moneyAccountId: f.bank.id,
+        method: "BANK_TRANSFER",
+        amountMinor: "2500",
+        description: "Ordinary advance",
+        clientCommandId: `plain-${randomUUID()}`,
+      })
+      expect(
+        await db.$transaction((tx) =>
+          getCustomerFundsReservedInTransaction(tx, {
+            accountId: plainAccount.id,
+          }),
+        ),
+      ).toBe(BigInt(0))
+
       // Deposit for Femi: restricted advance, booking becomes active.
       const command = `deposit-${randomUUID()}`
       const transfer = {
@@ -511,7 +542,38 @@ describeWithServiceCommerceDatabase("group preorder bookings", () => {
           reason: "Not allowed outside the preorder",
           effectiveAt: later,
         }),
-      ).rejects.toMatchObject({ code: "CONFLICT" })
+      ).rejects.toMatchObject({
+        code: "CONFLICT",
+        message: expect.stringContaining("reserved"),
+      })
+      // ...nor applied to another charge on the same customer account.
+      const debt = await recordCustomerLedgerOpening(db, {
+        ...actor,
+        bookId: f.book.id,
+        accountId: account.id,
+        clientCommandId: `debt-${randomUUID()}`,
+        direction: "DEBT",
+        amountMinor: "100000",
+        reason: "Unrelated earlier debt",
+      })
+      const debtAccount = await db.customerLedgerAccount.findUniqueOrThrow({
+        where: { id: account.id },
+      })
+      await expect(
+        applyCustomerLedgerCredit(db, {
+          ...actor,
+          bookId: f.book.id,
+          accountId: account.id,
+          clientCommandId: `apply-${randomUUID()}`,
+          expectedRevision: debtAccount.revision.toString(),
+          creditEntryId: payment.creditEntryId,
+          chargeEntryId: debt.id,
+          amountMinor: "1000",
+        }),
+      ).rejects.toMatchObject({
+        code: "CONFLICT",
+        message: expect.stringContaining("reserved"),
+      })
 
       // Minimum counts verified units only: 2 active of minimum 2 → Confirmed.
       const item = await getPreorderItem(
