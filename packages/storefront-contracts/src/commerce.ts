@@ -99,6 +99,14 @@ export type StorefrontCommerceAdapter = {
     }): Promise<CommerceResult>
     account(): Promise<CommerceResult<{ account: StorefrontReviewAccount }>>
   }
+  /**
+   * Group preorders on product pages. Absent in Studio previews and other
+   * adapters; the storefront runtime types the results it reads.
+   */
+  preorders?: {
+    read(itemId: string): Promise<unknown>
+    book(input: unknown): Promise<unknown>
+  }
   /** After WhatsApp OTP: open one of the verified number's own requests by reference. */
   findRequest(input: {
     reference: string

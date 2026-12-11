@@ -32,6 +32,7 @@
     "./features/service": "./src/features/service.tsx",
     "./features/gallery": "./src/features/gallery.tsx",
     "./features/actions": "./src/features/actions.tsx",
+    "./features/preorder": "./src/features/preorder/index.ts",
     "./features/route": "./src/features/route.tsx"
   },
   "dependencies": {
