@@ -5,10 +5,14 @@ import {
   StatusBanner,
 } from "@/components/mobile"
 import { ClassicStaffOnboardingScreen } from "@/components/mobile/appearances/classic/staff-onboarding-screen"
+import {
+  AuthListCard,
+  AuthListRow,
+  AuthRadio,
+} from "@/components/mobile/green-till/auth-list"
 import { AuthFlowScreen } from "@/components/mobile/green-till/auth-screen"
 import { SalesRepExampleStage } from "@/components/mobile/green-till/auth-stage"
 import { formatInternationalPhone } from "@/components/mobile/phone-field"
-import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { useAuthContext } from "@/hooks/use-auth"
 import { getMobileRoleLabel, isInvitedStaffProfile } from "@/lib/mobile-roles"
@@ -239,17 +243,15 @@ export function StaffOnboardingScreen() {
           stage={<SalesRepExampleStage />}
           eyebrow="Staff invitation"
           title="Wrong account"
-          subtitle="This invite must be accepted with the email address or WhatsApp number the business owner added."
         >
-          <ActionButton onPress={() => router.replace("/login")}>
-            Sign in with the invited account
-          </ActionButton>
           <StatusBanner
             icon="TriangleAlert"
             message="This invite must be accepted with the email address or WhatsApp number the business owner added."
-            title="Wrong account"
             tone="warning"
           />
+          <ActionButton onPress={() => router.replace("/login")}>
+            Sign in with the invited account
+          </ActionButton>
         </AuthFlowScreen>
       )
     }
@@ -273,19 +275,22 @@ export function StaffOnboardingScreen() {
           </ActionButton>
         ) : (
           <View className="gap-3">
-            {ageChoices.map((choice) => (
-              <Pressable
-                key={choice.value}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: ageChoice === choice.value }}
-                className="min-h-11 flex-row items-center gap-3 rounded-lg border border-border px-3"
-                onPress={() => setAgeChoice(choice.value)}
-              >
-                <Text className="text-foreground">
-                  {ageChoice === choice.value ? "◉" : "○"} {choice.label}
-                </Text>
-              </Pressable>
-            ))}
+            <View accessibilityRole="radiogroup" accessibilityLabel="Your age">
+              <AuthListCard>
+                {ageChoices.map((choice) => (
+                  <AuthListRow
+                    key={choice.value}
+                    title={choice.label}
+                    accessibilityRole="radio"
+                    selected={ageChoice === choice.value}
+                    control={
+                      <AuthRadio selected={ageChoice === choice.value} />
+                    }
+                    onPress={() => setAgeChoice(choice.value)}
+                  />
+                ))}
+              </AuthListCard>
+            </View>
             {ageChoice === "UNDER_13" ? (
               <Text className="text-sm text-muted-foreground">
                 Staff access is not available to people under 13.

@@ -1,5 +1,9 @@
 import { ActionButton } from "@/components/mobile/action-button"
 import {
+  AuthListCard,
+  AuthListRow,
+} from "@/components/mobile/green-till/auth-list"
+import {
   AuthStagePill,
   GreenTillAuthScreen,
 } from "@/components/mobile/green-till/auth-screen"
@@ -10,8 +14,7 @@ import {
 } from "@/components/mobile/onboarding/onboarding-presentation"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
-import { useColorScheme, useColors } from "@/hooks/use-color"
-import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
+import { useColors } from "@/hooks/use-color"
 import { useEffect, useRef } from "react"
 import { Gesture, GestureDetector } from "react-native-gesture-handler"
 import Animated, {
@@ -28,7 +31,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 const ease = Easing.out(Easing.cubic)
 const SWIPE_DISTANCE = 48
 
-/** 03 Market Preview intro: example cards on the stage, copy and one action. */
 export function ClassicOnboardingScreen({
   stepIndex,
   onContinue,
@@ -71,7 +73,7 @@ export function ClassicOnboardingScreen({
             />
           }
           headerContent={
-            <View className="gap-2">
+            <View className="gap-5">
               <IntroDots index={index} />
               <Animated.View
                 key={`intro-copy-${index}`}
@@ -80,15 +82,15 @@ export function ClassicOnboardingScreen({
                   .easing(ease)
                   .withInitialValues({ transform: [{ translateY: 12 }] })
                   .reduceMotion(ReduceMotion.System)}
-                style={{ gap: 4 }}
+                style={{ gap: 8 }}
               >
                 <Text
                   accessibilityRole="header"
-                  className="text-[23px] font-extrabold tracking-tight [-rn-line-height:28] text-foreground"
+                  className="text-[30px] font-bold [-rn-line-height:36] text-foreground"
                 >
                   {step.title}
                 </Text>
-                <Text className="text-xs [-rn-line-height:22] text-muted-foreground">
+                <Text className="text-base [-rn-line-height:22] text-muted-foreground">
                   {step.body}
                 </Text>
               </Animated.View>
@@ -99,7 +101,7 @@ export function ClassicOnboardingScreen({
               style={{
                 backgroundColor: colors.background,
                 paddingBottom: Math.max(insets.bottom, 12) + 8,
-                paddingHorizontal: 18,
+                paddingHorizontal: 22,
                 paddingTop: 12,
               }}
             >
@@ -109,7 +111,16 @@ export function ClassicOnboardingScreen({
             </View>
           }
         >
-          {null}
+          <AuthListCard flat>
+            {step.tasks.map((task) => (
+              <AuthListRow
+                key={task.label}
+                icon={task.icon}
+                tint="sky"
+                title={task.label}
+              />
+            ))}
+          </AuthListCard>
         </GreenTillAuthScreen>
       </View>
     </GestureDetector>
@@ -131,17 +142,15 @@ function IntroDots({ index }: { index: number }) {
 }
 
 function IntroDot({ active }: { active: boolean }) {
-  const { colorScheme } = useColorScheme()
   const colors = useColors()
   const reduceMotion = useReducedMotion()
-  const gold = GREEN_TILL_THEME[colorScheme].gold
   const style = useAnimatedStyle(() => ({
     width: reduceMotion
       ? active
         ? 22
         : 7
       : withTiming(active ? 22 : 7, { duration: 240, easing: ease }),
-    backgroundColor: active ? gold : colors.border,
+    backgroundColor: active ? colors.primary : colors.border,
   }))
   return <Animated.View style={[{ height: 7, borderRadius: 7 }, style]} />
 }

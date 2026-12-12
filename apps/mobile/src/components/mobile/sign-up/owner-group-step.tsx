@@ -2,8 +2,10 @@ import { AuthMethodButton } from "@/components/mobile/auth-header"
 import { Icon } from "@/components/ui/icon"
 import { Modal, useModal } from "@/components/ui/modal"
 import { Pressable } from "@/components/ui/pressable"
+import { Text } from "@/components/ui/text"
 import { useColorScheme } from "@/hooks/use-color"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
+import { LAGOON_FONTS } from "@/lib/design-foundation"
 import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
 import { getPlan } from "@/lib/retail-ops-subscription"
 import { findBusinessType } from "@ewatrade/utils/business-types"
@@ -15,7 +17,6 @@ import { moveOwnerBusinessType } from "@ewatrade/utils/owner-signup"
 import { normalizeStoreLink } from "@ewatrade/utils/store-link"
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet"
 import { useEffect, useRef, useState } from "react"
-import { Text } from "react-native"
 import { Animated, PanResponder, TextInput, View } from "react-native"
 import { useReducedMotion } from "react-native-reanimated"
 import { BusinessTypeAvatar } from "./business-type-avatar"
@@ -305,7 +306,7 @@ export function OwnerGroupStep({
                       backgroundColor: colors.card,
                       color: colors.foreground,
                       fontSize: 16,
-                      fontWeight: "600",
+                      fontFamily: LAGOON_FONTS.action,
                     }}
                   />
                   <StoreLinkField

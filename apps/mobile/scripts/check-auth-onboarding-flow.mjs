@@ -229,10 +229,13 @@ const CONTRACTS = [
       "src/components/mobile/sign-up/owner-store-step.tsx",
     ),
     markers: [
-      "I sell",
+      "I sell goods",
       "I offer services",
-      "I sell and offer services",
-      "CurrentLocationCard",
+      "I sell goods and offer services",
+      'key: "addressLine1"',
+      'key: "city"',
+      'key: "region"',
+      "onChange({ [key]: value })",
       "CountrySelect",
       "CurrencySelector",
       "maxLength={280}",
@@ -259,7 +262,12 @@ const CONTRACTS = [
   },
   {
     file: FILES.verificationResend,
-    markers: ['accessibilityLabel="Resend code"'],
+    markers: [
+      'action: "Resend code"',
+      'action: "Refresh code"',
+      "accessibilityLabel={copy.action}",
+      'accessibilityRole="button"',
+    ],
     reason: "OTP resend must remain accessible",
   },
   {

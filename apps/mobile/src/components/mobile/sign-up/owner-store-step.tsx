@@ -3,9 +3,11 @@ import { CurrencySelector } from "@/components/mobile/currency-selector"
 import { Icon, type IconKeys } from "@/components/ui/icon"
 import { Modal, useModal } from "@/components/ui/modal"
 import { Pressable } from "@/components/ui/pressable"
+import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useColorScheme } from "@/hooks/use-color"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
+import { lagoonTextStyle } from "@/lib/design-foundation"
 import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
 import { OPERATING_CURRENCIES } from "@ewatrade/utils"
 import type { BusinessOperatingModel } from "@ewatrade/utils/business-profiles"
@@ -16,7 +18,6 @@ import type {
   OwnerSetupDraft,
 } from "@ewatrade/utils/owner-signup"
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet"
-import { Text } from "react-native"
 import { TextInput } from "react-native"
 import { BusinessTypeAvatar } from "./business-type-avatar"
 import { useOwnerSignupColors } from "./owner-signup-frame"
@@ -72,6 +73,7 @@ export function OwnerStoreStep({
     )
     .join(" + ")
   const input = {
+    ...lagoonTextStyle(),
     minHeight: 48,
     borderRadius: 14,
     borderWidth: 1.5,

@@ -25,9 +25,7 @@ export function ClassicVerifyEmailScreen({
             : "Email verification"
       }
       title={
-        previewQaCode
-          ? `Use ${previewQaCode} to sign in`
-          : "Enter the code we sent"
+        previewQaCode ? `Use ${previewQaCode} to sign in` : "Enter your code"
       }
       subtitle={
         previewQaCode ? (
@@ -43,20 +41,20 @@ export function ClassicVerifyEmailScreen({
         channel === "whatsapp" ? "Use another number" : "Use another email"
       }
       stageCollapsed={Boolean(previewQaCode)}
-      stage={<VerifyStage email={email} channel={channel} />}
+      stage={<VerifyStage channel={channel} />}
       testID="green-gate-verify"
     >
-      <View className="-mb-1 gap-2.5">
+      <View className="gap-3">
         {otp}
         {resend}
       </View>
       {keypad}
       <Pressable
         accessibilityRole="button"
-        className="-mt-2 min-h-11 items-center justify-center"
+        className="min-h-12 items-center justify-center"
         href={authEntryHref}
       >
-        <Text className="text-xs font-extrabold [-rn-line-height:22] text-primary">
+        <Text className="text-base font-semibold [-rn-line-height:22] text-primary">
           {channel === "whatsapp" ? "Use another number" : "Use another email"}
         </Text>
       </Pressable>

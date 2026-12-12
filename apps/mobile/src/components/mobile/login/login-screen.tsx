@@ -51,7 +51,7 @@ const methodFieldEnter = FadeIn.duration(170)
   .reduceMotion(ReduceMotion.System)
 const methodFieldExit = FadeOut.duration(85).reduceMotion(ReduceMotion.System)
 const primaryActionGap = 20
-const dividerSpacing = "gap-2.5"
+const dividerSpacing = "gap-4"
 
 export function LoginScreen() {
   const router = useRouter()
@@ -331,7 +331,7 @@ export function LoginScreen() {
                     ? "Send WhatsApp code"
                     : usePassword
                       ? "Sign in with password"
-                      : "Get login code"}
+                      : "Send login code"}
                 </AuthActionButton>
               </Animated.View>
             </View>
@@ -377,7 +377,7 @@ export function LoginScreen() {
             </Animated.View>
           </View>
           {error ? (
-            <View className="mt-2">
+            <View className="mt-1">
               <StatusBanner
                 icon="TriangleAlert"
                 message={error}

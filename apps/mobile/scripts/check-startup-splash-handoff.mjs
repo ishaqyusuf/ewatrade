@@ -80,14 +80,15 @@ if (!splashSurface.includes("ClassicStartupSplash"))
 for (const marker of [
   "GREEN_TILL_THEME[colorScheme]",
   "<BrandMark",
-  "<BrandWordmark reverse",
-  "RadialGradient",
-  'style="light"',
-  "COME. TRADE. TOGETHER.",
+  "<BrandWordmark reverse={dark}",
+  "<LagoonStage",
+  "ActivityIndicator",
+  'style={dark ? "light" : "dark"}',
+  "Come. Trade. Together.",
   'testID="startup-access-retry"',
 ]) {
   if (!classicSplash.includes(marker))
-    failures.push(`Green Gate splash is missing ${marker}`)
+    failures.push(`Lagoon splash is missing ${marker}`)
 }
 if (
   !indexRoute.includes("startupAccessFailureState(accessProfile.error)") ||

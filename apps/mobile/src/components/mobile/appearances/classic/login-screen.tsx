@@ -8,8 +8,7 @@ export function ClassicLoginScreen({
 }: LoginPresentationProps) {
   return (
     <GreenTillAuthScreen
-      eyebrow="Welcome back"
-      title="Sign in to your business"
+      title="Sign in"
       actions={actions}
       spacing="dimmed"
       testID="green-gate-login"

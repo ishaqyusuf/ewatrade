@@ -1,10 +1,6 @@
-import {
-  AuthActionButton,
-  AuthBrandHeader,
-  MobileScreen,
-  StatusBanner,
-} from "@/components/mobile"
+import { AuthActionButton, StatusBanner } from "@/components/mobile"
 import { FormField } from "@/components/mobile/form-field"
+import { AuthFlowScreen } from "@/components/mobile/green-till/auth-screen"
 import { PhoneField } from "@/components/mobile/phone-field"
 import { savePendingOnboarding } from "@/lib/onboarding-continuation-store"
 import { startNativeSignup } from "@/lib/onboarding-web-client"
@@ -43,11 +39,10 @@ export function SignupStartScreen() {
     },
   })
   return (
-    <MobileScreen contentClassName="gap-5">
-      <AuthBrandHeader
-        title="Create your store"
-        subtitle="Start free. We’ll email you a link to confirm it’s you, then you can set up your business."
-      />
+    <AuthFlowScreen
+      title="Create your store"
+      subtitle="Start free. We’ll email you a link to confirm it’s you, then you can set up your business."
+    >
       <FormField
         label="Your full name"
         value={fullName}
@@ -102,6 +97,6 @@ export function SignupStartScreen() {
       >
         I already have an account
       </AuthActionButton>
-    </MobileScreen>
+    </AuthFlowScreen>
   )
 }

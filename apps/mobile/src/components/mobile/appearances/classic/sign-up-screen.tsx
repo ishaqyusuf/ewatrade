@@ -63,6 +63,7 @@ export function ClassicSignUpCategories({
           selected={selectedKey === profile.key}
           testID={`business-profile-${profile.key}`}
           title={profile.title}
+          subtitle={mobileCatalogSystemCopy(profile.description)}
         />
       ))}
     </AuthListCard>

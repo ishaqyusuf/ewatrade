@@ -37,7 +37,7 @@ const requiredMarkers = [
       '"-translate-y-[2px] flex-row items-center justify-center gap-2"',
       "[-rn-include-font-padding:false]",
       "[-rn-text-align-vertical:center]",
-      "[-rn-line-height:20]",
+      'largeTextLayout ? "[-rn-line-height:28]" : "[-rn-line-height:22]"',
     ],
   },
   {

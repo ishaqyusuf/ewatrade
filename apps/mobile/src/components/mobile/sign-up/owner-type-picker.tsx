@@ -3,6 +3,7 @@ import { FormField } from "@/components/mobile/form-field"
 import { Icon } from "@/components/ui/icon"
 import { Modal, useModal } from "@/components/ui/modal"
 import { Pressable } from "@/components/ui/pressable"
+import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
 import {
@@ -14,7 +15,6 @@ import {
 import { rankBySearch } from "@ewatrade/utils/search-rank"
 import { BottomSheetView } from "@gorhom/bottom-sheet"
 import { useEffect, useMemo, useRef } from "react"
-import { Text } from "react-native"
 import { type View as NativeView, ScrollView } from "react-native"
 import { BusinessTypeAvatar } from "./business-type-avatar"
 import {

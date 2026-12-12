@@ -14,9 +14,6 @@ import {
 } from "@/components/mobile/qa-phone-entry-picker"
 import { QaQuickFillButton } from "@/components/mobile/qa-quick-fill-button"
 import { StatusBanner } from "@/components/mobile/status-banner"
-import { WhatsAppMark } from "@/components/mobile/whatsapp-mark"
-import { Pressable } from "@/components/ui/pressable"
-import { Text as QaPhoneText } from "@/components/ui/text"
 import { Text } from "@/components/ui/text"
 import { Toast } from "@/components/ui/toast"
 import { View } from "@/components/ui/view"
@@ -35,6 +32,7 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { useRouter } from "expo-router"
 import { useState } from "react"
 import type { ApprovedNativeOnboarding } from "../onboarding/onboarding-continuation-screen"
+import { SetupChoice } from "./sign-up-choice"
 import { SignupLegalChoices } from "./signup-legal-choices"
 import { StoreLinkField } from "./store-link-field"
 
@@ -276,7 +274,7 @@ export function OwnerAccountScreen({
           />
           {!continuation ? (
             <View style={{ gap: 8 }}>
-              <Text className="text-xs font-bold text-foreground">
+              <Text className="text-base font-semibold text-foreground">
                 Connect with
               </Text>
               <View
@@ -290,24 +288,17 @@ export function OwnerAccountScreen({
                       item.value !== "whatsapp" || whatsapp.data?.enabled,
                   )
                   .map((item) => (
-                    <Pressable
+                    <SetupChoice
                       key={item.value}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: choice === item.value }}
+                      label={item.label}
+                      selected={choice === item.value}
                       disabled={busy}
+                      whatsapp={item.value === "whatsapp"}
                       onPress={() => {
                         setConnectWith(item.value)
                         setError(null)
                       }}
-                      className={`min-h-11 flex-row items-center justify-center gap-1.5 rounded-full border px-3.5 ${choice === item.value ? "border-primary bg-primary/10" : "border-border bg-card"}`}
-                    >
-                      {item.value === "whatsapp" ? (
-                        <WhatsAppMark size={16} />
-                      ) : null}
-                      <Text className="text-xs font-semibold text-foreground">
-                        {item.label}
-                      </Text>
-                    </Pressable>
+                    />
                   ))}
               </View>
             </View>
@@ -336,9 +327,9 @@ export function OwnerAccountScreen({
                 />
               )}
               {qaPhone && useWhatsApp ? (
-                <QaPhoneText className="rounded-xl border border-border p-4">
+                <Text className="rounded-xl border border-border p-4">
                   {qaPhone.phone}
-                </QaPhoneText>
+                </Text>
               ) : (
                 <PhoneField
                   label="WhatsApp number"
@@ -354,7 +345,7 @@ export function OwnerAccountScreen({
           ) : null}
           {choice === "both" && whatsapp.data?.enabled ? (
             <View style={{ gap: 8 }}>
-              <Text className="text-xs font-bold text-foreground">
+              <Text className="text-base font-semibold text-foreground">
                 Send my code by
               </Text>
               <View
@@ -366,24 +357,17 @@ export function OwnerAccountScreen({
                   { value: true, label: "WhatsApp" },
                   { value: false, label: "Email" },
                 ].map((item) => (
-                  <Pressable
+                  <SetupChoice
                     key={item.label}
-                    accessibilityRole="radio"
-                    accessibilityState={{
-                      checked: codeByWhatsApp === item.value,
-                    }}
+                    label={item.label}
+                    selected={codeByWhatsApp === item.value}
                     disabled={busy}
+                    whatsapp={item.value}
                     onPress={() => {
                       setCodeByWhatsApp(item.value)
                       setError(null)
                     }}
-                    className={`min-h-11 flex-row items-center justify-center gap-1.5 rounded-full border px-3.5 ${codeByWhatsApp === item.value ? "border-primary bg-primary/10" : "border-border bg-card"}`}
-                  >
-                    {item.value ? <WhatsAppMark size={16} /> : null}
-                    <Text className="text-xs font-semibold text-foreground">
-                      {item.label}
-                    </Text>
-                  </Pressable>
+                  />
                 ))}
               </View>
             </View>
@@ -391,25 +375,22 @@ export function OwnerAccountScreen({
         </View>
         <View className="gap-2.5">
           <View className="gap-2">
-            <Text className="text-xs font-bold text-foreground">Your age</Text>
+            <Text className="text-base font-semibold text-foreground">
+              Your age
+            </Text>
             <View
               accessibilityRole="radiogroup"
               accessibilityLabel="Your age"
               className={largeText ? "gap-2" : "flex-row flex-wrap gap-2"}
             >
               {ages.map((item) => (
-                <Pressable
+                <SetupChoice
                   key={item.key}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: age === item.key }}
-                  className={`min-h-11 justify-center rounded-full border px-3.5 ${age === item.key ? "border-primary bg-primary/10" : "border-border bg-card"}`}
+                  label={item.label}
+                  selected={age === item.key}
                   disabled={busy}
                   onPress={() => setAge(item.key)}
-                >
-                  <Text className="text-xs font-semibold text-foreground">
-                    {item.label}
-                  </Text>
-                </Pressable>
+                />
               ))}
             </View>
           </View>

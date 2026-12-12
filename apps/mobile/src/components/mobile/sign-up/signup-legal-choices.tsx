@@ -1,3 +1,4 @@
+import { AuthCheckbox } from "@/components/mobile/green-till/auth-list"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
@@ -77,24 +78,25 @@ export function SignupLegalChoices({
           <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: acceptedTerms }}
-            className="min-h-11 justify-center"
+            className="min-h-12 flex-row items-center gap-3"
             onPress={() => onAcceptedTermsChange(!acceptedTerms)}
           >
-            <Text className="text-foreground">
-              {acceptedTerms ? "☑" : "☐"} I agree to the Terms of Service.
+            <AuthCheckbox checked={acceptedTerms} />
+            <Text className="flex-1 text-foreground">
+              I agree to the Terms of Service.
             </Text>
           </Pressable>
           <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: acknowledgedPrivacyNotice }}
-            className="min-h-11 justify-center"
+            className="min-h-12 flex-row items-center gap-3"
             onPress={() =>
               onAcknowledgedPrivacyNoticeChange(!acknowledgedPrivacyNotice)
             }
           >
-            <Text className="text-foreground">
-              {acknowledgedPrivacyNotice ? "☑" : "☐"} I acknowledge the Privacy
-              Notice.
+            <AuthCheckbox checked={acknowledgedPrivacyNotice} />
+            <Text className="flex-1 text-foreground">
+              I acknowledge the Privacy Notice.
             </Text>
           </Pressable>
           <Text className="text-xs [-rn-line-height:22] text-muted-foreground">
