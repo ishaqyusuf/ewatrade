@@ -1,4 +1,38 @@
 import type { IconKeys } from "@/components/ui/icon"
+import { LAGOON } from "./brand-theme"
+
+export const LAGOON_FONTS = {
+  body: "DMSans480",
+  row: "DMSans580",
+  action: "DMSans650",
+  heading: "DMSans680",
+} as const
+
+// Native letterSpacing is in points. Apply the design's em ratio to the
+// resolved size, including overrides from the surrounding control.
+export function lagoonTextStyle(size = 16, weight: number | string = 400) {
+  const numeric = weight === "bold" ? 700 : Number(weight)
+  const face = (fontFamily: string, em: number) => ({
+    fontFamily,
+    letterSpacing: size * em,
+  })
+  if (size >= 48 && numeric >= 600) return face(LAGOON_FONTS.action, -0.055)
+  if (size >= 21 && numeric >= 600) {
+    return face(LAGOON_FONTS.heading, size >= 30 ? -0.05 : -0.047)
+  }
+  if (numeric === 680 || numeric >= 800)
+    return face(LAGOON_FONTS.heading, -0.022)
+  if (numeric >= 600) return face(LAGOON_FONTS.action, -0.022)
+  if (numeric >= 500) return face(LAGOON_FONTS.row, -0.015)
+  return face(LAGOON_FONTS.body, -0.012)
+}
+
+export const LAGOON_MOTION = {
+  enterMs: 210,
+  returnMs: 160,
+  enterOffset: 8,
+  loadingPulseMs: 1200,
+} as const
 
 // Stable identity colors, independent of business status and theme.
 export const MOBILE_ACCOUNT_AVATAR_TOKENS = {
@@ -15,14 +49,14 @@ export const MOBILE_ACCOUNT_AVATAR_TOKENS = {
 } as const
 
 export const MOBILE_OPERATIONAL_BOTTOM_TAB_TOKENS = {
-  activeForeground: "#FFFFFF",
-  centerAccent: "#F2A51A",
-  centerForeground: "#141B2B",
-  centerSurface: "#FAFBFF",
-  darkBorder: "rgba(255, 255, 255, 0.10)",
-  inactiveForeground: "#99A2B6",
-  shadow: "#000000",
-  surface: "#161C2B",
+  activeForeground: LAGOON.dark.blue,
+  centerAccent: LAGOON.dark.blue,
+  centerForeground: LAGOON.dark.onBlue,
+  centerSurface: LAGOON.dark.paper,
+  darkBorder: LAGOON.dark.line,
+  inactiveForeground: LAGOON.dark.muted,
+  shadow: LAGOON.light.ink,
+  surface: LAGOON.dark.paper,
 } as const
 
 export const MOBILE_DESIGN_FOUNDATION = {
@@ -65,11 +99,11 @@ export const MOBILE_DESIGN_FOUNDATION = {
     warning: "TriangleAlert" satisfies IconKeys,
   },
   layout: {
-    compactCardRadiusClass: "rounded-2xl",
+    compactCardRadiusClass: "rounded-[14px]",
     floatingControlRadiusClass: "rounded-full",
     formGapClass: "gap-4",
-    iconButtonSizeClass: "h-11 w-11",
-    minimumTapTargetClass: "min-h-11",
+    iconButtonSizeClass: "h-[48px] w-[48px]",
+    minimumTapTargetClass: "min-h-[48px]",
     screenGapClass: "gap-5",
   },
 } as const

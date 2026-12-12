@@ -218,8 +218,8 @@ const Smartphone = hugeIcon("SmartPhone01Icon")
 // type T = IconProps['strokeWidth']
 const iconSizes = {
   xs: 12,
-  sm: 16,
-  base: 20,
+  sm: 17,
+  base: 24,
   md: 24,
   lg: 28,
   xl: 32,
@@ -286,7 +286,7 @@ function IconImpl({
   if (sizestr?.startsWith("[")) {
     sizestr = sizestr.replace(/[\[\]px]/g, "")
   }
-  sizestr = iconSizes[sizestr] || sizestr || iconSizes?.base
+  sizestr = iconSizes[sizestr] || sizestr
 
   props.size = +sizestr || props.size
   if (!IconComponent)
@@ -306,7 +306,7 @@ function IconImpl({
 function IconRoot({
   // as: IconComponent,
   className,
-  size = "size-base",
+  size = iconSizes.base,
 
   ...props
 }: IconProps) {

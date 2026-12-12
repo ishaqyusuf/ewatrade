@@ -1,14 +1,9 @@
-import {
-  STEP_MOTION,
-  type StepDirection,
-  stepDirection,
-  stepEnterOffset,
-} from "@/lib/step-motion"
+import { LAGOON_MOTION } from "@/lib/design-foundation"
+import { type StepDirection, stepDirection } from "@/lib/step-motion"
 import { type ReactNode, useMemo, useRef } from "react"
 import type { StyleProp, ViewStyle } from "react-native"
 import Animated, {
   Easing,
-  FadeIn,
   FadeInLeft,
   FadeInRight,
   FadeOut,
@@ -49,28 +44,30 @@ export function StepTransition<T extends string | number>({
   }
   const enter = explicit ?? remembered.current
   const entering = useMemo(() => {
-    if (enter === "none") return undefined
-    if (reduceMotion)
-      return FadeIn.duration(STEP_MOTION.reducedEnterMs).reduceMotion(
-        ReduceMotion.Never,
-      )
-    return (enter === "forward" ? FadeInRight : FadeInLeft)
-      .duration(STEP_MOTION.enterMs)
-      .delay(STEP_MOTION.enterDelayMs)
+    if (reduceMotion || enter === "none") return undefined
+    const forward = enter === "forward"
+    return (forward ? FadeInRight : FadeInLeft)
+      .duration(forward ? LAGOON_MOTION.enterMs : LAGOON_MOTION.returnMs)
       .easing(Easing.out(Easing.cubic))
       .withInitialValues({
         opacity: 0,
-        transform: [{ translateX: stepEnterOffset(enter, false) }],
+        transform: [
+          {
+            translateX: forward
+              ? LAGOON_MOTION.enterOffset
+              : -LAGOON_MOTION.enterOffset,
+          },
+        ],
       })
       .reduceMotion(ReduceMotion.System)
   }, [enter, reduceMotion])
   const exiting = useMemo(
     () =>
-      FadeOut.duration(
-        reduceMotion ? STEP_MOTION.reducedExitMs : STEP_MOTION.exitMs,
-      )
-        .easing(Easing.in(Easing.quad))
-        .reduceMotion(ReduceMotion.Never),
+      reduceMotion
+        ? undefined
+        : FadeOut.duration(LAGOON_MOTION.returnMs)
+            .easing(Easing.out(Easing.cubic))
+            .reduceMotion(ReduceMotion.System),
     [reduceMotion],
   )
   return (

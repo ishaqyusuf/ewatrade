@@ -8,6 +8,7 @@ import {
   type PressableProps as BasePressableProps,
   Platform,
 } from "react-native"
+import { useReducedMotion } from "react-native-reanimated"
 
 type Props = BasePressableProps & {
   href?: LinkProps["href"]
@@ -17,7 +18,6 @@ type Props = BasePressableProps & {
   rippleColor?: keyof ReturnType<typeof useColors>
   rippleOpacity?: number
   transition?: boolean
-  // onPress?: (event: GestureResponderEvent) => void;
 }
 
 export function Pressable({
@@ -34,6 +34,7 @@ export function Pressable({
   transition,
   ...props
 }: Props) {
+  const reduceMotion = useReducedMotion()
   const router = useRouter()
   const colors = useColors()
   return (
@@ -42,7 +43,9 @@ export function Pressable({
         !allowOverflow ? "overflow-hidden" : undefined,
         className,
         !props.disabled && transition
-          ? "active:scale-[0.98] transition-all"
+          ? reduceMotion
+            ? "active:opacity-[0.66]"
+            : "active:opacity-[0.66] active:scale-[0.98] transition-all ease-out duration-[160ms] active:duration-[120ms]"
           : undefined,
       )}
       onPress={(event) => {
@@ -58,7 +61,6 @@ export function Pressable({
                 colors?.[rippleColor || "primary"],
                 rippleOpacity,
               ),
-              // color: "red",
               foreground: true,
               ...android_ripple,
             }

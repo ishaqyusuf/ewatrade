@@ -1,4 +1,5 @@
 import { CONTENT_MOTION, itemRevealDelay } from "@/lib/content-motion"
+import { LAGOON_MOTION } from "@/lib/design-foundation"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import Animated, {
   Easing,
@@ -9,16 +10,16 @@ import Animated, {
 
 const easeOut = Easing.out(Easing.cubic)
 
-export const contentEnter = FadeIn.duration(CONTENT_MOTION.enterMs)
+export const contentEnter = FadeIn.duration(LAGOON_MOTION.enterMs)
   .easing(easeOut)
   .reduceMotion(ReduceMotion.System)
 
 export function itemEnter(index: number) {
-  return FadeInDown.duration(CONTENT_MOTION.itemEnterMs)
+  return FadeInDown.duration(LAGOON_MOTION.enterMs)
     .delay(itemRevealDelay(index))
     .easing(easeOut)
     .withInitialValues({
-      transform: [{ translateY: CONTENT_MOTION.itemOffsetY }],
+      transform: [{ translateY: LAGOON_MOTION.enterOffset }],
     })
     .reduceMotion(ReduceMotion.System)
 }

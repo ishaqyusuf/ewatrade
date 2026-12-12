@@ -6,7 +6,7 @@ import { Platform } from "react-native"
 
 const buttonVariants = cva(
   cn(
-    "group shrink-0 flex-row items-center justify-center gap-2 rounded-md shadow-none",
+    "group shrink-0 flex-row items-center justify-center gap-2 rounded-[18px] shadow-none",
     Platform.select({
       web: "aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive whitespace-nowrap outline-none transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
     }),
@@ -42,18 +42,18 @@ const buttonVariants = cva(
       },
       size: {
         default: cn(
-          "h-10 px-4 py-2 sm:h-9",
+          "min-h-[55px] px-[16px] py-[12px]",
           Platform.select({ web: "has-[>svg]:px-3" }),
         ),
         sm: cn(
-          "h-9 gap-1.5 rounded-md px-3 sm:h-8",
+          "min-h-[48px] gap-[8px] px-[12px]",
           Platform.select({ web: "has-[>svg]:px-2.5" }),
         ),
         lg: cn(
-          "h-11 rounded-md px-6 sm:h-10",
+          "min-h-[55px] px-[24px] py-[12px]",
           Platform.select({ web: "has-[>svg]:px-4" }),
         ),
-        icon: "h-10 w-10 sm:h-9 sm:w-9",
+        icon: "h-[48px] w-[48px] rounded-full",
       },
     },
     defaultVariants: {
@@ -65,7 +65,7 @@ const buttonVariants = cva(
 
 const buttonTextVariants = cva(
   cn(
-    "text-sm font-medium text-foreground",
+    "text-base font-bold text-foreground",
     Platform.select({ web: "pointer-events-none transition-colors" }),
   ),
   {
@@ -109,7 +109,7 @@ function Button({ className, variant, size, ...props }: ButtonProps) {
     <TextClassContext.Provider value={buttonTextVariants({ variant, size })}>
       <Pressable
         className={cn(
-          props.disabled && "opacity-50",
+          props.disabled && "opacity-[0.36]",
           buttonVariants({ variant, size }),
           className,
         )}

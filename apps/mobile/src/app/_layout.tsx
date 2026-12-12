@@ -82,6 +82,10 @@ SplashScreen.preventAutoHideAsync()
 function RootLayout() {
   const [themeReady, setThemeReady] = useState(false)
   const [loaded, error] = useFonts({
+    DMSans480: require("../../assets/fonts/DMSans480.ttf"),
+    DMSans580: require("../../assets/fonts/DMSans580.ttf"),
+    DMSans650: require("../../assets/fonts/DMSans650.ttf"),
+    DMSans680: require("../../assets/fonts/DMSans680.ttf"),
     SpaceMono: require("../../assets/fonts/SpaceMono-Regular.ttf"),
     ...FontAwesome.font,
   })

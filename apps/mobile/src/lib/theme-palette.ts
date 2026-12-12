@@ -1,54 +1,34 @@
-import { BRAND_THEME } from "./brand-theme"
+import { BRAND_THEME, LAGOON, type LagoonPalette } from "./brand-theme"
 import { GREEN_TILL_THEME } from "./green-till-theme"
 
-// Pure palette: no React Native imports, so bun tests can read it.
+function statusColors(p: LagoonPalette) {
+  return {
+    success: p.ok,
+    successForeground: p.paper,
+    warn: p.partial,
+    warnForeground: p.paper,
+    destructive: p.due,
+    destructiveForeground: p.paper,
+    overlay: LAGOON.fixed.scrim,
+    skeleton: p.wash,
+    radius: "18px",
+    chart2: p.ok,
+    chart3: p.partial,
+    chart4: p.ink,
+    chart5: p.due,
+  }
+}
+
 export const THEME = {
   light: {
-    success: "rgb(22, 163, 74)",
-    successForeground: "rgb(240, 253, 244)",
-
-    warn: "rgb(217, 119, 6)",
-    warnForeground: "rgb(255, 247, 237)",
-
-    destructive: "rgb(185, 28, 28)",
-    destructiveForeground: "rgb(254, 242, 242)",
-
-    overlay: "rgba(0, 0, 0, 0.48)",
-
-    skeleton: "rgb(222, 228, 238)",
-    skeletonHighlight: "rgba(255, 255, 255, 0.75)",
-
-    radius: "0.65rem",
-
-    chart2: "rgb(13, 148, 136)",
-    chart3: "rgb(217, 119, 6)",
-    chart4: "rgb(31, 41, 55)",
-    chart5: "rgb(225, 29, 72)",
     ...BRAND_THEME.light,
+    ...statusColors(LAGOON.light),
+    skeletonHighlight: "rgba(255, 255, 255, 0.75)",
   },
-
   dark: {
-    success: "rgb(34, 197, 94)",
-    successForeground: "rgb(236, 253, 245)",
-
-    warn: "rgb(245, 158, 11)",
-    warnForeground: "rgb(255, 251, 235)",
-
-    destructive: "rgb(220, 38, 38)",
-    destructiveForeground: "rgb(254, 242, 242)",
-
-    overlay: "rgba(0, 0, 0, 0.68)",
-
-    skeleton: "rgb(34, 42, 56)",
-    skeletonHighlight: "rgba(255, 255, 255, 0.08)",
-
-    radius: "0.65rem",
-
-    chart2: "rgb(34, 197, 94)",
-    chart3: "rgb(251, 191, 36)",
-    chart4: "rgb(115, 115, 115)",
-    chart5: "rgb(244, 63, 94)",
     ...BRAND_THEME.dark,
+    ...statusColors(LAGOON.dark),
+    skeletonHighlight: "rgba(255, 255, 255, 0.08)",
   },
 }
 
@@ -82,6 +62,7 @@ export function themeColorVars(colorScheme: ColorScheme) {
     "--popover-foreground": colors.popoverForeground,
     "--primary": colors.primary,
     "--primary-foreground": colors.primaryForeground,
+    "--radius": colors.radius,
     "--ring": colors.ring,
     "--secondary": colors.secondary,
     "--secondary-foreground": colors.secondaryForeground,

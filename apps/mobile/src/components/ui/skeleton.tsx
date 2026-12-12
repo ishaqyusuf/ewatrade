@@ -1,4 +1,5 @@
 import { useColors } from "@/hooks/use-color"
+import { LAGOON_MOTION } from "@/lib/design-foundation"
 import { cn } from "@/lib/utils"
 import { LinearGradient } from "expo-linear-gradient"
 import {
@@ -22,7 +23,7 @@ import Animated, {
 } from "react-native-reanimated"
 import { View as ClassView } from "./view"
 
-const SWEEP_MS = 1300
+const SWEEP_MS = LAGOON_MOTION.loadingPulseMs
 
 const SweepContext = createContext<SharedValue<number> | null>(null)
 

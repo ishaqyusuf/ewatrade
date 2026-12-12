@@ -50,7 +50,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  /* Green Till (DESIGN-SYSTEM.md): gold create/sell accent, ink CTA, tints. */
+  /* Legacy role names resolve to Lagoon action and status colors. */
   --color-gold: var(--gold);
   --color-gold-foreground: var(--gold-foreground);
   --color-ink: var(--ink);
@@ -69,124 +69,126 @@
 
 @layer base {
   :root {
-    --radius: 0.65rem;
+    --radius: 18px;
 
-    --background: #F1F4F9;
-    --foreground: #141B2B;
+    --background: #ffffff;
+    --foreground: #151733;
 
-    --card: #FFFFFF;
-    --card-foreground: #141B2B;
+    --card: #ffffff;
+    --card-foreground: #151733;
 
-    --popover: #FFFFFF;
-    --popover-foreground: #141B2B;
+    --popover: #ffffff;
+    --popover-foreground: #151733;
 
-    --primary: #3D50C4;
-    --primary-foreground: #FFFFFF;
+    --primary: #344ae2;
+    --primary-foreground: #ffffff;
 
-    --success: rgb(22, 163, 74);
-    --success-foreground: rgb(240, 253, 244);
+    --success: #087859;
+    --success-foreground: #ffffff;
 
-    --warn: rgb(217, 119, 6);
-    --warn-foreground: rgb(255, 247, 237);
+    --warn: #a25706;
+    --warn-foreground: #ffffff;
 
-    --secondary: #E8ECFA;
-    --secondary-foreground: #141B2B;
+    --secondary: #edf0ff;
+    --secondary-foreground: #151733;
 
-    --muted: #E8EDF5;
-    --muted-foreground: #586378;
+    --muted: #f2f3f8;
+    --muted-foreground: #646579;
 
-    --accent: #E8ECFA;
-    --accent-foreground: #3D50C4;
+    --accent: #edf0ff;
+    --accent-foreground: #344ae2;
 
-    --destructive: rgb(185, 28, 28);
-    --destructive-foreground: rgb(254, 242, 242);
+    --destructive: #ba3b2e;
+    --destructive-foreground: #ffffff;
 
-    --border: #DDE3EE;
-    --input: #E8EDF5;
-    --overlay: rgba(0, 0, 0, 0.48);
-    --ring: #3D50C4;
+    --border: #e8e8ee;
+    --input: #f2f3f8;
+    --overlay: #070B295E;
+    --ring: #344ae2;
 
-    --chart-1: #3D50C4;
-    --chart-2: rgb(13, 148, 136);
-    --chart-3: rgb(217, 119, 6);
-    --chart-4: rgb(31, 41, 55);
-    --chart-5: rgb(225, 29, 72);
+    --chart-1: #344ae2;
+    --chart-2: #087859;
+    --chart-3: #a25706;
+    --chart-4: #151733;
+    --chart-5: #ba3b2e;
 
-    --gold: #F2A51A;
-    --cream: #F4F7FF;
-    --gold-foreground: #1E1E1C;
-    --ink: #141B2B;
-    --tint-mint: #E4F2EA;
-    --tint-mint-foreground: #135C45;
-    --tint-amber: #FFF1D9;
-    --tint-amber-foreground: #8A4B00;
-    --tint-sky: #E3EEFB;
-    --tint-sky-foreground: #1D4F91;
-    --tint-lilac: #EEE8FB;
-    --tint-lilac-foreground: #5B3AA8;
-    --tint-rose: #FCE8E6;
-    --tint-rose-foreground: #9B1C1C;
+    --gold: #344ae2;
+    --cream: #ffffff;
+    --gold-foreground: #ffffff;
+    --ink: #151733;
+    --tint-mint: #f2f3f8;
+    --tint-mint-foreground: #087859;
+    --tint-amber: #f2f3f8;
+    --tint-amber-foreground: #a25706;
+    --tint-sky: #edf0ff;
+    --tint-sky-foreground: #344ae2;
+    --tint-lilac: #edf0ff;
+    --tint-lilac-foreground: #344ae2;
+    --tint-rose: #f2f3f8;
+    --tint-rose-foreground: #ba3b2e;
   }
 }
 
 @media (prefers-color-scheme: dark) {
   @layer base {
     :root {
-      --background: #0C1017;
-      --foreground: #EDF1F7;
+      --radius: 18px;
 
-      --card: #151B25;
-      --card-foreground: #EDF1F7;
+      --background: #101221;
+      --foreground: #f7f7ff;
 
-      --popover: #151B25;
-      --popover-foreground: #EDF1F7;
+      --card: #101221;
+      --card-foreground: #f7f7ff;
 
-      --primary: #9DBBFF;
-      --primary-foreground: #0B1530;
+      --popover: #101221;
+      --popover-foreground: #f7f7ff;
 
-      --success: rgb(34, 197, 94);
-      --success-foreground: rgb(236, 253, 245);
+      --primary: #a4b3ff;
+      --primary-foreground: #14183a;
 
-      --warn: rgb(245, 158, 11);
-      --warn-foreground: rgb(255, 251, 235);
+      --success: #63dfb8;
+      --success-foreground: #101221;
 
-      --secondary: #1F2B45;
-      --secondary-foreground: #EDF1F7;
+      --warn: #ffc078;
+      --warn-foreground: #101221;
 
-      --muted: #1E2532;
-      --muted-foreground: #9AA6B8;
+      --secondary: #222946;
+      --secondary-foreground: #f7f7ff;
 
-      --accent: #1F2B45;
-      --accent-foreground: #9DBBFF;
+      --muted: #1f2238;
+      --muted-foreground: #b5b7ce;
 
-      --destructive: rgb(220, 38, 38);
-      --destructive-foreground: rgb(254, 242, 242);
+      --accent: #222946;
+      --accent-foreground: #a4b3ff;
 
-      --border: #2A3342;
-      --input: #1E2532;
-      --overlay: rgba(0, 0, 0, 0.68);
-      --ring: #9DBBFF;
+      --destructive: #ff948a;
+      --destructive-foreground: #101221;
 
-      --chart-1: #9DBBFF;
-      --chart-2: rgb(34, 197, 94);
-      --chart-3: rgb(251, 191, 36);
-      --chart-4: rgb(115, 115, 115);
-      --chart-5: rgb(244, 63, 94);
+      --border: #282b42;
+      --input: #1f2238;
+      --overlay: #070B295E;
+      --ring: #a4b3ff;
 
-      --gold: #F5B12E;
-      --cream: #F1F5FF;
-      --gold-foreground: #1E1E1C;
-      --ink: #EDF1F7;
-      --tint-mint: #142C28;
-      --tint-mint-foreground: #86D3AE;
-      --tint-amber: #30260F;
-      --tint-amber-foreground: #F6C56A;
-      --tint-sky: #16253D;
-      --tint-sky-foreground: #A9C8F7;
-      --tint-lilac: #242144;
-      --tint-lilac-foreground: #C4B2F5;
-      --tint-rose: #381D27;
-      --tint-rose-foreground: #F5A3B4;
+      --chart-1: #a4b3ff;
+      --chart-2: #63dfb8;
+      --chart-3: #ffc078;
+      --chart-4: #f7f7ff;
+      --chart-5: #ff948a;
+
+      --gold: #a4b3ff;
+      --cream: #ffffff;
+      --gold-foreground: #14183a;
+      --ink: #f7f7ff;
+      --tint-mint: #1f2238;
+      --tint-mint-foreground: #63dfb8;
+      --tint-amber: #1f2238;
+      --tint-amber-foreground: #ffc078;
+      --tint-sky: #222946;
+      --tint-sky-foreground: #a4b3ff;
+      --tint-lilac: #222946;
+      --tint-lilac-foreground: #a4b3ff;
+      --tint-rose: #1f2238;
+      --tint-rose-foreground: #ff948a;
     }
   }
 }
