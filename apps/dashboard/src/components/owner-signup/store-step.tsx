@@ -1,5 +1,7 @@
 "use client"
 
+import { findRetailOpsPlan } from "@ewatrade/db/subscription-plans"
+
 import {
   OwnerBusinessAvatar,
   OwnerSignupIcon,
@@ -48,6 +50,7 @@ const offers = [
   },
 ] as const
 
+const freeItems = findRetailOpsPlan("free")?.limits.storefrontItems
 const storefrontDomain = getStorefrontDomain(
   process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? "ewatrade.com",
 )
@@ -338,13 +341,15 @@ export function OwnerStoreStep({
       <div className="owner-ref-banner owner-ref-t-mint owner-free-store-banner">
         <OwnerSignupIcon name="store" />
         <div>
-          <b>Your free store link works right away</b>
+          <b>Your free store link</b>
           <b>
             {business.slug}.{storefrontDomain}
           </b>
           {upgraded
-            ? "It lists all your items."
-            : "Starter shows your first 3 items."}
+            ? "Your selected plan can show your full catalog."
+            : freeItems
+              ? `Free shows up to ${freeItems} items.`
+              : "Your plan sets how many items appear."}
         </div>
       </div>
       <footer className="owner-step-actions">

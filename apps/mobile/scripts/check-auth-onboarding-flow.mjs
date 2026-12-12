@@ -239,7 +239,7 @@ const CONTRACTS = [
       "CountrySelect",
       "CurrencySelector",
       "maxLength={280}",
-      "first 3 items",
+      'getPlan("free").limits.storefrontItems',
     ],
     reason:
       "Store setup must retain plain-language offers and explicit country/currency with optional location/about",

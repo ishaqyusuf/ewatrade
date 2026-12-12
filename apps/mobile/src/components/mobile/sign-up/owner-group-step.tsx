@@ -467,8 +467,8 @@ export function OwnerGroupStep({
             }}
           >
             Each business has its own store link, stock and reports, and you
-            switch between them from Home. Starter includes 1 business. Growth
-            runs up to 3 and Pro up to 10. Your first business starts on Free;
+            switch between them from Home. Free includes 1 business. Growth runs
+            up to 3 and Pro up to 10. Your first business starts on Free;
             subscribe after signup to set up the rest.
           </Text>
           <View

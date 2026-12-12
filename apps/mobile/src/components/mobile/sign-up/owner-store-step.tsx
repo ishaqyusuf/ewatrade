@@ -9,6 +9,7 @@ import { useColorScheme } from "@/hooks/use-color"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
 import { lagoonTextStyle } from "@/lib/design-foundation"
 import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
+import { getPlan } from "@/lib/retail-ops-subscription"
 import { OPERATING_CURRENCIES } from "@ewatrade/utils"
 import type { BusinessOperatingModel } from "@ewatrade/utils/business-profiles"
 import { findBusinessType } from "@ewatrade/utils/business-types"
@@ -456,43 +457,9 @@ export function OwnerStoreStep({
           }}
         >
           {plan === "starter"
-            ? "Your first 3 items show here. Upgrade to list everything and let customers message you about prices and stock."
+            ? `Free shows up to ${getPlan("free").limits.storefrontItems} items. Growth and Pro include customer messages.`
             : "Lists everything you offer. Customer messages are included once your store chat is set up."}
         </Text>
-        {plan === "starter" ? (
-          <View style={{ flexDirection: "row", gap: 6, marginTop: 4 }}>
-            {[1, 2, 3, 4].map((number) => (
-              <View
-                key={number}
-                style={{
-                  flex: 1,
-                  height: 34,
-                  borderRadius: 10,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: number < 4 ? colors.card : "transparent",
-                  borderWidth: number === 4 ? 1.5 : 0,
-                  borderStyle: "dashed",
-                  borderColor: palette.amberForeground,
-                }}
-              >
-                {number < 4 ? (
-                  <Text
-                    style={{
-                      fontSize: 16,
-                      fontWeight: "800",
-                      color: colors.mutedForeground,
-                    }}
-                  >
-                    {number}
-                  </Text>
-                ) : (
-                  <Icon name="Lock" size={14} color={palette.amberForeground} />
-                )}
-              </View>
-            ))}
-          </View>
-        ) : null}
       </View>
       <Modal ref={currency.ref} title="Currency" snapPoints={["55%"]}>
         <BottomSheetScrollView contentContainerStyle={{ padding: 18, gap: 8 }}>

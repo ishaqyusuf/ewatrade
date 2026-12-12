@@ -16,7 +16,7 @@ export function OwnerSetupRail({ draft }: { draft: OwnerSetupDraft }) {
   const limit = OWNER_PLAN_LIMITS[draft.planId]
   const plan =
     draft.planId === "starter"
-      ? "Starter"
+      ? "Free"
       : draft.planId === "growth"
         ? "Growth"
         : "Pro"

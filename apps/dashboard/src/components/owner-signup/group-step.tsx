@@ -330,9 +330,9 @@ export function OwnerGroupStep({
             </b>
           </div>
           <p>
-            Starter includes 1. {neededPlan === "growth" ? "Growth" : "Pro"}{" "}
-            runs up to {OWNER_PLAN_LIMITS[neededPlan]}. Your first business
-            starts on Free; subscribe after signup to set up the rest.
+            Free includes 1. {neededPlan === "growth" ? "Growth" : "Pro"} runs
+            up to {OWNER_PLAN_LIMITS[neededPlan]}. Your first business starts on
+            Free. Subscribe after signup to set up the rest.
           </p>
           <div className="owner-ref-chips">
             <button

@@ -1,5 +1,7 @@
 "use client"
 
+import { findRetailOpsPlan } from "@ewatrade/db/subscription-plans"
+
 import { getStorefrontDomain } from "@ewatrade/utils"
 import {
   BUSINESS_TYPE_GROUPS,
@@ -10,6 +12,7 @@ import { getMarketingUrl } from "../../lib/signup-navigation"
 import { OwnerBusinessAvatar, OwnerSignupIcon } from "./owner-signup-artwork"
 import "../../styles/owner-signup-reference.css"
 
+const freeItems = findRetailOpsPlan("free")?.limits.storefrontItems
 const storefrontDomain = getStorefrontDomain(
   process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? "ewatrade.com",
 )
@@ -232,11 +235,13 @@ export function OwnerSignupFrame({
                       </div>
                     ))}
                     <div className="owner-ref-sf-item owner-ref-locked">
-                      <OwnerSignupIcon name={upgraded ? "plus" : "lock"} />
+                      <OwnerSignupIcon name="plus" />
                       <span>
                         {upgraded
                           ? "All your other items show too"
-                          : "Items 4+ show when you upgrade"}
+                          : freeItems
+                            ? `Up to ${freeItems} items on Free`
+                            : "Add more items"}
                       </span>
                     </div>
                   </div>
@@ -246,10 +251,12 @@ export function OwnerSignupFrame({
                 </div>
               </div>
               <p className="owner-ref-gp-cap">
-                Your store link works as soon as you finish.{" "}
+                Share your link once you publish.{" "}
                 {upgraded
                   ? "Your plan can show all your items."
-                  : "Starter shows your first 3 items."}
+                  : freeItems
+                    ? `Free shows up to ${freeItems} items.`
+                    : "Your plan sets how many items appear."}
               </p>
             </>
           )}

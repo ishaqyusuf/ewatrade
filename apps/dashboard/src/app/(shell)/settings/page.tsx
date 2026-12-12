@@ -10,7 +10,7 @@ import { getDashboardPlanFeatures } from "@/lib/plan-features"
 import { getServerSession } from "@/lib/session"
 import { getActiveTenant } from "@/lib/tenant"
 import { normalizeRole } from "@ewatrade/auth/roles"
-import { buttonVariants } from "@ewatrade/ui"
+import { Button } from "@ewatrade/ui"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
@@ -77,12 +77,13 @@ export default async function GeneralSettingsPage() {
                 className="size-9 rounded-lg border border-border bg-white object-contain p-0.5"
               />
             ) : null}
-            <Link
-              href="/settings/logo"
-              className={buttonVariants({ variant: "outline", size: "sm" })}
+            <Button
+              variant="outline"
+              size="sm"
+              render={<Link href="/settings/logo" />}
             >
               {ctx.tenant.logoMarkSrc ? "Change" : "Add logo"}
-            </Link>
+            </Button>
           </span>
         </SettingsRow>
         <SettingsRow label="Business name">
