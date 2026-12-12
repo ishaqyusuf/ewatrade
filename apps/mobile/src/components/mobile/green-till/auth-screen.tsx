@@ -1,5 +1,5 @@
 import { BrandLogo } from "@/components/mobile/brand"
-import { SalesExampleStage } from "@/components/mobile/green-till/auth-stage"
+import { LagoonStage } from "@/components/mobile/green-till/auth-stage"
 import { MobileScreen } from "@/components/mobile/screen"
 import { Icon } from "@/components/ui/icon"
 import { MotionView } from "@/components/ui/motion"
@@ -13,21 +13,13 @@ import { nativeStackStatusBarStyle } from "@/lib/native-stack-status-bar"
 import type { StepDirection } from "@/lib/step-motion"
 import { type Href, Stack } from "expo-router"
 import { StatusBar } from "expo-status-bar"
-import { type ReactNode, useId } from "react"
+import type { ReactNode } from "react"
 import { StyleSheet, View, useWindowDimensions } from "react-native"
-import Svg, {
-  Defs,
-  LinearGradient,
-  RadialGradient,
-  Rect,
-  Stop,
-} from "react-native-svg"
-
 type GreenTillAuthScreenProps = {
   children: ReactNode
   title: string
   subtitle?: ReactNode
-  /** Kept for callers; Market Preview shows the title and subtitle only. */
+  /** Kept for callers; the form shows the title and subtitle only. */
   eyebrow?: string
   backHref?: Href
   onBack?: () => void
@@ -49,7 +41,7 @@ type GreenTillAuthScreenProps = {
    * that side (shared step motion) instead of only fading.
    */
   motionDirection?: StepDirection
-  /** Cards on the mint stage. Defaults to the labelled sales example. */
+  /** Optional account context over the opening artwork. */
   stage?: ReactNode
   /** The dimmed sign-in layout pairs grouped spacing with quieter artwork. */
   spacing?: "default" | "grouped" | "dimmed"
@@ -63,7 +55,7 @@ const LARGE_TEXT_STAGE_HEIGHT = 120
 const DIMMED_STAGE_HEIGHT = 228
 const NARROW_DIMMED_STAGE_HEIGHT = 190
 
-/** Option 03 Market Preview: app cards on a mint stage above a light form sheet. */
+/** Keep the shoreline behind the brand and above the form. */
 export function GreenTillAuthScreen({
   children,
   title,
@@ -91,7 +83,6 @@ export function GreenTillAuthScreen({
   const largeText = useLargeTextLayout()
   const { width } = useWindowDimensions()
   const palette = GREEN_TILL_THEME[colorScheme]
-  const gradientId = `market-stage-${useId().replace(/:/g, "")}`
   const dimmed = spacing === "dimmed"
   const narrow = width <= 340
   const showArtwork = !(largeText || stageCollapsed)
@@ -119,68 +110,13 @@ export function GreenTillAuthScreen({
         keyboardBottomOffset={Math.max(24, footerHeight + 12)}
         testID={testID}
       >
-        <View style={[styles.stage, { height: stageHeight }]}>
-          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-            <Svg width="100%" height="100%" accessible={false}>
-              <Defs>
-                <RadialGradient
-                  id={gradientId}
-                  cx="80%"
-                  cy="0%"
-                  rx="90%"
-                  ry="90%"
-                >
-                  <Stop offset="0" stopColor={palette.stageCenter} />
-                  <Stop offset="0.7" stopColor={palette.stageEdge} />
-                  <Stop offset="1" stopColor={palette.stageEdge} />
-                </RadialGradient>
-              </Defs>
-              <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />
-            </Svg>
-          </View>
-          {showArtwork
-            ? (stage ?? (
-                <SalesExampleStage
-                  layout={
-                    dimmed ? (narrow ? "narrow-dimmed" : "dimmed") : "default"
-                  }
-                />
-              ))
-            : null}
-          {showArtwork && dimmed ? (
-            <View
-              pointerEvents="none"
-              style={[StyleSheet.absoluteFill, styles.artworkShade]}
-            >
-              <Svg width="100%" height="100%" accessible={false}>
-                <Defs>
-                  <LinearGradient
-                    id={`${gradientId}-veil`}
-                    x1="0"
-                    y1="0"
-                    x2="0"
-                    y2="100%"
-                  >
-                    <Stop
-                      offset="0"
-                      stopColor={palette.stageEdge}
-                      stopOpacity={0.35}
-                    />
-                    <Stop
-                      offset="1"
-                      stopColor={palette.stageEdge}
-                      stopOpacity={0.61}
-                    />
-                  </LinearGradient>
-                </Defs>
-                <Rect
-                  width="100%"
-                  height="100%"
-                  fill={`url(#${gradientId}-veil)`}
-                />
-              </Svg>
-            </View>
-          ) : null}
+        <View
+          style={[
+            styles.stage,
+            { height: stageHeight, backgroundColor: palette.stageCenter },
+          ]}
+        >
+          {showArtwork ? (stage ?? <LagoonStage />) : null}
           {/* Dimmed uses a StyleSheet, otherwise classes: never both at once. */}
           <View
             {...(dimmed
@@ -353,7 +289,6 @@ const styles = StyleSheet.create({
   header: { gap: 16 },
   groupedHeader: { gap: 14 },
   stage: { overflow: "hidden", position: "relative" },
-  artworkShade: { zIndex: 1, elevation: 9 },
   stageControls: {
     alignItems: "center",
     elevation: 10,

@@ -136,13 +136,10 @@ export function ClassicCounterHeader(props: DashboardHeroProps) {
             haptic
             onPress={props.onBusinessPress}
           >
-            <Text className="text-sm leading-5 text-foreground">
-              {homeGreeting(new Date().getHours())}, {props.greetingName}
-            </Text>
-            <View className="flex-row flex-wrap items-center gap-1">
+            <View className="flex-row items-center gap-1">
               <Text
-                className="min-w-0 shrink text-[18px] font-extrabold tracking-tight text-foreground"
-                numberOfLines={largeText ? undefined : 2}
+                className="min-w-0 shrink text-[18px] font-bold tracking-tight text-foreground"
+                numberOfLines={largeText ? undefined : 1}
               >
                 {props.businessName}
               </Text>

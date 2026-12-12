@@ -317,7 +317,6 @@ function EverydayHome(props: GreenTillOwnerHomeProps) {
         />
       )}
 
-      <OnlineStoreHomeCard placement="top" />
       {props.isOffline || props.pendingCommandCount > 0 ? (
         <StatusBanner
           className="mt-3"
@@ -338,6 +337,7 @@ function EverydayHome(props: GreenTillOwnerHomeProps) {
         <AttentionLedger items={props.attention} hidden={hidden} />
       ) : null}
 
+      <OnlineStoreHomeCard placement="top" />
       {props.isOffline ? null : props.paymentNotifications}
 
       <SectionHeader

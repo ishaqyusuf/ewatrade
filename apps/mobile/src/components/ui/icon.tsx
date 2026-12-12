@@ -1,4 +1,5 @@
 import { useColorScheme } from "@/hooks/use-color"
+import { iconSize } from "@/lib/icon-size"
 import { THEME } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 import { camel } from "@ewatrade/utils"
@@ -215,17 +216,6 @@ const QrCodeScan = hugeIcon("QrCodeScanIcon")
 const ShoppingBag = hugeIcon("ShoppingBag01Icon")
 const ShoppingCart = hugeIcon("ShoppingCart01Icon")
 const Smartphone = hugeIcon("SmartPhone01Icon")
-// type T = IconProps['strokeWidth']
-const iconSizes = {
-  xs: 12,
-  sm: 17,
-  base: 24,
-  md: 24,
-  lg: 28,
-  xl: 32,
-  "2xl": 40,
-}
-// type T = IconProps['strokeWidth']
 function IconImpl({
   as: IconComponent,
   inverted,
@@ -278,17 +268,7 @@ function IconImpl({
   props.color = resolvedColor
   props.style = props.style ? [props.style, styleFromClass] : styleFromClass
 
-  let sizestr =
-    className
-      .split(" ")
-      ?.find((a) => a.startsWith("size-"))
-      ?.split("-")?.[1] ?? ""
-  if (sizestr?.startsWith("[")) {
-    sizestr = sizestr.replace(/[\[\]px]/g, "")
-  }
-  sizestr = iconSizes[sizestr] || sizestr
-
-  props.size = +sizestr || props.size
+  props.size = iconSize(className) ?? props.size
   if (!IconComponent)
     IconComponent = (name ? appIcons[name] : null) ?? appIcons.X
   const otherClasses = className
@@ -306,7 +286,7 @@ function IconImpl({
 function IconRoot({
   // as: IconComponent,
   className,
-  size = iconSizes.base,
+  size = 24,
 
   ...props
 }: IconProps) {
