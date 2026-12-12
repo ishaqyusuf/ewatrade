@@ -4,15 +4,15 @@ import {
   type CustomerFilter,
   customerFilters,
 } from "@/components/customers/customer-list"
-import { FilterPills } from "@/components/inventory/filter-pills"
-import { PageFab } from "@/components/page-fab/page-fab"
 import { SearchField } from "@/components/search-field"
 import { Button } from "@ewatrade/ui"
 import { Add01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import type { ReactNode } from "react"
 
 /** Search, the balance filter (owners and admins) and Add customer. */
 export function CustomerDirectoryHeader({
+  children,
   query,
   canSeeBalances,
   onSearch,
@@ -20,6 +20,7 @@ export function CustomerDirectoryHeader({
   onFilterChange,
   onAddCustomer,
 }: {
+  children?: ReactNode
   query: string
   canSeeBalances: boolean
   onSearch: (value: string) => void
@@ -28,27 +29,35 @@ export function CustomerDirectoryHeader({
   onAddCustomer: () => void
 }) {
   return (
-    <div className="grid gap-3">
-      <div className="flex min-w-0 items-center gap-3">
+    <div className="grid gap-6 md:gap-8">
+      <div className="flex min-w-0 flex-col items-end gap-3 sm:flex-row sm:items-center">
         <SearchField
-          className="min-w-0 flex-1 sm:max-w-[420px]"
-          placeholder="Search name or phone"
+          className="min-w-0 sm:max-w-[390px] sm:flex-1"
+          placeholder="Search name, phone or email"
           value={query}
           onSearch={onSearch}
         />
-        <Button onClick={onAddCustomer} className="ml-auto max-sm:hidden">
+        <Button onClick={onAddCustomer} className="ml-auto h-[42px] px-4">
           <HugeiconsIcon icon={Add01Icon} data-icon="inline-start" />
           Add customer
         </Button>
-        <PageFab label="Add customer" onClick={onAddCustomer} />
       </div>
+      {children}
       {canSeeBalances ? (
-        <FilterPills
-          label="Show"
-          options={customerFilters}
-          value={filter}
-          onChange={onFilterChange}
-        />
+        <fieldset className="flex flex-wrap gap-x-5">
+          <legend className="sr-only">Show customers</legend>
+          {customerFilters.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={filter === id}
+              className="min-h-11 border-b-2 border-transparent text-[15px] font-semibold text-muted-foreground hover:text-foreground aria-pressed:border-primary aria-pressed:text-primary"
+              onClick={() => onFilterChange(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </fieldset>
       ) : null}
     </div>
   )

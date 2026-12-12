@@ -10,13 +10,12 @@ export function CatalogItemSheetHeader() {
   if (!form.kind) return null
   // One line under the title: the type, and a way to change it.
   return (
-    <p className="flex items-center gap-1.5 text-muted-foreground">
+    <p className="flex flex-1 items-center justify-between gap-3 text-[15px] font-bold">
       {form.kind === "service" ? "Service" : "Goods"}
-      <span aria-hidden="true">·</span>
       <Button
         type="button"
         variant="link"
-        className="h-auto p-0 text-[var(--link)]"
+        className="h-auto p-0 text-sm font-semibold text-primary"
         onClick={() => {
           setForm((current) => ({ ...current, kind: null }))
           void setParams({ catalogCreateKind: null })

@@ -9,7 +9,7 @@ import {
   LayoutTable01Icon,
   ListViewIcon,
 } from "@hugeicons/core-free-icons"
-import { CatalogSearchFilter } from "./catalog-search-filter"
+import { CatalogFilters, CatalogSearchFilter } from "./catalog-search-filter"
 import { OpenCatalogItemSheet } from "./open-catalog-item-sheet"
 import { OpenMyImages } from "./open-my-images"
 
@@ -35,25 +35,28 @@ export function CatalogHeader({
     <PageHeader title="Catalog" eyebrow={storeName}>
       <PageToolbar
         actions={
-          <>
-            {/* Phones always get the list, so table and view controls and
-                My images live on wider screens only. */}
-            <div className="flex items-center gap-2 max-md:hidden">
-              <TableToolbarSlot />
-              <ViewDropdown
-                label="Catalog view"
-                value={view}
-                options={catalogViewOptions}
-                onValueChange={onViewChange}
-              />
-              <OpenMyImages storeId={storeId} />
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 max-sm:w-full">
+            <OpenMyImages storeId={storeId} />
             <OpenCatalogItemSheet />
-          </>
+          </div>
         }
       >
         <CatalogSearchFilter />
       </PageToolbar>
+      <div className="flex flex-wrap items-center justify-between gap-3 md:mt-3">
+        <CatalogFilters />
+        <div className="flex flex-wrap items-center gap-2">
+          <TableToolbarSlot />
+          <div className="max-md:hidden">
+            <ViewDropdown
+              label="Catalog view"
+              value={view}
+              options={catalogViewOptions}
+              onValueChange={onViewChange}
+            />
+          </div>
+        </div>
+      </div>
     </PageHeader>
   )
 }

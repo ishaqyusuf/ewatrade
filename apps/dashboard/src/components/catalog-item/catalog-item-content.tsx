@@ -70,14 +70,18 @@ export function CatalogItemContent(props: CatalogItemContentProps) {
       }
       finalFocus={props.finalFocus}
       closeError={props.closeError}
-      popupClassName={`${themeClass} ${catalogCreateMode === "chat" ? "sm:w-[min(1120px,95vw)] sm:max-w-[1120px]" : "sm:w-[min(900px,95vw)] sm:max-w-[900px]"}`}
+      popupClassName={`${themeClass} ${catalogCreateMode === "chat" ? "sm:w-[min(1120px,95vw)] sm:max-w-[1120px]" : "sm:w-[560px] sm:max-w-[560px] md:p-0"}`}
       mobileBottomSheet={!form.kind}
       // Phones run the product chat edge to edge under a compact header.
       headerClassName={
-        catalogCreateMode === "chat" ? "max-md:px-4 max-md:pb-3" : undefined
+        catalogCreateMode === "chat"
+          ? "max-md:px-4 max-md:pb-3"
+          : "mx-4 border-b border-border px-0 pb-5 md:mx-7 [&_h2]:text-[26px] [&_h2]:font-bold [&_h2]:tracking-tight"
       }
       contentClassName={
-        catalogCreateMode === "chat" ? "max-md:px-0 max-md:pb-0" : undefined
+        catalogCreateMode === "chat"
+          ? "max-md:px-0 max-md:pb-0"
+          : "px-4 pt-5 md:px-7"
       }
       title={
         props.editItem
@@ -92,16 +96,6 @@ export function CatalogItemContent(props: CatalogItemContentProps) {
       }
       // Only the kind chooser needs a subtitle; the forms and chat keep the top compact.
       description={form.kind ? undefined : "Choose what you want to add."}
-      header={
-        props.allowKindChange === false ||
-        catalogCreateMode === "chat" ? null : (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CatalogItemSheetHeader />
-            {/* QA-only Quick Fill renders here (see CatalogItemForm). */}
-            <div ref={setQaHost} className="empty:hidden" />
-          </div>
-        )
-      }
       // Chat mode has no form action, so it skips the empty footer bar.
       footer={
         form.kind && catalogCreateMode !== "chat" ? (
@@ -109,6 +103,15 @@ export function CatalogItemContent(props: CatalogItemContentProps) {
         ) : undefined
       }
     >
+      {!form.kind ||
+      props.allowKindChange === false ||
+      catalogCreateMode === "chat" ? null : (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <CatalogItemSheetHeader />
+          {/* QA-only Quick Fill renders here (see CatalogItemForm). */}
+          <div ref={setQaHost} className="empty:hidden" />
+        </div>
+      )}
       {form.kind ? (
         <CatalogItemForm
           key={catalogConversation ?? "new"}

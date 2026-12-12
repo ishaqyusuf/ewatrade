@@ -71,6 +71,9 @@ export function CustomerDetailsSheet() {
     >
       {customerDetail ? (
         <SheetFrame
+          popupClassName="sm:w-[560px] sm:max-w-[560px] md:p-0"
+          headerClassName="mx-4 border-b border-border px-0 pb-5 md:mx-7 [&_h2]:text-[26px] [&_h2]:font-bold [&_h2]:tracking-tight"
+          contentClassName="px-4 pt-5 md:px-7"
           title={query.data?.name ?? "Customer"}
           footer={query.data ? <CustomerActions customer={query.data} /> : null}
         >

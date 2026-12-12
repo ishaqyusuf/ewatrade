@@ -1,9 +1,8 @@
 "use client"
 
-import { PageFab } from "@/components/page-fab/page-fab"
 import { SheetFrame } from "@/components/sheets/sheet-frame"
 import { useCatalogItemParams } from "@/hooks/use-catalog-item-params"
-import { useSmallScreen } from "@/hooks/use-small-screen"
+import { useMobileOverlay } from "@/hooks/use-mobile-overlay"
 import {
   Button,
   DropdownMenu,
@@ -28,7 +27,7 @@ import type { SimpleCatalogItemKind } from "./form-context"
 export function OpenCatalogItemSheet() {
   const themeClass = useCatalogThemeClass()
   const { setParams } = useCatalogItemParams()
-  const smallScreen = useSmallScreen()
+  const smallScreen = useMobileOverlay()
   const [chooserOpen, setChooserOpen] = useState(false)
   const choosing = useRef(false)
   function choose(kind: SimpleCatalogItemKind) {
@@ -36,6 +35,13 @@ export function OpenCatalogItemSheet() {
     setChooserOpen(false)
     void setParams({ catalogItem: "create", catalogCreateKind: kind })
   }
+  const trigger = (
+    <Button type="button" className="h-[42px] gap-2 px-4">
+      <HugeiconsIcon icon={Add01Icon} data-icon="inline-start" />
+      Add item
+      <HugeiconsIcon icon={ArrowDown01Icon} data-icon="inline-end" />
+    </Button>
+  )
   if (smallScreen)
     return (
       <Sheet
@@ -45,7 +51,7 @@ export function OpenCatalogItemSheet() {
           setChooserOpen(open)
         }}
       >
-        <SheetTrigger render={<PageFab label="Add item" />} />
+        <SheetTrigger render={trigger} />
         <SheetFrame
           popupClassName={themeClass}
           title="Add item"
@@ -58,19 +64,21 @@ export function OpenCatalogItemSheet() {
       </Sheet>
     )
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button type="button" />}>
-        <HugeiconsIcon icon={Add01Icon} data-icon="inline-start" />
-        Add item
-        <HugeiconsIcon icon={ArrowDown01Icon} data-icon="inline-end" />
-      </DropdownMenuTrigger>
+    <DropdownMenu
+      onOpenChange={(open) => {
+        if (open) choosing.current = false
+      }}
+    >
+      <DropdownMenuTrigger render={trigger} />
       <DropdownMenuContent
         appearance="dashboard"
         align="end"
+        side="bottom"
+        finalFocus={() => !choosing.current}
         sideOffset={8}
-        className={`${themeClass} w-80 max-w-[calc(100vw-32px)]`}
+        className={`${themeClass} w-[252px] max-w-[calc(100vw-32px)] rounded-2xl shadow-lg`}
       >
-        <DropdownMenuGroup>
+        <DropdownMenuGroup className="divide-y divide-border">
           {catalogItemKinds.map(({ kind }) => (
             <DropdownMenuItem
               key={kind}

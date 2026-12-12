@@ -223,6 +223,13 @@ export function CatalogTableHeader({
   )
 }
 
+const catalogSortOptions = [
+  { field: "name", direction: "asc", label: "A–Z" },
+  { field: "name", direction: "desc", label: "Z–A" },
+  { field: "updatedAt", direction: "desc", label: "Newest first" },
+  { field: "updatedAt", direction: "asc", label: "Oldest first" },
+] as const
+
 export function CatalogTableSettings({
   table,
   showColumns = true,
@@ -283,7 +290,11 @@ export function CatalogTableSettings({
         <DropdownMenuTrigger
           render={
             <Button type="button" variant="outline">
-              Sort by update
+              {catalogSortOptions.find(
+                (item) =>
+                  item.field === sort?.field &&
+                  item.direction === sort.direction,
+              )?.label ?? "Sort"}
               <HugeiconsIcon
                 icon={ArrowDown01Icon}
                 data-icon="inline-end"
@@ -294,22 +305,17 @@ export function CatalogTableSettings({
           }
         />
         <DropdownMenuContent appearance="dashboard" align="end">
-          <DropdownMenuItem
-            onClick={() => setParams({ sort: ["updatedAt", "desc"] })}
-          >
-            Newest first
-            {sort?.field === "updatedAt" && sort.direction === "desc"
-              ? " ✓"
-              : ""}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => setParams({ sort: ["updatedAt", "asc"] })}
-          >
-            Oldest first
-            {sort?.field === "updatedAt" && sort.direction === "asc"
-              ? " ✓"
-              : ""}
-          </DropdownMenuItem>
+          {catalogSortOptions.map(({ field, direction, label }) => (
+            <DropdownMenuItem
+              key={label}
+              onClick={() => setParams({ sort: [field, direction] })}
+            >
+              {label}
+              {sort?.field === field && sort.direction === direction
+                ? " ✓"
+                : ""}
+            </DropdownMenuItem>
+          ))}
         </DropdownMenuContent>
       </DropdownMenu>
     </TableToolbarPortal>

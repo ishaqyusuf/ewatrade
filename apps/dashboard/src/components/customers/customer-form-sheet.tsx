@@ -269,6 +269,9 @@ function CustomerFormFrame({
   const title = editing ? "Edit customer" : "Add customer"
   return (
     <SheetFrame
+      popupClassName="sm:w-[560px] sm:max-w-[560px] md:p-0"
+      headerClassName="mx-4 border-b border-border px-0 pb-5 md:mx-7 [&_h2]:text-[26px] [&_h2]:font-bold [&_h2]:tracking-tight"
+      contentClassName="px-4 pt-5 md:px-7"
       title={title}
       description={editing ? loaded?.name : undefined}
       closeDisabled={pending}
@@ -283,6 +286,7 @@ function CustomerFormFrame({
             Cancel
           </Button>
           <Button
+            className="min-h-[46px] flex-1"
             type="submit"
             form={formId}
             disabled={pending || (editing && !loaded)}
@@ -309,7 +313,7 @@ function CustomerFormFrame({
         <form
           id={formId}
           noValidate
-          className="grid gap-5"
+          className="grid gap-4 [--ui-control-h:46px]"
           onSubmit={(event) => void submit(event)}
         >
           {formError ? (
@@ -395,10 +399,13 @@ function CustomerFormFrame({
             />
           </ControlField>
           {showStart && book.data ? (
-            <fieldset className="grid gap-3">
-              <legend className="mb-3 text-sm font-medium">
-                Do they already owe you, or have they paid ahead?
+            <fieldset className="mt-3 grid min-w-0 gap-3">
+              <legend className="mb-3 text-lg font-bold tracking-tight">
+                Starting balance
               </legend>
+              <p className="text-[15px] text-muted-foreground">
+                Do they owe you, or have they paid ahead?
+              </p>
               <RadioGroup
                 value={start}
                 onValueChange={(value) => {
@@ -408,12 +415,13 @@ function CustomerFormFrame({
                     startAmount: undefined,
                   }))
                 }}
-                className="flex flex-wrap gap-4"
+                aria-label="Starting balance"
+                className="flex flex-wrap gap-x-4"
                 disabled={pending}
               >
                 {(
                   [
-                    ["none", "No"],
+                    ["none", "None"],
                     ["owes", "They owe me"],
                     ["credit", "They paid ahead"],
                   ] as const
@@ -421,9 +429,10 @@ function CustomerFormFrame({
                   // biome-ignore lint/a11y/noLabelWithoutControl: the radio is the label's child
                   <label
                     key={value}
-                    className="inline-flex items-center gap-2 text-sm"
+                    data-selected={start === value}
+                    className="inline-flex min-h-11 cursor-pointer items-center border-b-2 border-transparent text-sm font-semibold text-muted-foreground focus-within:ring-2 focus-within:ring-ring data-[selected=true]:border-primary data-[selected=true]:bg-accent/40 data-[selected=true]:text-primary"
                   >
-                    <RadioGroupItem value={value} />
+                    <RadioGroupItem value={value} className="sr-only" />
                     {label}
                   </label>
                 ))}

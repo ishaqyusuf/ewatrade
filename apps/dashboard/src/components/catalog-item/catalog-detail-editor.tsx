@@ -122,7 +122,7 @@ export function CatalogSections({
   return (
     <Accordion
       appearance="dashboard"
-      className="min-w-0 rounded-[var(--ui-radius-surface)]"
+      className="min-w-0 border-x-0 border-b-0"
       multiple
       value={value}
       onValueChange={(next) => onValueChange(next as string[])}
@@ -135,11 +135,13 @@ export function CatalogSections({
 export function CatalogSection({
   children,
   icon,
+  done,
   id,
   summary,
   title,
 }: {
   children: ReactNode
+  done?: boolean
   icon: SectionIcon
   id: string
   summary: string
@@ -148,14 +150,22 @@ export function CatalogSection({
   return (
     <AccordionItem value={id} data-section={id} className="scroll-mt-2">
       {/* min-w-0: the trigger is a flex child; without it a long summary pushes the chevron out. */}
-      <AccordionTrigger className="min-w-0 items-center gap-3 px-4 py-3 hover:no-underline">
-        <HugeiconsIcon
-          icon={icon}
-          className="size-4 shrink-0 text-muted-foreground"
-        />
+      <AccordionTrigger className="min-h-[54px] min-w-0 items-center gap-3 px-0 py-3 hover:no-underline">
+        {done === undefined ? (
+          <HugeiconsIcon
+            icon={icon}
+            className="size-4 shrink-0 text-muted-foreground"
+          />
+        ) : null}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-base font-medium">{title}</span>
-          <span className="line-clamp-2 text-sm font-normal text-muted-foreground">
+          <span className="text-[15px] font-semibold">{title}</span>
+          <span
+            className={
+              done === false
+                ? "sr-only group-aria-expanded/accordion-trigger:not-sr-only group-aria-expanded/accordion-trigger:text-sm group-aria-expanded/accordion-trigger:text-muted-foreground"
+                : "line-clamp-2 text-sm font-normal text-muted-foreground"
+            }
+          >
             {summary}
           </span>
         </span>

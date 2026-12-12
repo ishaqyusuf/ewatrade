@@ -20,7 +20,7 @@ import type { CatalogRow } from "./columns"
 import { CatalogEmptyState } from "./empty-states"
 import { CatalogTableHeader, CatalogTableSettings } from "./table-header"
 
-const ROW_HEIGHT = 57
+const ROW_HEIGHT = 76
 const STICKY_COLUMNS = [
   { id: "select", width: 50 },
   { id: "item", width: 320 },
@@ -97,7 +97,7 @@ export function CatalogTableView({
         selectAllLabel="Select all loaded catalog items"
         summary={`${rows.length} shown`}
       />
-      {/* Sort and Columns render in the page header row beside View and Add. */}
+      {/* Sort and Columns render beside the catalog filters. */}
       <CatalogTableSettings table={table} showColumns={view === "table"} />
 
       {persistenceError ? (
@@ -143,7 +143,7 @@ export function CatalogTableView({
       ) : (
         <section
           ref={tableScroll.setContainerRef}
-          className="max-h-[560px] overflow-auto overscroll-contain border border-border"
+          className="directory-ledger max-h-[max(360px,calc(100dvh-300px))] overflow-auto overscroll-contain"
           aria-label="Catalog items"
         >
           <DndContext

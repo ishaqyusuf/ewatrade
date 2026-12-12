@@ -75,7 +75,7 @@ export function CatalogItemThumbnail({
   return (
     <div
       className={cn(
-        "flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted",
+        "flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted",
         className,
       )}
     >
@@ -158,7 +158,7 @@ export function createCatalogColumns(
               variant="link"
               size="sm"
               data-catalog-open={row.original.id}
-              className="block h-auto max-w-full truncate p-0 text-left"
+              className="block h-auto max-w-full truncate p-0 text-left text-[15px] font-bold text-foreground"
               onClick={() => openDetail(row.original.id)}
             >
               {row.original.name}
@@ -197,19 +197,27 @@ export function createCatalogColumns(
         headerLabel: "Price",
         skeleton: { type: "text", width: "w-24" },
       },
-      cell: ({ row }) => getCatalogPrice(row.original),
+      cell: ({ row }) => (
+        <span className="text-[15px] font-bold tabular-nums">
+          {getCatalogPrice(row.original)}
+        </span>
+      ),
     },
     {
       id: "stock",
-      header: "Stock",
+      header: "In stock",
       size: 180,
       minSize: 140,
       maxSize: 240,
       meta: {
-        headerLabel: "Stock",
+        headerLabel: "In stock",
         skeleton: { type: "text", width: "w-20" },
       },
-      cell: ({ row }) => getCatalogStock(row.original),
+      cell: ({ row }) => (
+        <span className="text-muted-foreground tabular-nums">
+          {getCatalogStock(row.original)}
+        </span>
+      ),
     },
     {
       id: "status",

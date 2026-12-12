@@ -10,6 +10,35 @@ import {
   DropdownMenuSubTrigger,
 } from "@ewatrade/ui"
 
+const shortcuts = [
+  { label: "All", kind: null, status: null },
+  { label: "Goods", kind: "product", status: null },
+  { label: "Services", kind: "service", status: null },
+  { label: "Archived", kind: null, status: "archived" },
+] as const
+
+export function CatalogFilters() {
+  const { catalogKind, catalogStatus, setParams } = useCatalogItemParams()
+  return (
+    <fieldset className="flex min-w-0 flex-wrap gap-x-4">
+      <legend className="sr-only">Catalog filters</legend>
+      {shortcuts.map(({ label, kind, status }) => (
+        <button
+          key={label}
+          type="button"
+          aria-pressed={catalogKind === kind && catalogStatus === status}
+          onClick={() =>
+            void setParams({ catalogKind: kind, catalogStatus: status })
+          }
+          className="min-h-11 border-b-2 border-transparent text-[15px] font-semibold text-muted-foreground hover:text-foreground aria-pressed:border-primary aria-pressed:text-primary"
+        >
+          {label}
+        </button>
+      ))}
+    </fieldset>
+  )
+}
+
 export function CatalogSearchFilter() {
   const { catalogKind, catalogQuery, catalogStatus, setParams } =
     useCatalogItemParams()
@@ -65,7 +94,7 @@ export function CatalogSearchFilter() {
               null,
           }),
       }}
-      placeholder="Search items..."
+      placeholder="Search catalog"
       value={catalogQuery}
       onSearch={(value) => void setParams({ catalogQuery: value || null })}
       onClear={clear}

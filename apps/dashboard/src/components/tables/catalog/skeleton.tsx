@@ -15,7 +15,7 @@ export function CatalogTableSkeleton({
     <TableSkeleton
       columns={columns}
       rowCount={10}
-      rowHeight={57}
+      rowHeight={76}
       columnVisibility={settings?.columns}
       columnSizing={settings?.sizing}
       columnOrder={settings?.order}

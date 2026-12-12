@@ -1,6 +1,6 @@
 "use client"
 
-import { Image01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { Add01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useState } from "react"
 import { CatalogIllustrationPreview } from "./catalog-illustration-preview"
@@ -32,12 +32,12 @@ export function CatalogItemPhotoTile({
       disabled={disabled}
       onClick={onOpen}
       aria-label={filled ? "Change photo" : "Add photo"}
-      className={`grid size-20 shrink-0 place-items-center overflow-hidden rounded-[var(--ui-radius-control)] text-muted-foreground hover:bg-[var(--hover)] disabled:opacity-60 ${filled ? "border bg-muted" : "border border-dashed border-[var(--input)]"}`}
+      className={`grid size-[76px] shrink-0 place-items-center overflow-hidden rounded-2xl bg-muted text-primary hover:bg-[var(--hover)] disabled:opacity-60 ${filled ? "border bg-muted" : "border border-dashed border-border"}`}
     >
       {previewUrl && failedUrl === previewUrl ? (
         <span className="grid justify-items-center gap-1">
           <HugeiconsIcon icon={Tick02Icon} className="size-6" />
-          <span className="text-xs font-medium">Photo added</span>
+          <span className="text-[13px] font-semibold">Photo added</span>
         </span>
       ) : previewUrl ? (
         <img
@@ -52,8 +52,8 @@ export function CatalogItemPhotoTile({
         </span>
       ) : (
         <span className="grid justify-items-center gap-1">
-          <HugeiconsIcon icon={Image01Icon} className="size-6" />
-          <span className="text-xs font-medium">Photo</span>
+          <HugeiconsIcon icon={Add01Icon} className="size-6" />
+          <span className="text-[13px] font-semibold">Photo</span>
         </span>
       )}
     </button>

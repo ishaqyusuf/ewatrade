@@ -79,16 +79,18 @@ import {
 } from "@ewatrade/utils/exact-decimal"
 import { productUsageLabels } from "@ewatrade/utils/product-usage"
 import {
+  AiMagicIcon,
   BarcodeScanIcon,
+  FilterHorizontalIcon,
   Folder01Icon,
   Image01Icon,
   Layers01Icon,
-  Money03Icon,
   Package01Icon,
   Task01Icon,
   TextAlignLeftIcon,
   WarehouseIcon,
 } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
@@ -175,7 +177,6 @@ const DEFAULT_UNIT_TRANSACTION_SCALE = 2
 type CatalogSectionId =
   | "images"
   | "details"
-  | "pricing"
   | "options"
   | "units"
   | "stock"
@@ -1616,12 +1617,6 @@ export function CatalogItemForm({
           .join(" · ") || "No category",
       done: Boolean(category),
     },
-    pricing: {
-      title: "How you charge",
-      icon: Money03Icon,
-      summary: defaultQuoteRequired ? "Quote each job" : "Fixed price",
-      done: true,
-    },
     options: {
       title:
         form.kind === "service"
@@ -1664,7 +1659,7 @@ export function CatalogItemForm({
       summary: trackServiceWork
         ? "Track work after order confirmation"
         : "Charge only · no tracked job",
-      done: true,
+      done: trackServiceWork,
     },
     description: {
       title: "Description",
@@ -1691,7 +1686,7 @@ export function CatalogItemForm({
     ? ["details", "description"]
     : form.kind === "product"
       ? ["options", "units", "stock", "details", "description", "codes"]
-      : ["pricing", "options", "work", "details", "description"]
+      : ["options", "work", "details", "description"]
 
   function changeUsage(usage: (typeof form)["usage"]) {
     if (usage === "RETURNABLE") {
@@ -1919,45 +1914,6 @@ export function CatalogItemForm({
                 />
               </Field>
             </>
-          )}
-        </CatalogDetailEditor>
-      )
-    if (id === "pricing")
-      return (
-        <CatalogDetailEditor
-          active={stack.active}
-          editor="pricing"
-          title="How you charge"
-          description="Choose a known amount before ordering, or confirm a quote after the request. Each customer choice can use its own policy."
-          onBack={stack.back}
-        >
-          <ToggleGroup
-            value={[defaultQuoteRequired ? "quote" : "fixed"]}
-            onValueChange={(values) => {
-              if (values.length) setDefaultQuoteRequired(values[0] === "quote")
-            }}
-            variant="outline"
-            aria-label="Service pricing"
-          >
-            <ToggleGroupItem value="fixed">Fixed price</ToggleGroupItem>
-            <ToggleGroupItem value="quote">Quote each job</ToggleGroupItem>
-          </ToggleGroup>
-          {defaultQuoteRequired ? (
-            <p className="text-sm text-muted-foreground">
-              A starting price cannot be saved yet. Your fixed-price draft is
-              kept when you switch back.
-            </p>
-          ) : (
-            <Field htmlFor="catalog-service-fixed-price" label="Fixed price">
-              <CurrencyInput
-                id="catalog-service-fixed-price"
-                currencyCode={currencyCode}
-                value={form.price}
-                onValueChange={(price) =>
-                  setForm((current) => ({ ...current, price }))
-                }
-              />
-            </Field>
           )}
         </CatalogDetailEditor>
       )
@@ -2406,7 +2362,7 @@ export function CatalogItemForm({
               )}
               className="flex min-w-0 flex-col gap-6"
             >
-              <FieldGroup className="gap-4">
+              <FieldGroup className="gap-4 [--ui-control-h:46px]">
                 {editing ? null : (
                   <>
                     <div className="flex flex-wrap gap-2">
@@ -2415,6 +2371,11 @@ export function CatalogItemForm({
                         variant="outline"
                         onClick={() => setHelperPickerOpen(true)}
                       >
+                        <HugeiconsIcon
+                          icon={FilterHorizontalIcon}
+                          aria-hidden="true"
+                          className="size-4"
+                        />
                         {selectedHelper
                           ? `Quick setup: ${selectedHelper.title}`
                           : "Quick setup"}
@@ -2428,6 +2389,11 @@ export function CatalogItemForm({
                           }
                           onClick={() => void openProductChat()}
                         >
+                          <HugeiconsIcon
+                            icon={AiMagicIcon}
+                            aria-hidden="true"
+                            className="size-4"
+                          />
                           {startProductChat.isPending
                             ? "Starting…"
                             : catalogConversation
@@ -2440,7 +2406,7 @@ export function CatalogItemForm({
                   </>
                 )}
 
-                <div className="flex items-end gap-3">
+                <div className="flex items-end gap-4">
                   <CatalogItemPhotoTile
                     itemName={form.name}
                     previewUrl={editItem ? savedPhotoUrl : photo.preview}
@@ -2477,9 +2443,33 @@ export function CatalogItemForm({
                   </div>
                 </div>
 
+                {form.kind === "service" ? (
+                  <Field
+                    htmlFor="catalog-service-pricing"
+                    label="How you charge"
+                  >
+                    <SelectControl
+                      id="catalog-service-pricing"
+                      popupClassName={themeClass}
+                      value={defaultQuoteRequired ? "quote" : "fixed"}
+                      onValueChange={(value) =>
+                        setDefaultQuoteRequired(value === "quote")
+                      }
+                      options={[
+                        { value: "fixed", label: "Fixed price" },
+                        { value: "quote", label: "Quote each job" },
+                      ]}
+                    />
+                    {showAdvanced ? (
+                      <p className="text-sm text-muted-foreground">
+                        Each package can use its own pricing policy.
+                      </p>
+                    ) : null}
+                  </Field>
+                ) : null}
                 <div
                   hidden={
-                    showAdvanced ||
+                    (showAdvanced && form.kind === "product") ||
                     returnable ||
                     (form.kind === "service" && defaultQuoteRequired)
                   }
@@ -2488,10 +2478,8 @@ export function CatalogItemForm({
                     htmlFor="catalog-item-price"
                     label={
                       form.kind === "service"
-                        ? "Price"
-                        : form.unitName.trim()
-                          ? `Price per ${form.unitName.trim()}`
-                          : "Price"
+                        ? "Fixed price"
+                        : `Price per ${form.unitName.trim() || "item"}`
                     }
                   >
                     <CurrencyInput
@@ -2523,7 +2511,8 @@ export function CatalogItemForm({
                     <AlertTitle>Quote each job</AlertTitle>
                     <AlertDescription>
                       Confirm the amount after the request. A quote alone does
-                      not start tracked work.
+                      not start tracked work. Your fixed-price draft is kept
+                      when you switch back.
                     </AlertDescription>
                   </Alert>
                 ) : null}
@@ -2576,9 +2565,9 @@ export function CatalogItemForm({
                 ) : null}
               </FieldGroup>
               <div className="flex flex-col gap-2">
-                <p className="text-sm font-medium text-muted-foreground">
+                <h3 className="mb-2 text-lg font-bold tracking-tight">
                   More options
-                </p>
+                </h3>
                 <CatalogSections
                   value={sections.open}
                   onValueChange={(next) => {

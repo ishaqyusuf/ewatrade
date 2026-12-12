@@ -2,8 +2,6 @@
 
 import { useTRPC } from "@/trpc/client"
 import { Button } from "@ewatrade/ui"
-import { Image01Icon } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon } from "@hugeicons/react"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { CatalogPhotoGalleryDialog } from "./catalog-photo-gallery-dialog"
@@ -22,11 +20,9 @@ export function OpenMyImages({ storeId }: { storeId: string }) {
         type="button"
         variant="outline"
         aria-label="My images"
-        className="max-sm:size-[var(--ui-control-h)] max-sm:px-0"
         onClick={() => setOpen(true)}
       >
-        <HugeiconsIcon icon={Image01Icon} aria-hidden="true" />
-        <span className="max-sm:sr-only">My images</span>
+        My images
       </Button>
       <CatalogPhotoGalleryDialog
         open={open}

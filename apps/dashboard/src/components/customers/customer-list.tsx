@@ -47,7 +47,7 @@ export function CustomerList({
     <div className="grid gap-3">
       <ul
         aria-label="Customers"
-        className="divide-y divide-border overflow-hidden rounded-[var(--ui-radius-surface)] border border-border bg-card"
+        className="divide-y divide-border border-b border-border"
       >
         {rows.map((row) => {
           const walkIn = row.identityType === "walk-in"
@@ -65,12 +65,12 @@ export function CustomerList({
             <>
               <span
                 aria-hidden="true"
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--avatar)] text-sm font-semibold text-[var(--avatar-foreground)]"
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-accent-foreground"
               >
                 {walkIn ? "·" : initials(row.name)}
               </span>
               <span className="grid min-w-0 flex-1 gap-0.5">
-                <span className="truncate text-base font-medium">
+                <span className="truncate text-[15px] font-bold">
                   {row.name}
                 </span>
                 <span className="truncate text-sm text-muted-foreground">
@@ -87,7 +87,7 @@ export function CustomerList({
                       className={cn(
                         "text-base font-semibold tabular-nums",
                         view.kind === "owes" &&
-                          "text-amber-700 dark:text-amber-300",
+                          "text-[var(--warning-foreground)]",
                       )}
                     >
                       {formatFinanceMoney(view.amountMinor, currencyCode)}
@@ -98,7 +98,7 @@ export function CustomerList({
                   </>
                 ) : (
                   <>
-                    <span className="text-base tabular-nums">
+                    <span className="text-[15px] font-semibold tabular-nums">
                       {formatFinanceMoney(row.totalMinor, currencyCode)}
                     </span>
                     <span className="text-sm text-muted-foreground">
@@ -114,7 +114,7 @@ export function CustomerList({
             </>
           )
           const rowClass =
-            "flex min-h-[72px] w-full items-center gap-3 px-4 py-3 text-left"
+            "flex min-h-[68px] w-full items-center gap-3 py-3 text-left"
           return (
             <li key={row.id}>
               {row.customerId ? (

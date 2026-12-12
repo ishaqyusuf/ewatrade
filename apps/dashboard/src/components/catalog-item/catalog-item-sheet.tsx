@@ -40,7 +40,7 @@ function CatalogItemFrame({ children }: { children: ReactNode }) {
   return (
     <SheetFrame
       title="Item"
-      popupClassName={`${themeClass} sm:w-[min(900px,95vw)] sm:max-w-[900px]`}
+      popupClassName={`${themeClass} sm:w-[560px] sm:max-w-[560px] md:p-0`}
     >
       {children}
     </SheetFrame>
@@ -120,7 +120,7 @@ function CatalogItemEdit({
       <SheetFrame
         title="Edit item"
         closeError={closeError}
-        popupClassName={`${themeClass} sm:w-[min(900px,95vw)] sm:max-w-[900px]`}
+        popupClassName={`${themeClass} sm:w-[560px] sm:max-w-[560px] md:p-0`}
       >
         {item.isPending ? (
           <CatalogItemSkeleton />

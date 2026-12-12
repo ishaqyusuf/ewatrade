@@ -55,7 +55,7 @@ export function CatalogItemsPage({
     <CatalogAppearance>
       <TableToolbarSlotProvider>
         <ScrollableContent>
-          <div className="flex min-w-0 flex-1 flex-col gap-6 pt-6">
+          <div className="flex min-w-0 flex-1 flex-col gap-3 pt-6 md:pt-9">
             <CatalogHeader
               storeId={store.id}
               storeName={store.name}

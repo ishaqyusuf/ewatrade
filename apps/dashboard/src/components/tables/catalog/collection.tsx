@@ -188,7 +188,10 @@ function CatalogGrid({ rows, storeId, openDetail }: CollectionProps) {
  */
 function CatalogList({ rows, storeId, openDetail }: CollectionProps) {
   return (
-    <ul aria-label="Catalog item list" className="divide-y rounded-lg border">
+    <ul
+      aria-label="Catalog item list"
+      className="divide-y divide-border border-y border-border"
+    >
       {rows.map((row) => {
         const item = row.original
         const price = getCatalogPrice(item)
@@ -197,7 +200,7 @@ function CatalogList({ rows, storeId, openDetail }: CollectionProps) {
           <li
             key={row.id}
             data-state={row.getIsSelected() ? "selected" : undefined}
-            className="relative grid grid-cols-[1rem_2.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-3 px-3.5 py-2.5 hover:bg-[var(--hover)] data-[state=selected]:bg-muted md:grid-cols-[1rem_2.5rem_minmax(0,1fr)_8rem_8rem_2.75rem] md:gap-x-4"
+            className="relative grid grid-cols-[1rem_2.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-2 py-3 hover:bg-[var(--hover)] data-[state=selected]:bg-muted md:grid-cols-[1rem_2.5rem_minmax(0,1fr)_8rem_8rem_2.75rem] md:gap-x-4"
           >
             <div className="relative z-10 flex">
               <RowSelectCheckbox row={row} label={`Select ${item.name}`} />
@@ -230,7 +233,7 @@ function CatalogList({ rows, storeId, openDetail }: CollectionProps) {
                 {itemDescription(item)}
               </p>
             </div>
-            <p className="text-right text-sm tabular-nums max-md:hidden">
+            <p className="text-right text-[15px] font-bold tabular-nums max-md:hidden">
               {price}
             </p>
             <p className="text-right text-sm text-muted-foreground tabular-nums max-md:hidden">

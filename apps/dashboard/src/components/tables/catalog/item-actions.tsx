@@ -95,7 +95,7 @@ export function CatalogItemActions({
                   onClick={(event) => event.stopPropagation()}
                 >
                   <HugeiconsIcon icon={Package01Icon} aria-hidden="true" />
-                  Inventory
+                  Update stock
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent
                   appearance="dashboard"

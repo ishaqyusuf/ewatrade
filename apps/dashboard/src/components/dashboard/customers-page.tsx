@@ -169,40 +169,7 @@ export function CustomersPage({
   return (
     <>
       <ScrollableContent>
-        <div className="flex min-w-0 flex-1 flex-col gap-4 pt-6 pb-24 sm:pb-10">
-          {canSeeBalances || returnableItems.data?.length ? (
-            <div className="grid gap-3 md:grid-cols-2">
-              {canSeeBalances ? (
-                <Link
-                  href="/customer-ledger?customerFilter=owe"
-                  className="flex min-h-14 items-center gap-3 rounded-[var(--ui-radius-surface)] border border-border bg-card px-4 py-2.5 transition-colors hover:bg-[var(--hover)] focus-visible:bg-[var(--hover)]"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm text-muted-foreground">
-                      Owed to you
-                    </span>
-                    <span className="block text-lg font-semibold tabular-nums">
-                      {formatFinanceMoney(
-                        owed?.owedMinor ?? "0",
-                        store.currencyCode,
-                      )}
-                      <span className="ml-2 text-sm font-normal text-muted-foreground">
-                        {owed?.owingCount
-                          ? `${owed.owingCount} ${owed.owingCount === 1 ? "customer" : "customers"}`
-                          : "Nobody owes you"}
-                      </span>
-                    </span>
-                  </span>
-                  <HugeiconsIcon
-                    icon={ArrowRight01Icon}
-                    className="size-4 text-muted-foreground"
-                  />
-                </Link>
-              ) : null}
-              <ReturnablesEntry />
-            </div>
-          ) : null}
-
+        <div className="flex min-w-0 flex-1 flex-col pt-6 pb-10 md:pt-9">
           <CustomerDirectoryHeader
             query={customerQuery}
             canSeeBalances={canSeeBalances}
@@ -210,7 +177,40 @@ export function CustomersPage({
             filter={customerFilter}
             onFilterChange={(next) => void setCustomerFilter(next)}
             onAddCustomer={() => void openCreate()}
-          />
+          >
+            {canSeeBalances || returnableItems.data?.length ? (
+              <div className="flex flex-wrap items-center gap-x-10 gap-y-3 [&>a]:border-0 [&>a]:bg-transparent [&>a]:px-0">
+                {canSeeBalances ? (
+                  <Link
+                    href="/customer-ledger?customerFilter=owe"
+                    className="flex min-h-14 items-center gap-3 hover:text-primary"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm text-muted-foreground">
+                        Owed to you
+                      </span>
+                      <span className="block text-[28px] font-bold tracking-tight tabular-nums">
+                        {formatFinanceMoney(
+                          owed?.owedMinor ?? "0",
+                          store.currencyCode,
+                        )}
+                        <span className="ml-3 text-sm font-medium tracking-normal text-muted-foreground">
+                          {owed?.owingCount
+                            ? `${owed.owingCount} ${owed.owingCount === 1 ? "customer" : "customers"}`
+                            : "Nobody owes you"}
+                        </span>
+                      </span>
+                    </span>
+                    <HugeiconsIcon
+                      icon={ArrowRight01Icon}
+                      className="size-4 text-muted-foreground"
+                    />
+                  </Link>
+                ) : null}
+                <ReturnablesEntry />
+              </div>
+            ) : null}
+          </CustomerDirectoryHeader>
 
           {error ? (
             <Alert appearance="dashboard" variant="destructive" role="alert">
@@ -223,7 +223,7 @@ export function CustomersPage({
           {notice ? (
             <output
               aria-live="polite"
-              className="rounded-[var(--ui-radius-item)] border border-border bg-card px-4 py-3 text-sm"
+              className="my-3 rounded-[var(--ui-radius-item)] border border-border bg-card px-4 py-3 text-sm"
             >
               {notice}
             </output>
@@ -251,7 +251,7 @@ export function CustomersPage({
               Loading…
             </output>
           ) : (
-            <div className="grid justify-items-center gap-3 rounded-[var(--ui-radius-surface)] border border-dashed border-border bg-card px-4 py-12 text-center">
+            <div className="mt-4 grid justify-items-center gap-3 rounded-[var(--ui-radius-surface)] border border-dashed border-border bg-card px-4 py-12 text-center">
               <p className="font-medium">
                 {filtered ? "No customers match" : "No customers yet"}
               </p>
