@@ -164,6 +164,35 @@ describe("checking", () => {
 })
 
 describe("results", () => {
+  test("typed ending wins over response order through signup and login", () => {
+    const initial = reduce(initialDomainSearchState(), {
+      type: "typed",
+      query: "Ada Fabrics.com",
+    })
+    const split = reduce(initial, { type: "split_ending" })
+    expect(split.query).toBe("Ada Fabrics")
+    const response = ok([result("adafabrics.com.ng"), result("adafabrics.com")])
+    for (const state of [initial, split]) {
+      const done = searched(state.query, response, state)
+      expect(done.tld).toBe("com")
+      expect(browserPreview(done).url).toBe("adafabrics.com")
+      const { choice } = reduce(done, { type: "get_started" })
+      expect(choice?.domain).toBe("adafabrics.com")
+      const intent = { domain: choice?.domain ?? "", token: "tok_test" }
+      const urls = {
+        signupUrl: "https://app.ewatrade.com/signup",
+        loginUrl: "https://app.ewatrade.com/login",
+      }
+      expect(getStartedUrl("new_business", urls, intent)).toEndWith(
+        "?domain=adafabrics.com&intent=tok_test",
+      )
+      const login = new URL(getStartedUrl("existing_business", urls, intent))
+      expect(login.searchParams.get("next")).toBe(
+        "/settings/domains?domain=adafabrics.com&intent=tok_test",
+      )
+    }
+  })
+
   test("available: picks the chosen ending and previews it", () => {
     const state = searched(
       "mamaput",
@@ -189,6 +218,9 @@ describe("results", () => {
     )
     expect(state.pick).toBe("bellefoods.com")
     expect(state.tld).toBe("com")
+    expect(reduce(state, { type: "get_started" }).choice?.domain).toBe(
+      "bellefoods.com",
+    )
   })
 
   test("both taken: no pick, taken preview, suggestions pickable", () => {

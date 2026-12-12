@@ -233,7 +233,7 @@ export function domainSearchReducer(
             phase: { domain: response.domain, kind: "offline" },
           }
         case "ok": {
-          const chosenTld = response.results[0]?.tld ?? state.tld
+          const chosenTld = typedEnding(state.query) ?? state.tld
           const pick = defaultPick(response, chosenTld)
           const pickTld = response.results.find(
             (item) => item.domain === pick,

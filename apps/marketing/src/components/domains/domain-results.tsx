@@ -97,14 +97,21 @@ export function DomainResults({ state, dispatch, runSearch }: Search) {
     case "result": {
       const { results, suggestions } = phase.response
       const picked = state.pick ? findResult(state, state.pick) : null
-      const available = results.some((item) => item.purchasable)
+      const available = results.find((item) => item.purchasable)
+      const unavailable = results.find((item) => !item.purchasable)
       const renewal = formatMoney(picked?.renewal ?? null)
       return (
         <>
           {available ? (
             <Notice
               icon="check-circle-fill"
-              text="Available · Choose an ending"
+              text={
+                results.length === 1
+                  ? `.${available.tld} is available`
+                  : unavailable
+                    ? `.${unavailable.tld} ${unavailable.available ? "unavailable" : "taken"} · .${available.tld} available`
+                    : "Available · Choose an ending"
+              }
             />
           ) : (
             <Notice

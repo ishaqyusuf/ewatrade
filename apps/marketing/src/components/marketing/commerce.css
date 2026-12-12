@@ -730,7 +730,6 @@
     padding-left: 5px;
   }
   .lagoon .suffix select {
-    font-size: 15px;
     padding-right: 23px;
   }
   .lagoon .field input::placeholder {
@@ -1019,7 +1018,7 @@
 }
 @media (max-width: 460px), (min-width: 731px) and (max-width: 880px) {
   .lagoon #result .match {
-    grid-template-columns: 22px 1fr;
+    grid-template-columns: 22px minmax(0, 1fr);
     row-gap: 0;
   }
   .lagoon #result .match span {

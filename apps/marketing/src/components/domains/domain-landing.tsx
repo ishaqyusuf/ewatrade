@@ -93,6 +93,11 @@ function Landing({
                 aria-label="Domain search"
                 onSubmit={(event) => {
                   event.preventDefault()
+                  // Enter can submit without blurring the field. Keep the
+                  // suffix in the selector only, as for a pointer submission.
+                  dispatch({ type: "split_ending" })
+                  if (window.matchMedia("(pointer: coarse)").matches)
+                    event.currentTarget.querySelector("input")?.blur()
                   void runSearch(true)
                 }}
               >
