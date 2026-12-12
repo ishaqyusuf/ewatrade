@@ -426,7 +426,7 @@ function Listing({
 }
 
 /** The same GET form keeps server-side catalog filtering, pagination and Back in sync. */
-function ShopfrontListingControls({
+export function ShopfrontListingControls({
   category,
   subcategory,
   query,

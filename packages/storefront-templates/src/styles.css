@@ -8,6 +8,7 @@
 @import "./shared/service-option-picker.css";
 @import "./service-concierge/styles.css";
 @import "./commerce-studio/styles.css";
+@import "./canvas/swatchbook.css";
 @import "./canvas/atelier.css";
 
 .sf-template-viewport {

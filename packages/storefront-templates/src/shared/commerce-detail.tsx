@@ -23,16 +23,23 @@ export function useCommerceDetail({
   domain,
   initial,
   history = "replace",
+  fallback,
 }: {
   domain: string
   initial: PublicCatalogItem | null
   history?: DetailHistory
+  /** Inline directories can preview a row without opening it or recording a view. */
+  fallback?: PublicCatalogItem
 }) {
   const catalog = useStorefrontCatalog()
   const contact = useStorefrontContact()
   const { business } = useStorefrontContext()
   const action = useNavigation()
-  const { selected, open, close } = useDetailHistory({
+  const {
+    selected: opened,
+    open,
+    close,
+  } = useDetailHistory({
     initial,
     items: catalog.highlightedItem
       ? [...catalog.items, catalog.highlightedItem]
@@ -40,7 +47,8 @@ export function useCommerceDetail({
     history,
     siteName: business.name,
   })
-  useStorefrontItemView(selected)
+  useStorefrontItemView(opened)
+  const selected = opened ?? fallback ?? null
   // An option pick belongs to one item; any other open item starts at its first option.
   const [picked, setPicked] = useState({ itemId: "", optionId: "" })
   const optionId = picked.itemId === selected?.id ? picked.optionId : ""
@@ -87,6 +95,7 @@ export function useCommerceDetail({
   const itemAction = enquiry && action.allowed(enquiry) ? enquiry : null
   return {
     selected,
+    opened,
     options,
     currentOption,
     selectedOptions,

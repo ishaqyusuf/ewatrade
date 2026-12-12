@@ -16,6 +16,12 @@ import { portableFamily, portableSection, portableSectionKind } from "./catalog"
 import type { CanvasEditing } from "./copy"
 import { CanvasSection } from "./section"
 import { ShopfrontHeader, isShopfront } from "./shopfront"
+import {
+  SwatchbookActions,
+  SwatchbookMark,
+  isSwatchbook,
+  swatchbookPalette,
+} from "./swatchbook"
 
 export type { CanvasEditing } from "./copy"
 export { phraseKeys } from "./rotation"
@@ -43,6 +49,9 @@ export function canvasThemeStyle(
       : {}),
     ...(shopfront || isAtelier(composition.template)
       ? { "--cv-on-accent": onAccentColor(composition.theme.accent) }
+      : {}),
+    ...(isSwatchbook(composition.template)
+      ? swatchbookPalette(composition.theme)
       : {}),
     "--cv-accent": composition.theme.accent,
     "--cv-accent-text": readableCanvasColors(composition.theme).accentText,
@@ -120,9 +129,10 @@ export function CanvasChrome({
   const concierge = composition.template.key === "service-concierge"
   const shopfront = isShopfront(composition.template)
   const atelier = isAtelier(composition.template)
+  const swatchbook = isSwatchbook(composition.template)
   return (
     <div
-      className={`cv-site tf-store tf-${family === "desk" ? "desk" : "retail"}${shopfront || atelier ? " cv-shopfront" : ""}${atelier ? " cv-atelier" : ""}`}
+      className={`cv-site tf-store tf-${family === "desk" ? "desk" : "retail"}${shopfront || atelier ? " cv-shopfront" : ""}${atelier ? " cv-atelier" : ""}${swatchbook ? " cv-swatchbook" : ""}`}
       data-template={composition.template.key}
       data-page={current ?? undefined}
       style={canvasThemeStyle(composition)}
@@ -155,6 +165,7 @@ export function CanvasChrome({
       ) : (
         <header className={`cv-header cv-${family}`}>
           <div className="cv-wrap">
+            {swatchbook && !resources.business.logo && <SwatchbookMark />}
             <StorefrontBrandMark
               name={resources.business.name}
               logo={resources.business.logo}
@@ -176,11 +187,19 @@ export function CanvasChrome({
                       : undefined
                   }
                 >
-                  {entry.key === "home" ? "Home" : "About"}
+                  {entry.key === "home"
+                    ? swatchbook
+                      ? "Services"
+                      : "Home"
+                    : "About"}
                 </a>
               ))}
             </nav>
-            <TemplateActions domain={domain} />
+            {swatchbook ? (
+              <SwatchbookActions domain={domain} />
+            ) : (
+              <TemplateActions domain={domain} />
+            )}
           </div>
         </header>
       )}
@@ -314,7 +333,12 @@ export function CanvasSectionPreview({
     snapshot.composition.template,
     section.source?.templateKey,
   )
+  const swatchbook = isSwatchbook(
+    snapshot.composition.template,
+    section.source?.templateKey,
+  )
   const theme = {
+    ...(swatchbook ? swatchbookPalette(snapshot.composition.theme) : {}),
     ...(atelier ? atelierPalette(snapshot.composition.theme) : {}),
     ...(shopfront || atelier
       ? { "--cv-on-accent": onAccentColor(snapshot.composition.theme.accent) }
@@ -338,7 +362,7 @@ export function CanvasSectionPreview({
   return (
     <TemplateHost snapshot={minimal}>
       <div
-        className={`cv-site tf-store tf-retail${shopfront || atelier ? " cv-shopfront" : ""}${atelier ? " cv-atelier" : ""}`}
+        className={`cv-site tf-store tf-retail${shopfront || atelier ? " cv-shopfront" : ""}${atelier ? " cv-atelier" : ""}${swatchbook ? " cv-swatchbook" : ""}`}
         style={theme}
       >
         <CanvasSection

@@ -43,6 +43,12 @@ import {
 } from "./shopfront"
 import { ShopfrontCollection } from "./shopfront-collection"
 import { ShopfrontOrderCard } from "./shopfront-order"
+import {
+  SwatchbookActions,
+  SwatchbookCollection,
+  SwatchbookIntro,
+  isSwatchbook,
+} from "./swatchbook"
 
 /** Shared section render: library previews, editor and published pages use the same markup. */
 export function CanvasSection({
@@ -88,6 +94,7 @@ export function CanvasSection({
   )
   const cover = storefrontDesignAsset(section.settings.cover)
   const concierge = snapshot.composition.template.key === "service-concierge"
+  const swatchbook = isSwatchbook(snapshot.composition.template, source)
   const atelier = isAtelier(snapshot.composition.template, source)
   const shopfront = isShopfront(snapshot.composition.template, source)
   const pageSections =
@@ -104,7 +111,44 @@ export function CanvasSection({
   const orderInHero =
     shopfront && !thumbnail && onPage("intro") && shopfrontOrderInHero(snapshot)
   let body: ReactNode
-  if (atelier && kind === "intro") {
+  if (swatchbook && kind === "intro") {
+    body = (
+      <SwatchbookIntro
+        headline={
+          editing
+            ? copy("headline", business.name)
+            : String(section.settings.headline || business.name)
+        }
+        tagline={copy("tagline", business.description ?? "", true)}
+        cover={cover?.url}
+        browse={onPage("collection")}
+      />
+    )
+  } else if (swatchbook && kind === "collection") {
+    const catalog = snapshot.resources.catalog
+    body = (
+      <SwatchbookCollection
+        key={JSON.stringify([
+          catalog.category,
+          catalog.subcategory,
+          catalog.query,
+          after,
+        ])}
+        domain={domain}
+        syncUrl={syncUrl && live}
+        heading={
+          live && untouched("heading") ? "Our services" : copy("heading")
+        }
+        requestHeading={
+          live && untouched("request-heading")
+            ? "Request details"
+            : copy("request-heading")
+        }
+        showCategories={section.settings["show-categories"] === true}
+        after={after}
+      />
+    )
+  } else if (atelier && kind === "intro") {
     body = (
       <AtelierIntro
         headline={
@@ -257,14 +301,17 @@ export function CanvasSection({
     // Too few categories to rotate: keep the page's main heading, plainly.
     body =
       categories && categories.length < 2 ? (
-        <h1>About {business.name}</h1>
+        <h1>
+          About{swatchbook ? <br /> : " "}
+          {business.name}
+        </h1>
       ) : (
         <Rotation
           section={section}
           editing={editing}
           thumbnail={thumbnail}
           phrasesOverride={categories}
-          iconPause={shopfront}
+          iconPause={shopfront || swatchbook}
         />
       )
   } else if (section.type === "service-concierge-collection")
@@ -365,7 +412,7 @@ export function CanvasSection({
     body = (
       <div className="cv-faq-layout">
         <h2>{copy("heading")}</h2>
-        {shopfront || atelier ? (
+        {shopfront || atelier || swatchbook ? (
           <Accordion
             multiple
             defaultValue={editing || thumbnail ? questions : []}
@@ -433,7 +480,11 @@ export function CanvasSection({
         </div>
         <div>
           <span className="cv-cta-label">{copy("cta")}</span>
-          <TemplateActions domain={domain} />
+          {swatchbook ? (
+            <SwatchbookActions domain={domain} />
+          ) : (
+            <TemplateActions domain={domain} />
+          )}
         </div>
       </div>
     )
