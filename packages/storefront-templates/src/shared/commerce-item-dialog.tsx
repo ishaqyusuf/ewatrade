@@ -1,9 +1,15 @@
 "use client"
 
 import {
+  formatMoney,
+  lineTotalMinor,
+  quantityProblem,
+} from "@ewatrade/storefront-runtime/commerce/model"
+import {
   PreorderDialogPanel,
   useProductPreorder,
 } from "@ewatrade/storefront-runtime/features/preorder"
+import { QuantityStepper } from "@ewatrade/storefront-runtime/features/product"
 import {
   StorefrontArtwork,
   StorefrontPrice,
@@ -20,7 +26,7 @@ import {
 } from "@ewatrade/ui"
 import { type CSSProperties, useId, useState } from "react"
 import type { useCommerceDetail } from "./commerce-detail"
-import { useQuickAddToBag, useRequestAhead } from "./quick-add"
+import { quickAddOption, useQuickAddToBag, useRequestAhead } from "./quick-add"
 import { TemplateActions } from "./template-actions"
 
 /** The shared item detail dialog: photo, price, option picker and contact actions. */
@@ -28,6 +34,7 @@ export function CommerceItemDialog({
   detail,
   domain,
   mode,
+  quantityPicker,
   className,
   style,
 }: {
@@ -35,6 +42,7 @@ export function CommerceItemDialog({
   domain: string
   mode: string
   /** A template's own dialog styling; the dialog renders outside the page. */
+  quantityPicker?: boolean
   className?: string
   style?: CSSProperties
 }) {
@@ -61,6 +69,10 @@ export function CommerceItemDialog({
   const preordering = preorder.items.length > 0
   const settled = preorder.loaded && !preordering
   const addToBag = settled ? quickAdd : undefined
+  const option =
+    quantityPicker && selected && addToBag
+      ? quickAddOption(selected, currentOption?.id)
+      : null
   const ahead = settled ? requestAhead : undefined
   const [aheadDate, setAheadDate] = useState("")
   const dateId = useId()
@@ -166,7 +178,18 @@ export function CommerceItemDialog({
                   Request ahead
                 </Button>
               ) : null}
-              {addToBag ? (
+              {addToBag && option ? (
+                <QuantityAdd
+                  key={option.id}
+                  option={option}
+                  onAdd={(quantity) => {
+                    const failure = addToBag(quantity, false)
+                    if (failure)
+                      setBagNotice({ itemId: selected.id, message: failure })
+                    else close()
+                  }}
+                />
+              ) : addToBag ? (
                 <Button
                   onClick={() => {
                     const failure = addToBag()
@@ -238,5 +261,42 @@ export function CommerceItemDialog({
         ) : null}
       </DialogContent>
     </Dialog>
+  )
+}
+
+function QuantityAdd({
+  option,
+  onAdd,
+}: {
+  option: NonNullable<ReturnType<typeof quickAddOption>>
+  onAdd: (quantity: string) => void
+}) {
+  const id = useId()
+  const [quantity, setQuantity] = useState("1")
+  const scale = option.unit?.scale ?? 0
+  const problem = quantityProblem(quantity, scale)
+  const total = lineTotalMinor(option.priceMinor, quantity)
+  return (
+    <>
+      <QuantityStepper
+        id={id}
+        value={quantity}
+        scale={scale}
+        label="Quantity"
+        onChange={setQuantity}
+        invalid={!!problem}
+        describedBy={problem ? `${id}-error` : undefined}
+      />
+      {problem && <output id={`${id}-error`}>{problem}</output>}
+      <Button
+        disabled={!!problem || total === null}
+        onClick={() => onAdd(quantity)}
+      >
+        Add to bag
+        {!problem && total !== null
+          ? ` · ${formatMoney(total, option.currencyCode)}`
+          : ""}
+      </Button>
+    </>
   )
 }

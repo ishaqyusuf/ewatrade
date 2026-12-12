@@ -77,6 +77,7 @@ export function ShopfrontOrderCard({
       {body}
       {facts.total ? (
         <CommerceItemDialog
+          quantityPicker
           detail={detail}
           domain={domain}
           mode={mode}

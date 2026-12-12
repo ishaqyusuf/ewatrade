@@ -31,6 +31,9 @@ const paths = {
       <circle cx="9" cy="17" r="2" />
     </>
   ),
+  menu: <path d="M3 8h18M3 16h18" />,
+  list: <path d="M3 5h18M3 12h18M3 19h18" />,
+  grid: <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />,
   arrow: <path d="M5 12h14m-5-5 5 5-5 5" />,
   pause: <path d="M9 6v12M15 6v12" />,
   play: <path d="M8 5.5v13l10-6.5Z" />,

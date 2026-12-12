@@ -18,7 +18,7 @@ import {
 import type { StorefrontClientSnapshot } from "@ewatrade/storefront-runtime/server"
 import Form from "next/form"
 import Link from "next/link"
-import { type ReactNode, useId } from "react"
+import { type ReactNode, useId, useState } from "react"
 import type { PublicCatalogItem } from "../../../storefront-contracts/src/resources"
 import { useListingFormPruning } from "../shared/catalog-controls"
 import {
@@ -43,8 +43,8 @@ import {
 } from "../shared/catalog-listing"
 import { useCommerceDetail } from "../shared/commerce-detail"
 import { CommerceItemDialog } from "../shared/commerce-item-dialog"
-import { quickAddOption, useQuickAddToBag } from "../shared/quick-add"
-import { STORE_SIZE_SMALL_MAX, storeFacts } from "../shared/store-facts"
+import { quickAddOption } from "../shared/quick-add"
+import { storeFacts } from "../shared/store-facts"
 import { CurrentLinkNav, SubcategoryNav } from "../shared/subcategory-nav"
 import {
   WhatsAppLink,
@@ -108,13 +108,16 @@ export function ShopfrontCollection({
       ? `${items.length} ${items.length === 1 ? noun[0] : noun[1]}`
       : null
   const store = storeFacts(snapshot)
-  // Store shape: chips need 2+ categories and 7+ items, search waits for a
-  // Full store, and a photo-light catalog lists rows instead of placeholder tiles.
+  const activeFilters = Boolean(filtered || query.sort || after)
+  const controls = catalogListingShowsControls(catalog, activeFilters, 7)
+  const [toolsOpen, setToolsOpen] = useState(activeFilters)
   const chips =
     showCategories &&
     catalogCategoryNavVisible(catalog.categories) &&
     (!store.known || store.total >= 7)
-  const rows = items.length > 0 && store.photoCoverage < 0.5
+  const commerce = useOptionalStorefrontCommerce()
+  const [list, setList] = useState<boolean | null>(null)
+  const rows = list ?? store.photoCoverage < 0.5
   const sold = store.allSoldOut
   const chatAvailable = (item: PublicCatalogItem) =>
     action.allowed({ type: "openConversation" }) ||
@@ -125,39 +128,63 @@ export function ShopfrontCollection({
       id="collection"
       aria-label={heading}
     >
-      <div className="cv-section-head">
-        <h2>{headingContent ?? heading}</h2>
-        {count ? <span className="cv-count">{count}</span> : null}
-      </div>
-      {chips ? (
-        <CurrentLinkNav
-          className="cv-chips"
-          aria-label="Categories"
-          current={catalog.category}
-        >
-          <Link
-            prefetch={false}
-            href={listing()}
-            aria-current={!catalog.category ? "page" : undefined}
+      <div className="cv-browse">
+        <div className="cv-section-head">
+          <h2>{headingContent ?? heading}</h2>
+          {count ? <span className="cv-count">{count}</span> : null}
+        </div>
+        {items.length > 0 && (
+          <button
+            type="button"
+            className="cv-layout cv-icon-button"
+            aria-label={rows ? "Grid view" : "List view"}
+            onClick={() => setList(!rows)}
           >
-            All
-            {complete ? <span>{items.length}</span> : null}
-          </Link>
-          {catalog.categories.map((category) => (
+            <ShopfrontIcon name={rows ? "grid" : "list"} />
+          </button>
+        )}
+        {controls && (
+          <button
+            type="button"
+            className="cv-discover"
+            aria-label="Search and filters"
+            aria-expanded={toolsOpen}
+            onClick={() => setToolsOpen(!toolsOpen)}
+          >
+            <ShopfrontIcon name="search" />
+            <span>Filters</span>
+          </button>
+        )}
+        {chips ? (
+          <CurrentLinkNav
+            className="cv-chips"
+            aria-label="Categories"
+            current={catalog.category}
+          >
             <Link
               prefetch={false}
-              key={category.id}
-              href={listing(category.id)}
-              aria-current={catalogRootCurrent(catalog, category.id)}
+              href={listing()}
+              aria-current={!catalog.category ? "page" : undefined}
             >
-              {category.name}
-              {complete ? (
-                <span>{shopfrontCategoryItems(items, category).length}</span>
-              ) : null}
+              All
+              {complete ? <span>{items.length}</span> : null}
             </Link>
-          ))}
-        </CurrentLinkNav>
-      ) : null}
+            {catalog.categories.map((category) => (
+              <Link
+                prefetch={false}
+                key={category.id}
+                href={listing(category.id)}
+                aria-current={catalogRootCurrent(catalog, category.id)}
+              >
+                {category.name}
+                {complete ? (
+                  <span>{shopfrontCategoryItems(items, category).length}</span>
+                ) : null}
+              </Link>
+            ))}
+          </CurrentLinkNav>
+        ) : null}
+      </div>
       {subcategories.length ? (
         <SubcategoryNav
           className="tf-subnav cv-subchips"
@@ -175,25 +202,26 @@ export function ShopfrontCollection({
           ))}
         </SubcategoryNav>
       ) : null}
-      {catalogListingShowsControls(
-        catalog,
-        Boolean(filtered || query.sort || after),
-        STORE_SIZE_SMALL_MAX + 1,
-      ) ? (
-        <ShopfrontListingControls
-          key={`${catalog.category ?? ""}|${catalog.subcategory ?? ""}|${query.q ?? ""}|${query.availability ?? ""}|${query.sort ?? ""}`}
-          category={catalog.category ?? null}
-          subcategory={catalog.category ? (catalog.subcategory ?? null) : null}
-          query={query}
-          label={
-            services === items.length && items.length
-              ? "Search services"
-              : "Search products"
-          }
-          stockFilter={
-            catalogListingHasProducts(catalog) || Boolean(query.availability)
-          }
-        />
+      {controls ? (
+        <div hidden={!toolsOpen}>
+          <ShopfrontListingControls
+            key={`${catalog.category ?? ""}|${catalog.subcategory ?? ""}|${query.q ?? ""}|${query.availability ?? ""}|${query.sort ?? ""}`}
+            category={catalog.category ?? null}
+            subcategory={
+              catalog.category ? (catalog.subcategory ?? null) : null
+            }
+            query={query}
+            label={
+              services === items.length && items.length
+                ? "Search services"
+                : "Search products"
+            }
+            stockFilter={
+              (!sold && catalogListingHasProducts(catalog)) ||
+              Boolean(query.availability)
+            }
+          />
+        </div>
       ) : null}
       {items.length && rows ? (
         <ul className="cv-list">
@@ -245,6 +273,20 @@ export function ShopfrontCollection({
                     chatAvailable={chatAvailable(item)}
                   />
                 </a>
+                {commerce?.ordering &&
+                  !sold &&
+                  item.availability !== "OUT_OF_STOCK" &&
+                  !itemSoldOut(item) &&
+                  quickAddOption(item) && (
+                    <button
+                      type="button"
+                      className="cv-add cv-icon-button"
+                      aria-label={`Choose quantity for ${item.name}`}
+                      onClick={(event) => open(item, event.currentTarget)}
+                    >
+                      <ShopfrontIcon name="plus" />
+                    </button>
+                  )}
                 {request ? (
                   <button
                     type="button"
@@ -320,6 +362,7 @@ export function ShopfrontCollection({
         </nav>
       ) : null}
       <CommerceItemDialog
+        quantityPicker
         detail={detail}
         domain={domain}
         mode={mode}
@@ -383,10 +426,7 @@ function ShopfrontListingControls({
           enterKeyHint="search"
         />
       </label>
-      <details
-        className="cv-filter"
-        open={Boolean(query.availability || query.sort) || undefined}
-      >
+      <details className="cv-filter" open>
         <summary className="cv-btn cv-btn-line">
           <ShopfrontIcon name="sliders" />
           Filter
@@ -464,7 +504,8 @@ function ShopfrontListRow({
   sold: boolean
 }) {
   const commerce = useOptionalStorefrontCommerce()
-  const add = useQuickAddToBag(item.options.length > 1 ? null : item)
+  const add =
+    commerce?.ordering && item.options.length === 1 && quickAddOption(item)
   const option = quickAddOption(item)
   const inBag = option
     ? commerce?.bag.lines.find((line) => line.offeringId === option.id)
@@ -522,9 +563,9 @@ function ShopfrontListRow({
           aria-label={
             inBag
               ? `Add another ${item.name}, ${inBag.quantity} in bag`
-              : `Add ${item.name} to bag`
+              : `Choose quantity for ${item.name}`
           }
-          onClick={() => add()}
+          onClick={openDetail}
         >
           {inBag ? `In bag · ${inBag.quantity}` : "Add to bag"}
         </button>

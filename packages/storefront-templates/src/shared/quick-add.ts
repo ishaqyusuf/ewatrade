@@ -47,9 +47,12 @@ export function useQuickAddToBag(item: Item | null, optionId?: string) {
   const commerce = useOptionalStorefrontCommerce()
   const option = item ? quickAddOption(item, optionId) : null
   if (!commerce?.ordering || !item || !option) return null
-  return () => {
-    const failure = commerce.addToBag(quickAddLine(item, option))
-    if (!failure) commerce.setBagOpen(true)
+  return (quantity = "1", openBag = true) => {
+    const failure = commerce.addToBag({
+      ...quickAddLine(item, option),
+      quantity,
+    })
+    if (!failure && openBag) commerce.setBagOpen(true)
     return failure
   }
 }

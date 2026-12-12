@@ -9,6 +9,7 @@ import { BagSheet } from "@ewatrade/storefront-runtime/features/bag"
 import { Toaster } from "@ewatrade/ui"
 import type { ReactNode } from "react"
 import { CanvasChrome } from "../canvas/render"
+import { isShopfront } from "../canvas/shopfront"
 import { storefrontUsesCanvasChrome } from "./feature-presentation"
 import { TemplateHost } from "./template-host"
 
@@ -35,7 +36,9 @@ export function StorefrontFeatureShell({
     ) : null
   const dock = (
     <div className="sf-feature-root sf-feature-dock" style={themeStyle}>
-      <StorefrontFeatureActions />
+      <StorefrontFeatureActions
+        runningBag={!featurePage && isShopfront(snapshot.composition.template)}
+      />
     </div>
   )
   let body: ReactNode

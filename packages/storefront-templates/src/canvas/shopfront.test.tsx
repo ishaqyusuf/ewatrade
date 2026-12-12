@@ -77,7 +77,9 @@ test("Catalog renders the shopfront with counted chips and service requests", ()
   expect(home).toContain("cv-shopfront")
   expect(home).toContain("--cv-on-accent:#ffffff")
   expect(home).toContain("Shop all 40")
-  expect(home).toContain('aria-label="Shop by category"')
+  expect(home).toContain('aria-label="Categories"')
+  expect(home).toContain('aria-label="Next photo"')
+  expect(home).toContain('aria-label="List view"')
   expect(home).toMatch(/Fabrics<span>10<\/span>/)
   expect(home).toContain('class="cv-filter"')
   expect(home).toContain('aria-label="Enquire on WhatsApp"')
@@ -284,4 +286,26 @@ test("About leaves the nav when nothing is written for it; initials stand in for
   expect(html).not.toContain('aria-label="Storefront pages"')
   expect(render(snapshot("light-brand"))).toContain('href="/about"')
   expect(html).toContain("AF")
+})
+
+test("the photo grid offers quantities only for purchasable options", () => {
+  const variants =
+    goldenFixture("stock-and-variants").resources.catalog.items[0]
+  if (!variants) throw new Error("Missing variant product")
+  const html = render(
+    snapshot("mixed-catalog", undefined, (value) => {
+      const catalog = value.resources.catalog
+      return {
+        ...value,
+        resources: {
+          ...value.resources,
+          catalog: { ...catalog, items: [variants, ...catalog.items.slice(1)] },
+        },
+      }
+    }),
+  )
+  expect(html).toContain('aria-label="Choose quantity for Leather slides"')
+  expect(html.match(/class="cv-add cv-icon-button"/g)).toHaveLength(1)
+  expect(html).toContain('aria-label="Search and filters"')
+  expect(render(snapshot("no-photos"))).not.toContain('aria-label="Next photo"')
 })

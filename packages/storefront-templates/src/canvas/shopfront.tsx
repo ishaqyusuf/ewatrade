@@ -3,16 +3,14 @@
 import { StorefrontBrandMark } from "@ewatrade/storefront-runtime/brand-mark"
 import { useOptionalStorefrontCommerce } from "@ewatrade/storefront-runtime/commerce/provider"
 import { storefrontPhotoProps } from "@ewatrade/storefront-runtime/photo-sources"
-import { storefrontInitials } from "@ewatrade/storefront-runtime/presentation"
 import type { StorefrontClientSnapshot } from "@ewatrade/storefront-runtime/server"
-import type { CSSProperties, ReactNode } from "react"
+import { type CSSProperties, type ReactNode, useRef, useState } from "react"
 import type { StorefrontComposition } from "../../../storefront-contracts/src/manifest"
 import type {
   PublicCatalogItem,
   StorefrontBusinessLogo,
   StorefrontCategory,
 } from "../../../storefront-contracts/src/resources"
-import { catalogListingHref } from "../shared/catalog-listing"
 import { storeFacts } from "../shared/store-facts"
 import { useTemplateActions } from "../shared/template-actions"
 import { useNavigation } from "../shared/template-host"
@@ -236,11 +234,13 @@ export function ShopfrontHeader({
   const { enquiryHref, share, sharing, notice, manualLink, publicUrl } =
     useShopfrontEnquiry(domain)
   const commerce = useOptionalStorefrontCommerce()
+  const [menu, setMenu] = useState(false)
   const bag = commerce?.ordering ? commerce.bag.lines.length : null
   const go = (key: string) =>
     onPageChange
       ? (event: { preventDefault(): void }) => {
           event.preventDefault()
+          setMenu(false)
           onPageChange(key)
         }
       : undefined
@@ -249,6 +249,17 @@ export function ShopfrontHeader({
       className={`cv-header cv-shopfront-header${sticky ? " cv-sticky" : ""}`}
     >
       <div className="cv-wrap">
+        {pages.length > 1 && (
+          <button
+            type="button"
+            className="cv-menu cv-icon-button"
+            aria-label="Menu"
+            aria-expanded={menu}
+            onClick={() => setMenu(!menu)}
+          >
+            <ShopfrontIcon name="menu" />
+          </button>
+        )}
         <a className="cv-brand" href="/" onClick={go("home")}>
           <StorefrontBrandMark name={name} logo={logo} markClassName="cv-mark">
             <strong>{name}</strong>
@@ -256,7 +267,7 @@ export function ShopfrontHeader({
         </a>
         {/* Home alone is no navigation. */}
         {pages.length > 1 ? (
-          <nav aria-label="Storefront pages">
+          <nav aria-label="Storefront pages" data-open={menu}>
             {pages.map((entry) => (
               <a
                 key={entry.key}
@@ -348,94 +359,30 @@ export function ShopfrontHero({
   const facts = shopfrontFacts(snapshot)
   const { store } = facts
   const { enquiryHref } = useShopfrontEnquiry(domain)
-  const { items, categories } = snapshot.resources.catalog
+  const { items } = snapshot.resources.catalog
   const sold = store.allSoldOut
   const browsable = !order && browse && items.length > 0 && !sold
-  const photos = items.filter((item) => item.photoUrl).slice(0, 3)
-  // Category tiles need every item loaded, so their counts are whole.
-  const tiles =
-    browse &&
-    !order &&
-    !cover &&
-    categories.length >= 2 &&
-    store.total >= 7 &&
-    // Mostly photo-less stores would get placeholder tiles: keep the hero plain.
-    store.photoCoverage >= 0.5 &&
-    store.completeListing &&
-    !store.hasHiddenItems &&
-    items.length >= store.total
-      ? categories.slice(0, 5).flatMap((category) => {
-          const listed = shopfrontCategoryItems(items, category)
-          return listed.length
-            ? [
-                {
-                  category,
-                  count: listed.length,
-                  photo: listed.find((item) => item.photoUrl)?.photoUrl,
-                },
-              ]
-            : []
-        })
-      : []
-  const noun =
-    facts.offer === "services"
-      ? ["service", "services"]
-      : facts.offer === "products"
-        ? ["product", "products"]
-        : ["item", "items"]
-  const media = order ? (
-    order
-  ) : cover ? (
-    <div className="cv-mosaic cv-mosaic-1">
-      <div className="cv-mosaic-tile">
-        <img src={cover.url} alt="" width={1200} height={900} />
-      </div>
-    </div>
-  ) : tiles.length >= 2 ? (
-    <nav
-      className={`cv-cats cv-cats-${tiles.length}`}
-      aria-label="Shop by category"
-    >
-      {tiles.map(({ category, count, photo }) => (
-        <a
-          key={category.id}
-          className="cv-cat"
-          href={`${catalogListingHref(category.id)}#collection`}
-        >
-          <span className="cv-cat-img" aria-hidden="true">
-            {photo ? (
-              <img {...storefrontPhotoProps(photo)} alt="" />
-            ) : (
-              <span className="sf-tile-initials">
-                {storefrontInitials(category.name)}
-              </span>
-            )}
-          </span>
-          <span className="cv-cat-text">
-            <strong>{category.name}</strong>
-            <small>{`${count} ${count === 1 ? noun[0] : noun[1]}`}</small>
-          </span>
-          <ShopfrontIcon name="arrow" />
-        </a>
-      ))}
-    </nav>
-  ) : photos.length ? (
-    // The same photos are named in the grid below, so these stay decorative.
-    <div className={`cv-mosaic cv-mosaic-${photos.length}`} aria-hidden="true">
-      {photos.map((item) => (
-        <div className="cv-mosaic-tile" key={item.id}>
-          <img
-            {...storefrontPhotoProps(item.photoUrl ?? "", {
-              // The hero: one photo fills it, several share a mosaic.
-              slot: photos.length === 1 ? "feature" : "card",
-              priority: true,
-            })}
-            alt=""
-          />
-        </div>
-      ))}
-    </div>
-  ) : null
+  const single =
+    order && items.length === 1 && items[0]?.kind === "PRODUCT"
+      ? items[0].photoUrl
+      : null
+  const photos = Array.from(
+    new Set(
+      [
+        cover?.url,
+        ...(store.photoCoverage >= 0.5
+          ? items.map((item) => item.photoUrl)
+          : []),
+      ].filter((url): url is string => !!url),
+    ),
+  ).slice(0, 3)
+  const [slide, setSlide] = useState(0)
+  const start = useRef<number | null>(null)
+  const index = slide % Math.max(1, photos.length)
+  const photo = !order && photos[index]
+  const move = (step: number) =>
+    setSlide((index + step + photos.length) % photos.length)
+  const carousel = photo && photos.length > 1
   const chips = [
     // Beside the Order card, whose head names the fulfilment, only the
     // combined offer earns a chip.
@@ -460,7 +407,7 @@ export function ShopfrontHero({
       </li>
     ) : null,
     // The Order card lists every item, and Shop all names the total.
-    facts.countLabel && !order && !tiles.length ? (
+    facts.countLabel && !order && !photo ? (
       <li key="count">
         <ShopfrontIcon name="spark" />
         {facts.countLabel}
@@ -469,9 +416,46 @@ export function ShopfrontHero({
   ].filter(Boolean)
   return (
     <div
-      className={`cv-hero${media ? "" : " cv-hero-solo"}${order ? " cv-hero-order" : ""}${tiles.length >= 2 ? " cv-hero-cats" : ""}`}
+      className={`cv-hero${order ? " cv-hero-order" : photo ? " cv-cover" : " cv-hero-solo"}`}
+      onTouchStart={
+        carousel
+          ? (e) => {
+              start.current = e.touches[0]?.clientX ?? null
+            }
+          : undefined
+      }
+      onTouchEnd={
+        carousel
+          ? (e) => {
+              const x = e.changedTouches[0]?.clientX
+              if (
+                start.current !== null &&
+                x !== undefined &&
+                Math.abs(start.current - x) > 55
+              )
+                move(x < start.current ? 1 : -1)
+              start.current = null
+            }
+          : undefined
+      }
     >
+      {photo && (
+        <img
+          {...storefrontPhotoProps(photo, { slot: "feature", priority: true })}
+          alt=""
+        />
+      )}
       <div className="cv-hero-copy">
+        {single && (
+          <img
+            className="cv-single-photo"
+            {...storefrontPhotoProps(single, {
+              slot: "feature",
+              priority: true,
+            })}
+            alt=""
+          />
+        )}
         {sold ? (
           <div className="cv-soldout">
             <p>
@@ -513,7 +497,24 @@ export function ShopfrontHero({
           </div>
         ) : null}
       </div>
-      {media}
+      {carousel && (
+        <div className="cv-pager">
+          <span aria-live="polite">
+            {index + 1} / {photos.length}
+          </span>
+          <button
+            type="button"
+            aria-label="Previous photo"
+            onClick={() => move(-1)}
+          >
+            <ShopfrontIcon name="arrow" />
+          </button>
+          <button type="button" aria-label="Next photo" onClick={() => move(1)}>
+            <ShopfrontIcon name="arrow" />
+          </button>
+        </div>
+      )}
+      {order}
     </div>
   )
 }
