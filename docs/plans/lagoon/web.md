@@ -4,7 +4,7 @@
 
 | Workshop | Direction 01 · revision | Review scope |
 | --- | --- | --- |
-| [Marketing](https://workshop.localhost/ewatrade/marketing/lagoon/directions/01) | `51f64f8c-921f-4287-8907-e30a1f851546` | Follow one shop from sale to payment, stock and closing |
+| [Marketing](https://workshop.localhost/ewatrade/marketing/lagoon/directions/01) | `51f64f8c-921f-4287-8907-e30a1f851546` | Find a domain, explore the store, ask in chat and follow a sale |
 | [Dashboard](https://workshop.localhost/ewatrade/dashboard/web-app/overview/lagoon/directions/01) | `24653012-e7ce-4a66-9df9-1f4f024357fa` | Owner overview, daily operations and representative secondary destinations |
 | [Mobile](https://workshop.localhost/ewatrade/mobile/design-system/directions/01) | `b0e9e5e1-8956-4696-90fb-2c6d70b8adbd` | [Source inventory, components and cases](README.md) |
 
@@ -26,7 +26,38 @@ marketing headlines. Give the owner one uninterrupted ledger and an adjacent lis
 of work. Show payment states with words as well as color. Move the work list above
 history at narrow widths. Keep the sales curve supplementary to the printed totals.
 
-## Review in order
+## Start at the marketing hero
+
+1. Try **Ada Fabrics.com**. The typed ending wins. Switch to **.com.ng**
+   and compare first-year and renewal amounts. Search runs after a typing
+   pause or immediately with Enter or Search. The store address updates as
+   you type. Follow **Explore the store** and return to the search. The
+   address stays selected. Orí Botanics supplies the sample products.
+2. Try **Get started** with both a new and an existing business. Confirm
+   that each signup or sign-in preview carries the chosen address. Use
+   **Change domain** to return. The separate **Start free** action skips
+   the domain purchase.
+3. Search for `taken` or `premium` to see the suggested name. Use `offline`
+   to try the unchecked path. Try an unsupported ending for validation.
+   All outcomes are local examples. A search never reserves a real name.
+4. In **Online store**, change quantities, preview the bag or choose a
+   fragrance service. In **WhatsApp & Telegram**, switch channel, inspect
+   balances or try **Record a sale → Edit → Two → Confirm**. Retry and cancel.
+   These conversations are independent examples and leave totals unchanged.
+
+Preserve the December 5 domain flow in apps/marketing/src/components/domains
+when implementing. Keep launch and signup gates, server pricing, availability
+rechecks, retry handling, intent handoff and the analytics exclusion for typed
+addresses. Use the existing channel and account authorization boundaries.
+The Free plan's Assistant access differs from WhatsApp customer messaging.
+
+The [marketing checksums](marketing.sha256) pin this in-place design update.
+From the unpacked marketing directory, run `shasum -a 256 -c ../marketing.sha256`.
+The saved Workshop passed these interactions in Chromium, including Enter and
+in-page navigation. Local 320px and 390px checks covered domain signup,
+a service request and a Telegram sample sale.
+
+## Follow the sale
 
 1. Follow a sale on the marketing page. Order #1088 belongs to Adeola Bello.
    Two body oils at ₦18,500 and one shea butter at ₦12,000 total ₦49,000.
