@@ -103,10 +103,9 @@ search, consent, confirmation, reset, theme, size, panel, Fit and 125% zoom.
 This is browser evidence. Native traversal, device fidelity, production permissions
 and release checks remain part of the implementation and release process.
 
-The 25 store outputs use the light Orí Botanics sample. See **Store artwork**
-in Workshop. Keep the existing listings. Replace proof captures with actual
-signed device captures, recheck headline claims, locale, entitlements, crop
-edges and hash receipt before upload. Follow the existing
+The Workshop gallery uses the Orí Botanics sample. The [launch audit](launch-audit.md)
+records the replacement Google Play draft using native Android QA captures.
+Check release parity, locale and entitlements before submission. Follow the existing
 [listing process](../../releases/store-listing-artwork/README.md).
 
 ## Visual checks
