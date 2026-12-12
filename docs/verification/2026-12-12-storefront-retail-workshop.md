@@ -4,9 +4,11 @@
 Quiet editorial v5 continues retail-editorial v3, implemented revision
 `db2d86a5-4c52-4a51-99ca-2fbee785b042`. Earlier previews remain in history.
 
-Owner preference for storefront design samples is to avoid pictures, including
-any depictions of people or living things. Keep merchant uploads unrestricted
-by this design preference. The current previews contain no image assets.
+Storefront previews may use neutral placeholders to show where merchant images
+will appear. Avoid sample photos like the earlier campaign shots and any
+depictions of people or other living things. This preference applies only to
+preview content. Merchants remain free to upload their own images.
+The current previews contain no image assets.
 
 - [01 Poster](https://workshop.localhost/ewatrade/storefront/template-library/directions/retail-editorial-design-01?rev=feefd998-f408-4816-855f-a85b472bd447&screen=index.html) pairs oversized typography with solid colour.
 - [02 Folio](https://workshop.localhost/ewatrade/storefront/template-library/directions/retail-editorial-design-02?rev=fb1c3559-3974-4bf5-81ea-21a21e7d380c&screen=index.html) pairs two pieces with material details, finish swatches and prices. Recommended for boutiques.
