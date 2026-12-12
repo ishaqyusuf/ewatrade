@@ -14,6 +14,63 @@ type SourceCoverage = {
 
 const MOBILE_FORM_SOURCE_COVERAGE: readonly SourceCoverage[] = [
   {
+    reason: "The shopper chooses quantity for the selected product option.",
+    source: "apps/mobile/src/components/mobile/shopper/shop-product-screen.tsx",
+  },
+  {
+    reason:
+      "Shared floating search trigger and search field, no submitted draft.",
+    source: "apps/mobile/src/components/mobile/floating-search-fab.tsx",
+  },
+  {
+    reason:
+      "Public replies and moderation decisions require deliberate reviewer input.",
+    source:
+      "apps/mobile/src/components/mobile/product-reviews/product-review-action-screen.tsx",
+  },
+  {
+    reason:
+      "Buyer fulfilment and contact details belong to the shopper, outside merchant QA recipes.",
+    source: "apps/mobile/src/components/mobile/shopper/shop-cart-screen.tsx",
+  },
+  {
+    reason:
+      "The buyer edits quantities for existing order lines, outside merchant QA recipes.",
+    source: "apps/mobile/src/components/mobile/shopper/shop-order-screen.tsx",
+  },
+  {
+    reason:
+      "Personal shopping credentials must be supplied by the account owner.",
+    source: "apps/mobile/src/components/mobile/shopper/shop-secure-screen.tsx",
+  },
+  {
+    reason: "Shopper receipt amounts must match the actual receipt.",
+    source:
+      "apps/mobile/src/components/mobile/shopping/receipt/receipt-parts.tsx",
+  },
+  {
+    reason: "A private shopping link must come from the tester.",
+    source:
+      "apps/mobile/src/components/mobile/shopping/shopping-paste-link.tsx",
+  },
+  {
+    reason: "Account recovery and credentials stay manual.",
+    source:
+      "apps/mobile/src/components/mobile/shopping/shopping-secure-screen.tsx",
+  },
+  {
+    reason:
+      "Personal shopping list and receipt entries use the shopper’s own data.",
+    source:
+      "apps/mobile/src/components/mobile/shopping/trip/add-item-screen.tsx",
+  },
+  {
+    reason: "In-store price comparison uses the observed shelf price.",
+    source:
+      "apps/mobile/src/components/mobile/shopping/trip/shelf-price-screen.tsx",
+  },
+
+  {
     reason:
       "QA auth preview modal; credentials and verification codes stay manual.",
     source: "apps/mobile/src/app/qa-auth-onboarding-modal.tsx",

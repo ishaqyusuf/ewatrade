@@ -1,4 +1,5 @@
 import { ActionButton } from "@/components/mobile/action-button"
+import { BottomSearchFooter } from "@/components/mobile/bottom-search-footer"
 import {
   FLAT_GUTTER,
   FlatEmpty,
@@ -14,7 +15,7 @@ import { Text } from "@/components/ui/text"
 import { useAuthContext } from "@/hooks/use-auth"
 import { Redirect, useRouter } from "expo-router"
 import { useEffect, useState } from "react"
-import { ActivityIndicator, TextInput, View } from "react-native"
+import { ActivityIndicator, FlatList, View } from "react-native"
 import {
   type CatalogItem,
   ProductRow,
@@ -221,96 +222,115 @@ export function ShopSearchScreen({ shopId }: { shopId: string }) {
     const timer = setTimeout(() => setQ(text.trim()), 300)
     return () => clearTimeout(timer)
   }, [text])
-  const { query, items } = useShopCatalog(shopId, { q }, q.length >= 2)
-  const currency = entry?.business.currencyCode ?? "NGN"
+  const searching = text.trim().length >= 2
+  const settled = searching && text.trim() === q
+  const { query, items, first } = useShopCatalog(shopId, { q }, settled)
+  const currency =
+    first?.business.currencyCode ?? entry?.business.currencyCode ?? "NGN"
   return (
     <FlatScreen
-      keyboard
+      scroll={false}
       onClose={() => backTo(router, shopId)}
       sub={entry?.business.name}
       title="Search"
     >
-      <View style={{ paddingBottom: 8, paddingHorizontal: FLAT_GUTTER }}>
-        <View
-          style={{
-            alignItems: "center",
-            backgroundColor: colors.muted,
-            borderRadius: 14,
-            flexDirection: "row",
-            gap: 8,
-            minHeight: 48,
-            paddingHorizontal: 14,
-          }}
-        >
-          <Icon
-            className="size-[18px]"
-            color={colors.mutedForeground}
-            name="Search"
-          />
-          <TextInput
-            accessibilityLabel="Search products"
-            autoCorrect={false}
-            autoFocus
-            onChangeText={setText}
-            placeholder={`Search ${entry?.business.name ?? "the shop"}`}
-            placeholderTextColor={colors.mutedForeground}
-            returnKeyType="search"
-            style={{
-              color: colors.foreground,
-              flex: 1,
-              fontSize: 16,
-              paddingVertical: 10,
-            }}
-            testID="shop-search-input"
-            value={text}
-          />
-        </View>
-      </View>
-      {q.length < 2 ? null : query.isPending ? (
-        <ActivityIndicator
-          color={colors.mutedForeground}
-          style={{ marginTop: 32 }}
-        />
-      ) : items.length ? (
-        <>
-          <FlatSection
-            first
-            title={`${items.length} result${items.length === 1 ? "" : "s"} for “${q}”`}
-          />
-          {added ? (
-            <Text className="px-[18px] pb-2 text-[14px] font-bold text-foreground">
-              {added}
-            </Text>
-          ) : null}
-          {items.map((item, index) => (
-            <ProductRow
-              currencyCode={currency}
-              divider={index > 0}
-              item={item}
-              key={item.id}
-              onAdd={() => {
-                const option = buyableOption(item)
-                const userId = auth.profile?.id
-                if (!option || !userId) return
-                if (item.options.length > 1) {
-                  router.push(`${shopHref(shopId)}/product/${item.id}` as never)
-                  return
-                }
-                setAdded(addOptionToCart(userId, shopId, item, option))
-              }}
-              onOpen={() =>
-                router.push(`${shopHref(shopId)}/product/${item.id}` as never)
-              }
+      <FlatList
+        key={q}
+        keyboardShouldPersistTaps="handled"
+        data={settled ? items : []}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={{ paddingBottom: 24 }}
+        ListHeaderComponent={
+          settled && items.length ? (
+            <>
+              <FlatSection first title={`Results for “${q}”`} />
+              {added ? (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  className="px-[18px] pb-2 text-[14px] font-bold text-foreground"
+                >
+                  {added}
+                </Text>
+              ) : null}
+            </>
+          ) : null
+        }
+        ListEmptyComponent={
+          !searching ? (
+            <FlatEmpty
+              icon="Search"
+              title="Find a product"
+              message="Enter at least two letters to search this shop."
             />
-          ))}
-        </>
-      ) : (
-        <FlatEmpty
-          icon="Search"
-          message="Try another word, or browse the categories."
-          title={`Nothing for “${q}”`}
-        />
-      )}
+          ) : !settled || query.isPending ? (
+            <ActivityIndicator
+              color={colors.primary}
+              style={{ marginTop: 32 }}
+            />
+          ) : query.isError ? (
+            <FlatEmpty
+              icon="WifiOff"
+              title="Search couldn’t load"
+              message={query.error.message}
+              actionLabel="Try again"
+              onAction={() => void query.refetch()}
+            />
+          ) : (
+            <FlatEmpty
+              icon="Search"
+              message="Try another word, or browse the categories."
+              title={`Nothing for “${q}”`}
+            />
+          )
+        }
+        ListFooterComponent={
+          settled && query.hasNextPage ? (
+            <ActionButton
+              isLoading={query.isFetchingNextPage}
+              disabled={query.isFetching}
+              onPress={() => void query.fetchNextPage({ cancelRefetch: false })}
+            >
+              {query.isFetchNextPageError ? "Try again" : "Show more products"}
+            </ActionButton>
+          ) : null
+        }
+        renderItem={({ item, index }) => (
+          <ProductRow
+            currencyCode={currency}
+            divider={index > 0}
+            item={item}
+            key={item.id}
+            onAdd={() => {
+              const option = buyableOption(item)
+              const userId = auth.profile?.id
+              if (!option || !userId) return
+              if (item.options.length > 1) {
+                router.push(`${shopHref(shopId)}/product/${item.id}` as never)
+                return
+              }
+              setAdded(addOptionToCart(userId, shopId, item, option))
+            }}
+            onOpen={() =>
+              router.push(`${shopHref(shopId)}/product/${item.id}` as never)
+            }
+          />
+        )}
+      />
+      <BottomSearchFooter
+        accessibilityLabel="Search products"
+        alwaysShowSearch
+        autoFocus
+        maxLength={120}
+        onChangeText={(value) => {
+          setText(value)
+          setAdded(null)
+        }}
+        placeholder={`Search ${entry?.business.name ?? "the shop"}`}
+        position="relative"
+        testID="shop-search-input"
+        totalCount={items.length}
+        value={text}
+      />
     </FlatScreen>
   )
 }

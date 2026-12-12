@@ -112,13 +112,16 @@ export function useShopCatalog(
       input.category ?? "",
       input.q ?? "",
     ],
-    queryFn: ({ pageParam }) =>
-      client.shop.online.catalog.query({
-        businessId,
-        ...(input.category ? { category: input.category } : {}),
-        ...(input.q ? { q: input.q } : {}),
-        ...(pageParam ? { after: pageParam } : {}),
-      }),
+    queryFn: ({ pageParam, signal }) =>
+      client.shop.online.catalog.query(
+        {
+          businessId,
+          ...(input.category ? { category: input.category } : {}),
+          ...(input.q ? { q: input.q } : {}),
+          ...(pageParam ? { after: pageParam } : {}),
+        },
+        { signal },
+      ),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor ?? null,
     enabled,
