@@ -22,13 +22,38 @@ function matchesPath(pathname: string, item: DashboardNavItem) {
   )
 }
 
+// Only reorder the entries admitted by the server. Keep new routes visible.
+const groups = [
+  ["/", "/assistant", "/conversations"],
+  [
+    "/sales",
+    "/services",
+    "/prescriptions",
+    "/website-requests",
+    "/customers",
+    "/catalog",
+    "/inventory",
+    "/storefront",
+  ],
+  ["/finance", "/analytics", "/activity", "/staff", "/settings"],
+]
+const routes = groups.flat()
+function position(item: DashboardNavItem) {
+  const index = routes.indexOf(item.href)
+  return index < 0 ? routes.length : index
+}
+function group(item: DashboardNavItem) {
+  return groups.findIndex((entries) => entries.includes(item.href))
+}
+
 /**
- * Sidebar rows: 44px, icon in the rail column, label shown while open. An
+ * Sidebar rows: 40px on desktop, icon in the rail column, label shown while open. An
  * area's pages (Inventory, Finance, Reports) show only for the active area
  * while the sidebar is open.
  */
 export function MainMenu({ navItems, isExpanded, onNavigate }: Props) {
   const pathname = usePathname()
+  const ordered = [...navItems].sort((a, b) => position(a) - position(b))
 
   return (
     <nav
@@ -36,7 +61,8 @@ export function MainMenu({ navItems, isExpanded, onNavigate }: Props) {
       className="scrollbar-hide min-h-0 flex-1 overflow-y-auto py-2.5"
     >
       <ul className="grid gap-0.5">
-        {navItems.map((item) => {
+        {ordered.map((item, index) => {
+          const previous = ordered[index - 1]
           const activeChild = item.children
             ?.filter((child) => matchesPath(pathname, child))
             .sort((a, b) => b.href.length - a.href.length)[0]
@@ -44,7 +70,14 @@ export function MainMenu({ navItems, isExpanded, onNavigate }: Props) {
           const hasChildren = Boolean(item.children?.length)
           const showChildren = isExpanded && hasChildren && isActive
           return (
-            <li key={item.href}>
+            <li
+              key={item.href}
+              className={
+                previous && group(item) !== group(previous)
+                  ? "relative mt-4 pt-4 before:absolute before:inset-x-4 before:top-0 before:border-t before:border-sidebar-border"
+                  : undefined
+              }
+            >
               <Link
                 href={item.href}
                 onClick={onNavigate}
@@ -52,19 +85,23 @@ export function MainMenu({ navItems, isExpanded, onNavigate }: Props) {
                 aria-label={item.label}
                 aria-current={pathname === item.href ? "page" : undefined}
                 className={cn(
-                  "relative mx-3 flex h-11 items-center overflow-hidden rounded-[10px] whitespace-nowrap outline-none transition-colors",
+                  "relative mx-3 flex h-11 md:mx-4 md:h-10 items-center overflow-hidden rounded-[10px] whitespace-nowrap outline-none transition-colors",
                   isActive
-                    ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground before:absolute before:top-2.5 before:bottom-2.5 before:left-0 before:w-[3px] before:rounded-full before:bg-sidebar-accent-foreground"
-                    : "font-medium text-sidebar-foreground hover:bg-[var(--hover)] hover:text-foreground",
+                    ? "bg-sidebar-accent font-bold text-sidebar-accent-foreground"
+                    : "font-semibold text-sidebar-foreground hover:bg-[var(--hover)] hover:text-foreground",
                 )}
               >
-                <span className="flex w-[calc(var(--rail-width)-24px)] shrink-0 items-center justify-center">
-                  <NavIcon name={item.icon} className="size-5" />
+                <span className="flex w-[calc(var(--rail-width)-24px)] group-data-[open]/sidebar:w-[45px] md:w-[38px] shrink-0 items-center justify-center">
+                  <NavIcon
+                    href={item.href}
+                    name={item.icon}
+                    className="size-5"
+                  />
                 </span>
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "min-w-0 flex-1 truncate text-base transition-opacity duration-150",
+                    "min-w-0 flex-1 truncate text-sm transition-opacity duration-150",
                     isExpanded ? "opacity-100" : "opacity-0",
                   )}
                 >
@@ -92,7 +129,7 @@ export function MainMenu({ navItems, isExpanded, onNavigate }: Props) {
                           className={cn(
                             "flex h-11 items-center overflow-hidden rounded-[10px] px-2.5 text-sm whitespace-nowrap outline-none",
                             isCurrent
-                              ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+                              ? "bg-sidebar-accent font-bold text-sidebar-accent-foreground"
                               : "text-sidebar-foreground hover:bg-[var(--hover)] hover:text-foreground",
                           )}
                         >

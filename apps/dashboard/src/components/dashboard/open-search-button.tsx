@@ -23,15 +23,13 @@ export function OpenSearchButton({ onClick }: { onClick: () => void }) {
       </Button>
       <button
         type="button"
-        className="ml-3 hidden h-11 w-56 min-w-0 items-center gap-2.5 rounded-[10px] border border-[color:var(--input)] bg-background px-3 text-left text-sm text-muted-foreground transition-colors hover:border-foreground md:flex lg:ml-6 lg:w-[380px]"
+        className="ml-auto hidden h-11 shrink-0 items-center gap-2.5 rounded-[10px] px-2 text-sm font-medium text-muted-foreground hover:text-foreground md:flex"
         onClick={onClick}
         aria-label="Search"
         aria-keyshortcuts="Meta+K Control+K /"
       >
         <HugeiconsIcon icon={Search01Icon} className="size-[18px] shrink-0" />
-        <span className="min-w-0 flex-1 truncate">
-          Search orders, customers, items
-        </span>
+        <span className="min-w-0 flex-1 truncate">Search</span>
         <kbd className="pointer-events-none hidden shrink-0 rounded-[5px] border border-border px-1.5 py-0.5 font-sans text-xs font-semibold text-muted-foreground lg:inline">
           ⌘K
         </kbd>

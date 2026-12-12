@@ -9,7 +9,6 @@ import { QuickAssistant } from "@/components/quick-assistant/quick-assistant"
 import { GlobalSheetsProvider } from "@/components/sheets/global-sheets-provider"
 import {
   SIDEBAR_PIN_COOKIE,
-  SIDEBAR_PIN_VALUE,
   canAccessDashboardPath,
   getDashboardNavigation,
 } from "@/lib/navigation"
@@ -106,11 +105,9 @@ async function ResolvedShell({ children }: { children: React.ReactNode }) {
 
   return (
     <DashboardShellFrame
-      initialPinned={
-        cookieStore.get(SIDEBAR_PIN_COOKIE)?.value === SIDEBAR_PIN_VALUE
-      }
+      initialPinned={cookieStore.get(SIDEBAR_PIN_COOKIE)?.value !== "collapsed"}
     >
-      <DashboardSidebar ctx={ctx} navItems={navItems} />
+      <DashboardSidebar user={session.user} ctx={ctx} navItems={navItems} />
       <div className="dashboard-shell-content min-h-screen pb-4">
         <DashboardHeader
           commandPaths={commandPaths}
@@ -186,7 +183,7 @@ async function ResolvedShell({ children }: { children: React.ReactNode }) {
             timeZone={ctx.tenant.timezone}
           >
             {/* Top bar + this + the wrapper's pb-4 fill exactly one screen. */}
-            <main className="flex min-h-[calc(100vh-var(--header-height)-1rem)] min-w-0 flex-col px-4 md:px-6">
+            <main className="flex min-h-[calc(100vh-var(--header-height)-1rem)] min-w-0 flex-col px-4 md:px-6 xl:px-[43px]">
               <DashboardPageTitleProvider navItems={navItems}>
                 {children}
               </DashboardPageTitleProvider>

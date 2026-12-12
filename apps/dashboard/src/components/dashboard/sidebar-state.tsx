@@ -41,7 +41,7 @@ function subscribeWide(callback: () => void) {
 function writePinCookie(pinned: boolean) {
   document.cookie = pinned
     ? `${SIDEBAR_PIN_COOKIE}=${SIDEBAR_PIN_VALUE}; Max-Age=31536000; Path=/; SameSite=Lax`
-    : `${SIDEBAR_PIN_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`
+    : `${SIDEBAR_PIN_COOKIE}=collapsed; Max-Age=31536000; Path=/; SameSite=Lax`
 }
 
 function isTypingTarget(target: EventTarget | null) {

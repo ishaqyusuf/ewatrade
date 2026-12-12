@@ -54,9 +54,14 @@ export async function OverviewTodayHeading({
   ).catch(() => null)
   if (!availability?.hasOrders) return null
   return (
-    <div data-overview-today className="min-w-0">
-      <h2 className="text-lg font-semibold">Today</h2>
-      <p className="text-sm text-muted-foreground">
+    <div
+      data-overview-today
+      className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1"
+    >
+      <h2 className="text-[34px] font-bold leading-tight tracking-[-0.055em]">
+        Today
+      </h2>
+      <p className="text-sm font-medium text-muted-foreground">
         {new Date().toLocaleDateString("en-NG", {
           timeZone,
           weekday: "long",
@@ -184,10 +189,13 @@ export async function OverviewContent({
       <section
         key="recent"
         aria-labelledby="recent-orders-title"
-        className="flex min-w-0 flex-col overflow-hidden rounded-[var(--ui-radius-surface)] border border-border bg-card"
+        className="flex min-w-0 flex-col"
       >
-        <div className="flex min-h-14 items-center justify-between gap-3 border-b border-border px-4 sm:px-5">
-          <h2 id="recent-orders-title" className="text-lg font-semibold">
+        <div className="flex min-h-14 items-center justify-between gap-3">
+          <h2
+            id="recent-orders-title"
+            className="text-xl font-bold tracking-tight"
+          >
             {own ? "Your recent orders" : "Recent orders"}
           </h2>
           {canAccessDashboardPath(
@@ -197,9 +205,9 @@ export async function OverviewContent({
           ) ? (
             <Link
               href="/sales"
-              className="-mr-2 inline-flex min-h-11 items-center gap-1 px-2 font-medium text-[var(--link)] hover:underline"
+              className="-mr-2 inline-flex min-h-11 items-center gap-1 px-2 text-xs font-bold text-[var(--link)] hover:underline"
             >
-              All orders
+              All sales
               <HugeiconsIcon icon={ArrowRight01Icon} className="size-4" />
             </Link>
           ) : null}
@@ -242,11 +250,42 @@ export async function OverviewContent({
         currentTenantId={tenant.id}
       />
     ) : null
-  const sections = hasSales
-    ? storeAsks
-      ? [numbers, needsYou, storeLink, setup, nudge, recent, businesses]
-      : [numbers, needsYou, setup, nudge, recent, storeLink, businesses]
-    : [setup, needsYou, storeLink, nudge, businesses]
+  if (!hasSales)
+    return (
+      <>
+        {setup}
+        {needsYou}
+        {storeAsks ? storeLink : null}
+        {nudge}
+        {!storeAsks ? storeLink : null}
+        {businesses}
+      </>
+    )
+  if (!access.owner)
+    return (
+      <>
+        {numbers}
+        {recent}
+      </>
+    )
 
-  return <>{sections}</>
+  return (
+    <>
+      <div className="grid min-w-0 grid-cols-1 gap-y-5 xl:grid-cols-[minmax(0,1fr)_31%] xl:grid-rows-[auto_1fr] xl:gap-x-[38px]">
+        {numbers}
+        <aside
+          aria-label="Business tasks"
+          className="flex min-w-0 flex-col gap-7 [overflow-wrap:anywhere] empty:hidden xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:border-l xl:border-border xl:pl-9 [&_section[aria-labelledby=online-store-title]]:border-0 [&_section[aria-labelledby=online-store-title]>div:first-child]:p-0"
+        >
+          {needsYou}
+          {storeAsks ? storeLink : null}
+          {setup}
+          {nudge}
+          {!storeAsks ? storeLink : null}
+        </aside>
+        {recent}
+      </div>
+      {businesses}
+    </>
+  )
 }

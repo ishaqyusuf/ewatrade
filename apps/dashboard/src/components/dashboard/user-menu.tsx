@@ -17,8 +17,8 @@ import {
   DropdownMenuTrigger,
 } from "@ewatrade/ui/dropdown-menu"
 import {
-  ArrowRight01Icon,
   HelpCircleIcon,
+  MoreHorizontalIcon,
   Settings01Icon,
   TelegramIcon,
   WhatsappIcon,
@@ -27,8 +27,8 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import Link from "next/link"
 
 type Props = {
-  /** Top bar avatar button, or the account row at the foot of the phone menu. */
-  placement?: "header" | "sheet"
+  /** Compact account trigger or full row in the sidebar and mobile menu. */
+  placement?: "header" | "sheet" | "rail"
   roleLabel: string
   settingsHref?: string
   user: SessionUser
@@ -66,14 +66,14 @@ export function UserMenu({
         aria-label={`Account menu for ${displayName}`}
         className={cn(
           "flex items-center gap-2.5 rounded-[10px] text-left outline-none hover:bg-[var(--hover)] aria-expanded:bg-[var(--hover)]",
-          inSheet ? "h-14 w-full px-2" : "h-11 shrink-0 px-1 xl:pr-2.5",
+          inSheet ? "h-14 w-full px-2.5" : "h-11 w-full justify-center px-1",
         )}
       >
         <UserAvatar user={user} name={displayName} />
         <span
           className={cn(
             "min-w-0 flex-1 leading-tight",
-            inSheet ? "grid" : "hidden xl:grid",
+            inSheet ? "grid" : "hidden",
           )}
         >
           <span className="truncate text-sm font-semibold text-foreground">
@@ -85,15 +85,15 @@ export function UserMenu({
         </span>
         {inSheet ? (
           <HugeiconsIcon
-            icon={ArrowRight01Icon}
+            icon={MoreHorizontalIcon}
             className="size-4 shrink-0 text-muted-foreground"
           />
         ) : null}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         appearance="dashboard"
-        align={inSheet ? "start" : "end"}
-        side={inSheet ? "top" : "bottom"}
+        align={placement !== "header" ? "start" : "end"}
+        side={placement !== "header" ? "top" : "bottom"}
         sideOffset={8}
         className="w-80 max-w-[calc(100vw-24px)] p-1.5"
       >

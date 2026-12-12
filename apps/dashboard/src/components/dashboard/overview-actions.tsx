@@ -10,11 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@ewatrade/ui"
-import {
-  Add01Icon,
-  ArrowDown01Icon,
-  ShoppingCart01Icon,
-} from "@hugeicons/core-free-icons"
+import { Add01Icon, ArrowDown01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 /**
@@ -31,7 +27,7 @@ export function OverviewActions({
   const { setParams: setCatalogParams } = useCatalogItemParams()
   if (!orders && !stock && !catalog) return null
   return (
-    <div className="ml-auto hidden shrink-0 items-center gap-2 sm:flex">
+    <div className="ml-auto hidden shrink-0 items-center gap-3 sm:flex">
       {stock || catalog ? (
         <DropdownMenu>
           <DropdownMenuTrigger
@@ -39,18 +35,23 @@ export function OverviewActions({
               <Button
                 type="button"
                 variant="outline"
+                className="h-[42px] rounded-xl px-4"
                 aria-label="Add: choose what to add"
               />
             }
           >
-            <HugeiconsIcon icon={Add01Icon} className="size-4" />
             Add
             <HugeiconsIcon
               icon={ArrowDown01Icon}
               className="size-4 text-muted-foreground"
             />
           </DropdownMenuTrigger>
-          <DropdownMenuContent appearance="dashboard" align="end">
+          <DropdownMenuContent
+            appearance="dashboard"
+            align="end"
+            sideOffset={8}
+            className="w-48"
+          >
             {catalog ? (
               <>
                 <DropdownMenuItem
@@ -90,9 +91,10 @@ export function OverviewActions({
       {orders ? (
         <Button
           type="button"
+          className="h-[42px] rounded-xl px-5"
           onClick={() => void setOrderParams({ orderSheet: "create" })}
         >
-          <HugeiconsIcon icon={ShoppingCart01Icon} className="size-4" />
+          <HugeiconsIcon icon={Add01Icon} className="size-4" />
           New order
         </Button>
       ) : null}

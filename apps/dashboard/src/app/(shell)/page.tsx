@@ -58,11 +58,11 @@ export default async function DashboardHomePage() {
   // The top bar holds the page title; the store picker and business switcher
   // already name the business, so the page repeats neither.
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-5 pt-6 pb-24 sm:gap-6">
+    <div className="flex min-w-0 flex-1 flex-col gap-5 pt-6 pb-24 sm:gap-[34px] sm:pt-9">
       {ctx && store ? (
         // Streams before any private read. Phones show it only for the
         // "Today" heading; the + button carries the actions there.
-        <div className="hidden min-w-0 items-end justify-between gap-4 has-[[data-overview-today]]:flex sm:flex">
+        <div className="hidden min-w-0 items-center justify-between gap-4 has-[[data-overview-today]]:flex sm:flex">
           <Suspense fallback={<span />}>
             <OverviewTodayHeading
               role={ctx.membership.role}

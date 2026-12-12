@@ -82,7 +82,9 @@ export function WorkspaceDropdown({
                 isSwitching && "disabled:opacity-70",
                 selection === "store"
                   ? "h-11 max-w-64 gap-2 border border-[color:var(--input)] bg-background px-3 font-medium"
-                  : "h-11 w-full justify-start gap-2.5 overflow-hidden px-[5px] text-left hover:bg-[var(--hover)]",
+                  : isExpanded && selection === "workspace"
+                    ? "h-[65px] w-full justify-start gap-3 overflow-hidden rounded-[14px] border border-border bg-background px-3 text-left hover:bg-[var(--hover)]"
+                    : "h-11 w-full justify-start gap-2.5 overflow-hidden px-[5px] text-left hover:bg-[var(--hover)]",
               )}
             />
           }
@@ -101,7 +103,7 @@ export function WorkspaceDropdown({
           ) : (
             <span
               aria-hidden="true"
-              className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-foreground text-sm font-bold tracking-wide text-background"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold tracking-wide text-primary-foreground"
             >
               {businessInitials(ctx.tenant.name)}
             </span>
@@ -113,7 +115,7 @@ export function WorkspaceDropdown({
           ) : (
             <span
               className={cn(
-                "grid min-w-0 flex-1 leading-tight transition-opacity duration-150",
+                "grid min-w-0 flex-1 gap-1 leading-tight transition-opacity duration-150",
                 isExpanded ? "opacity-100" : "opacity-0",
               )}
             >
@@ -127,7 +129,7 @@ export function WorkspaceDropdown({
           )}
           {hasChoices && (isExpanded || selection === "store") ? (
             <HugeiconsIcon
-              icon={selection === "store" ? ArrowDown01Icon : UnfoldMoreIcon}
+              icon={selection !== "business" ? ArrowDown01Icon : UnfoldMoreIcon}
               className="size-4 shrink-0 text-muted-foreground"
             />
           ) : null}

@@ -109,6 +109,9 @@ const presenceHandedOut = new Map<
   string,
   Promise<WorkspaceFeatureAvailability>
 >()
+mock.module(app("lib/storefront-manage"), () => ({
+  getStorefrontStatusView: async () => ({ nextAction: "share", waiting: 0 }),
+}))
 mock.module(app("lib/session"), () => ({
   getServerSession: async () => (signedIn ? { user: { id: "actor-a" } } : null),
 }))
@@ -130,6 +133,7 @@ mock.module(app("lib/workspace-feature-availability"), () => ({
     return presence.promise
   },
 }))
+let ledger: Array<Record<string, unknown>> = []
 const prisma = {
   store: {
     findFirst: (input: unknown) => {
@@ -152,7 +156,7 @@ const prisma = {
   commercialOrder: {
     findMany: async (input: unknown) => {
       reads.push({ kind: "recent", input })
-      return []
+      return ledger
     },
   },
 }
@@ -225,6 +229,7 @@ function sectionKeys(text: string) {
   return [...new Set(keys)]
 }
 beforeEach(() => {
+  ledger = []
   reads.length = 0
   signedIn = true
   hasTenant = true
@@ -350,8 +355,8 @@ test("owner composition preserves populated and empty section order without a st
             "needs-you",
             "setup",
             "nudge",
-            "recent",
             "store:tenant-a:store-a",
+            "recent",
             "businesses:tenant-a",
           ]
         : [
@@ -502,5 +507,46 @@ test("Support and Member roles get no sales numbers, recent orders or policy rea
     ).toHaveLength(0)
     expect(sectionKeys(view.text)).toEqual([])
     expect(view.text).not.toContain("Sales today")
+  }
+})
+
+test("only a complete, reconciled ledger draws today's curve and shares the scoped read", async () => {
+  tenantGate.resolve()
+  presence.resolve(facts)
+  policy.resolve({ salesRepOrderVisibility: "OWN_SALES" })
+  const day = new Date()
+  day.setUTCHours(0, 0, 0, 0)
+  const order = {
+    id: "a",
+    orderNumber: "#A",
+    customerName: "Lara",
+    createdAt: day,
+    currencyCode: "NGN",
+    status: "CONFIRMED",
+    totalMinor: 23456,
+  }
+  const next = {
+    ...order,
+    id: "b",
+    orderNumber: "#B",
+    createdAt: new Date(day.getTime() + 60000),
+    totalMinor: 100000,
+  }
+  for (const [rows, draws] of [
+    [[next, order], true],
+    [[next], false],
+    [[next, { ...order, totalMinor: 23457 }], false],
+    [[next, { ...order, status: "DRAFT" }], false],
+    [[next, { ...order, status: "CANCELLED" }], false],
+    [[next, { ...order, currencyCode: "USD" }], false],
+  ] as const) {
+    ledger = [...rows]
+    reads.length = 0
+    const view = flight()
+    await view.done
+    expect(view.errors).toHaveLength(0)
+    expect(view.text.includes("sales-fill")).toBe(draws)
+    expect(reads.filter(({ kind }) => kind === "recent")).toHaveLength(1)
+    expect(view.text).toContain("Your sales today")
   }
 })

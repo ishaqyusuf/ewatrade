@@ -47,14 +47,14 @@ export function OverviewNeedsYou({
   return (
     <section
       aria-labelledby="needs-you-title"
-      className="grid gap-4 rounded-[var(--ui-radius-surface)] border border-warning-border bg-card p-4 sm:p-5"
+      className="grid min-w-0 grid-cols-1 gap-4"
     >
       <h2
         id="needs-you-title"
-        className="flex items-center gap-2 text-lg font-semibold"
+        className="flex items-center gap-2 text-xl font-bold tracking-tight"
       >
         Needs you
-        <span className="inline-grid h-7 min-w-7 place-items-center rounded-full bg-warning px-2 text-sm font-semibold text-warning-foreground tabular-nums">
+        <span className="inline-grid h-6 min-w-6 place-items-center rounded-full bg-accent px-2 text-xs font-semibold text-[var(--link)] tabular-nums">
           {count}
         </span>
       </h2>
@@ -86,7 +86,7 @@ export function OverviewNeedsYou({
               <li key={receipt.id}>
                 <Link
                   href={`/receipt-approval/${receipt.id}`}
-                  className="flex min-h-14 items-center justify-between gap-3 rounded-[var(--ui-radius-control)] border border-border bg-background px-3.5 py-2.5 hover:bg-[var(--hover)]"
+                  className="flex min-h-14 items-center justify-between gap-3 border-b border-border py-2.5 hover:bg-[var(--hover)]"
                 >
                   <span className="min-w-0">
                     <span className="block font-medium">

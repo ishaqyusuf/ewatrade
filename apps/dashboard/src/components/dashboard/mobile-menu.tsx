@@ -66,12 +66,12 @@ export function MobileMenu({
         title="Menu"
         className="flex flex-col gap-0 overflow-hidden border-0 bg-sidebar p-0 text-sidebar-foreground"
       >
-        <div className="flex h-[var(--header-height)] shrink-0 items-center gap-2 border-b border-sidebar-border px-3">
+        <div className="flex h-20 shrink-0 items-center gap-2 border-b border-sidebar-border px-3">
           <div className="min-w-0 flex-1">
             <WorkspaceDropdown
               ctx={ctx}
               isExpanded
-              selection="business"
+              selection="workspace"
               onNavigate={close}
             />
           </div>
