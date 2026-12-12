@@ -4,7 +4,9 @@
 
 [Compare 04–06](https://workshop.localhost/ewatrade/storefront/template-library/directions/retail-editorial?rev=34cd4a24-d9c0-4a74-8daf-ce268197a446&screen=screen.html). These are interactive Workshop studies.
 Folio v2 remains unchanged at `fb1c3559-3974-4bf5-81ea-21a21e7d380c`.
-No implementation selection or deployment.
+The owner chose 05 Atelier v1, revision `95a12eb1-e4ae-45e5-a2e2-831f30baa00c`.
+Workshop recorded selection `d3086865-3bac-40bc-9b55-6554be716cb1` before implementation.
+No deployment.
 
 - [04 Cinema](https://workshop.localhost/ewatrade/storefront/template-library/directions/retail-editorial-design-04?rev=762b323f-c775-4bfe-a20b-e96fa36a58dc&screen=index.html) opens with a full-width collection cover.
 - [05 Atelier](https://workshop.localhost/ewatrade/storefront/template-library/directions/retail-editorial-design-05?rev=95a12eb1-e4ae-45e5-a2e2-831f30baa00c&screen=index.html) keeps Folio’s typography and pairs two shoppable spaces. Recommended for a curated collection.
@@ -23,6 +25,40 @@ About, detail expansion, sizes, bag removal and simulated requests. Two medium
 and one large jacket totalled ₦372,000. Verified the archived comparison and
 each saved preview, including image modes, compact sizing, theme, store switch,
 panel collapse and reopen, reset and adding an item. No order or message sent.
+
+### Product implementation and checks
+
+Retail Editorial 2.0.0 uses Atelier. Up to six slots pair items in catalog
+order. A custom cover takes the first slot. One item stands alone and a
+hidden collection never contributes featured items. The paired links and
+the grid open the same detail dialog. Missing photos use tonal CSS and item
+initials. Merchants retain control of their media and copy. The image display
+switches in Workshop are review tools only.
+
+Atelier and Catalog Shopfront v3 use the project's shadcn components from
+`@ewatrade/ui`, including Button, InputGroup, SelectControl, DateControl,
+Accordion and Catalog's RadioGroup. Links retain their destinations. Search
+and filters start collapsed at seven items, as in Shopfront v3. Filtered or
+paginated views retain access to the controls. No new endpoints or publication
+changes.
+
+Local Chromium checks covered featured links, the shared dialog, grid and list
+views, search focus, both carousels, image enlargement, a small order card and
+service selection. Both templates submitted the selected sort, availability
+and search values to the form handler. Each bag showed ₦26,000 for two size
+42 items at ₦13,000. Six 320px Catalog checks reported only a target-size
+warning for the visually hidden inputs inside the service radios. Clicking the
+full service label selected its radio and changed the request button.
+
+The strict Atelier screenshot run checked 96 pages across 12 existing synthetic
+businesses, Home and About, at four widths. No findings. Retail Editorial has no
+pinned pixel baselines. Storefront TypeScript, Biome, 186 template and commerce
+tests and 343 owned-path source tests passed. Concurrent edits were excluded
+from the source smoke. Dashboard web smoke passed locally with a temporary
+configuration using the same QA identity, role and business, its current
+store label and a visible in-stock item at the displayed price. The saved
+profile label and item were stale. The test cancelled the draft before
+submission. Runtime identity was unverified, so this is local evidence only. No order, payment or message was sent.
 
 ## Earlier text layouts · Quiet editorial v5
 

@@ -100,20 +100,29 @@ describe("golden rules", () => {
   })
 
   test("small shops get no search, filters or sort; big ones do", () => {
-    // Store shape: search, filters and sort wait for a Full store (20+).
+    // Shopfront v3 makes discovery available from seven items, initially collapsed.
     for (const name of [
       "single-item",
       "free-plan-limit",
-      "no-photos",
+      "services-only",
+    ] as const) {
+      const home = render(goldenFixture(name), "home")
+      expect(home).not.toContain('aria-label="Search and filters"')
+      expect(home).not.toContain('aria-label="Sort"')
+    }
+    for (const name of [
       "light-brand",
-    ] as const)
-      expect(text(render(goldenFixture(name), "home"))).not.toContain(
-        "Sort Default order",
+      "no-photos",
+      "mixed-catalog",
+      "large-catalog",
+    ] as const) {
+      const home = render(goldenFixture(name), "home")
+      expect(home).toContain(
+        'aria-label="Search and filters" aria-expanded="false"',
       )
-    for (const name of ["mixed-catalog", "large-catalog"] as const)
-      expect(text(render(goldenFixture(name), "home"))).toContain(
-        "Sort Default order",
-      )
+      expect(home).toContain('aria-label="Sort"')
+      expect(text(home)).toContain("Default order")
+    }
   })
 
   test("a small services-only business books from the hero, with no stock filter", () => {

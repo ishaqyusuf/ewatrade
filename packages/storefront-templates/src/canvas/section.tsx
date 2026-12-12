@@ -1,5 +1,13 @@
 "use client"
 
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+  Button,
+} from "@ewatrade/ui"
+
 import { storefrontDesignAsset } from "@ewatrade/storefront-runtime/design-assets"
 import type { StorefrontClientSnapshot } from "@ewatrade/storefront-runtime/server"
 import type { ReactNode } from "react"
@@ -15,6 +23,7 @@ import {
   ServiceConciergeStory,
 } from "../service-concierge/render"
 import { CommerceCollection, TemplateActions } from "../shared/commerce"
+import { AtelierIntro, isAtelier } from "./atelier"
 import {
   portableFamily,
   portableSection,
@@ -79,6 +88,7 @@ export function CanvasSection({
   )
   const cover = storefrontDesignAsset(section.settings.cover)
   const concierge = snapshot.composition.template.key === "service-concierge"
+  const atelier = isAtelier(snapshot.composition.template, source)
   const shopfront = isShopfront(snapshot.composition.template, source)
   const pageSections =
     snapshot.composition.pages.find((page) =>
@@ -94,7 +104,23 @@ export function CanvasSection({
   const orderInHero =
     shopfront && !thumbnail && onPage("intro") && shopfrontOrderInHero(snapshot)
   let body: ReactNode
-  if (shopfront && kind === "intro") {
+  if (atelier && kind === "intro") {
+    body = (
+      <AtelierIntro
+        headline={
+          editing
+            ? copy("headline", business.name)
+            : String(section.settings.headline || business.name)
+        }
+        tagline={copy("tagline", business.description ?? "", true)}
+        browse={pageSections.some(
+          (entry) =>
+            entry.visible && entry.type === "retail-editorial-collection",
+        )}
+        cover={untouched("cover") ? undefined : cover?.url}
+      />
+    )
+  } else if (shopfront && kind === "intro") {
     body = (
       <ShopfrontHero
         snapshot={snapshot}
@@ -301,30 +327,31 @@ export function CanvasSection({
           ? "Products"
           : "Services"
         : String(section.settings.heading)
-    body = shopfront ? (
-      <ShopfrontCollection
-        snapshot={snapshot}
-        syncUrl={syncUrl && !editing && !thumbnail}
-        domain={domain}
-        heading={collectionHeading}
-        headingContent={live ? collectionHeading : copy("heading")}
-        showCategories={section.settings["show-categories"] === true}
-        after={after}
-      />
-    ) : (
-      <CommerceCollection
-        syncUrl={syncUrl && !editing && !thumbnail}
-        domain={domain}
-        kind={family === "desk" ? "services" : "retail"}
-        heading={collectionHeading}
-        headingContent={live ? collectionHeading : copy("heading")}
-        requestHeading={String(section.settings["request-heading"])}
-        requestHeadingContent={copy("request-heading")}
-        showCategories={section.settings["show-categories"] === true}
-        after={after}
-        customerChatOrigin={customerChatOrigin}
-      />
-    )
+    body =
+      shopfront || atelier ? (
+        <ShopfrontCollection
+          snapshot={snapshot}
+          syncUrl={syncUrl && !editing && !thumbnail}
+          domain={domain}
+          heading={collectionHeading}
+          headingContent={live ? collectionHeading : copy("heading")}
+          showCategories={section.settings["show-categories"] === true}
+          after={after}
+        />
+      ) : (
+        <CommerceCollection
+          syncUrl={syncUrl && !editing && !thumbnail}
+          domain={domain}
+          kind={family === "desk" ? "services" : "retail"}
+          heading={collectionHeading}
+          headingContent={live ? collectionHeading : copy("heading")}
+          requestHeading={String(section.settings["request-heading"])}
+          requestHeadingContent={copy("request-heading")}
+          showCategories={section.settings["show-categories"] === true}
+          after={after}
+          customerChatOrigin={customerChatOrigin}
+        />
+      )
   } else if (kind === "faq") {
     // Published pages show only questions the business wrote; template filler
     // ("How do I request a service?" on a shop with no services) is hidden.
@@ -338,16 +365,36 @@ export function CanvasSection({
     body = (
       <div className="cv-faq-layout">
         <h2>{copy("heading")}</h2>
-        <div>
-          {questions.map((n) => (
-            <details key={n} open={!!editing || thumbnail}>
-              <summary>
-                {copy(`question-${n}`, editing ? "Your question" : "")}
-              </summary>
-              <p>{copy(`answer-${n}`, editing ? "Your answer" : "", true)}</p>
-            </details>
-          ))}
-        </div>
+        {shopfront || atelier ? (
+          <Accordion
+            multiple
+            defaultValue={editing || thumbnail ? questions : []}
+          >
+            {questions.map((n) => (
+              <AccordionItem key={n} value={n}>
+                <AccordionTrigger>
+                  {copy(`question-${n}`, editing ? "Your question" : "")}
+                </AccordionTrigger>
+                <AccordionContent>
+                  <p>
+                    {copy(`answer-${n}`, editing ? "Your answer" : "", true)}
+                  </p>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        ) : (
+          <div>
+            {questions.map((n) => (
+              <details key={n} open={!!editing || thumbnail}>
+                <summary>
+                  {copy(`question-${n}`, editing ? "Your question" : "")}
+                </summary>
+                <p>{copy(`answer-${n}`, editing ? "Your answer" : "", true)}</p>
+              </details>
+            ))}
+          </div>
+        )}
       </div>
     )
   } else if (kind === "quotes") {
@@ -406,13 +453,14 @@ export function CanvasSection({
       onClick={() => editing?.onSelect(section.id)}
     >
       {editing ? (
-        <button
+        <Button
+          variant="ghost"
           type="button"
           className="cv-section-label"
           onClick={() => editing.onSelect(section.id)}
         >
           {label}
-        </button>
+        </Button>
       ) : null}
       <div className="cv-wrap">{body}</div>
     </section>

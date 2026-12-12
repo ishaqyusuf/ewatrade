@@ -1,5 +1,7 @@
 "use client"
 
+import { Button } from "@ewatrade/ui"
+
 import { useEffect, useState } from "react"
 import type { SectionInstance } from "../../../storefront-contracts/src/manifest"
 import { type CanvasEditing, Copy } from "./copy"
@@ -59,7 +61,8 @@ export function Rotation({
     <>
       <h1>
         <Copy section={section} field="prefix" editing={editing} />{" "}
-        <button
+        <Button
+          variant="ghost"
           type="button"
           className="cv-rotation"
           aria-label={
@@ -75,10 +78,12 @@ export function Rotation({
           }
         >
           {phrases[index % Math.max(phrases.length, 1)] ?? "Your phrase"}
-        </button>
+        </Button>
       </h1>
       {!thumbnail && iconPause ? (
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           className="cv-pause cv-pause-icon"
           type="button"
           aria-label={
@@ -89,16 +94,17 @@ export function Rotation({
           onClick={() => setPaused(!paused)}
         >
           <ShopfrontIcon name={paused || reduced ? "play" : "pause"} />
-        </button>
+        </Button>
       ) : !thumbnail ? (
-        <button
+        <Button
+          variant="ghost"
           className="cv-pause"
           type="button"
           aria-pressed={paused}
           onClick={() => setPaused(!paused)}
         >
           {paused ? "Play" : "Pause"}
-        </button>
+        </Button>
       ) : null}
     </>
   )

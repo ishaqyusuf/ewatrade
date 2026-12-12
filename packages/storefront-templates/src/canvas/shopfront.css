@@ -1,7 +1,7 @@
 /*
  * Catalog shopfront (Workshop catalog-v4 direction 01, revision 5bdd875f).
- * Scoped to `.cv-shopfront`, which only catalog-v4 pages and catalog-v4
- * section previews carry; other canvas templates never match these rules.
+ * Scoped to `.cv-shopfront`, shared by Catalog and Atelier. Catalog-specific
+ * sections use .cv-catalog. Atelier layers its own styling in atelier.css.
  * Brand colour comes only from --cv-accent, --cv-accent-text, --cv-background,
  * --cv-radius and the derived --cv-on-accent, plus color-mix tints.
  */
@@ -379,90 +379,59 @@
 .cv-shopfront .cv-search input::placeholder {
   color: var(--cv-muted);
 }
-.cv-shopfront .cv-filter > summary {
-  list-style: none;
-  padding: 0 14px;
-}
-.cv-shopfront .cv-filter > summary::-webkit-details-marker {
-  display: none;
-}
-.cv-shopfront .cv-filter[open] > summary {
-  background: var(--cv-soft);
-}
-.cv-shopfront .cv-filter-panel {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  left: 0;
-  z-index: 4;
-  display: grid;
+.cv-shopfront .cv-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--cv-line);
-  border-radius: var(--cv-r-lg);
-  background: var(--cv-background);
-  box-shadow: 0 12px 32px -12px
-    color-mix(in srgb, var(--cv-ink) 28%, transparent);
+  max-width: 100%;
 }
-.cv-shopfront .cv-filter:not([open]) .cv-filter-panel {
-  display: none;
-}
-.cv-shopfront .cv-select select {
-  width: 100%;
-  height: 44px;
-  padding: 0 34px 0 14px;
+.cv-shopfront .cv-filter [data-slot="select-trigger"] {
+  width: auto;
+  min-height: 44px;
+  padding-inline: 14px;
   border: 1px solid var(--cv-line);
   border-radius: var(--cv-radius);
-  background: var(--cv-background)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23525252' stroke-width='2'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E")
-    no-repeat right 10px center / 16px;
-  appearance: none;
+  background: var(--cv-background);
   color: var(--cv-ink);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
 }
 .cv-shopfront .cv-filter-note {
+  flex-basis: 100%;
   color: var(--cv-muted);
   font-size: 13px;
 }
-/* Wide screens show the filters inline where <details> content can be styled. */
-@container cv (min-width: 641px) {
-  @supports selector(::details-content) {
-    .cv-shopfront .cv-filter > summary {
-      display: none;
-    }
-    .cv-shopfront .cv-filter::details-content {
-      content-visibility: visible;
-    }
-    .cv-shopfront .cv-tools .cv-filter .cv-filter-panel {
-      position: static;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      padding: 0;
-      border: 0;
-      box-shadow: none;
-      background: none;
-    }
-    .cv-shopfront .cv-select select {
-      width: auto;
-    }
-    .cv-shopfront .cv-filter-note {
-      flex-basis: 100%;
-      text-align: right;
-    }
-    /* Changing a filter applies it; the button stays for keyboards and no-JS. */
-    .cv-shopfront .cv-apply:not(:focus) {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      min-height: 0;
-      padding: 0;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-      white-space: nowrap;
-    }
+.cv-shopfront .cv-search [data-slot="input-group-addon"] {
+  padding: 0;
+}
+.cv-shopfront .cv-discover {
+  padding: 0;
+}
+.cv-shopfront .cv-rotation {
+  height: auto;
+  white-space: normal;
+}
+.cv-shopfront .cv-faq [data-slot="accordion"] {
+  border-color: var(--cv-line);
+  border-radius: var(--cv-radius);
+}
+.cv-shopfront .cv-faq [data-slot="accordion-content"] p {
+  white-space: pre-wrap;
+}
+@container cv (max-width: 900px) {
+  .cv-shopfront .cv-tools {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .cv-shopfront .cv-filter [data-slot="select-trigger"] {
+    flex: 1 1 140px;
+  }
+}
+@container cv (min-width: 901px) {
+  .cv-shopfront .cv-search {
+    min-width: 180px;
+  }
+  .cv-shopfront .cv-tools {
+    flex-wrap: wrap;
   }
 }
 
@@ -941,7 +910,7 @@
   font-size: 13px;
   color: var(--cv-muted);
 }
-.cv-sf-detail select {
+.cv-sf-detail [data-slot="select-trigger"] {
   width: 100%;
   min-height: 44px;
   margin: 0;
@@ -1226,7 +1195,7 @@
 }
 .cv-shopfront .cv-add:focus-visible,
 .cv-shopfront .cv-step button:focus-visible,
-.cv-shopfront .cv-pick:has(input:focus-visible) {
+.cv-shopfront .cv-pick:has(.cv-radio:focus-visible) {
   outline: 2px solid var(--cv-accent-text);
   outline-offset: 2px;
 }
@@ -1252,34 +1221,24 @@
   font-variant-numeric: tabular-nums;
 }
 .cv-shopfront .cv-pick {
+  width: 100%;
+  min-width: 0;
   cursor: pointer;
 }
 .cv-shopfront .cv-pick:hover {
   background: var(--cv-soft);
 }
-.cv-shopfront .cv-pick {
-  position: relative;
+.cv-shopfront .cv-pick-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
 }
-.cv-shopfront .cv-pick input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.cv-shopfront .cv-radio {
+.cv-shopfront .cv-pick .cv-radio {
   flex: none;
   width: 20px;
   height: 20px;
   margin-left: 4px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px
-    color-mix(in srgb, var(--cv-ink) 35%, var(--cv-background));
-}
-.cv-shopfront .cv-pick input:checked + .cv-radio {
-  box-shadow: inset 0 0 0 6px var(--cv-accent);
+  border-color: var(--cv-muted);
+  color: var(--cv-accent-text);
 }
 .cv-shopfront .cv-order-empty {
   display: grid;
@@ -1626,7 +1585,7 @@
 @container cv (max-width: 640px) {
   .cv-shopfront .cv-menu {
     display: inline-grid;
-    width: 34px;
+    width: 44px;
     flex: none;
   }
   .cv-shopfront > .cv-shopfront-header nav[data-open="false"] {
@@ -1650,10 +1609,6 @@
     padding: 0 14px;
     gap: 8px;
     font-size: 13px;
-  }
-  .cv-shopfront .cv-card .cv-add {
-    width: 36px;
-    height: 36px;
   }
 }
 .cv-shopfront .cv-discover {

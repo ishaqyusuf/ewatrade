@@ -1,5 +1,7 @@
 "use client"
 
+import { Button, FieldLabel, RadioGroup, RadioGroupItem } from "@ewatrade/ui"
+
 import {
   bagTotals,
   formatMoney,
@@ -21,7 +23,7 @@ import {
   useStorefrontContext,
   useStorefrontTheme,
 } from "@ewatrade/storefront-runtime/react"
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { PublicCatalogItem } from "../../../storefront-contracts/src/resources"
 import { useCommerceDetail } from "../shared/commerce-detail"
 import { CommerceItemDialog } from "../shared/commerce-item-dialog"
@@ -299,49 +301,57 @@ function OrderList({
               {sold ? null : soldOut(item) ? (
                 <span className="cv-sold">Sold out</span>
               ) : request ? (
-                <button
+                <Button
+                  variant="outline"
                   type="button"
                   className="cv-btn cv-btn-line cv-order-cta"
                   aria-label={`Request ${item.name}`}
                   onClick={(event) => detail.open(item, event.currentTarget)}
                 >
                   Request
-                </button>
+                </Button>
               ) : item.kind === "PRODUCT" &&
                 item.options.length > 1 &&
                 (ordering || facts.channels.whatsapp) ? (
-                <button
+                <Button
+                  variant="outline"
                   type="button"
                   className="cv-btn cv-btn-line cv-order-cta"
                   aria-label={`Choose options for ${item.name}`}
                   onClick={(event) => detail.open(item, event.currentTarget)}
                 >
                   Choose
-                </button>
+                </Button>
               ) : steppable(item) ? (
                 value ? (
                   <fieldset className="cv-step">
                     <legend className="cv-sr">{`${item.name} quantity`}</legend>
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       type="button"
                       aria-label={`Remove one ${item.name}`}
                       data-step={`${item.id}:dec`}
                       onClick={() => change(item, -1)}
                     >
                       <ShopfrontIcon name="minus" />
-                    </button>
+                    </Button>
                     <output aria-live="polite">{value}</output>
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       type="button"
                       aria-label={`Add one more ${item.name}`}
                       data-step={`${item.id}:inc`}
                       onClick={() => change(item, 1)}
                     >
                       <ShopfrontIcon name="plus" />
-                    </button>
+                    </Button>
                   </fieldset>
                 ) : (
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     type="button"
                     className="cv-add"
                     aria-label={`Add ${item.name}`}
@@ -349,7 +359,7 @@ function OrderList({
                     onClick={() => change(item, 1)}
                   >
                     <ShopfrontIcon name="plus" />
-                  </button>
+                  </Button>
                 )
               ) : null}
             </li>
@@ -385,13 +395,14 @@ function OrderList({
                 Send an order
               </CommerceLink>
             ) : (
-              <button
+              <Button
+                variant="outline"
                 type="button"
                 className={`cv-btn ${whatsappHref ? "cv-btn-line" : "cv-btn-solid"} cv-wide`}
                 disabled
               >
                 Send an order
-              </button>
+              </Button>
             )
           ) : null}
         </div>
@@ -409,7 +420,6 @@ function ServicePicker({
   const contact = useStorefrontContact()
   const { mode } = useStorefrontContext()
   const { enquiryHref } = useShopfrontEnquiry(domain)
-  const name = useId()
   const [picked, setPicked] = useState<string | null>(null)
   const item = catalog.items.find((entry) => entry.id === picked) ?? null
   const chat = facts.channels.whatsapp || facts.channels.chat
@@ -436,27 +446,29 @@ function ServicePicker({
     <div className="cv-order">
       <OrderHead title="Book a service" facts={facts} />
       {requests ? (
-        <fieldset className="cv-order-list cv-pick-list">
-          <legend className="cv-sr">Choose a service</legend>
+        <RadioGroup
+          className="cv-order-list cv-pick-list"
+          aria-label="Choose a service"
+          value={picked}
+          onValueChange={(value) => {
+            if (typeof value === "string") setPicked(value)
+          }}
+        >
           {catalog.items.map((entry) => (
-            <label key={entry.id} className="cv-pick">
-              {/* The native radio covers the whole row; the dot is drawn. */}
-              <input
-                type="radio"
-                name={name}
+            <FieldLabel key={entry.id} className="cv-pick">
+              <RadioGroupItem
                 value={entry.id}
-                checked={picked === entry.id}
-                onChange={() => setPicked(entry.id)}
+                className="cv-radio"
+                aria-label={entry.name}
               />
-              <span className="cv-radio" aria-hidden="true" />
               <span className="cv-order-name">
                 <strong>{entry.name}</strong>
                 {itemMeta(entry) ? <small>{itemMeta(entry)}</small> : null}
               </span>
               <span className="cv-order-price">{priceText(entry, chat)}</span>
-            </label>
+            </FieldLabel>
           ))}
-        </fieldset>
+        </RadioGroup>
       ) : (
         <ul className="cv-order-list">
           {catalog.items.map((entry) => (
@@ -472,7 +484,8 @@ function ServicePicker({
       ) : null}
       <div className="cv-order-foot">
         {requests ? (
-          <button
+          <Button
+            variant="default"
             type="button"
             className="cv-btn cv-btn-solid cv-wide"
             disabled={!item || detail.action.busy}
@@ -485,7 +498,7 @@ function ServicePicker({
             }}
           >
             {item ? `Request ${item.name}` : "Choose a service"}
-          </button>
+          </Button>
         ) : null}
         {askHref ? (
           <WhatsAppLink

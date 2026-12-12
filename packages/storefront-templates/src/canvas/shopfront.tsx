@@ -1,5 +1,7 @@
 "use client"
 
+import { Button } from "@ewatrade/ui"
+
 import { StorefrontBrandMark } from "@ewatrade/storefront-runtime/brand-mark"
 import { useOptionalStorefrontCommerce } from "@ewatrade/storefront-runtime/commerce/provider"
 import { storefrontPhotoProps } from "@ewatrade/storefront-runtime/photo-sources"
@@ -15,6 +17,7 @@ import { storeFacts } from "../shared/store-facts"
 import { useTemplateActions } from "../shared/template-actions"
 import { useNavigation } from "../shared/template-host"
 import { onAccentColor, readableCanvasColors } from "../shared/theme"
+import { AtelierSearch } from "./atelier"
 import { canvasVersion } from "./manifests"
 import { ShopfrontIcon } from "./shopfront-icons"
 
@@ -214,6 +217,7 @@ function ShareNotice({
 }
 
 export function ShopfrontHeader({
+  atelier = false,
   name,
   logo,
   pages,
@@ -222,6 +226,7 @@ export function ShopfrontHeader({
   onPageChange,
   sticky,
 }: {
+  atelier?: boolean
   name: string
   logo?: StorefrontBusinessLogo | null
   /** Pages worth a link: About drops out when it has nothing written to say. */
@@ -249,8 +254,10 @@ export function ShopfrontHeader({
       className={`cv-header cv-shopfront-header${sticky ? " cv-sticky" : ""}`}
     >
       <div className="cv-wrap">
-        {pages.length > 1 && (
-          <button
+        {(atelier || pages.length > 1) && (
+          <Button
+            variant="ghost"
+            size="icon"
             type="button"
             className="cv-menu cv-icon-button"
             aria-label="Menu"
@@ -258,15 +265,15 @@ export function ShopfrontHeader({
             onClick={() => setMenu(!menu)}
           >
             <ShopfrontIcon name="menu" />
-          </button>
+          </Button>
         )}
         <a className="cv-brand" href="/" onClick={go("home")}>
           <StorefrontBrandMark name={name} logo={logo} markClassName="cv-mark">
             <strong>{name}</strong>
           </StorefrontBrandMark>
         </a>
-        {/* Home alone is no navigation. */}
-        {pages.length > 1 ? (
+        {/* Atelier also puts sharing and contact in the mobile menu. */}
+        {atelier || pages.length > 1 ? (
           <nav aria-label="Storefront pages" data-open={menu}>
             {pages.map((entry) => (
               <a
@@ -275,23 +282,51 @@ export function ShopfrontHeader({
                 aria-current={current === entry.key ? "page" : undefined}
                 onClick={go(entry.key)}
               >
-                {entry.key === "home" ? "Home" : "About"}
+                {entry.key === "home" ? (atelier ? "Shop" : "Home") : "About"}
               </a>
             ))}
+            {atelier && (
+              <>
+                <Button
+                  variant="ghost"
+                  type="button"
+                  className="at-share"
+                  disabled={sharing}
+                  onClick={() => void share()}
+                >
+                  Share
+                </Button>
+                {enquiryHref && (
+                  <a
+                    href={enquiryHref}
+                    className="at-chat"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    WhatsApp <ShopfrontIcon name="arrow" />
+                  </a>
+                )}
+              </>
+            )}
           </nav>
         ) : null}
         <div className="cv-header-actions">
-          <button
+          {atelier && <AtelierSearch />}
+          <Button
+            variant="ghost"
+            size="icon"
             type="button"
-            className="cv-icon-button"
+            className="cv-icon-button cv-share-store"
             aria-label="Share store"
             disabled={sharing}
             onClick={() => void share()}
           >
             <ShopfrontIcon name="share" />
-          </button>
+          </Button>
           {bag !== null ? (
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               type="button"
               className="cv-icon-button cv-bag"
               data-shopfront-bag=""
@@ -302,9 +337,9 @@ export function ShopfrontHeader({
               <span className="cv-bag-count" aria-hidden="true">
                 {bag}
               </span>
-            </button>
+            </Button>
           ) : null}
-          {enquiryHref ? (
+          {enquiryHref && !atelier ? (
             <WhatsAppLink
               href={enquiryHref}
               className="cv-btn cv-btn-solid cv-header-whatsapp"
@@ -502,16 +537,24 @@ export function ShopfrontHero({
           <span aria-live="polite">
             {index + 1} / {photos.length}
           </span>
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             type="button"
             aria-label="Previous photo"
             onClick={() => move(-1)}
           >
             <ShopfrontIcon name="arrow" />
-          </button>
-          <button type="button" aria-label="Next photo" onClick={() => move(1)}>
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            aria-label="Next photo"
+            onClick={() => move(1)}
+          >
             <ShopfrontIcon name="arrow" />
-          </button>
+          </Button>
         </div>
       )}
       {order}
@@ -632,7 +675,8 @@ export function ShopfrontContact({
             {channel}
           </WhatsAppLink>
         ) : null}
-        <button
+        <Button
+          variant="outline"
           type="button"
           className="cv-btn cv-btn-line"
           disabled={sharing}
@@ -640,7 +684,7 @@ export function ShopfrontContact({
         >
           <ShopfrontIcon name="share" />
           Share
-        </button>
+        </Button>
         <ShareNotice
           notice={notice}
           manualLink={manualLink}

@@ -81,12 +81,14 @@ test("Catalog renders the shopfront with counted chips and service requests", ()
   expect(home).toContain('aria-label="Next photo"')
   expect(home).toContain('aria-label="List view"')
   expect(home).toMatch(/Fabrics<span>10<\/span>/)
-  expect(home).toContain('class="cv-filter"')
+  expect(home).toContain('data-slot="input-group-control"')
+  expect(home.match(/data-slot="select-trigger"/g)).toHaveLength(2)
   expect(home).toContain('aria-label="Enquire on WhatsApp"')
   const services = render(snapshot("services-only"))
   // Five services: picked in the hero's Book a service card.
   expect(services).toContain("Book a service")
-  expect(services).toMatch(/type="radio"[^>]*value="service-1"/)
+  expect(services).toContain('data-slot="radio-group"')
+  expect(services.match(/data-slot="radio-group-item"/g)).toHaveLength(5)
   // The description mentions pickup; only the commerce flags make a chip.
   expect(services).not.toContain("Pickup</li>")
   expect(services).not.toContain("Pickup &amp; delivery ·")
@@ -117,8 +119,73 @@ test("an empty catalog is a tinted card without counts", () => {
   expect(html).not.toContain("0 products")
 })
 
+const atelier = { key: "retail-editorial", version: "2.0.0" }
+
+test("Atelier pairs shoppable placeholders above the grid without a sample cover", () => {
+  const home = render(snapshot("no-photos", atelier))
+  expect(home).toContain("cv-atelier")
+  expect(home).toContain('class="at-portrait"')
+  expect(home).toContain('class="at-inset"')
+  expect(home).toContain('aria-label="Next feature"')
+  expect(home).toContain('aria-label="Search collection"')
+  expect(home).toContain('class="cv-grid"')
+  expect(home).toContain("sf-tile-initials")
+  expect(home).not.toContain("data:image/")
+  expect(home).not.toContain("cv-hero")
+  const single = render(snapshot("single-item", atelier))
+  expect(single).toContain('class="at-portrait"')
+  expect(single).not.toContain('class="at-inset"')
+  expect(single).not.toContain('aria-label="Next feature"')
+  expect(single).not.toContain('aria-label="Search collection"')
+})
+
+test("the header and shared listing agree on the search threshold", () => {
+  for (const template of [atelier, { key: "catalog-v4", version: "2.0.0" }]) {
+    for (const size of [6, 7]) {
+      const value = snapshot("no-photos", template)
+      const catalog = value.resources.catalog
+      catalog.items = catalog.items.slice(0, size)
+      catalog.offeringCounts = { products: size, services: 0 }
+      const html = render(value)
+      expect(html.includes('aria-label="Search and filters"')).toBe(size === 7)
+      expect(html.includes('aria-label="Search collection"')).toBe(
+        template === atelier && size === 7,
+      )
+    }
+  }
+})
+
+test("Atelier respects custom covers, hidden collections and empty stores", () => {
+  const value = snapshot("no-photos", atelier)
+  const sections = value.composition.pages.find(
+    (page) => page.key === "home",
+  )?.sections
+  const intro = sections?.find(
+    (section) => section.type === "retail-editorial-intro",
+  )
+  const collection = sections?.find(
+    (section) => section.type === "retail-editorial-collection",
+  )
+  if (!intro || !collection) throw new Error("Missing retail sections")
+  intro.settings.cover = "design-indigo"
+  intro.settings.headline = "The evening edit"
+  const home = render(value)
+  expect(home).toContain("data:image/svg+xml")
+  expect(home).toContain("The evening <em>edit</em>")
+  expect(home).toContain('class="at-inset"')
+  collection.visible = false
+  const hidden = render(value)
+  expect(hidden).not.toContain('href="#collection"')
+  expect(hidden).not.toContain('class="at-inset"')
+  expect(hidden).not.toContain('aria-label="Search collection"')
+  const empty = render(snapshot("empty-catalog", atelier))
+  expect(empty).toContain("The collection is being prepared")
+  expect(empty).not.toContain('class="at-portrait"')
+  expect(render(value, "about")).not.toContain('class="at-spread')
+})
+
 test("other canvas templates keep their own design", () => {
-  for (const key of ["retail-editorial", "service-desk"]) {
+  for (const key of ["component-editorial", "service-desk"]) {
     const html = render(snapshot("mixed-catalog", { key, version: "2.0.0" }))
     expect(html).not.toContain("cv-shopfront")
     expect(html).not.toContain("--cv-on-accent")
@@ -221,7 +288,9 @@ test("without WhatsApp the order request is the primary action", () => {
     })),
   )
   expect(html).not.toContain("Order on WhatsApp")
-  expect(html).toMatch(/class="cv-btn cv-btn-solid cv-wide"[^>]*>Send an order/)
+  expect(html).toMatch(
+    /class="[^"]*cv-btn cv-btn-solid cv-wide[^"]*"[^>]*>Send an order/,
+  )
   // Without order requests, the steppers only shape the WhatsApp draft.
   const whatsappOnly = render(
     jawdah((value) => ({
@@ -305,7 +374,7 @@ test("the photo grid offers quantities only for purchasable options", () => {
     }),
   )
   expect(html).toContain('aria-label="Choose quantity for Leather slides"')
-  expect(html.match(/class="cv-add cv-icon-button"/g)).toHaveLength(1)
+  expect(html.match(/class="[^"]*cv-add cv-icon-button[^"]*"/g)).toHaveLength(1)
   expect(html).toContain('aria-label="Search and filters"')
   expect(render(snapshot("no-photos"))).not.toContain('aria-label="Next photo"')
 })

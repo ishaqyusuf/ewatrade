@@ -1,5 +1,13 @@
 "use client"
 
+import {
+  Button,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  SelectControl,
+} from "@ewatrade/ui"
+
 import { itemSoldOut } from "@ewatrade/storefront-runtime/commerce/model"
 import { useOptionalStorefrontCommerce } from "@ewatrade/storefront-runtime/commerce/provider"
 import {
@@ -46,6 +54,7 @@ import { CommerceItemDialog } from "../shared/commerce-item-dialog"
 import { quickAddOption } from "../shared/quick-add"
 import { storeFacts } from "../shared/store-facts"
 import { CurrentLinkNav, SubcategoryNav } from "../shared/subcategory-nav"
+import { atelierPalette, isAtelier, useAtelier } from "./atelier"
 import {
   WhatsAppLink,
   shopfrontCategoryItems,
@@ -54,16 +63,7 @@ import {
 } from "./shopfront"
 import { ShopfrontIcon } from "./shopfront-icons"
 
-/** Catalog shopfront listing: counted category chips, quiet search, cards and a tinted empty state. */
-export function ShopfrontCollection({
-  snapshot,
-  heading,
-  headingContent,
-  showCategories,
-  domain,
-  after,
-  syncUrl = false,
-}: {
+type CollectionProps = {
   /** The page's snapshot, for the store facts that shape the listing. */
   snapshot: StorefrontClientSnapshot
   heading: string
@@ -72,16 +72,43 @@ export function ShopfrontCollection({
   domain: string
   after?: string
   syncUrl?: boolean
-}) {
+}
+
+// Atelier also opens products from the intro. Other collections own their dialog state here.
+export function ShopfrontCollection(props: CollectionProps) {
+  const atelier = useAtelier()
+  return atelier ? (
+    <Listing {...props} detail={atelier.detail} />
+  ) : (
+    <StandaloneCollection {...props} />
+  )
+}
+
+function StandaloneCollection(props: CollectionProps) {
+  const catalog = useStorefrontCatalog()
+  const detail = useCommerceDetail({
+    domain: props.domain,
+    initial: catalog.highlightedItem,
+    history: props.syncUrl ? "push" : "none",
+  })
+  return <Listing {...props} detail={detail} />
+}
+
+function Listing({
+  snapshot,
+  heading,
+  headingContent,
+  showCategories,
+  domain,
+  after,
+  detail,
+}: CollectionProps & { detail: ReturnType<typeof useCommerceDetail> }) {
+  const atelier = useAtelier()
+  const editorial = isAtelier(snapshot.composition.template)
   const catalog = useStorefrontCatalog()
   const { mode, business } = useStorefrontContext()
   const theme = useStorefrontTheme()
   const { items } = catalog
-  const detail = useCommerceDetail({
-    domain,
-    initial: catalog.highlightedItem,
-    history: syncUrl ? "push" : "none",
-  })
   const { open, action } = detail
   const { enquiryHref } = useShopfrontEnquiry(domain)
   const query = catalogListingQuery(catalog.query)
@@ -109,15 +136,18 @@ export function ShopfrontCollection({
       : null
   const store = storeFacts(snapshot)
   const activeFilters = Boolean(filtered || query.sort || after)
-  const controls = catalogListingShowsControls(catalog, activeFilters, 7)
-  const [toolsOpen, setToolsOpen] = useState(activeFilters)
+  const controls =
+    atelier?.controls ?? catalogListingShowsControls(catalog, activeFilters)
+  const [localTools, setLocalTools] = useState(activeFilters)
+  const toolsOpen = atelier?.toolsOpen ?? localTools
+  const setToolsOpen = atelier?.setToolsOpen ?? setLocalTools
   const chips =
     showCategories &&
     catalogCategoryNavVisible(catalog.categories) &&
-    (!store.known || store.total >= 7)
+    (editorial || !store.known || store.total >= 7)
   const commerce = useOptionalStorefrontCommerce()
   const [list, setList] = useState<boolean | null>(null)
-  const rows = list ?? store.photoCoverage < 0.5
+  const rows = list ?? (!editorial && store.photoCoverage < 0.5)
   const sold = store.allSoldOut
   const chatAvailable = (item: PublicCatalogItem) =>
     action.allowed({ type: "openConversation" }) ||
@@ -128,32 +158,43 @@ export function ShopfrontCollection({
       id="collection"
       aria-label={heading}
     >
+      {editorial && sold && <p>Everything is sold out right now.</p>}
       <div className="cv-browse">
         <div className="cv-section-head">
           <h2>{headingContent ?? heading}</h2>
-          {count ? <span className="cv-count">{count}</span> : null}
+          {count ? (
+            <span
+              className="cv-count"
+              aria-label={editorial ? count : undefined}
+            >
+              {editorial ? items.length : count}
+            </span>
+          ) : null}
         </div>
         {items.length > 0 && (
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             type="button"
             className="cv-layout cv-icon-button"
             aria-label={rows ? "Grid view" : "List view"}
             onClick={() => setList(!rows)}
           >
             <ShopfrontIcon name={rows ? "grid" : "list"} />
-          </button>
+          </Button>
         )}
         {controls && (
-          <button
+          <Button
+            variant="ghost"
             type="button"
             className="cv-discover"
             aria-label="Search and filters"
             aria-expanded={toolsOpen}
             onClick={() => setToolsOpen(!toolsOpen)}
           >
-            <ShopfrontIcon name="search" />
+            <ShopfrontIcon name={editorial ? "sliders" : "search"} />
             <span>Filters</span>
-          </button>
+          </Button>
         )}
         {chips ? (
           <CurrentLinkNav
@@ -278,24 +319,27 @@ export function ShopfrontCollection({
                   item.availability !== "OUT_OF_STOCK" &&
                   !itemSoldOut(item) &&
                   quickAddOption(item) && (
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       type="button"
                       className="cv-add cv-icon-button"
                       aria-label={`Choose quantity for ${item.name}`}
                       onClick={(event) => open(item, event.currentTarget)}
                     >
                       <ShopfrontIcon name="plus" />
-                    </button>
+                    </Button>
                   )}
                 {request ? (
-                  <button
+                  <Button
+                    variant="outline"
                     type="button"
                     className="cv-btn cv-btn-line cv-card-cta"
                     aria-label={`Request ${item.name}`}
                     onClick={(event) => open(item, event.currentTarget)}
                   >
                     Request
-                  </button>
+                  </Button>
                 ) : null}
               </article>
             )
@@ -363,21 +407,25 @@ export function ShopfrontCollection({
       ) : null}
       <CommerceItemDialog
         quantityPicker
+        expandArtwork={editorial}
         detail={detail}
         domain={domain}
         mode={mode}
-        className="cv-shopfront cv-sf-detail"
-        style={shopfrontThemeStyle(theme)}
+        className={
+          editorial
+            ? "cv-shopfront cv-sf-detail cv-atelier"
+            : "cv-shopfront cv-sf-detail"
+        }
+        style={{
+          ...shopfrontThemeStyle(theme),
+          ...(editorial ? atelierPalette(theme) : {}),
+        }}
       />
     </section>
   )
 }
 
-/**
- * The shared GET listing form, laid out quietly: search in a soft field, and
- * availability and sort in a native <details> Filter on phones. Wide screens
- * show the filters inline where the browser can style <details> content.
- */
+/** The same GET form keeps server-side catalog filtering, pagination and Back in sync. */
 function ShopfrontListingControls({
   category,
   subcategory,
@@ -391,11 +439,14 @@ function ShopfrontListingControls({
   label: string
   stockFilter: boolean
 }) {
+  const atelier = useAtelier()
   const id = useId()
   const form = useListingFormPruning()
   const priceSorted = catalogListingPriceSorted(query)
-  const submit = (event: { currentTarget: HTMLSelectElement }) =>
-    event.currentTarget.form?.requestSubmit()
+  // Base UI updates the named form input after the selection commits.
+  const submit = () => {
+    requestAnimationFrame(() => form.current?.requestSubmit())
+  }
   return (
     <Form
       ref={form}
@@ -413,10 +464,13 @@ function ShopfrontListingControls({
       {subcategory ? (
         <input type="hidden" name="subcategory" value={subcategory} />
       ) : null}
-      <label className="cv-search">
-        <ShopfrontIcon name="search" />
-        <span className="cv-sr">Search</span>
-        <input
+      <InputGroup className="cv-search">
+        <InputGroupAddon>
+          <ShopfrontIcon name="search" />
+        </InputGroupAddon>
+        <InputGroupInput
+          ref={atelier?.search}
+          aria-label={label}
           type="search"
           name="q"
           defaultValue={query.q ?? ""}
@@ -425,68 +479,47 @@ function ShopfrontListingControls({
           autoComplete="off"
           enterKeyHint="search"
         />
-      </label>
-      <details className="cv-filter" open>
-        <summary className="cv-btn cv-btn-line">
-          <ShopfrontIcon name="sliders" />
-          Filter
-        </summary>
-        <div className="cv-filter-panel">
-          {stockFilter ? (
-            <label className="cv-select" htmlFor={`${id}-availability`}>
-              <span className="cv-sr">Availability</span>
-              <select
-                id={`${id}-availability`}
-                name="availability"
-                defaultValue={query.availability ?? ""}
-                onChange={submit}
-              >
-                <option value="">All items</option>
-                {LISTING_AVAILABILITY.map((entry) => (
-                  <option key={entry.value} value={entry.value}>
-                    {entry.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          <label className="cv-select" htmlFor={`${id}-sort`}>
-            <span className="cv-sr">Sort</span>
-            <select
-              id={`${id}-sort`}
-              name="sort"
-              defaultValue={query.sort ?? ""}
-              aria-describedby={priceSorted ? `${id}-sort-note` : undefined}
-              onChange={submit}
-            >
-              <option value="">Default order</option>
-              {LISTING_SORTS.map((entry) => (
-                <option key={entry.value} value={entry.value}>
-                  {entry.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {priceSorted ? (
-            <p className="cv-filter-note" id={`${id}-sort-note`}>
-              {LISTING_PRICE_SORT_NOTE}
-            </p>
-          ) : null}
-          <button type="submit" className="cv-btn cv-btn-solid cv-apply">
-            Apply
-          </button>
-          {category || catalogListingCustomized(query) ? (
-            <Link
-              prefetch={false}
-              scroll={false}
-              className="cv-btn cv-btn-line"
-              href={catalogListingPathHref("/")}
-            >
-              Clear filters
-            </Link>
-          ) : null}
-        </div>
-      </details>
+      </InputGroup>
+      <div className="cv-filter">
+        {stockFilter && (
+          <SelectControl
+            aria-label="Availability"
+            name="availability"
+            defaultValue={query.availability ?? ""}
+            onValueChange={submit}
+            options={[
+              { value: "", label: "All items" },
+              ...LISTING_AVAILABILITY,
+            ]}
+          />
+        )}
+        <SelectControl
+          aria-label="Sort"
+          name="sort"
+          defaultValue={query.sort ?? ""}
+          aria-describedby={priceSorted ? `${id}-sort-note` : undefined}
+          onValueChange={submit}
+          options={[{ value: "", label: "Default order" }, ...LISTING_SORTS]}
+        />
+        {priceSorted ? (
+          <p className="cv-filter-note" id={`${id}-sort-note`}>
+            {LISTING_PRICE_SORT_NOTE}
+          </p>
+        ) : null}
+        <Button type="submit" className="cv-btn cv-btn-solid cv-apply">
+          Apply
+        </Button>
+        {category || catalogListingCustomized(query) ? (
+          <Link
+            prefetch={false}
+            scroll={false}
+            className="cv-btn cv-btn-line"
+            href={catalogListingPathHref("/")}
+          >
+            Clear filters
+          </Link>
+        ) : null}
+      </div>
     </Form>
   )
 }
@@ -548,16 +581,18 @@ function ShopfrontListRow({
       {sold ? null : out ? (
         <span className="cv-sold">Sold out</span>
       ) : request ? (
-        <button
+        <Button
+          variant="outline"
           type="button"
           className="cv-btn cv-btn-line"
           aria-label={`Request ${item.name}`}
           onClick={openDetail}
         >
           Request
-        </button>
+        </Button>
       ) : add ? (
-        <button
+        <Button
+          variant="outline"
           type="button"
           className="cv-btn cv-btn-line"
           aria-label={
@@ -568,18 +603,19 @@ function ShopfrontListRow({
           onClick={openDetail}
         >
           {inBag ? `In bag · ${inBag.quantity}` : "Add to bag"}
-        </button>
+        </Button>
       ) : item.kind === "PRODUCT" &&
         item.options.length > 1 &&
         commerce?.ordering ? (
-        <button
+        <Button
+          variant="outline"
           type="button"
           className="cv-btn cv-btn-line"
           aria-label={`Choose options for ${item.name}`}
           onClick={openDetail}
         >
           Choose
-        </button>
+        </Button>
       ) : null}
     </li>
   )

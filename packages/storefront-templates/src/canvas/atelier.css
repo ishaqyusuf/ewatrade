@@ -1,0 +1,508 @@
+/* Retail Editorial 2.0 · Atelier. The same spread sizes against a phone,
+   an embedded editor canvas or the full storefront. */
+.cv-atelier {
+  --at-display: "CS Display", Georgia, serif;
+  --at-edge: clamp(18px, 3.8cqi, 76px);
+  --cv-ink: #351916;
+  --cv-muted: #645753;
+  --cv-line: color-mix(in srgb, var(--cv-ink) 18%, var(--cv-background));
+}
+.cv-site.cv-atelier,
+.cv-atelier.cv-sf-detail[data-slot="dialog-content"],
+.cv-atelier > .cv-shopfront-header,
+.cv-atelier > .cv-shopfront-header.cv-sticky {
+  background: var(--at-paper, var(--cv-background));
+}
+.cv-atelier .cv-wrap,
+.cv-atelier > .cv-shopfront-header .cv-wrap {
+  max-width: 1680px;
+  padding-inline: var(--at-edge);
+}
+.cv-atelier > .cv-shopfront-header .cv-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 32%) minmax(0, 1fr);
+  gap: 0;
+  min-height: 74px;
+  padding-block: 6px;
+}
+.cv-atelier .cv-brand {
+  grid-column: 2;
+  grid-row: 1;
+  justify-content: center;
+  text-align: center;
+}
+.cv-atelier .cv-brand span.cv-mark {
+  display: none;
+}
+.cv-atelier .cv-brand strong {
+  font: 400 clamp(26px, 3.4cqi, 48px) / 1.05 var(--at-display);
+  letter-spacing: -.03em;
+}
+.cv-atelier > .cv-shopfront-header nav {
+  grid-column: 1;
+  grid-row: 1;
+  margin-left: 0;
+  gap: 20px;
+}
+.cv-atelier > .cv-shopfront-header nav a,
+.cv-atelier > .cv-shopfront-header nav a[aria-current="page"] {
+  font-size: 14px;
+  padding: 0;
+  color: var(--cv-ink);
+  background: none;
+  text-decoration: none;
+}
+.cv-atelier .cv-header-actions {
+  grid-column: 3;
+  grid-row: 1;
+  gap: 0;
+}
+.cv-atelier .cv-header-actions .cv-icon {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.5;
+}
+.cv-atelier .cv-bag-count {
+  position: static;
+  background: none;
+  color: inherit;
+  padding: 0;
+  min-width: 0;
+}
+.cv-atelier .cv-bag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.cv-atelier .cv-contact .cv-cta-label {
+  color: var(--cv-ink);
+}
+.cv-atelier .cv-pause,
+.cv-atelier .cv-contact p,
+.cv-atelier .cv-footer,
+.cv-atelier .cv-eyebrow,
+.cv-atelier cite {
+  color: var(--cv-muted);
+}
+.cv-atelier .cv-section + .cv-section {
+  border-color: var(--cv-line);
+}
+.cv-atelier .cv-section[data-source-template="retail-editorial"] .cv-wrap {
+  padding-block: clamp(26px, 2.4cqi, 56px);
+}
+.at-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.72fr);
+  grid-template-rows: auto 1fr auto;
+  column-gap: 2cqi;
+}
+.at-spread.at-text {
+  display: block;
+}
+.at-copy {
+  grid-area: 1 / 1 / 2 / 3;
+  align-self: start;
+  padding: 1cqi 0 2cqi;
+}
+.cv-atelier .at-copy h1 {
+  font: 400 clamp(60px, 8cqi, 132px) / 0.94 var(--at-display);
+  color: var(--at-title, var(--cv-accent-text));
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.cv-atelier .at-long h1 {
+  font-size: clamp(46px, 5cqi, 90px);
+}
+.cv-atelier .at-copy .cv-lede {
+  font-size: 16px;
+  line-height: 1.5;
+  max-width: 44ch;
+  color: var(--cv-ink);
+}
+.cv-atelier .at-copy .cv-lede:empty {
+  display: none;
+}
+.at-browse,
+.at-portrait,
+.at-inset {
+  color: inherit;
+  text-decoration: none;
+}
+.at-browse {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 12px;
+  gap: 18px;
+  font-size: 14px;
+  border-bottom: 1px solid;
+}
+.at-portrait,
+.at-inset {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.at-portrait {
+  grid-area: 1 / 3 / 4 / 4;
+}
+.at-inset {
+  grid-area: 2 / 2 / 4 / 3;
+  align-self: end;
+}
+.at-portrait > .sf-tile,
+.at-portrait > img {
+  width: 100%;
+  flex: 1;
+  min-height: clamp(410px, 46cqi, 760px);
+  aspect-ratio: auto;
+  object-fit: cover;
+}
+.at-portrait > img {
+  height: 0;
+}
+.at-inset .sf-tile {
+  aspect-ratio: 1 / 1.04;
+}
+.at-spread .sf-product-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.at-caption {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 42px;
+  padding-block: 5px;
+  font-size: 14px;
+}
+.at-caption .cv-icon {
+  transform: rotate(-45deg);
+}
+.at-turn {
+  grid-area: 3 / 1 / 4 / 2;
+  align-self: end;
+  display: flex;
+  align-items: center;
+  margin-left: -10px;
+  font: 500 12px / 1 system-ui;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.at-turn button:first-child svg {
+  transform: rotate(180deg);
+}
+.cv-atelier .cv-section-head h2,
+.cv-atelier .cv-section.cv-editorial h2,
+.cv-atelier.cv-sf-detail > h2 {
+  font: 400 clamp(36px, 3.2cqi, 56px) / 1.05 var(--at-display);
+  letter-spacing: -.025em;
+}
+.cv-atelier .cv-section-head {
+  align-items: center;
+}
+.cv-atelier .cv-count {
+  margin: 0;
+}
+.cv-atelier .cv-collection {
+  scroll-margin-top: 100px;
+}
+.cv-atelier .cv-browse {
+  gap: 2cqi;
+}
+.cv-atelier .cv-discover,
+.cv-atelier .cv-layout {
+  color: inherit;
+}
+.cv-atelier .cv-chips a span {
+  display: none;
+}
+.cv-atelier .cv-grid {
+  gap: 32px 1.45cqi;
+  margin-top: 20px;
+}
+.cv-atelier .cv-card .sf-tile {
+  aspect-ratio: 4 / 5;
+  border-radius: 0;
+}
+.cv-atelier .cv-card .cv-add {
+  border-radius: 0;
+  box-shadow: none;
+  width: 38px;
+  height: 38px;
+}
+.cv-atelier .cv-card h3 {
+  font: 400 25px / 1.08 var(--at-display);
+  letter-spacing: -.01em;
+}
+.cv-atelier .cv-card-meta {
+  order: 2;
+  margin-top: 5px;
+}
+.cv-atelier .cv-card .sf-price {
+  font-weight: 500;
+}
+.cv-atelier .cv-tools .cv-search {
+  scroll-margin-top: 100px;
+}
+.cv-atelier.cv-sf-detail[data-slot="dialog-content"] {
+  border-radius: 0;
+}
+.cv-atelier .tf-artwork {
+  position: relative;
+  flex-shrink: 0;
+}
+.cv-atelier .tf-artwork .sf-tile {
+  width: 100%;
+  border-radius: 0;
+  height: min(36svh, 380px);
+  aspect-ratio: auto;
+}
+.cv-atelier .tf-artwork[data-expanded="true"] .sf-tile {
+  height: 68svh;
+}
+.cv-atelier .tf-artwork button {
+  position: absolute;
+  inset: 8px 8px auto auto;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  font: 22px / 1 system-ui;
+  background: var(--at-paper, var(--cv-background));
+  color: var(--cv-ink);
+  cursor: pointer;
+}
+.cv-atelier .tf-artwork img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.cv-atelier :is(.at-spread, .cv-card) .sf-tile:has(.sf-tile-initials),
+.cv-atelier .tf-artwork .sf-tile:has(.sf-tile-initials) {
+  --at-tone: #b3a89b;
+  --at-angle: 134deg;
+  background: linear-gradient(
+      var(--at-angle),
+      #fff3,
+      transparent 34%,
+      #27160e26 55%,
+      #fffbef45 55.4%,
+      transparent 76%
+    ), linear-gradient(216deg, #23130d47, transparent 47%, #fff3),
+    var(--at-tone);
+}
+.cv-atelier
+  .sf-tile:is([data-tone="clay"], [data-tone="plum"]):has(.sf-tile-initials) {
+  --at-tone: #786259;
+  --at-angle: 42deg;
+}
+.cv-atelier
+  .sf-tile:is([data-tone="sand"], [data-tone="mist"]):has(.sf-tile-initials) {
+  --at-tone: #cfb799;
+  --at-angle: 63deg;
+}
+.cv-atelier.cv-shopfront .sf-tile .sf-tile-initials {
+  font: italic 400 clamp(25px, 16cqi, 104px) / 1 var(--at-display);
+  color: #fff;
+  opacity: 0.74;
+}
+@media (hover: hover) {
+  .at-spread a:hover .at-caption span,
+  .cv-atelier .cv-card a:hover h3 {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .at-spread .sf-product-photo {
+    transition: transform .48s ease-out;
+  }
+  .at-spread a:hover .sf-product-photo {
+    transform: scale(1.035);
+  }
+}
+@container cv (max-width: 900px) {
+  .cv-atelier .cv-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container cv (max-width: 760px) {
+  .cv-atelier > .cv-shopfront-header .cv-wrap {
+    min-height: 63px;
+    grid-template-columns: 88px minmax(0, 1fr) 88px;
+    padding-inline: 12px;
+  }
+  .cv-atelier .cv-brand strong {
+    font-size: clamp(25px, 8cqi, 39px);
+  }
+  .cv-atelier .cv-header-actions .cv-share-store {
+    display: none;
+  }
+  .cv-atelier .cv-menu {
+    display: grid;
+    width: 44px;
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .cv-atelier > .cv-shopfront-header nav[data-open="false"] {
+    display: none;
+  }
+  .cv-atelier > .cv-shopfront-header nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    margin: 0;
+    justify-content: center;
+  }
+  .cv-atelier > .cv-shopfront-header nav a[aria-current="page"]:after {
+    left: 0;
+    right: 0;
+  }
+  .cv-atelier .cv-section[data-source-template="retail-editorial"] .cv-wrap {
+    padding-block: 22px;
+  }
+  .at-spread {
+    grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
+    grid-template-rows: auto 1fr auto;
+    gap: 0 12px;
+  }
+  .at-copy {
+    grid-area: 1 / 1 / 2 / 3;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: end;
+    gap: 10px;
+    padding: 0 0 20px;
+  }
+  .cv-atelier .at-copy h1 {
+    font-size: clamp(38px, 11.6cqi, 76px);
+    flex: 1;
+    min-width: min(100%, 142px);
+  }
+  .cv-atelier .at-long h1 {
+    flex-basis: 100%;
+    font-size: clamp(34px, 8.5cqi, 56px);
+    line-height: 1.04;
+  }
+  .cv-atelier .at-copy .cv-lede {
+    order: 3;
+    flex-basis: 100%;
+    font-size: 14px;
+    margin-top: 0 !important;
+  }
+  .at-browse {
+    font-size: 12px;
+    gap: 6px;
+    min-height: 44px;
+    margin-top: 0;
+  }
+  .at-portrait {
+    grid-area: 2 / 2 / 4 / 3;
+  }
+  .at-portrait > .sf-tile,
+  .at-portrait > img {
+    min-height: clamp(235px, 78cqi, 450px);
+  }
+  .at-inset {
+    grid-area: 2 / 1 / 3 / 2;
+    align-self: center;
+  }
+  .at-inset .sf-tile {
+    aspect-ratio: 0.82;
+  }
+  .at-caption {
+    font-size: 12px;
+    min-height: 40px;
+  }
+  .at-turn {
+    grid-area: 3 / 1 / 4 / 2;
+    margin-left: -6px;
+    font-size: 11px;
+  }
+  .cv-atelier .at-turn button {
+    width: 44px;
+    flex-shrink: 0;
+  }
+  .at-spread:has(.at-portrait):not(:has(.at-inset)) {
+    display: block;
+  }
+  .cv-atelier .cv-grid,
+  .cv-atelier .cv-grid.cv-grid-few {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 10px;
+    margin-top: 14px;
+  }
+  .cv-atelier .cv-section.cv-editorial h2 {
+    font-size: clamp(28px, 8cqi, 40px);
+  }
+  .cv-atelier .cv-card h3 {
+    font-size: 22px;
+  }
+  .cv-atelier .cv-card .cv-add {
+    width: 44px;
+    height: 44px;
+    right: 6px;
+    top: 6px;
+  }
+  .cv-atelier .cv-discover span {
+    display: inline;
+  }
+  .cv-atelier .cv-discover {
+    width: auto;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .cv-atelier .cv-count {
+    font-size: 11px;
+  }
+}
+
+.cv-atelier .at-share {
+  display: none;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  min-height: 44px;
+  cursor: pointer;
+}
+.cv-atelier .at-chat svg {
+  transform: rotate(-45deg);
+}
+@container cv (max-width: 760px) {
+  .cv-atelier > .cv-shopfront-header nav a,
+  .cv-atelier .at-share {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    align-items: center;
+  }
+  .cv-atelier > .cv-shopfront-header nav a {
+    display: flex;
+  }
+  .cv-atelier .at-share {
+    display: block;
+  }
+  .cv-atelier > .cv-shopfront-header nav {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+}
+
+@container cv (max-width: 368px) {
+  .at-turn {
+    display: grid;
+    grid-template-columns: repeat(2, 44px);
+    justify-content: center;
+  }
+  .at-turn span {
+    grid-area: 1 / 1 / 2 / 3;
+    text-align: center;
+  }
+}

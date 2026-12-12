@@ -19,15 +19,38 @@ import {
 import { useStorefrontContext } from "@ewatrade/storefront-runtime/react"
 import {
   Button,
+  DateControl,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
+  Field,
+  FieldDescription,
+  FieldLabel,
+  SelectControl,
 } from "@ewatrade/ui"
-import { type CSSProperties, useId, useState } from "react"
+import { type CSSProperties, type ReactNode, useId, useState } from "react"
 import type { useCommerceDetail } from "./commerce-detail"
 import { quickAddOption, useQuickAddToBag, useRequestAhead } from "./quick-add"
 import { TemplateActions } from "./template-actions"
+
+function ExpandableArtwork({ children }: { children: ReactNode }) {
+  const [expanded, setExpanded] = useState(false)
+  return (
+    <div className="tf-artwork" data-expanded={expanded}>
+      {children}
+      <Button
+        variant="ghost"
+        size="icon"
+        type="button"
+        aria-label={expanded ? "Reduce image" : "Expand image"}
+        onClick={() => setExpanded(!expanded)}
+      >
+        <span aria-hidden="true">{expanded ? "−" : "+"}</span>
+      </Button>
+    </div>
+  )
+}
 
 /** The shared item detail dialog: photo, price, option picker and contact actions. */
 export function CommerceItemDialog({
@@ -35,6 +58,7 @@ export function CommerceItemDialog({
   domain,
   mode,
   quantityPicker,
+  expandArtwork,
   className,
   style,
 }: {
@@ -43,6 +67,7 @@ export function CommerceItemDialog({
   mode: string
   /** A template's own dialog styling; the dialog renders outside the page. */
   quantityPicker?: boolean
+  expandArtwork?: boolean
   className?: string
   style?: CSSProperties
 }) {
@@ -75,8 +100,20 @@ export function CommerceItemDialog({
       : null
   const ahead = settled ? requestAhead : undefined
   const [aheadDate, setAheadDate] = useState("")
+  const optionId = useId()
   const dateId = useId()
   const [bagNotice, setBagNotice] = useState({ itemId: "", message: "" })
+  const artwork =
+    selected &&
+    (selected.kind === "PRODUCT" ||
+      currentOption?.photoUrl ||
+      selected.photoUrl) ? (
+      <StorefrontArtwork
+        slot="detail"
+        item={selected}
+        optionPhotoUrl={currentOption?.photoUrl}
+      />
+    ) : null
   return (
     <Dialog
       open={!!selected}
@@ -99,15 +136,11 @@ export function CommerceItemDialog({
                 {selected.description}
               </DialogDescription>
             ) : null}
-            {selected.kind === "PRODUCT" ||
-            currentOption?.photoUrl ||
-            selected.photoUrl ? (
-              <StorefrontArtwork
-                slot="detail"
-                item={selected}
-                optionPhotoUrl={currentOption?.photoUrl}
-              />
-            ) : null}
+            {expandArtwork && artwork ? (
+              <ExpandableArtwork key={selected.id}>{artwork}</ExpandableArtwork>
+            ) : (
+              artwork
+            )}
             {preordering ? (
               <PreorderDialogPanel
                 key={`preorder-${selected.id}`}
@@ -117,27 +150,28 @@ export function CommerceItemDialog({
               <StorefrontPrice item={selected} chatAvailable={!!itemAction} />
             )}
             {!preordering && options.length ? (
-              <label>
-                Option
-                <select
+              <Field>
+                <FieldLabel htmlFor={optionId}>Option</FieldLabel>
+                <SelectControl
+                  id={optionId}
+                  aria-label="Option"
                   value={currentOption?.id ?? ""}
-                  onChange={(event) => setOptionId(event.target.value)}
-                >
-                  {options.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.name} ·{" "}
-                      {option.availability === "OUT_OF_STOCK"
+                  onValueChange={setOptionId}
+                  options={options.map((option) => ({
+                    value: option.id,
+                    label: `${option.name} · ${
+                      option.availability === "OUT_OF_STOCK"
                         ? "Out of stock"
                         : option.priceMinor === null
                           ? "Price not listed"
                           : formatStorefrontItemPrice(
                               option.priceMinor,
                               option.currencyCode,
-                            )}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                            )
+                    }`,
+                  }))}
+                />
+              </Field>
             ) : null}
             {!preordering &&
             availabilityLabel(
@@ -150,20 +184,20 @@ export function CommerceItemDialog({
               </p>
             ) : null}
             {ahead ? (
-              <label htmlFor={dateId}>
-                Preferred date
-                <input
+              <Field>
+                <FieldLabel htmlFor={dateId}>Preferred date</FieldLabel>
+                <DateControl
                   id={dateId}
                   type="date"
                   min={ahead.earliest}
                   value={aheadDate}
-                  onChange={(event) => setAheadDate(event.target.value)}
+                  onValueChange={setAheadDate}
                 />
-                <span className="tf-help">
+                <FieldDescription className="tf-help">
                   A preference, not a reservation. {business.name} confirms
                   stock and the date before you pay.
-                </span>
-              </label>
+                </FieldDescription>
+              </Field>
             ) : null}
             <div className="tf-dialog-actions">
               {ahead ? (
