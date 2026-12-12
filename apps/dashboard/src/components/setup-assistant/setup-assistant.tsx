@@ -461,12 +461,20 @@ function ResumeBanner({
   const copy = resumeCopy(followUp, areas, mediaEnabled)
   if (!copy.pending && !offer) return null
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[var(--ui-radius-surface)] border border-border bg-card px-4 py-4 sm:px-5">
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-t border-border pt-5">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
         <HugeiconsIcon icon={SparklesIcon} className="size-5" />
       </span>
-      <p className="min-w-0 flex-[1_1_14rem]">{copy.text}</p>
-      <Button type="button" disabled={pending} onClick={onResume}>
+      <p className="min-w-0 text-[15px] font-semibold leading-snug">
+        {copy.text}
+      </p>
+      <Button
+        type="button"
+        variant="link"
+        className="col-start-2 h-auto justify-self-start px-0 text-primary"
+        disabled={pending}
+        onClick={onResume}
+      >
         {copy.action}
       </Button>
     </div>

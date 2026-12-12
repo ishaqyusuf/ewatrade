@@ -295,7 +295,7 @@ function StoreCardRow({
       <Link
         href={href}
         onClick={onClick}
-        className="flex min-h-12 items-center gap-3 px-4 py-2 text-sm transition-colors hover:bg-[var(--hover)] focus-visible:-outline-offset-[3px] sm:px-5"
+        className="flex min-h-12 items-center gap-3 px-2 py-2.5 text-sm transition-colors hover:bg-[var(--hover)] focus-visible:-outline-offset-[3px]"
       >
         <HugeiconsIcon
           icon={icon}
@@ -308,7 +308,7 @@ function StoreCardRow({
         />
         <span
           className={cn(
-            "min-w-0 flex-1 truncate",
+            "min-w-0 flex-1 break-words leading-snug",
             attention && "font-medium text-[var(--warning-foreground)]",
           )}
         >

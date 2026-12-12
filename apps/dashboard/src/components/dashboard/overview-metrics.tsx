@@ -1,6 +1,9 @@
 import { getOverviewPeriods } from "@/lib/dashboard-overview"
 import { prisma } from "@ewatrade/db"
-import { getDashboardOverviewMetrics } from "@ewatrade/db/queries"
+import {
+  type DashboardOverviewMetrics,
+  getDashboardOverviewMetrics,
+} from "@ewatrade/db/queries"
 import { Suspense } from "react"
 import { money, recentSnapshot } from "./overview-recent-orders"
 
@@ -19,36 +22,46 @@ async function SalesCurve({
   todayStart,
   total,
   count,
+  series,
 }: {
   scope: Scope
   todayStart: Date
   total: number
   count: number
+  series: DashboardOverviewMetrics["salesSeries"]
 }) {
-  if (count < 2 || count > 5 || total <= 0) return null
-  const rows = await recentSnapshot(
-    scope.storeId,
-    scope.tenantId,
-    scope.createdByUserId,
-  ).catch(() => null)
-  const sales = rows
-    ?.filter(
-      (row) =>
-        row.createdAt >= todayStart &&
-        row.status !== "DRAFT" &&
-        row.status !== "CANCELLED",
-    )
-    .reverse()
+  if (count < 2 || total <= 0) return null
+  // Small days can show exact order times. Busy days use only the bounded
+  // aggregate and must reconcile every order, even zero-value ones.
+  const busy = count > 5
+  if (busy && series.reduce((n, p) => n + p.count, 0) !== count) return null
+  const rows = busy
+    ? null
+    : await recentSnapshot(
+        scope.storeId,
+        scope.tenantId,
+        scope.createdByUserId,
+      ).catch(() => null)
+  const sales = busy
+    ? series
+    : rows
+        ?.filter(
+          (row) =>
+            row.createdAt >= todayStart &&
+            row.status !== "DRAFT" &&
+            row.status !== "CANCELLED",
+        )
+        .reverse()
   if (
     !sales ||
-    sales.length !== count ||
+    (!busy && sales.length !== count) ||
     sales.some(
       (row) => row.currencyCode !== scope.currencyCode || row.totalMinor < 0,
     )
   )
     return null
   const first = sales[0]?.createdAt
-  const last = sales[count - 1]?.createdAt
+  const last = sales[sales.length - 1]?.createdAt
   if (!first || !last) return null
   const duration = last.getTime() - first.getTime()
   if (duration < 60000) return null
@@ -75,7 +88,11 @@ async function SalesCurve({
         preserveAspectRatio="none"
         className="h-28 w-full"
       >
-        <title>Today’s cumulative sales</title>
+        <title>
+          {busy
+            ? "Today’s cumulative sales by quarter hour"
+            : "Today’s cumulative sales"}
+        </title>
         <defs>
           <linearGradient id="sales-fill" x2="0" y2="1">
             <stop stopColor="currentColor" stopOpacity=".2" />
@@ -147,6 +164,7 @@ export async function OverviewMetrics(scope: Scope) {
           todayStart={periods.todayStart}
           total={summary.salesTodayMinor}
           count={summary.ordersToday}
+          series={summary.salesSeries}
         />
       </Suspense>
       <dl className="grid min-w-0 grow basis-full grid-cols-2 gap-4 border-t border-border py-5 sm:ml-auto sm:basis-72 sm:text-right sm:border-t-0 sm:peer-[:has(svg)]/curve:basis-full sm:peer-[:has(svg)]/curve:border-t">

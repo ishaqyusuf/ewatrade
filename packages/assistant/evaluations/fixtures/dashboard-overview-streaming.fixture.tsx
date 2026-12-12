@@ -133,6 +133,7 @@ mock.module(app("lib/workspace-feature-availability"), () => ({
     return presence.promise
   },
 }))
+let busySeries: Array<[number, string, string, number]> | null = null
 let ledger: Array<Record<string, unknown>> = []
 const prisma = {
   store: {
@@ -147,7 +148,8 @@ const prisma = {
     return [
       {
         salesTodayMinor: 123456n,
-        ordersToday: 2n,
+        ordersToday: busySeries ? 9n : 2n,
+        salesSeries: busySeries,
         salesThisMonthMinor: 234567n,
         ordersThisMonth: 3n,
       },
@@ -229,6 +231,7 @@ function sectionKeys(text: string) {
   return [...new Set(keys)]
 }
 beforeEach(() => {
+  busySeries = null
   ledger = []
   reads.length = 0
   signedIn = true
@@ -548,5 +551,29 @@ test("only a complete, reconciled ledger draws today's curve and shares the scop
     expect(view.text.includes("sales-fill")).toBe(draws)
     expect(reads.filter(({ kind }) => kind === "recent")).toHaveLength(1)
     expect(view.text).toContain("Your sales today")
+  }
+})
+
+test("a busy day uses the scoped summary without requesting more orders", async () => {
+  tenantGate.resolve()
+  presence.resolve(facts)
+  policy.resolve({ salesRepOrderVisibility: "OWN_SALES" })
+  for (const [lastAmount, currency, count, draws] of [
+    ["23456", "NGN", 4, true],
+    ["23456", "NGN", 3, false],
+    ["23455", "NGN", 4, false],
+    ["23456", "USD", 4, false],
+  ] as const) {
+    reads.length = 0
+    busySeries = [
+      [32, "100000", "NGN", 5],
+      [38, lastAmount, currency, count],
+    ]
+    const view = flight()
+    await view.done
+    expect(view.errors).toHaveLength(0)
+    expect(view.text.includes("sales-fill")).toBe(draws)
+    expect(reads.filter(({ kind }) => kind === "metrics")).toHaveLength(1)
+    expect(reads.filter(({ kind }) => kind === "recent")).toHaveLength(1)
   }
 })

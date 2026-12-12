@@ -96,7 +96,7 @@ const orders = [
 ]
 const memory = await PGlite.create()
 await memory.exec(`
-  CREATE TABLE "CommercialOrder" ("tenantId" text, "storeId" text, "createdByUserId" text, "createdAt" timestamp, "totalMinor" integer, status text);
+  CREATE TABLE "CommercialOrder" ("tenantId" text, "storeId" text, "createdByUserId" text, "createdAt" timestamp, "totalMinor" integer, status text, "currencyCode" text DEFAULT 'NGN');
 `)
 for (const row of orders)
   await memory.query(
@@ -118,7 +118,29 @@ function expected(params: OverviewInput) {
   )
   const today = own.filter((row) => new Date(row.at) >= params.todayStart)
   const month = own.filter((row) => new Date(row.at) >= params.monthStart)
+  const slots = new Map<
+    number,
+    { createdAt: Date; totalMinor: number; currencyCode: string; count: number }
+  >()
+  for (const row of today) {
+    const slot = Math.floor(
+      (Date.parse(row.at) - params.todayStart.getTime()) / 900_000,
+    )
+    if (slot >= 100) continue
+    const point = slots.get(slot) ?? {
+      createdAt: new Date(params.todayStart.getTime() + slot * 900_000),
+      totalMinor: 0,
+      currencyCode: "NGN",
+      count: 0,
+    }
+    point.count++
+    point.totalMinor += row.total
+    slots.set(slot, point)
+  }
   return {
+    salesSeries: [...slots.values()].sort(
+      (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
+    ),
     salesTodayMinor: today.reduce((total, row) => total + row.total, 0),
     ordersToday: today.length,
     salesThisMonthMinor: month.reduce((total, row) => total + row.total, 0),
@@ -228,4 +250,19 @@ test("each call reads a current snapshot without a retained summary", async () =
       [],
     )
   }
+})
+
+test("a busy Store keeps one scoped statement and bounded samples", async () => {
+  const { db, calls } = reader()
+  const busy = { ...input, storeId: "busy", createdByUserId: "b" }
+  await memory.query(`
+    INSERT INTO "CommercialOrder"
+    SELECT 'tenant-a','busy','b',timestamp '2026-10-30' + n * interval '30 seconds',125,'CONFIRMED','NGN'
+    FROM generate_series(0,2879) n`)
+  const summary = await getDashboardOverviewMetrics(db, busy)
+  expect(calls).toHaveLength(1)
+  expect(summary.ordersToday).toBe(2880)
+  expect(summary.salesSeries).toHaveLength(96)
+  expect(summary.salesSeries.reduce((n, p) => n + p.totalMinor, 0)).toBe(360000)
+  expect(summary.salesTodayMinor).toBe(360000)
 })
