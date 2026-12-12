@@ -74,11 +74,19 @@ and the document and receipt formats have their own design authorities.
 - Signup and store setup use the current Free storefront allowance. The setup
   draft retains its existing internal plan identifiers. A plan choice alone
   cannot buy a subscription or activate paid features.
-- Owner Overview streams the ledger, tasks and totals separately. Existing
-  Order status is shown directly. The sample payment balance breakdown and low
-  stock list would require additional authorized data. Find payment details
-  in Sales and stock levels in Inventory. The chart omits data that cannot
-  reconcile, mixed currency, empty days and single time points.
+- Owner and admin Overview shows paid and outstanding amounts on orders
+  created today in the business time zone. Payments against older orders stay
+  in Sales. Exclude drafts, cancellations and refunds from the breakdown,
+  cap applied payments per order and recognize legacy paid orders without
+  payment records. Hide the breakdown on a currency mismatch. The chart
+  omits unreconciled data, mixed currency, empty days and single time points.
+- For owners and admins with Inventory access and products, one separate
+  server read per Overview render counts active sellable stock lines in the
+  selected store. It streams independently of the ledger and returns at most
+  three rows, lowest available quantity first. Deduct reservations, count
+  zero or negative as out, and use the saved main-unit level for positive
+  shared stock. Packaged stock can be out. No automatic Inventory prefetch.
+  An unavailable read never reports zero alerts.
 - Up to five sales can use the detail ledger cached within the request.
   Busier days use quarter-hour totals in the same SQL statement as the summary.
   Earlier days share one group. At most 100 samples cover a 25-hour business
@@ -103,9 +111,16 @@ and the document and receipt formats have their own design authorities.
   tenant/store/creator/time index with bitmap heap access. Matched totals
   were unchanged. The extra grouping buys a bounded chart without a second
   round trip. These local timings exclude network and live database load.
+- For the payment addition on 45,000 orders and 40,000 payment rows, median
+  local PGlite EXPLAIN ANALYZE execution over six warm runs was 3.74 → 5.52 ms
+  for owners and 1.28 → 1.30 ms for scoped cashiers. The local owner query
+  call took 3.77 → 4.76 ms in separate runs. The order scope index and the
+  payment order ID index cover the filters. Existing totals and chart samples
+  matched. No live endpoint latency was measured.
 - Native app visual review used a QA iPhone simulator. Metro also bundled for
-  Android. Signed iOS and Android device review, final listing captures, live
-  provider checks, CI gates and a matching Preview receipt are separate from
-  implementation. Do not promote a local receipt. Use the CI/CD thread for
+  Android. Manual visual review on physical devices is optional. A mobile
+  release requires matching Android Preview smoke, which can use an emulator.
+  Native build signing, compatibility, listing images, live provider checks and
+  CI gates are separate from dashboard implementation. Do not promote a local receipt. Use the CI/CD thread for
   a single coordinated release request once ready. Roll back through the
   previously accepted artifacts if needed.

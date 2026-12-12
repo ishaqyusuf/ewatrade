@@ -12,6 +12,7 @@ type Scope = {
   tenantId: string
   currencyCode: string
   timeZone: string
+  showPayments: boolean
   createdByUserId?: string
 }
 
@@ -137,6 +138,7 @@ export async function OverviewMetrics(scope: Scope) {
     createdByUserId,
     storeId,
     tenantId,
+    paymentCurrency: scope.showPayments ? currencyCode : undefined,
     ...periods,
   })
   // A cashier or operator scoped to their own sales sees only their numbers.
@@ -167,8 +169,40 @@ export async function OverviewMetrics(scope: Scope) {
           series={summary.salesSeries}
         />
       </Suspense>
-      <dl className="grid min-w-0 grow basis-full grid-cols-2 gap-4 border-t border-border py-5 sm:ml-auto sm:basis-72 sm:text-right sm:border-t-0 sm:peer-[:has(svg)]/curve:basis-full sm:peer-[:has(svg)]/curve:border-t">
-        <div className="text-left sm:text-right">
+      <dl
+        className={
+          scope.showPayments
+            ? "grid min-w-0 basis-full grid-cols-2 gap-4 border-t border-border py-5 md:grid-cols-4 tabular-nums"
+            : "grid min-w-0 grow basis-full grid-cols-2 gap-4 border-t border-border py-5 sm:ml-auto sm:basis-72 sm:text-right sm:border-t-0 sm:peer-[:has(svg)]/curve:basis-full sm:peer-[:has(svg)]/curve:border-t"
+        }
+      >
+        {scope.showPayments &&
+          (summary.payments ? (
+            <>
+              <div>
+                <dt className="text-xs font-medium text-muted-foreground">
+                  Paid on today’s orders
+                </dt>
+                <dd className="mt-1 text-xl font-bold tracking-tight">
+                  {money(summary.payments.receivedMinor, currencyCode)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-muted-foreground">
+                  Still owed<span className="sr-only"> on today’s orders</span>
+                </dt>
+                <dd className="mt-1 text-xl font-bold tracking-tight">
+                  {money(summary.payments.dueMinor, currencyCode)}
+                </dd>
+              </div>
+            </>
+          ) : (
+            <div className="col-span-2 text-sm text-muted-foreground">
+              <dt>Today’s payments</dt>
+              <dd>View individual currencies in Sales.</dd>
+            </div>
+          ))}
+        <div>
           <dt className="text-xs font-medium text-muted-foreground">
             {own ? "Your sales this month" : "Sales this month"}
           </dt>

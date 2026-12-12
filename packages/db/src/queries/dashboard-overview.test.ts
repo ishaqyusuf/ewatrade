@@ -1,7 +1,10 @@
 import { afterAll, expect, test } from "bun:test"
 import { PGlite } from "@electric-sql/pglite"
 import type { Prisma } from "../../generated/prisma/client"
-import { getDashboardOverviewMetrics } from "./dashboard-overview"
+import {
+  getDashboardLowStock,
+  getDashboardOverviewMetrics,
+} from "./dashboard-overview"
 import type { DbClient } from "./types"
 
 type OverviewInput = Parameters<typeof getDashboardOverviewMetrics>[1]
@@ -96,7 +99,8 @@ const orders = [
 ]
 const memory = await PGlite.create()
 await memory.exec(`
-  CREATE TABLE "CommercialOrder" ("tenantId" text, "storeId" text, "createdByUserId" text, "createdAt" timestamp, "totalMinor" integer, status text, "currencyCode" text DEFAULT 'NGN');
+  CREATE TABLE "CommercialOrder" ("tenantId" text, "storeId" text, "createdByUserId" text, "createdAt" timestamp, "totalMinor" integer, status text, "currencyCode" text DEFAULT 'NGN', id text, "amountPaidMinor" integer DEFAULT 0, "paymentStatus" text DEFAULT 'UNPAID');
+  CREATE TABLE "CommercialOrderPayment" ("orderId" text, "tenantId" text);
 `)
 for (const row of orders)
   await memory.query(
@@ -138,6 +142,7 @@ function expected(params: OverviewInput) {
     slots.set(slot, point)
   }
   return {
+    payments: null,
     salesSeries: [...slots.values()].sort(
       (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
     ),
@@ -265,4 +270,75 @@ test("a busy Store keeps one scoped statement and bounded samples", async () => 
   expect(summary.salesSeries).toHaveLength(96)
   expect(summary.salesSeries.reduce((n, p) => n + p.totalMinor, 0)).toBe(360000)
   expect(summary.salesTodayMinor).toBe(360000)
+})
+
+test("payments apply per order today, including legacy paid orders, and never combine currencies", async () => {
+  await memory.exec(`
+    INSERT INTO "CommercialOrder"
+    SELECT 'tenant-a','money',actor,at::timestamp,amount,status,currency,id,paid,flag
+    FROM (VALUES
+      ('a','2026-10-30',300,'CONFIRMED','NGN','partial',125,'PARTIAL'),
+      ('a','2026-10-30',100,'COMPLETED','NGN','credit',200,'PAID'),
+      ('a','2026-10-30',400,'COMPLETED','NGN','legacy',0,'PAID'),
+      ('a','2026-10-30',50,'CONFIRMED','NGN','reversed',0,'PAID'),
+      ('a','2026-10-30',50,'REFUNDED','NGN','refund',20,'PARTIAL'),
+      ('a','2026-10-30',50,'DRAFT','NGN','draft',10,'PARTIAL'),
+      ('a','2026-10-30',50,'CANCELLED','NGN','cancel',10,'PARTIAL'),
+      ('a','2026-10-29 23:59:59',50,'COMPLETED','USD','prev',10,'PARTIAL'),
+      ('b','2026-10-30',50,'CONFIRMED','USD','foreign',10,'PARTIAL')
+    ) t(actor,at,amount,status,currency,id,paid,flag);
+    INSERT INTO "CommercialOrderPayment" VALUES ('reversed','tenant-a'),('legacy','tenant-b');
+  `)
+  const { db, calls } = reader()
+  const params = { ...input, storeId: "money", paymentCurrency: "NGN" }
+  const read = (createdByUserId?: string) =>
+    getDashboardOverviewMetrics(db, { ...params, createdByUserId })
+  expect((await read("a")).payments).toEqual({
+    receivedMinor: 625,
+    dueMinor: 225,
+  })
+  expect((await read("b")).payments).toBeNull()
+  expect((await read()).payments).toBeNull()
+  expect((await read("missing")).payments).toEqual({
+    receivedMinor: 0,
+    dueMinor: 0,
+  })
+  expect(calls).toHaveLength(4)
+})
+
+test("stock counts use exact available units, store custody, active products and saved levels before limiting", async () => {
+  await memory.exec(`
+    CREATE TABLE "CatalogItem" (id text, "tenantId" text, name text, status text, kind text DEFAULT 'PRODUCT', "systemRole" text);
+    CREATE TABLE "CatalogProduct" (id text, "catalogItemId" text, "lowStockLevel" numeric, usage text DEFAULT 'FOR_SALE');
+    CREATE TABLE "SellableVariant" (id text, "catalogItemId" text, name text, "isDefault" boolean, status text DEFAULT 'ACTIVE');
+    CREATE TABLE "InventoryUnit" (id text, "configurationVersionId" text, name text);
+    CREATE TABLE "UnitConfigurationVersion" (id text,"productId" text);
+    CREATE TABLE "StockBalanceSource" (id text, "productId" text, "variantId" text, "inventoryUnitId" text, "onHandQuantity" numeric, "reservedQuantity" numeric, kind text, "custodyType" text, "tenantId" text, "storeId" text);
+    INSERT INTO "CatalogItem" SELECT n::text,CASE WHEN n=13 THEN 'tenant-b' ELSE 'tenant-a' END,'Rice '||n,CASE WHEN n=12 THEN 'ARCHIVED' ELSE 'ACTIVE' END FROM generate_series(1,15) n;
+    INSERT INTO "CatalogProduct" SELECT id,id,CASE WHEN id IN ('1','6') THEN NULL ELSE 3 END FROM "CatalogItem";
+    INSERT INTO "SellableVariant" SELECT id,id,'Small',id<>'2',CASE WHEN id='14' THEN 'ARCHIVED' ELSE 'ACTIVE' END FROM "CatalogItem";
+    INSERT INTO "InventoryUnit" SELECT id,id,'kg' FROM "CatalogItem";
+    INSERT INTO "UnitConfigurationVersion" SELECT id,id FROM "CatalogItem";
+    INSERT INTO "StockBalanceSource"
+      SELECT id,id,id,id,
+        CASE id WHEN '1' THEN 1 WHEN '2' THEN 1.000000000000000001 WHEN '3' THEN 4 WHEN '4' THEN 4 WHEN '5' THEN 4.000000000000000001 WHEN '15' THEN 1 ELSE 2 END,
+        1,CASE WHEN id IN ('7','15') THEN 'PACKAGED_STOCK' ELSE 'SHARED_POOL' END,
+        CASE id WHEN '8' THEN 'STAFF' WHEN '9' THEN 'TRANSIT' ELSE 'STORE' END,
+        CASE WHEN id='10' THEN 'tenant-b' ELSE 'tenant-a' END,
+        CASE WHEN id='11' THEN 'store-b' ELSE 'store-a' END
+      FROM "CatalogItem";
+  `)
+  const { db, calls } = reader()
+  const result = await getDashboardLowStock(db, input)
+  expect(result.outCount).toBe(2)
+  expect(result.lowCount).toBe(3)
+  expect(result.items.map((i) => [i.id, i.variant, i.available])).toEqual([
+    ["1", null, "0"],
+    ["15", null, "0"],
+    ["2", "Small", "0.000000000000000001"],
+  ])
+  expect(calls).toHaveLength(1)
+  expect(
+    await getDashboardLowStock(db, { ...input, storeId: "missing" }),
+  ).toEqual({ outCount: 0, lowCount: 0, items: [] })
 })

@@ -3,6 +3,7 @@ import { type ReactNode, createElement } from "react"
 import type { TenantContext } from "../../../../apps/dashboard/src/lib/tenant"
 import type { Prisma } from "../../../../packages/db/generated/prisma/client"
 import {
+  getDashboardLowStock,
   getDashboardOverviewMetrics,
   getDashboardRecentOrders,
 } from "../../../../packages/db/src/queries/dashboard-overview"
@@ -134,6 +135,7 @@ mock.module(app("lib/workspace-feature-availability"), () => ({
   },
 }))
 let busySeries: Array<[number, string, string, number]> | null = null
+let stockFailure = false
 let ledger: Array<Record<string, unknown>> = []
 const prisma = {
   store: {
@@ -143,10 +145,29 @@ const prisma = {
     },
   },
   $queryRaw: async (query: Prisma.Sql) => {
+    if (query.text.includes('"StockBalanceSource"')) {
+      reads.push({ kind: "stock", input: query.values })
+      if (stockFailure) throw Error("stock offline")
+      return [
+        {
+          id: "line",
+          name: "Tinned beans",
+          variant: null,
+          unit: "tin",
+          available: "2",
+          out: false,
+          lowCount: 1n,
+          outCount: 0n,
+        },
+      ]
+    }
     reads.push({ kind: "metrics", input: query.values })
     await summaryGate.promise
     return [
       {
+        sameCurrency: query.values.includes("NGN"),
+        receivedMinor: 100000n,
+        dueMinor: 23456n,
         salesTodayMinor: 123456n,
         ordersToday: busySeries ? 9n : 2n,
         salesSeries: busySeries,
@@ -165,6 +186,7 @@ const prisma = {
 mock.module("@ewatrade/db", () => ({ prisma }))
 mock.module("@ewatrade/db/queries", () => ({
   resolveOrderScope,
+  getDashboardLowStock,
   getDashboardOverviewMetrics,
   getDashboardRecentOrders,
 }))
@@ -232,6 +254,7 @@ function sectionKeys(text: string) {
 }
 beforeEach(() => {
   busySeries = null
+  stockFailure = false
   ledger = []
   reads.length = 0
   signedIn = true
@@ -296,6 +319,8 @@ test("Overview Flight sends its header/actions while presence and fresh visibili
     policy.resolve({ salesRepOrderVisibility: "OWN_SALES" })
     await view.done
     expect(view.errors).toHaveLength(0)
+    expect(view.text).not.toContain("Paid on today’s orders")
+    expect(reads.some((r) => r.kind === "stock")).toBe(false)
     expect(view.text).toContain("Your sales today")
     expect(view.text).toContain("Your recent orders")
     expect(reads.find(({ kind }) => kind === "metrics")?.input).toContain(
@@ -372,6 +397,15 @@ test("owner composition preserves populated and empty section order without a st
     )
     expect(view.text).toContain("inert/OverviewNeedsYou")
     expect(view.text).toContain("inert/OwnerBusinesses")
+    expect(view.text).toContain("Tinned beans")
+    expect(view.text).toContain("2 tins")
+    expect(view.text).toContain("/inventory?inventoryFilter=low")
+    expect(view.text.includes("Paid on today’s orders")).toBe(hasOrders)
+    expect(view.text.includes("₦234.56")).toBe(hasOrders)
+    expect(reads.filter((r) => r.kind === "stock").map((r) => r.input)).toEqual(
+      [["tenant-a", "store-a"]],
+    )
+    reads.length = 0
   }
 })
 
@@ -576,4 +610,27 @@ test("a busy day uses the scoped summary without requesting more orders", async 
     expect(reads.filter(({ kind }) => kind === "metrics")).toHaveLength(1)
     expect(reads.filter(({ kind }) => kind === "recent")).toHaveLength(1)
   }
+})
+
+test("inventory failure leaves the admin ledger and payments readable", async () => {
+  ctx.membership.role = "ADMIN"
+  stockFailure = true
+  tenantGate.resolve()
+  presence.resolve(facts)
+  const view = flight()
+  await view.done
+  expect(view.errors).toHaveLength(0)
+  expect(view.text).toContain("Stock levels unavailable")
+  expect(view.text).toContain("Recent orders")
+  expect(view.text).toContain("Still owed")
+})
+
+test("service-only owners skip the stock read", async () => {
+  ctx.membership.role = "OWNER"
+  tenantGate.resolve()
+  presence.resolve({ ...facts, hasProductItems: false, hasServiceItems: true })
+  const view = flight()
+  await view.done
+  expect(view.errors).toHaveLength(0)
+  expect(reads.some((r) => r.kind === "stock")).toBe(false)
 })

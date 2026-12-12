@@ -3,6 +3,7 @@ import type { DbClient } from "./types"
 
 type OverviewInput = {
   createdByUserId?: string
+  paymentCurrency?: string
   monthStart: Date
   storeId: string
   tenantId: string
@@ -10,6 +11,7 @@ type OverviewInput = {
 }
 
 export type DashboardOverviewMetrics = {
+  payments: { receivedMinor: number; dueMinor: number } | null
   salesTodayMinor: number
   ordersToday: number
   salesThisMonthMinor: number
@@ -35,11 +37,36 @@ export async function getDashboardOverviewMetrics(
     input.createdByUserId === undefined
       ? Prisma.empty
       : Prisma.sql`AND o."createdByUserId" = ${input.createdByUserId}`
+  // Only owner views request payments. Limit the legacy paid-order fallback
+  // to today's sales, and cap payments per order so credits cannot hide debt.
+  const payments = input.paymentCurrency
+    ? Prisma.sql`
+      SUM(GREATEST(0, o."totalMinor")) FILTER (
+        WHERE o."createdAt" >= ${input.todayStart} AND o.status <> 'REFUNDED'
+      ) AS payable,
+      SUM(CASE WHEN o."amountPaidMinor" = 0 AND o."paymentStatus" = 'PAID'
+        AND (
+          SELECT 1 FROM "CommercialOrderPayment" p
+          WHERE p."orderId" = o.id AND p."tenantId" = o."tenantId"
+          LIMIT 1
+        ) IS NULL THEN 0
+        ELSE GREATEST(0, o."totalMinor" - GREATEST(0, o."amountPaidMinor")) END)
+        FILTER (WHERE o."createdAt" >= ${input.todayStart} AND o.status <> 'REFUNDED') AS due,`
+    : Prisma.empty
+  const paymentTotals = input.paymentCurrency
+    ? Prisma.sql`
+      COALESCE(BOOL_AND(currency = ${input.paymentCurrency}) FILTER (WHERE slot >= 0), true) AS "sameCurrency",
+      COALESCE(SUM(payable - due), 0)::bigint AS "receivedMinor",
+      COALESCE(SUM(due), 0)::bigint AS "dueMinor",`
+    : Prisma.empty
   // Aggregate in the same scoped read. Earlier days share a single group.
   // Even a 25-hour business day produces at most 100 quarter-hour samples.
   // Keep timestamp math in UTC (the database stores UTC without a zone).
   const [summary] = await db.$queryRaw<
     Array<{
+      sameCurrency?: boolean
+      receivedMinor: bigint
+      dueMinor: bigint
       salesTodayMinor: bigint
       ordersToday: bigint
       salesThisMonthMinor: bigint
@@ -52,6 +79,7 @@ export async function getDashboardOverviewMetrics(
         ELSE LEAST(100, FLOOR(EXTRACT(EPOCH FROM
           (o."createdAt" - (${input.todayStart}::timestamptz AT TIME ZONE 'UTC'))) / 900)::int)
         END AS slot,
+        ${payments}
         SUM(o."totalMinor") AS amount, COUNT(*) AS orders,
         SUM(o."totalMinor") FILTER (WHERE o."createdAt" >= ${input.monthStart}) AS month_amount,
         COUNT(*) FILTER (WHERE o."createdAt" >= ${input.monthStart}) AS month_count,
@@ -64,6 +92,7 @@ export async function getDashboardOverviewMetrics(
       GROUP BY 1
     )
     SELECT
+      ${paymentTotals}
       COALESCE(SUM(amount) FILTER (WHERE slot >= 0), 0)::bigint AS "salesTodayMinor",
       COALESCE(SUM(orders) FILTER (WHERE slot >= 0), 0)::bigint AS "ordersToday",
       COALESCE(SUM(month_amount), 0)::bigint AS "salesThisMonthMinor",
@@ -74,6 +103,12 @@ export async function getDashboardOverviewMetrics(
   `)
   if (!summary) throw new Error("Overview numbers are unavailable.")
   return {
+    payments: summary.sameCurrency
+      ? {
+          receivedMinor: Number(summary.receivedMinor),
+          dueMinor: Number(summary.dueMinor),
+        }
+      : null,
     salesTodayMinor: Number(summary.salesTodayMinor),
     ordersToday: Number(summary.ordersToday),
     salesThisMonthMinor: Number(summary.salesThisMonthMinor),
@@ -86,6 +121,60 @@ export async function getDashboardOverviewMetrics(
         count,
       }),
     ),
+  }
+}
+
+type StockAlert = {
+  id: string
+  name: string
+  variant: string | null
+  unit: string
+  available: string
+  out: boolean
+}
+
+/** Count store-held stock lines before limiting the urgent preview. */
+export async function getDashboardLowStock(
+  db: DbClient,
+  input: { storeId: string; tenantId: string },
+) {
+  const rows = await db.$queryRaw<
+    Array<StockAlert & { outCount: bigint; lowCount: bigint }>
+  >(Prisma.sql`
+    WITH stock AS (
+      SELECT b.id, i.name, CASE WHEN NOT v."isDefault" THEN v.name END AS variant,
+        u.name AS unit, b.kind, p."lowStockLevel" AS level,
+        b."onHandQuantity" - b."reservedQuantity" AS available
+      FROM "StockBalanceSource" b
+      JOIN "CatalogProduct" p ON p.id = b."productId"
+      JOIN "CatalogItem" i ON i.id = p."catalogItemId" AND i."tenantId" = b."tenantId"
+      JOIN "SellableVariant" v ON v.id = b."variantId" AND v."catalogItemId" = i.id
+      JOIN "InventoryUnit" u ON u.id = b."inventoryUnitId"
+      JOIN "UnitConfigurationVersion" c ON c.id = u."configurationVersionId" AND c."productId" = p.id
+      WHERE b."tenantId" = ${input.tenantId} AND b."storeId" = ${input.storeId}
+        AND b."custodyType" = 'STORE' AND i.kind = 'PRODUCT' AND i."systemRole" IS NULL
+        AND i.status = 'ACTIVE' AND v.status = 'ACTIVE' AND p.usage IN ('FOR_SALE', 'BOTH')
+    )
+    SELECT id, name, variant, unit, trim_scale(available)::text AS available,
+      available <= 0 AS out,
+      COUNT(*) FILTER (WHERE available <= 0) OVER () AS "outCount",
+      COUNT(*) FILTER (WHERE available > 0) OVER () AS "lowCount"
+    FROM stock
+    WHERE available <= 0 OR (kind = 'SHARED_POOL' AND available <= level)
+    ORDER BY stock.available, name, id
+    LIMIT 3
+  `)
+  return {
+    outCount: Number(rows[0]?.outCount ?? 0),
+    lowCount: Number(rows[0]?.lowCount ?? 0),
+    items: rows.map(({ id, name, variant, unit, available, out }) => ({
+      id,
+      name,
+      variant,
+      unit,
+      available,
+      out,
+    })),
   }
 }
 

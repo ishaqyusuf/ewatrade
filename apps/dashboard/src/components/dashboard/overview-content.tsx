@@ -30,6 +30,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { ErrorBoundary } from "next/dist/client/components/error-boundary"
 import Link from "next/link"
 import { Suspense } from "react"
+import { OverviewLowStock } from "./overview-low-stock"
 
 /**
  * "Today" and the date above the numbers, for people who see sales once the
@@ -163,6 +164,7 @@ export async function OverviewContent({
       <ErrorBoundary key="numbers" errorComponent={OverviewNumbersError}>
         <Suspense fallback={<OverviewMetricsSkeleton />}>
           <OverviewMetrics
+            showPayments={access.owner}
             storeId={store.id}
             tenantId={tenant.id}
             currencyCode={store.currencyCode}
@@ -180,6 +182,18 @@ export async function OverviewContent({
         storeName={store.name}
         timeZone={timeZone}
       />
+    ) : null
+  const lowStock =
+    store &&
+    access.owner &&
+    allowedStoreIds.includes(store.id) &&
+    availability?.hasProductItems &&
+    canAccessDashboardPath("/inventory", membership.role, navigationContext) ? (
+      <Suspense
+        fallback={<div className="h-24 animate-pulse rounded-xl bg-muted" />}
+      >
+        <OverviewLowStock storeId={store.id} tenantId={tenant.id} />
+      </Suspense>
     ) : null
   // One lifecycle nudge at a time, chosen by the server sweep (Owner/Admin).
   const nudge =
@@ -255,6 +269,7 @@ export async function OverviewContent({
       <>
         {setup}
         {needsYou}
+        {lowStock}
         {storeAsks ? storeLink : null}
         {nudge}
         {!storeAsks ? storeLink : null}
@@ -278,6 +293,7 @@ export async function OverviewContent({
           className="flex min-w-0 flex-col gap-7 [overflow-wrap:anywhere] empty:hidden xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:border-l xl:border-border xl:pl-9 [&_section[aria-labelledby=online-store-title]]:border-0 [&_section[aria-labelledby=online-store-title]>div:first-child]:p-0"
         >
           {needsYou}
+          {lowStock}
           {storeAsks ? storeLink : null}
           {setup}
           {nudge}
