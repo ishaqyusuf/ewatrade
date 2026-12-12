@@ -107,7 +107,7 @@ export function OrderLedger({
             <View
               className={cn(
                 "size-[42px] items-center justify-center rounded-full",
-                bag ? "bg-muted" : index % 2 ? "bg-[#d5ebe8]" : "bg-[#e5ddff]",
+                bag ? "bg-muted" : index % 2 ? "bg-tint-mint" : "bg-tint-lilac",
               )}
             >
               {bag ? (
@@ -120,7 +120,9 @@ export function OrderLedger({
                   maxFontSizeMultiplier={1.2}
                   className={cn(
                     "text-sm font-semibold",
-                    index % 2 ? "text-[#10645f]" : "text-[#5633ae]",
+                    index % 2
+                      ? "text-tint-mint-foreground"
+                      : "text-tint-lilac-foreground",
                   )}
                 >
                   {order.avatar.initials}

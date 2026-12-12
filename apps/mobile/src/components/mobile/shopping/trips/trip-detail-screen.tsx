@@ -7,6 +7,7 @@ import { Pressable } from "@/components/ui/pressable"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
+import { LAGOON } from "@/lib/brand-theme"
 import { useTRPC } from "@/trpc/client"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
 import { BottomSheetView } from "@gorhom/bottom-sheet"
@@ -99,7 +100,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
   const notice =
     trip && (awaiting || open) ? (
       <FlatBanner icon="Clock" tone="info">
-        <Text className="font-bold text-[#1D4F91] dark:text-[#A9C8F7]">
+        <Text className="font-bold text-primary">
           {open ? "Shopping now. " : "Waiting for the receipt. "}
         </Text>
         {open
@@ -110,7 +111,7 @@ export function TripDetailScreen({ tripId }: { tripId: string }) {
       </FlatBanner>
     ) : trip && reconciled && difference !== 0 ? (
       <FlatBanner icon="TriangleAlert" tone="warn">
-        <Text className="font-bold text-[#8A4B00] dark:text-[#F6C56A]">
+        <Text className="font-bold text-warn">
           {`Saved with a ${formatShoppingMoney(Math.abs(difference), currency)} difference. `}
         </Text>
         {`Cart came to ${formatShoppingMoney(trip.cartTotalMinor ?? 0, currency)}; the receipt says ${formatShoppingMoney(trip.receiptTotalMinor ?? 0, currency)}.`}
@@ -441,12 +442,12 @@ function ReceiptPhotoViewer({
       statusBarTranslucent
       visible={open}
     >
-      <View className="flex-1 bg-black">
+      <View className="flex-1 bg-camera">
         {source ? (
           <Image contentFit="contain" source={source} style={{ flex: 1 }} />
         ) : null}
         <View style={{ left: 16, position: "absolute", top: insets.top + 8 }}>
-          <View className="overflow-hidden rounded-full bg-black/60">
+          <View className="overflow-hidden rounded-full bg-camera/60">
             <Pressable
               accessibilityLabel="Close the receipt photo"
               accessibilityRole="button"
@@ -454,7 +455,11 @@ function ReceiptPhotoViewer({
               haptic
               onPress={onClose}
             >
-              <Icon className="size-[18px]" color="#fff" name="X" />
+              <Icon
+                className="size-[18px]"
+                color={LAGOON.light.paper}
+                name="X"
+              />
             </Pressable>
           </View>
         </View>

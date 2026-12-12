@@ -40,7 +40,7 @@ describe("resolveCustomerRequestChoicePresentation", () => {
         {
           description: "Start a separate request",
           key: "new_commerce_inquiry",
-          label: "New product request",
+          label: "New item request",
           primary: true,
           target: { kind: "new_commerce_inquiry" },
         },

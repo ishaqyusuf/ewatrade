@@ -9,8 +9,8 @@ const contracts = [
     file: "components/mobile/green-till/hero-card.tsx",
     markers: [
       "export function HeroCard",
-      "BrandMark",
-      "palette.heroWatermark",
+      "palette.heroForeground",
+      "LAGOON.dark.blue",
       'fontVariant: ["tabular-nums"]',
       'tone="cream"',
       "progress",

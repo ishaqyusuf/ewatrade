@@ -73,7 +73,7 @@ const contracts = [
     markers: [
       "useLargeTextLayout",
       "<ClassicLoginScreen",
-      'largeTextLayout ? "gap-1" : "flex-row items-center justify-center"',
+      'largeTextLayout ? "w-full" : "flex-1"',
       'largeTextLayout ? "w-full" : "flex-1"',
     ],
   },
@@ -238,9 +238,9 @@ const contracts = [
     file: "components/mobile/appearances/classic/more-screen.tsx",
     markers: [
       "useLargeTextLayout",
-      'largeTextLayout\n          ? "mb-5 items-start gap-3"',
+      'largeTextLayout\n          ? "items-start gap-3"',
       'largeTextLayout ? "min-w-0" : "min-w-0 flex-1"',
-      "stackDetails",
+      "item.disabled && large",
     ],
   },
   {
@@ -265,9 +265,9 @@ const contracts = [
     markers: [
       "useLargeTextLayout",
       "BottomSheetScrollView",
-      'largeTextLayout ? "gap-3" : "flex-row gap-3"',
+      "locked && largeTextLayout",
       'largeTextLayout ? "items-start" : "items-center"',
-      'className={largeTextLayout ? "mt-1" : undefined}',
+      'largeTextLayout && "mt-1"',
     ],
   },
   {
@@ -276,7 +276,7 @@ const contracts = [
     file: "components/mobile/appearances/classic/catalog-setup.tsx",
     markers: [
       "useLargeTextLayout",
-      'largeTextLayout ? "gap-3" : "flex-row gap-3"',
+      'largeTextLayout || hidePrice ? "gap-3" : "flex-row gap-3"',
       'largeTextLayout ? undefined : "min-w-0 flex-1"',
       '"-mx-2 min-h-16 flex-row items-start gap-3',
       '? "mt-1 h-10 w-10 items-center justify-center rounded-2xl bg-muted"',
@@ -289,7 +289,7 @@ const contracts = [
       'largeTextLayout ? "gap-3" : "flex-row items-start justify-between gap-3"',
       'largeTextLayout ? "gap-1" : "min-w-0 flex-1 gap-1"',
       '"min-h-12 w-full flex-row items-center justify-center gap-2 rounded-full bg-muted px-5"',
-      'largeTextLayout ? "gap-3" : "flex-row gap-3"',
+      'largeTextLayout || hidePrice ? undefined : "min-w-0 flex-1"',
       '"-mx-2 min-h-16 flex-row items-start gap-3 rounded-2xl px-3 py-3 active:bg-muted"',
       '"-mx-2 min-h-16 flex-row items-start gap-3 rounded-2xl px-3 py-3 active:bg-destructive/10"',
       "largeTextLayout && hasOptions",

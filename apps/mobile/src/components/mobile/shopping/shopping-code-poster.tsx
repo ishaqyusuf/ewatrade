@@ -1,3 +1,4 @@
+import { LAGOON } from "@/lib/brand-theme"
 import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
 import { forwardRef, useMemo } from "react"
 import Svg, { G, Path, Rect, Text as SvgText } from "react-native-svg"
@@ -6,8 +7,8 @@ import { businessInitials, shoppingQrPath } from "./shopping-code-qr"
 export const POSTER_WIDTH = 600
 export const POSTER_HEIGHT = 846 // A6 portrait (105 × 148 mm)
 
-const INK = "#141B2B"
-const PAPER = "#FFFFFF"
+const INK = LAGOON.light.ink
+const PAPER = LAGOON.light.paper
 const palette = GREEN_TILL_THEME.light
 
 /**
@@ -96,7 +97,7 @@ export const ShoppingCodePoster = forwardRef<
         fill={PAPER}
         height={qrBox}
         rx={20}
-        stroke="#E3E6EF"
+        stroke={LAGOON.light.line}
         strokeWidth={2}
         width={qrBox}
         x={qrX}

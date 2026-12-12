@@ -28,7 +28,19 @@ export const LAGOON = {
     mist: "#222946",
     sky: "#101732",
   },
-  fixed: { scrim: "#070B295E", attention: "#FF582E" },
+  fixed: {
+    // Printed codes, media overlays and branded chat illustrations have
+    // independent contrast requirements in both user themes.
+    camera: "#05070b",
+    cameraFreeze: "#05070b8c",
+    cameraDim: "#05070b59",
+    whatsapp: "#25D366",
+    whatsappDark: "#137046",
+    chatDay: "#D9FDD3",
+    chatNight: "#144D37",
+    scrim: "#070B295E",
+    attention: "#FF582E",
+  },
 } as const
 
 export type LagoonPalette = typeof LAGOON.light | typeof LAGOON.dark

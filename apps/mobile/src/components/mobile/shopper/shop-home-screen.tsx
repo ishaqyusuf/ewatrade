@@ -356,7 +356,11 @@ function CreateFab({
             width: 56,
           }}
         >
-          <Icon className="size-[24px]" color="#1E1E1C" name="Plus" />
+          <Icon
+            className="size-[24px]"
+            color={colors.goldForeground}
+            name="Plus"
+          />
         </View>
       </Pressable>
     </View>

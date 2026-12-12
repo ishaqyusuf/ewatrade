@@ -7,6 +7,7 @@ import { ShoppingPasteLink } from "@/components/mobile/shopping/shopping-paste-l
 import { Icon, type IconKeys } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
+import { LAGOON } from "@/lib/brand-theme"
 import { useTRPC } from "@/trpc/client"
 import { useQueryClient } from "@tanstack/react-query"
 import { CameraView, useCameraPermissions } from "expo-camera"
@@ -32,7 +33,7 @@ type Phase =
   | { kind: "problem"; title: string; body: string; token: string | null }
 
 const RETICLE = 236
-const ON_CAMERA = "#FFFFFF"
+const ON_CAMERA = LAGOON.light.paper
 
 /**
  * Scan a shop's code (Workshop shopper-app 01, "Scan the shop's code"):
@@ -215,7 +216,7 @@ export function ShopScanScreen({
               {
                 borderColor:
                   phase.kind === "problem"
-                    ? "#F5A3B4"
+                    ? LAGOON.dark.due
                     : "rgba(255,255,255,0.9)",
               },
             ]}
@@ -294,7 +295,7 @@ function Title({ children }: { children: string }) {
   return (
     <Text
       accessibilityRole="header"
-      className="text-[22px] font-extrabold tracking-[-0.2px] [-rn-line-height:28] text-white"
+      className="text-[22px] font-extrabold tracking-[-0.2px] [-rn-line-height:28] text-on-camera"
     >
       {children}
     </Text>
@@ -303,7 +304,7 @@ function Title({ children }: { children: string }) {
 
 function Body({ children }: { children: string }) {
   return (
-    <Text className="mb-2 text-[15px] [-rn-line-height:22] text-white/80">
+    <Text className="mb-2 text-[15px] [-rn-line-height:22] text-on-camera/80">
       {children}
     </Text>
   )
@@ -319,7 +320,7 @@ function PasteButton({ onPress }: { onPress: () => void }) {
       rippleColor="foreground"
     >
       <Icon className="size-[18px]" color={ON_CAMERA} name="Link" />
-      <Text className="text-[16px] font-bold text-white">
+      <Text className="text-[16px] font-bold text-on-camera">
         Paste a shop link
       </Text>
     </Pressable>
@@ -339,7 +340,7 @@ function RoundButton({
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
-      className="size-12 items-center justify-center rounded-full bg-black/45"
+      className="size-12 items-center justify-center rounded-full bg-camera/45"
       haptic
       onPress={onPress}
     >
@@ -349,8 +350,8 @@ function RoundButton({
 }
 
 const styles = StyleSheet.create({
-  root: { backgroundColor: "#05070B", flex: 1 },
-  freeze: { backgroundColor: "rgba(5,7,11,0.55)" },
+  root: { backgroundColor: LAGOON.fixed.camera, flex: 1 },
+  freeze: { backgroundColor: LAGOON.fixed.cameraFreeze },
   top: {
     flexDirection: "row",
     justifyContent: "space-between",

@@ -13,7 +13,8 @@ const contracts = [
     markers: [
       "CatalogIllustrationPreview",
       "variant=thumbnail",
-      'cachePolicy="none"',
+      'cachePolicy="memory-disk"',
+      "recyclingKey={source.cacheKey ?? source.uri}",
       '"x-store-id"',
       "selected image unavailable",
     ],
@@ -50,7 +51,7 @@ const contracts = [
   },
   {
     file: "src/components/mobile/catalog-setup/use-catalog-setup.ts",
-    markers: ["trpc.catalog.listItemsPage.queryFilter()", 'refetchType: "all"'],
+    markers: ["trpc.catalog.listItemsPage.pathFilter()", 'refetchType: "all"'],
   },
 ]
 

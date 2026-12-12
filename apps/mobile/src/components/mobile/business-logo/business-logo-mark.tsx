@@ -1,4 +1,5 @@
 import { getBaseUrl } from "@/lib/base-url"
+import { LAGOON } from "@/lib/brand-theme"
 import { resolveBusinessLogoUrl } from "@ewatrade/utils/business-logo"
 import { Image } from "expo-image"
 import { type ReactNode, useState } from "react"
@@ -44,7 +45,7 @@ export function BusinessLogoMark({
       recyclingKey={uri}
       source={{ uri }}
       style={{
-        backgroundColor: "#FFFFFF",
+        backgroundColor: LAGOON.light.paper,
         borderRadius: radius,
         height: size,
         width: size,

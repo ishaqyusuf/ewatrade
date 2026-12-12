@@ -1,5 +1,6 @@
 import { Pressable } from "@/components/ui/pressable"
 import { useColors } from "@/hooks/use-color"
+import { LAGOON } from "@/lib/brand-theme"
 
 import { useEffect } from "react"
 import type { PressableProps } from "react-native"
@@ -69,7 +70,9 @@ function Switch({
       <Animated.View
         style={[
           {
-            backgroundColor: checked ? colors.primaryForeground : "#ffffff",
+            backgroundColor: checked
+              ? colors.primaryForeground
+              : LAGOON.light.paper,
             borderRadius: 999,
             height: THUMB,
             width: THUMB,

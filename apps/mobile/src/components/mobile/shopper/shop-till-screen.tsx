@@ -7,6 +7,7 @@ import {
 import { shoppingQrPath } from "@/components/mobile/shopping/shopping-code-qr"
 import { Text } from "@/components/ui/text"
 import { useAuthContext } from "@/hooks/use-auth"
+import { LAGOON } from "@/lib/brand-theme"
 import { useTRPCClient } from "@/trpc/client"
 import { Redirect, useRouter } from "expo-router"
 import { useMemo, useState } from "react"
@@ -134,7 +135,7 @@ export function ShopTillScreen({
             accessibilityRole="image"
             style={{
               alignItems: "center",
-              backgroundColor: "#FFFFFF",
+              backgroundColor: LAGOON.light.paper,
               borderRadius: 20,
               height: QR_SIZE,
               justifyContent: "center",
@@ -148,15 +149,20 @@ export function ShopTillScreen({
                 viewBox={`0 0 ${QR_SIZE} ${QR_SIZE}`}
                 width={QR_SIZE}
               >
-                <Rect fill="#FFFFFF" height={QR_SIZE} rx={20} width={QR_SIZE} />
+                <Rect
+                  fill={LAGOON.light.paper}
+                  height={QR_SIZE}
+                  rx={20}
+                  width={QR_SIZE}
+                />
                 <Path
                   d={qr.path}
-                  fill="#111111"
+                  fill={LAGOON.light.ink}
                   transform={`translate(${QUIET * scale} ${QUIET * scale}) scale(${scale})`}
                 />
               </Svg>
             ) : (
-              <ActivityIndicator color="#111111" />
+              <ActivityIndicator color={LAGOON.light.ink} />
             )}
           </View>
         )}

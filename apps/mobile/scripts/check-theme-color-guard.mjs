@@ -17,7 +17,7 @@ const SCAN_TARGETS = [
 const EXCLUDED_FILES = new Set(["app/+html.tsx"])
 const DISALLOWED_PATTERNS = [
   {
-    pattern: /#[0-9A-Fa-f]{3,8}/,
+    pattern: /(?<!url\()#[0-9A-Fa-f]{3,8}\b/,
     reason: "fixed hex color literal",
   },
   {
@@ -90,39 +90,19 @@ function checkDarkThemeTokens() {
       file: relative(MOBILE_DIR, GLOBAL_CSS_FILE),
     },
   ]
-  // Midnight (owner pick, 8 Nov 2026): blue-ink surfaces, periwinkle accent.
   const requiredDarkTokens = [
-    {
-      label: "blue-ink canvas",
-      token: "#0C1017",
-    },
-    {
-      label: "blue-ink card surface",
-      token: "#151B25",
-    },
-    {
-      label: "cool white foreground",
-      token: "#EDF1F7",
-    },
-    {
-      label: "periwinkle action accent",
-      token: "#9DBBFF",
-    },
-    {
-      label: "green success/online accent",
-      token: "rgb(34, 197, 94)",
-    },
-    {
-      label: "amber attention accent",
-      token: "rgb(245, 158, 11)",
-    },
-    {
-      label: "cool gray metadata",
-      token: "#9AA6B8",
-    },
+    { label: "Lagoon canvas", token: "#101221" },
+    { label: "raised control", token: "#1f2238" },
+    { label: "foreground", token: "#f7f7ff" },
+    { label: "primary", token: "#a4b3ff" },
+    { label: "success", token: "#63dfb8" },
+    { label: "attention", token: "#ffc078" },
+    { label: "metadata", token: "#b5b7ce" },
   ]
-  // Stock Tailwind slate/sky and orange, and the green dark theme Midnight replaced.
   const retiredDarkTokens = [
+    "#0C1017",
+    "#151B25",
+    "#9DBBFF",
     "rgb(15, 23, 42)",
     "rgb(30, 41, 59)",
     "rgb(51, 65, 85)",
@@ -214,7 +194,12 @@ function scanFile(filePath) {
   lines.forEach((line, index) => {
     const trimmedLine = line.trim()
 
-    if (!trimmedLine || trimmedLine.startsWith("//")) return
+    if (
+      !trimmedLine ||
+      trimmedLine.startsWith("//") ||
+      trimmedLine.startsWith("/**")
+    )
+      return
 
     for (const { pattern, reason } of DISALLOWED_PATTERNS) {
       if (!pattern.test(line)) continue

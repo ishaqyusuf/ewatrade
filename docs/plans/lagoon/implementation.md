@@ -31,3 +31,22 @@ preview token from deployment configuration at release. No code reads them.
   check pricing and both business choices, inspect product and service demos,
   switch to Telegram, edit a sample order and review the walkthrough and FAQ.
   Check /domains directly and test the withheld and published policy branches.
+
+## Mobile
+
+The selected [mobile direction](https://workshop.localhost/ewatrade/mobile/design-system/directions/01)
+runs through existing Expo routes and shared components. See
+[the case map](README.md) and [native conventions](../../../apps/mobile/DESIGN.md).
+The shipped names of older component families remain import contracts. Every
+theme uses Lagoon. Bundled fonts and horizon art avoid an opening network call.
+
+- Shared inputs and sheets retain keyboard, validation, permission and payment
+  behavior. Existing screens own their controllers and navigation.
+- Shopping uses the shared floating search footer. Wait 300 ms after edits,
+  cancel obsolete work and fetch subsequent pages on demand. Keep results
+  virtualized. No new API procedure, database read or background schedule.
+- Use the existing demo QA owner for inspection. Local iOS captures show
+  Home, Orders, Goods and More. Source checks cover the form inventory,
+  mounted sale editors, large text, palette, actions and catalog. This sample
+  cannot certify every mapped state or platform. Signed store captures, device
+  compatibility, provider acceptance and release checks remain separate.

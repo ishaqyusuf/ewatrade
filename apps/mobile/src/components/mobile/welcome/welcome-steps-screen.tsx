@@ -2,6 +2,7 @@ import { ActionButton } from "@/components/mobile/action-button"
 import { BrandMark } from "@/components/mobile/brand"
 import { Pressable } from "@/components/ui/pressable"
 import { useColorScheme, useColors } from "@/hooks/use-color"
+import { LAGOON } from "@/lib/brand-theme"
 import { markWelcomeStepsSeen } from "@/lib/first-launch"
 import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
 import { useRouter } from "expo-router"
@@ -104,8 +105,9 @@ export function WelcomeStepsScreen() {
     background: colors.background,
     foreground: colors.foreground,
     gold: palette.gold,
-    waBubble: colorScheme === "dark" ? "#144D37" : "#D9FDD3",
-    waInk: colorScheme === "dark" ? "#E9EDEF" : "#111B21",
+    waBubble:
+      colorScheme === "dark" ? LAGOON.fixed.chatNight : LAGOON.fixed.chatDay,
+    waInk: colorScheme === "dark" ? LAGOON.dark.ink : LAGOON.light.ink,
     swatches: {
       amber: palette.amberForeground,
       sky: palette.skyForeground,

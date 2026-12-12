@@ -26,6 +26,8 @@
   --text-8xl: 96px;
   --text-9xl: 128px;
 
+  --color-camera: #05070b;
+  --color-on-camera: #ffffff;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

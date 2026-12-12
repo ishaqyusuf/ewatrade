@@ -4,6 +4,7 @@ import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useColorScheme, useColors } from "@/hooks/use-color"
+import { LAGOON } from "@/lib/brand-theme"
 import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
 import { useTRPC } from "@/trpc/client"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
@@ -335,12 +336,12 @@ export function ShoppingScanScreen({
           ) : phase.kind === "checking" ? (
             <>
               <View className="flex-row items-center gap-2">
-                <ActivityIndicator color="#FFFFFF" size="small" />
-                <Text className="text-[22px] font-extrabold tracking-[-0.2px] [-rn-line-height:28] text-white">
+                <ActivityIndicator color={LAGOON.light.paper} size="small" />
+                <Text className="text-[22px] font-extrabold tracking-[-0.2px] [-rn-line-height:28] text-on-camera">
                   Checking the code…
                 </Text>
               </View>
-              <Text className="text-[15px] [-rn-line-height:22] text-white/80">
+              <Text className="text-[15px] [-rn-line-height:22] text-on-camera/80">
                 This takes a second.
               </Text>
             </>
@@ -348,11 +349,11 @@ export function ShoppingScanScreen({
             <>
               <Text
                 accessibilityRole="header"
-                className="text-[22px] font-extrabold tracking-[-0.2px] [-rn-line-height:28] text-white"
+                className="text-[22px] font-extrabold tracking-[-0.2px] [-rn-line-height:28] text-on-camera"
               >
                 {reading ? "Reading the photo…" : "Scan a code"}
               </Text>
-              <Text className="mb-2.5 text-[15px] [-rn-line-height:22] text-white/80">
+              <Text className="mb-2.5 text-[15px] [-rn-line-height:22] text-on-camera/80">
                 A shop’s code on its banner or counter, or the access code a
                 business gave you.
               </Text>
@@ -393,7 +394,11 @@ const PROBLEM_TONE: Record<
   other: "rose",
   revoked: "warn",
 }
-const CAMERA_TONE = { rose: "#F5A3B4", sky: "#A9C8F7", warn: "#F6C56A" }
+const CAMERA_TONE = {
+  rose: LAGOON.dark.due,
+  sky: LAGOON.dark.blue,
+  warn: LAGOON.dark.partial,
+}
 
 /** Dark fade at the bottom of the camera that carries the words and actions. */
 function CameraFoot({
@@ -451,12 +456,12 @@ function FootMessage({
         </View>
         <Text
           accessibilityRole="header"
-          className="min-w-0 flex-1 text-[22px] font-extrabold tracking-[-0.2px] [-rn-line-height:28] text-white"
+          className="min-w-0 flex-1 text-[22px] font-extrabold tracking-[-0.2px] [-rn-line-height:28] text-on-camera"
         >
           {title}
         </Text>
       </View>
-      <Text className="mb-2.5 text-[15px] [-rn-line-height:22] text-white/80">
+      <Text className="mb-2.5 text-[15px] [-rn-line-height:22] text-on-camera/80">
         {body}
       </Text>
       <View className="flex-row items-center gap-2.5">
@@ -484,14 +489,14 @@ function GhostButton({
       accessibilityRole="button"
       className={
         solo
-          ? "min-h-11 flex-row items-center gap-2 self-start rounded-full bg-white/15 px-4"
-          : "min-h-[50px] flex-row items-center gap-2 rounded-[14px] bg-white/15 px-4"
+          ? "min-h-11 flex-row items-center gap-2 self-start rounded-full bg-on-camera/15 px-4"
+          : "min-h-[50px] flex-row items-center gap-2 rounded-[14px] bg-on-camera/15 px-4"
       }
       haptic
       onPress={onPress}
     >
-      <Icon className="size-[17px]" color="#FFFFFF" name="Link" />
-      <Text className="text-[15px] font-bold text-white">Paste a link</Text>
+      <Icon className="size-[17px]" color={LAGOON.light.paper} name="Link" />
+      <Text className="text-[15px] font-bold text-on-camera">Paste a link</Text>
     </Pressable>
   )
 }
@@ -562,8 +567,8 @@ function Reticle({ color }: { color: string }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000" },
-  freeze: { backgroundColor: "rgba(0,0,0,0.35)" },
+  root: { flex: 1, backgroundColor: LAGOON.fixed.camera },
+  freeze: { backgroundColor: LAGOON.fixed.cameraDim },
   top: {
     position: "absolute",
     left: 0,

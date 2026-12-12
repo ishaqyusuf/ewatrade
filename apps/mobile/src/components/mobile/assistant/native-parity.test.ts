@@ -198,8 +198,14 @@ test("shipped reads declare mobile support or a reviewed dashboard-only gap", ()
           !entry.clients.some((client) => client === "mobile"),
       )
       .map((entry) => entry.id),
-    // Recorded Finance balances currently have dashboard-only acceptance.
-  ).toEqual(["finance.money_account_balances.read"])
+  ).toEqual([
+    // Owner/Admin Storefront Studio has a dashboard-only review target.
+    "storefront.design.read",
+    // Recorded Finance balances have dashboard-only acceptance.
+    "finance.money_account_balances.read",
+    // The prepared order still requires review in the dashboard order form.
+    "sales.order.prepare",
+  ])
 })
 
 test("planned staff directory, member and history mobile declarations retain exact read targets", () => {

@@ -302,10 +302,10 @@ export type FlatBannerTone = "warn" | "ok" | "info" | "danger"
 
 /** Banner text per tone (Green Till tint foregrounds, light and dark). */
 const BANNER_TEXT: Record<FlatBannerTone, string> = {
-  warn: "text-[#8A4B00] dark:text-[#F6C56A]",
-  ok: "text-[#135C45] dark:text-[#86D3AE]",
-  info: "text-[#1D4F91] dark:text-[#A9C8F7]",
-  danger: "text-[#9B1C1C] dark:text-[#F5A3B4]",
+  warn: "text-warn",
+  ok: "text-success",
+  info: "text-primary",
+  danger: "text-destructive",
 }
 
 /** Full-width tinted strip (Workshop `.f-banner`): offline, mismatch, info. */

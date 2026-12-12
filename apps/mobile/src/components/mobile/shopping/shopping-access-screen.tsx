@@ -6,6 +6,7 @@ import { Modal, useModal } from "@/components/ui/modal"
 import { Text } from "@/components/ui/text"
 import { Toast } from "@/components/ui/toast"
 import { View } from "@/components/ui/view"
+import { LAGOON } from "@/lib/brand-theme"
 import { useTRPC } from "@/trpc/client"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
 import { BottomSheetView } from "@gorhom/bottom-sheet"
@@ -421,8 +422,8 @@ function AccessHero({
         accessibilityLabel={`QR code for ${businessName}`}
         accessible
         style={{
-          backgroundColor: "#FFFFFF",
-          borderColor: "#FFFFFF",
+          backgroundColor: LAGOON.light.paper,
+          borderColor: LAGOON.light.paper,
           borderRadius: colors.scheme === "dark" ? 12 : 6,
           borderWidth: colors.scheme === "dark" ? 10 : 0,
           height: 216 + (colors.scheme === "dark" ? 20 : 0),
@@ -435,7 +436,7 @@ function AccessHero({
           viewBox={`${-quiet} ${-quiet} ${qr.size + quiet * 2} ${qr.size + quiet * 2}`}
           width="100%"
         >
-          <Path d={qr.path} fill="#141B2B" />
+          <Path d={qr.path} fill={LAGOON.light.ink} />
         </Svg>
       </View>
       <Text className="mt-1 text-[28px] font-extrabold tracking-[0.6px] tabular-nums [-rn-line-height:34] text-foreground">

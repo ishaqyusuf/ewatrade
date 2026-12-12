@@ -54,11 +54,20 @@ port("components/ui/bottom-sheet-input-context", {
 port("components/ui/bottom-sheet-keyboard-aware-scroll-view", {
   BottomSheetKeyboardAwareScrollView: pass,
 })
+port("components/mobile/phone-field", { phoneCountryOf: () => "NG" })
+port("components/mobile/search-footer-scope", { SearchFooterSpacer: leaf })
+port("components/mobile/assistant/general-product-variants", {
+  GeneralProductVariantHeader: leaf,
+  GeneralProductVariantList: leaf,
+  GeneralProductVariantPage: leaf,
+})
 port("components/mobile/country-select", { CountrySelect: leaf })
 port("components/mobile/qa-quick-fill-button", { QaQuickFillButton: leaf })
 for (const name of [
   "cash-count",
   "change",
+  "money-account",
+  "payment-out",
   "money-operation",
   "order-operation",
   "payment-links",

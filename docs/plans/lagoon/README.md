@@ -3,8 +3,7 @@
 [Open Workshop](https://workshop.localhost/ewatrade/mobile/design-system/directions/01) ·
 [Tokens](tokens.json) · [Implementation map](mobile.json) · [Verification](verify.py)
 
-12 December 2026. Design delivered for review. The native app is unchanged.
-Before applying the design, record the owner's exact Workshop choice.
+12 December 2026. Owner selected Lagoon for direct replacement. See [implementation](implementation.md).
 Revision `b0e9e5e1-8956-4696-90fb-2c6d70b8adbd` is updated in place.
 The SHA-256 values in the map pin this handoff to specific bytes.
 
@@ -19,8 +18,7 @@ The SHA-256 values in the map pin this handoff to specific bytes.
    **Design system** holds the live foundations, inputs and pattern index.
 3. Start with the shared primitives named in the map and their existing controller
    callbacks. For a form also resolve every field kind below. Implement in React
-   Native with shared themes and the existing Expo navigation contract. Keep the
-   old appearance available for rollback. Do not ship the HTML or sample data.
+   Native with shared themes and the existing Expo navigation contract. Use Git for rollback. Do not ship the HTML or sample data.
 4. Stop on an unmapped visual decision, incompatible controller or changed
    reference. Record source, state, screenshot and smallest unanswered question.
    Resolve in this Workshop before implementation. Do not invent a new control,

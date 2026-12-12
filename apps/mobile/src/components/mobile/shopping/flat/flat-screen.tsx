@@ -73,7 +73,7 @@ export function FlatIconButton({
                 top: 4,
               }}
             >
-              <Text className="text-[11px] font-extrabold tabular-nums [-rn-line-height:14] text-[#1E1E1C]">
+              <Text className="text-[11px] font-extrabold tabular-nums [-rn-line-height:14] text-gold-foreground">
                 {badge}
               </Text>
             </View>

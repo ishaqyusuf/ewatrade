@@ -1,6 +1,6 @@
 # Lagoon on the web
 
-12 December 2026 · One design direction per surface. Review only.
+12 December 2026 · One design direction per surface. This page describes Workshop studies. See [implementation](implementation.md) for the product.
 
 | Workshop | Direction 01 · revision | Review scope |
 | --- | --- | --- |

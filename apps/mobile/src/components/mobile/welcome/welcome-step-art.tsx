@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui/icon"
+import { LAGOON } from "@/lib/brand-theme"
 import { hexToRgba } from "@ewatrade/utils/colors"
 import {
   type ReactNode,
@@ -566,10 +567,15 @@ function AssistArt({ colors, reduced, direction }: ArtProps) {
             borderRadius: 17,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: "#25D366",
+            backgroundColor: LAGOON.fixed.whatsapp,
           }}
         >
-          <Icon name="WhatsApp" color="#FFFFFF" size={19} strokeWidth={2} />
+          <Icon
+            name="WhatsApp"
+            color={LAGOON.light.paper}
+            size={19}
+            strokeWidth={2}
+          />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <ArtText
@@ -797,12 +803,16 @@ function ShopArt({ colors, reduced, direction }: ArtProps) {
               borderRadius: 11,
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: "#137046",
+              backgroundColor: LAGOON.fixed.whatsappDark,
             }}
           >
             <Text
               maxFontSizeMultiplier={ART_FONT_CAP}
-              style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "900" }}
+              style={{
+                color: LAGOON.light.paper,
+                fontSize: 13,
+                fontWeight: "900",
+              }}
             >
               FL
             </Text>
