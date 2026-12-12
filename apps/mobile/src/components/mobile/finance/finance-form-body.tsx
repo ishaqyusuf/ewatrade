@@ -16,7 +16,7 @@ export function FinanceFormBody({ children }: { children: ReactNode }) {
         keyboardShouldPersistTaps="handled"
         disableScrollOnKeyboardHide
       >
-        <View className="gap-4 px-[18px] pb-12">
+        <View className="gap-4 px-[22px] pb-12">
           {children}
           <SearchFooterSpacer />
         </View>

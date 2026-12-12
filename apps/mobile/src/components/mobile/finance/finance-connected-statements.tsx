@@ -175,7 +175,7 @@ export function FinanceConnectedStatements({
   return (
     <FlatList
       className="flex-1"
-      contentContainerClassName="px-[18px] pb-12"
+      contentContainerClassName="px-[22px] pb-12"
       keyboardShouldPersistTaps="handled"
       data={page?.entries ?? []}
       keyExtractor={(entry) => entry.id}
@@ -262,7 +262,7 @@ export function FinanceConnectedStatements({
             avatar={{ icon: "ArrowLeftRight", tint: "muted" }}
             status={
               review?.entry.id !== item.id && matchEntryId !== item.id ? (
-                <Text className="text-xs font-bold text-primary">
+                <Text className="text-sm font-bold text-primary">
                   {item.purpose || item.reviewedAt ? "Edit review" : "Review"}
                 </Text>
               ) : undefined
@@ -414,7 +414,9 @@ function StatementPaymentMatch({
     candidates.isSuccess && candidates.isFetchedAfterMount
       ? candidates.data
       : undefined
-  const selected = result?.candidates.find((item) => item.paymentId === paymentId)
+  const selected = result?.candidates.find(
+    (item) => item.paymentId === paymentId,
+  )
   const revision = result?.linkRevision
   const nextCursor = result?.nextCursor
   const feedback = error ?? candidates.error?.message
@@ -456,7 +458,7 @@ function StatementPaymentMatch({
                 />
                 <View className="min-w-0 flex-1">
                   <Text className="text-sm font-bold">{item.description}</Text>
-                  <Text className="text-xs text-muted-foreground">
+                  <Text className="text-sm text-muted-foreground">
                     {financeDisplayDate(item.effectiveAt)} · Entry{" "}
                     {item.sequence}
                   </Text>

@@ -17,7 +17,6 @@ import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { FlatList, ScrollView, View } from "react-native"
-import { HeroCard } from "../green-till/hero-card"
 import {
   ListCard,
   RecordRow,
@@ -28,6 +27,7 @@ import {
 import { FinanceCommandFeedback } from "./finance-command-feedback"
 import { financeDisplayDate } from "./finance-display"
 import { HistoryTimeline } from "./finance-ledger-layout"
+import { FinanceSummary } from "./finance-summary"
 import type { FinanceWorkspace } from "./finance-workspace-gate"
 import { useSupplierReadAuthority } from "./supplier-finance-screen"
 import { SupplierPurchaseRecognitionPanel } from "./supplier-purchase-recognition"
@@ -235,7 +235,7 @@ function SupplierPurchaseList({
             title="Agreed goods"
             trailing={
               recognitionsVisible && recognitions.length ? (
-                <Text className="text-xs font-bold text-muted-foreground">
+                <Text className="text-sm font-bold text-muted-foreground">
                   {recognitions.length}
                 </Text>
               ) : undefined
@@ -330,7 +330,7 @@ function SupplierPurchaseList({
             title="Purchase bills"
             trailing={
               summary ? (
-                <Text className="text-xs font-bold text-muted-foreground">
+                <Text className="text-sm font-bold text-muted-foreground">
                   {query.data?.pages[0]?.count ?? 0}
                 </Text>
               ) : undefined
@@ -339,7 +339,7 @@ function SupplierPurchaseList({
           {summary ? (
             <View
               className={cn(
-                "rounded-[20px] bg-card px-4 py-3 shadow-sm",
+                "border-y border-border py-3",
                 largeText ? "gap-2" : "flex-row",
               )}
             >
@@ -348,8 +348,8 @@ function SupplierPurchaseList({
                 ["Still owed", money(summary.outstandingMinor)],
               ].map(([label, value]) => (
                 <View key={label} className="min-w-0 flex-1 gap-0.5">
-                  <Text className="text-xs text-muted-foreground">{label}</Text>
-                  <Text className="text-sm font-bold tabular-nums text-foreground">
+                  <Text className="text-sm text-muted-foreground">{label}</Text>
+                  <Text className="text-base font-semibold tabular-nums text-foreground">
                     {value}
                   </Text>
                 </View>
@@ -369,13 +369,7 @@ function SupplierPurchaseList({
         const last = index === purchases.length - 1
         const owed = BigInt(item.outstandingMinor) > 0n
         return (
-          <View
-            className={cn(
-              "overflow-hidden bg-card px-3.5",
-              index === 0 && "mt-2 rounded-t-[20px]",
-              last && "rounded-b-[20px]",
-            )}
-          >
+          <View className={index === 0 ? "mt-2" : undefined}>
             <RecordRow
               stackDetails
               accessibilityLabel={`${item.description}, ${item.status}, open actual purchase detail`}
@@ -540,7 +534,7 @@ function SupplierPurchaseDetail({
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="gap-4 px-[18px] pb-12"
+      contentContainerClassName="gap-4 px-[22px] pb-12"
     >
       {offline ? (
         <StatusBanner
@@ -581,7 +575,7 @@ function SupplierPurchaseDetail({
       ) : null}
       {data && !mode ? (
         <>
-          <HeroCard
+          <FinanceSummary
             label="Still owed"
             pill={
               data.voidedAt
@@ -599,7 +593,7 @@ function SupplierPurchaseDetail({
               { label: "Paid", value: money(data.paidMinor) },
             ]}
           />
-          <Text className="px-0.5 text-xs font-semibold text-muted-foreground">
+          <Text className="px-0.5 text-sm font-semibold text-muted-foreground">
             {supplier.name}
             {data.reference ? ` · ${data.reference}` : ""} ·{" "}
             {financeDisplayDate(data.incurredAt)}
@@ -629,11 +623,11 @@ function SupplierPurchaseDetail({
               data.recognitionId ? (
                 <Pressable
                   accessibilityRole="button"
-                  className="min-h-9 justify-end"
+                  className="min-h-12 justify-end"
                   hitSlop={8}
                   onPress={() => setRecognitionViewId(data.recognitionId)}
                 >
-                  <Text className="text-xs font-bold text-primary">
+                  <Text className="text-sm font-bold text-primary">
                     Source history
                   </Text>
                 </Pressable>
@@ -650,11 +644,11 @@ function SupplierPurchaseDetail({
                   <Text className="text-sm font-bold text-foreground">
                     {line.description}
                   </Text>
-                  <Text className="text-xs text-muted-foreground">
+                  <Text className="text-sm text-muted-foreground">
                     {line.account.name}
                   </Text>
                 </View>
-                <Text className="text-sm font-bold tabular-nums text-foreground">
+                <Text className="text-base font-semibold tabular-nums text-foreground">
                   {money(line.amountMinor)}
                 </Text>
               </View>
@@ -720,7 +714,7 @@ function SupplierPurchaseDetail({
               tone="warning"
             />
           ) : null}
-          <Text className="px-0.5 text-xs text-muted-foreground">
+          <Text className="px-0.5 text-sm text-muted-foreground">
             {supplier.name} owes in total{" "}
             {money(data.currentSupplierTotals.payableMinor)} · advance held{" "}
             {money(data.currentSupplierTotals.advanceMinor)}

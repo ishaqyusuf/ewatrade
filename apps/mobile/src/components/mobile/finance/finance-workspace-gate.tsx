@@ -14,7 +14,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "expo-router"
 import { type ReactNode, useState } from "react"
 import { ActionButton } from "../action-button"
-import { HeroCard } from "../green-till/hero-card"
+import { FinanceSummary } from "./finance-summary"
 
 export type FinanceWorkspace = {
   book: NonNullable<RouterOutputs["finance"]["book"]>
@@ -35,8 +35,8 @@ export function FinanceWorkspaceGate({
   const { profile } = useAuthContext()
   if (requireOnline && offline)
     return (
-      <View className="gap-4 px-[18px]">
-        <HeroCard
+      <View className="gap-4 px-[22px]">
+        <FinanceSummary
           title="Reconnect to review"
           amount="—"
           sub="Financial balances, history and actions require a fresh online read."
@@ -119,8 +119,8 @@ function AuthorizedBook({
         tone="warning"
       />
     ) : (
-      <View className="px-[18px]">
-        <Skeleton className="h-48 rounded-[22px]" />
+      <View className="px-[22px]">
+        <Skeleton className="h-48 rounded-none" />
       </View>
     )
   if (book.isError)
@@ -150,8 +150,8 @@ function AuthorizedBook({
     )
   if (!book.data)
     return (
-      <View className="gap-4 px-[18px]">
-        <HeroCard
+      <View className="gap-4 px-[22px]">
+        <FinanceSummary
           title="Start your financial records"
           sub="Choose your bookkeeping start date in Finance on the dashboard before recording spending."
         />

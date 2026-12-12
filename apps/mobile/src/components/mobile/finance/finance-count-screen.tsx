@@ -12,11 +12,11 @@ import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { ScrollView, View } from "react-native"
-import { HeroCard } from "../green-till/hero-card"
 import { FinanceCashActionForm } from "./finance-cash-action-form"
 import { FinanceCommandFeedback } from "./finance-command-feedback"
 import { financeDisplayDate } from "./finance-display"
 import { FinanceDetailScaffold, HistoryTimeline } from "./finance-ledger-layout"
+import { FinanceSummary } from "./finance-summary"
 import {
   type FinanceWorkspace,
   FinanceWorkspaceGate,
@@ -75,7 +75,7 @@ function CountWorkspace({
   )
   if (offline || (detail.isFetching && detail.data))
     return (
-      <View className="gap-4 px-[18px]">
+      <View className="gap-4 px-[22px]">
         {feedback}
         <FinanceDetailScaffold
           title="Financial record"
@@ -106,7 +106,7 @@ function CountWorkspace({
     )
   if (detail.isPending || detail.isError)
     return (
-      <View className="gap-4 px-[18px]">
+      <View className="gap-4 px-[22px]">
         {feedback}
         {detail.isError ? (
           <StatusBanner
@@ -117,7 +117,7 @@ function CountWorkspace({
             onActionPress={() => void detail.refetch()}
           />
         ) : (
-          <Skeleton className="h-48 rounded-[22px]" />
+          <Skeleton className="h-48 rounded-none" />
         )}
       </View>
     )
@@ -139,10 +139,10 @@ function CountWorkspace({
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="gap-4 px-[18px] pb-12"
+      contentContainerClassName="gap-4 px-[22px] pb-12"
     >
       {feedback}
-      <HeroCard
+      <FinanceSummary
         label="Difference at count"
         pill={
           count.adjustment?.reversal
@@ -169,7 +169,7 @@ function CountWorkspace({
           { label: "Date", value: financeDisplayDate(count.asOf) },
         ]}
       />
-      <Text className="-mt-1 px-0.5 text-xs font-semibold text-muted-foreground">
+      <Text className="-mt-1 px-0.5 text-sm font-semibold text-muted-foreground">
         {count.reference} · {count.accountName} ·{" "}
         {financeDisplayDate(count.asOf, true)} UTC
       </Text>
@@ -189,7 +189,7 @@ function CountWorkspace({
           >
             Acknowledge completed cash action
           </ActionButton>
-          <Text className="px-0.5 text-xs text-muted-foreground">
+          <Text className="px-0.5 text-sm text-muted-foreground">
             The saved count and adjustment already match. This rechecks them and
             adds no entry.
           </Text>
@@ -229,7 +229,7 @@ function CountWorkspace({
             </View>
           </View>
           {canAdjust ? (
-            <Text className="px-0.5 text-xs text-muted-foreground">
+            <Text className="px-0.5 text-sm text-muted-foreground">
               Check missing or corrected records first. Count again if records
               changed since this count.
             </Text>
@@ -291,7 +291,7 @@ function CountWorkspace({
           color={colors.mutedForeground}
           name="Info"
         />
-        <Text className="min-w-0 flex-1 text-xs text-muted-foreground">
+        <Text className="min-w-0 flex-1 text-sm text-muted-foreground">
           The original count is always kept. An adjustment adds a new entry; it
           never edits the count.
         </Text>

@@ -14,7 +14,6 @@ import { useQuery } from "@tanstack/react-query"
 import { type Href, useRouter } from "expo-router"
 import { useState } from "react"
 import { FlatList, View } from "react-native"
-import { HeroCard } from "../green-till/hero-card"
 import {
   QuickActionRow,
   RecordRow,
@@ -26,9 +25,10 @@ import {
   accountSuffix,
   spacedAccountNumber,
 } from "../payment-links/payment-link-model"
-import { FinanceConnectedAccounts } from "./finance-connected-accounts"
 import { FinanceCommandFeedback } from "./finance-command-feedback"
+import { FinanceConnectedAccounts } from "./finance-connected-accounts"
 import { FinanceMoneyForm } from "./finance-money-form"
+import { FinanceSummary } from "./finance-summary"
 import {
   type FinanceWorkspace,
   FinanceWorkspaceGate,
@@ -84,7 +84,7 @@ function BankDetailsSection({
           onActionPress={onRetry}
         />
       ) : loading ? (
-        <Skeleton className="h-20 rounded-[20px]" />
+        <Skeleton className="h-20 rounded-none" />
       ) : !accounts?.length ? (
         <StatusBanner
           icon="Building2"
@@ -92,7 +92,7 @@ function BankDetailsSection({
           tone="muted"
         />
       ) : (
-        <View className="overflow-hidden rounded-[20px] bg-card shadow-sm">
+        <View className="border-b border-border">
           {accounts.map((account, index) => {
             const ready = Boolean(
               account.bankName &&
@@ -108,7 +108,7 @@ function BankDetailsSection({
                 ]
               : []
             return (
-              <View key={account.id} className="px-3.5">
+              <View key={account.id}>
                 <RecordRow
                   stackDetails
                   title={account.name}
@@ -236,7 +236,7 @@ function MoneyWorkspace({ book, actorUserId, tenantId }: FinanceWorkspace) {
   return (
     <FlatList
       className="flex-1"
-      contentContainerClassName="px-[18px] pb-12"
+      contentContainerClassName="px-[22px] pb-12"
       data={balances.isError ? [] : accounts}
       keyExtractor={(item) => item.id}
       refreshing={balances.isRefetching}
@@ -263,9 +263,9 @@ function MoneyWorkspace({ book, actorUserId, tenantId }: FinanceWorkspace) {
             />
           ) : null}
           {balances.isPending && !offline ? (
-            <Skeleton className="h-48 rounded-[22px]" />
+            <Skeleton className="h-48 rounded-none" />
           ) : (
-            <HeroCard
+            <FinanceSummary
               label="Total recorded balance"
               pill={
                 offline
@@ -356,7 +356,7 @@ function MoneyWorkspace({ book, actorUserId, tenantId }: FinanceWorkspace) {
             color={colors.mutedForeground}
             name="Info"
           />
-          <Text className="min-w-0 flex-1 text-xs text-muted-foreground">
+          <Text className="min-w-0 flex-1 text-sm text-muted-foreground">
             Balances are what you recorded here, not a live bank balance.
             Unposted sales and payments are excluded. Recording a movement does
             not send money.
@@ -371,14 +371,7 @@ function MoneyWorkspace({ book, actorUserId, tenantId }: FinanceWorkspace) {
           : (PURPOSE_LABELS[item.purpose as keyof typeof PURPOSE_LABELS] ??
             "Account")
         return (
-          <View
-            className={cn(
-              "overflow-hidden bg-card px-3.5",
-              index === 0 && "rounded-t-[20px]",
-              last && "rounded-b-[20px]",
-              item.archivedAt && "opacity-60",
-            )}
-          >
+          <View className={item.archivedAt ? "opacity-60" : undefined}>
             <RecordRow
               stackDetails
               title={item.name}

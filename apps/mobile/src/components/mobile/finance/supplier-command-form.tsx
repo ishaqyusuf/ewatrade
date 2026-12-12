@@ -40,8 +40,8 @@ import {
   prepareSupplierIdentity,
   prepareSupplierReversal,
 } from "./supplier-command-state"
-import { useMobileFinanceCommand } from "./use-mobile-finance-command"
 import { useConnectedFinancePayout } from "./use-connected-finance-payout"
+import { useMobileFinanceCommand } from "./use-mobile-finance-command"
 
 type Supplier = { id: string; code: string; name: string }
 type IdentityPayload = ReturnType<typeof prepareSupplierIdentity>
@@ -386,12 +386,12 @@ export function SupplierCommandForm({
       contentContainerStyle={{
         gap: 16,
         paddingBottom: 48,
-        paddingHorizontal: 18,
+        paddingHorizontal: 22,
       }}
       keyboardShouldPersistTaps="handled"
     >
       {/* The modal bar names this step and steps back. */}
-      <Text className="px-0.5 text-xs text-muted-foreground">
+      <Text className="px-0.5 text-sm text-muted-foreground">
         {review?.mode === "create"
           ? "This creates the supplier only. It records no balance, purchase or payment."
           : review?.mode === "reversal"
@@ -455,7 +455,7 @@ export function SupplierCommandForm({
             ).map(([label, value]) => (
               <View
                 key={label}
-                className="min-h-11 flex-row items-start justify-between gap-3 py-3"
+                className="min-h-12 flex-row items-start justify-between gap-3 py-3"
               >
                 <Text className="text-sm text-muted-foreground">{label}</Text>
                 <Text className="min-w-0 flex-1 text-right text-sm font-bold text-foreground">
@@ -484,7 +484,7 @@ export function SupplierCommandForm({
               </ActionButton>
             </View>
           </View>
-          <Text className="px-0.5 text-xs text-muted-foreground">
+          <Text className="px-0.5 text-sm text-muted-foreground">
             Nothing is saved until you confirm.
           </Text>
         </View>
@@ -536,8 +536,8 @@ export function SupplierCommandForm({
         </View>
       ) : reversalEntry ? (
         <View className="gap-4">
-          <View className="gap-0.5 rounded-[20px] bg-card px-4 py-3 shadow-sm">
-            <Text className="text-xs font-bold text-muted-foreground">
+          <View className="gap-0.5 border-y border-border py-3">
+            <Text className="text-sm font-bold text-muted-foreground">
               {supplierEntryLabel(reversalEntry.kind)} ·{" "}
               {financeDisplayDate(reversalEntry.effectiveAt)}
             </Text>
@@ -606,7 +606,7 @@ export function SupplierCommandForm({
           />
           {!opening ? (
             <View className="gap-2">
-              <Text className="px-0.5 text-xs font-bold text-muted-foreground">
+              <Text className="px-0.5 text-sm font-bold text-muted-foreground">
                 {payout.linked ? "Pay from" : "Paid from"}
               </Text>
               {accounts.length ? (
@@ -686,32 +686,32 @@ function Segmented<T extends string>({
 }) {
   return (
     <View className="gap-1.5">
-      <Text className="px-0.5 text-xs font-bold text-muted-foreground">
+      <Text className="px-0.5 text-sm font-bold text-muted-foreground">
         {label}
       </Text>
-      <View className="flex-row gap-1.5 rounded-xl bg-muted p-1">
+      <View className="flex-row flex-wrap gap-2">
         {options.map(([option, text]) => {
           const selected = option === value
           return (
             <View
               key={option}
               className={cn(
-                "flex-1 rounded-[10px]",
-                selected && "bg-card shadow-sm",
+                "min-w-[120px] flex-1 border-b-2 border-border",
+                selected && "border-primary",
               )}
             >
               <Pressable
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected, disabled }}
-                className="min-h-10 items-center justify-center rounded-[10px] px-2"
+                className="min-h-12 items-center justify-center rounded-[10px] px-2"
                 disabled={disabled}
                 haptic
                 onPress={() => onChange(option)}
               >
                 <Text
                   className={cn(
-                    "text-xs font-extrabold",
-                    selected ? "text-foreground" : "text-muted-foreground",
+                    "text-sm font-bold",
+                    selected ? "text-primary" : "text-muted-foreground",
                   )}
                 >
                   {text}
@@ -722,7 +722,7 @@ function Segmented<T extends string>({
         })}
       </View>
       {hint ? (
-        <Text className="px-0.5 text-xs text-muted-foreground">{hint}</Text>
+        <Text className="px-0.5 text-sm text-muted-foreground">{hint}</Text>
       ) : null}
     </View>
   )

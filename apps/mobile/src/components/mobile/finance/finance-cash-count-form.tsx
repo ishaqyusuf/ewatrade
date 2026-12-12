@@ -2,7 +2,6 @@ import { ActionButton } from "@/components/mobile/action-button"
 import { FormField } from "@/components/mobile/form-field"
 import { MoneyField } from "@/components/mobile/money-field"
 import { StatusBanner } from "@/components/mobile/status-banner"
-import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { prepareCashCount } from "@/lib/finance-cash-input"
 import { useTRPC } from "@/trpc/client"
@@ -12,6 +11,7 @@ import { type ReactNode, useState } from "react"
 import type { FinanceMoneyAccount } from "./finance-accounts-screen"
 import type { MobileFinanceCommand } from "./finance-command-feedback"
 import { FinanceFormBody } from "./finance-form-body"
+import { FinanceChoice } from "./finance-ledger-layout"
 import type { FinanceWorkspace } from "./finance-workspace-gate"
 
 export function FinanceCashCountForm({
@@ -99,7 +99,7 @@ export function FinanceCashCountForm({
       {error ? <StatusBanner message={error} tone="destructive" /> : null}
       {review ? (
         <>
-          <Text className="text-2xl font-bold">
+          <Text className="text-[30px] font-bold tabular-nums">
             {formatFinanceMoney(review.observedBalanceMinor, book.currencyCode)}
           </Text>
           <Text>
@@ -127,16 +127,12 @@ export function FinanceCashCountForm({
         <>
           <Text className="font-semibold">Cash account</Text>
           {accounts.map((account) => (
-            <Pressable
+            <FinanceChoice
               key={account.id}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: account.id === accountId }}
-              haptic
-              className={`rounded-xl border px-4 py-3 ${account.id === accountId ? "border-primary bg-accent" : "border-border"}`}
+              label={account.name}
+              selected={account.id === accountId}
               onPress={() => setAccountId(account.id)}
-            >
-              <Text>{account.name}</Text>
-            </Pressable>
+            />
           ))}
           <MoneyField
             label="Cash counted"

@@ -89,7 +89,7 @@ export function PaymentAlertsEditor({
       >
         Payment alerts
       </Text>
-      <Text className="text-xs text-muted-foreground">
+      <Text className="text-sm text-muted-foreground">
         Who hears when a customer reports a transfer to this account.
       </Text>
     </View>
@@ -101,7 +101,7 @@ export function PaymentAlertsEditor({
         <Skeleton className="h-14 rounded-[14px]" />
         <Text
           accessibilityLiveRegion="polite"
-          className="text-xs text-muted-foreground"
+          className="text-sm text-muted-foreground"
         >
           Checking who can get alerts…
         </Text>
@@ -287,7 +287,7 @@ function AlertsForm({
         {chosen.length ? (
           <View
             accessibilityLabel="Chosen people"
-            className="overflow-hidden rounded-[20px] bg-card shadow-sm"
+            className="border-b border-border"
           >
             {chosen.map((userId, index) => {
               const recipient = settings.recipients.find(
@@ -311,7 +311,7 @@ function AlertsForm({
                     </Text>
                     <Text
                       className={cn(
-                        "text-xs",
+                        "text-sm",
                         off ? "text-destructive" : "text-muted-foreground",
                       )}
                     >
@@ -329,7 +329,7 @@ function AlertsForm({
                     accessibilityLabel={`Remove ${recipient?.name ?? "this person"}`}
                     accessibilityRole="button"
                     accessibilityState={{ disabled }}
-                    className="size-11 items-center justify-center rounded-full"
+                    className="size-12 items-center justify-center rounded-full"
                     disabled={disabled}
                     haptic
                     onPress={() => remove(userId)}
@@ -346,7 +346,7 @@ function AlertsForm({
           </View>
         ) : null}
         {suggested ? (
-          <Text className="text-xs text-muted-foreground">
+          <Text className="text-sm text-muted-foreground">
             Suggested: you, as the owner. Change it any time.
           </Text>
         ) : null}
@@ -366,7 +366,7 @@ function AlertsForm({
           <View className="gap-2">
             <View
               accessibilityLabel="People who can check payments"
-              className="overflow-hidden rounded-[20px] bg-card shadow-sm"
+              className="border-b border-border"
             >
               {settings.recipients.map((recipient, index) => {
                 const where = destination(recipient, channel ?? "email")
@@ -379,7 +379,7 @@ function AlertsForm({
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked, disabled: locked }}
                     className={cn(
-                      "min-h-[62px] flex-row items-center gap-3 px-3.5 py-3",
+                      "min-h-[62px] flex-row items-center gap-3 py-3",
                       !recipient.canReview && "opacity-60",
                     )}
                     disabled={locked}
@@ -400,7 +400,7 @@ function AlertsForm({
                       >
                         {recipient.name}
                       </Text>
-                      <Text className="text-xs text-muted-foreground">
+                      <Text className="text-sm text-muted-foreground">
                         {recipientRole(recipient)}
                       </Text>
                       <View className="flex-row items-center gap-1">
@@ -423,7 +423,7 @@ function AlertsForm({
                         />
                         <Text
                           className={cn(
-                            "min-w-0 flex-1 text-xs",
+                            "min-w-0 flex-1 text-sm",
                             where.tone === "ok"
                               ? "text-tint-mint-foreground"
                               : where.tone === "warn"
@@ -442,7 +442,7 @@ function AlertsForm({
                 )
               })}
             </View>
-            <Text className="text-xs text-muted-foreground">
+            <Text className="text-sm text-muted-foreground">
               Only staff who can already check payments here. Choosing someone
               gives them no new access.
             </Text>
@@ -492,10 +492,8 @@ function AlertsForm({
                 }}
                 // Same border width picked or not: Android blanks a label when it drops.
                 className={cn(
-                  "min-h-12 flex-row items-start gap-3 rounded-[14px] border px-4 py-3",
-                  selected
-                    ? "border-primary bg-tint-mint"
-                    : "border-border bg-card",
+                  "min-h-12 flex-row items-start gap-3 border-b py-3",
+                  selected ? "border-primary" : "border-border",
                   !open && "opacity-70",
                 )}
                 disabled={disabled || !open}
@@ -513,8 +511,8 @@ function AlertsForm({
                   <Text className="text-sm font-bold text-foreground">
                     {channelName(option)}
                   </Text>
-                  <Text className="text-xs text-muted-foreground">{hint}</Text>
-                  <Text className="text-xs text-muted-foreground">
+                  <Text className="text-sm text-muted-foreground">{hint}</Text>
+                  <Text className="text-sm text-muted-foreground">
                     {line.text}
                   </Text>
                 </View>
@@ -528,7 +526,7 @@ function AlertsForm({
                         : "Check your plan again"
                     }
                     accessibilityRole="button"
-                    className="min-h-9 justify-center px-1"
+                    className="min-h-12 justify-center px-1"
                     haptic
                     hitSlop={6}
                     onPress={() => {
@@ -537,7 +535,7 @@ function AlertsForm({
                       router.push(PLANS_ROUTE)
                     }}
                   >
-                    <Text className="text-xs font-extrabold text-primary">
+                    <Text className="text-sm font-bold text-primary">
                       {line.action === "plans" ? "See plans" : "Try again"}
                     </Text>
                   </Pressable>
@@ -547,12 +545,12 @@ function AlertsForm({
           )
         })}
         {chosen.length > 1 ? (
-          <Text className="text-xs text-muted-foreground">
+          <Text className="text-sm text-muted-foreground">
             {`Each report uses one alert per person: ${chosen.length} here.`}
           </Text>
         ) : null}
         {previous && channel ? (
-          <Text className="text-xs text-muted-foreground">
+          <Text className="text-sm text-muted-foreground">
             {`Previous choice: ${channelName(previous)}. Alerts stay on ${channelName(channel)} until you choose ${channelName(previous)} again.`}
           </Text>
         ) : null}
@@ -675,7 +673,7 @@ function BlockerActions({
         ) : null}
       </View>
       {first ? (
-        <Text className="text-xs text-tint-rose-foreground">
+        <Text className="text-sm text-tint-rose-foreground">
           {`${first.firstName} ${channel === "whatsapp" ? "verifies their phone number under Phone sign-in" : "verifies an email in their account"}, signed in as themselves.`}
         </Text>
       ) : null}
@@ -701,7 +699,7 @@ function NoteAction({
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       className={cn(
-        "min-h-11 items-center justify-center rounded-xl bg-card px-3.5",
+        "min-h-12 items-center justify-center px-3.5",
         disabled && "opacity-60",
       )}
       disabled={disabled}

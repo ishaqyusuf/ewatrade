@@ -333,7 +333,7 @@ function BankImportWorkspace(
                   book.currencyCode,
                 )}
               </Text>
-              <Text className="text-xs text-muted-foreground">
+              <Text className="text-sm text-muted-foreground">
                 {row.occurredAt.toISOString().slice(0, 10)} UTC ·{" "}
                 {row.externalId}
               </Text>

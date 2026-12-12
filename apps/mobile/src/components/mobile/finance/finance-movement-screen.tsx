@@ -20,13 +20,13 @@ import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { View } from "react-native"
-import { HeroCard } from "../green-till/hero-card"
 import { ListCard, SectionHeader } from "../green-till/kit"
 import { FinanceBankDateField } from "./finance-bank-date-field"
 import { FinanceCommandFeedback } from "./finance-command-feedback"
 import { financeDisplayDate } from "./finance-display"
 import { FinanceFormBody } from "./finance-form-body"
 import { HistoryTimeline } from "./finance-ledger-layout"
+import { FinanceSummary } from "./finance-summary"
 import {
   type FinanceWorkspace,
   FinanceWorkspaceGate,
@@ -191,7 +191,7 @@ function MovementWorkspace({
         onRecorded={done}
         onRejected={done}
       />
-      {movement.isPending ? <Skeleton className="h-48 rounded-[22px]" /> : null}
+      {movement.isPending ? <Skeleton className="h-48 rounded-none" /> : null}
       {movement.isError && !review ? (
         <StatusBanner
           title="Movement unavailable"
@@ -203,7 +203,7 @@ function MovementWorkspace({
       ) : null}
       {original && (!movement.isError || review) ? (
         <>
-          <HeroCard
+          <FinanceSummary
             label={
               review
                 ? "Review reversal"
@@ -228,7 +228,7 @@ function MovementWorkspace({
               },
             ]}
           />
-          <Text className="-mt-1 px-0.5 text-xs font-semibold text-muted-foreground">
+          <Text className="-mt-1 px-0.5 text-sm font-semibold text-muted-foreground">
             Recorded {financeDisplayDate(original.recordedAt, true)} UTC
           </Text>
           {!review && !correcting && !original.reversal ? (
@@ -240,7 +240,7 @@ function MovementWorkspace({
               >
                 Reverse movement
               </ActionButton>
-              <Text className="px-0.5 text-xs text-muted-foreground">
+              <Text className="px-0.5 text-sm text-muted-foreground">
                 Reversing adds the opposite entry. It never edits or deletes
                 this one.
               </Text>
@@ -262,7 +262,7 @@ function MovementWorkspace({
                     <Text className="min-w-0 flex-1 text-sm text-foreground">
                       {line.accountName}
                     </Text>
-                    <Text className="text-sm font-bold tabular-nums text-foreground">
+                    <Text className="text-base font-semibold tabular-nums text-foreground">
                       {shown > 0n ? "+" : shown < 0n ? "−" : ""}
                       {money((shown < 0n ? -shown : shown).toString())}
                     </Text>
@@ -296,8 +296,8 @@ function MovementWorkspace({
           {error ? <StatusBanner message={error} tone="destructive" /> : null}
           {review ? (
             <>
-              <View className="gap-1 rounded-[20px] bg-card px-4 py-3 shadow-sm">
-                <Text className="text-xs font-bold text-muted-foreground">
+              <View className="gap-1 border-y border-border py-3">
+                <Text className="text-sm font-bold text-muted-foreground">
                   Reason · {financeDisplayDate(review.payload.effectiveAt)}
                 </Text>
                 <Text className="text-sm text-foreground">
@@ -324,7 +324,7 @@ function MovementWorkspace({
                   </ActionButton>
                 </View>
               </View>
-              <Text className="px-0.5 text-xs text-muted-foreground">
+              <Text className="px-0.5 text-sm text-muted-foreground">
                 This adds the exact opposite lines and keeps the original. It
                 does not move real money or undo a bank transfer.
               </Text>
@@ -332,7 +332,7 @@ function MovementWorkspace({
           ) : correcting ? (
             <>
               <SectionHeader title="Reverse this movement" />
-              <Text className="-mt-2 px-0.5 text-xs text-muted-foreground">
+              <Text className="-mt-2 px-0.5 text-sm text-muted-foreground">
                 Explain the error and pick a date on or after the original, up
                 to today.
               </Text>

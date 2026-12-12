@@ -19,7 +19,7 @@ import { useDeferredValue, useMemo, useState } from "react"
 import { FlatList } from "react-native"
 import { ClassicOrdersFilterRow } from "./appearances/classic/orders-screen"
 import { BottomSearchFooter } from "./bottom-search-footer"
-import { HeroCard } from "./green-till/hero-card"
+import { FinanceSummary } from "./finance/finance-summary"
 import { RecordRow, RowDivider } from "./green-till/kit"
 import {
   exactPaymentTotals,
@@ -189,7 +189,7 @@ export function PaymentsReceivedScreen() {
         contentContainerStyle={{
           flexGrow: 1,
           paddingBottom: footerHeight + 24,
-          paddingHorizontal: 18,
+          paddingHorizontal: 22,
         }}
         onScroll={scrollHide.onScroll}
         scrollEventThrottle={16}
@@ -210,7 +210,7 @@ export function PaymentsReceivedScreen() {
         }
         ListFooterComponent={
           payments.isFetchingNextPage ? (
-            <Skeleton className="mt-3 h-20 rounded-[20px]" />
+            <Skeleton className="mt-3 h-20 rounded-none" />
           ) : rows.length ? (
             <View className="mt-4 flex-row gap-2 px-0.5">
               <Icon
@@ -218,7 +218,7 @@ export function PaymentsReceivedScreen() {
                 color={colors.mutedForeground}
                 name="Info"
               />
-              <Text className="min-w-0 flex-1 text-xs text-muted-foreground">
+              <Text className="min-w-0 flex-1 text-sm text-muted-foreground">
                 Refunds stay with their orders and are not counted in this list.
               </Text>
             </View>
@@ -249,9 +249,9 @@ export function PaymentsReceivedScreen() {
             ) : null}
             <SearchFold folded={searchFold.folded}>
               {payments.isPending && !offline ? (
-                <Skeleton className="h-48 rounded-[22px]" />
+                <Skeleton className="h-48 rounded-none" />
               ) : (
-                <HeroCard
+                <FinanceSummary
                   label={
                     deferredQuery
                       ? `Matching ${methodWord ? `${methodWord} ` : ""}payments · all time`
@@ -325,34 +325,28 @@ export function PaymentsReceivedScreen() {
               {firstInDay ? (
                 <View
                   className={cn(
-                    "mb-2 flex-row items-baseline justify-between px-0.5",
+                    "mb-2 flex-row flex-wrap items-baseline justify-between gap-2",
                     index > 0 && "mt-4",
                   )}
                 >
                   <Text
                     accessibilityRole="header"
-                    className="text-xs font-extrabold uppercase tracking-[1.2px] text-muted-foreground"
+                    className="text-base font-semibold text-muted-foreground"
                   >
                     {dayHeading(item.recordedAt)}
                   </Text>
-                  <Text className="text-xs font-extrabold tabular-nums text-foreground">
+                  <Text className="text-base font-semibold tabular-nums text-foreground">
                     {dayTotals.get(day)}
                   </Text>
                 </View>
               ) : null}
-              <View
-                className={cn(
-                  "overflow-hidden bg-card px-3.5",
-                  firstInDay && "rounded-t-[20px]",
-                  lastInDay && "rounded-b-[20px]",
-                )}
-              >
+              <View>
                 <RecordRow
                   stackDetails
                   title={item.order.customerName || "Walk-in customer"}
                   meta={`${item.order.orderNumber} · ${label(item.method)}${item.recordedBy?.name ? ` · by ${item.recordedBy.name}` : ""}`}
                   status={
-                    <Text className="text-xs tabular-nums text-muted-foreground">
+                    <Text className="text-sm tabular-nums text-muted-foreground">
                       {paymentTime(item.recordedAt)}
                     </Text>
                   }

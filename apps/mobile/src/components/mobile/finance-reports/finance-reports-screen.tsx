@@ -17,11 +17,11 @@ import { ClassicOrdersFilterRow } from "../appearances/classic/orders-screen"
 import { FinanceBankDateField } from "../finance/finance-bank-date-field"
 import { financeDisplayDate } from "../finance/finance-display"
 import { FinanceFormBody } from "../finance/finance-form-body"
+import { FinanceSummary } from "../finance/finance-summary"
 import {
   type FinanceWorkspace,
   FinanceWorkspaceGate,
 } from "../finance/finance-workspace-gate"
-import { HeroCard } from "../green-till/hero-card"
 import { StatusPill } from "../green-till/kit"
 import { type FinanceReport, buildFinanceReportCsv } from "./report-csv"
 import {
@@ -216,7 +216,7 @@ function ReportWindowView({
     <ScrollView
       className="flex-1"
       contentContainerStyle={{
-        paddingHorizontal: 18,
+        paddingHorizontal: 22,
         paddingBottom: 48,
         gap: 16,
       }}
@@ -226,7 +226,7 @@ function ReportWindowView({
         · UTC
       </Text>
       {report ? (
-        <HeroCard
+        <FinanceSummary
           label="Net, recorded entries"
           amount={formatFinanceMoney(
             report.profitAndLoss.netProfitMinor,
@@ -259,7 +259,7 @@ function ReportWindowView({
           ]}
         />
       ) : !query.isError ? (
-        <Skeleton className="h-44 rounded-[26px]" />
+        <Skeleton className="h-44 rounded-none" />
       ) : null}
       <View className="flex-row flex-wrap gap-3">
         <View className="min-w-[140px] flex-1">
@@ -287,7 +287,7 @@ function ReportWindowView({
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: showCoverage }}
-        className="min-h-11 flex-row items-center justify-between gap-3"
+        className="min-h-12 flex-row items-center justify-between gap-3"
         onPress={() => setShowCoverage(!showCoverage)}
       >
         <Text className="min-w-0 flex-1 text-sm font-semibold text-primary">
@@ -299,7 +299,7 @@ function ReportWindowView({
         />
       </Pressable>
       {showCoverage ? (
-        <View className="gap-2 rounded-2xl bg-card p-4">
+        <View className="gap-2 border-t border-border py-4">
           <Text className="text-sm [-rn-line-height:22] text-foreground">
             Order sales, stock costs and starting balances aren’t fully counted,
             so these totals aren’t your full profit or financial position. Money
@@ -312,7 +312,7 @@ function ReportWindowView({
             changing dates starts a new snapshot.
           </Text>
           {report ? (
-            <Text className="text-xs [-rn-line-height:22] text-muted-foreground">
+            <Text className="text-sm [-rn-line-height:22] text-muted-foreground">
               {report.currencyCode} · Snapshot {report.snapshotSequence}
               {"\n"}Coverage:{" "}
               {report.coverage.replaceAll("_", " ").toLowerCase()}

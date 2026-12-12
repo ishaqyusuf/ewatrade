@@ -87,7 +87,7 @@ function AccountRows({
   return (
     <FlatList
       style={{ flex: 1 }}
-      contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 48 }}
+      contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 48 }}
       data={data?.items ?? []}
       keyExtractor={(item) => item.id}
       ListHeaderComponent={
@@ -153,7 +153,7 @@ function AccountRows({
                   return buildFinanceLedgerCsv(data, entries)
                 }}
               />
-              <Text className="text-xs text-muted-foreground">
+              <Text className="text-sm text-muted-foreground">
                 Page opening balance {money(data.pageOpeningBalanceMinor)}
               </Text>
             </>
@@ -178,17 +178,17 @@ function AccountRows({
       renderItem={({ item }) => (
         <View className="gap-2 border-b border-border py-5">
           <Text className="text-base font-semibold">{item.description}</Text>
-          <Text className="text-xs text-muted-foreground">
+          <Text className="text-sm text-muted-foreground">
             {financeDisplayDate(item.effectiveAt)} UTC · Sequence{" "}
             {item.sequence}
           </Text>
           <Text>
             Debit {money(item.debitMinor)} · Credit {money(item.creditMinor)}
           </Text>
-          <Text className="font-semibold">
+          <Text className="text-base font-semibold tabular-nums">
             Balance {money(item.balanceMinor)}
           </Text>
-          <Text className="text-xs text-muted-foreground">
+          <Text className="text-sm text-muted-foreground">
             Source {item.sourceKind} · {item.sourceId}
           </Text>
           {item.reversalOfId ? (
@@ -204,7 +204,7 @@ function AccountRows({
       )}
       ListFooterComponent={
         <View className="gap-3 py-6">
-          <Text className="text-xs text-muted-foreground">
+          <Text className="text-sm text-muted-foreground">
             Page {cursors.length} · Paging and full export retain snapshot{" "}
             {input.snapshotSequence}.
           </Text>

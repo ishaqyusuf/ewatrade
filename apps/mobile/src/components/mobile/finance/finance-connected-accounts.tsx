@@ -11,7 +11,6 @@ import { useQuery } from "@tanstack/react-query"
 import { type Href, useRouter } from "expo-router"
 import { useEffect, useRef, useState } from "react"
 import { Alert, FlatList, Linking, View } from "react-native"
-import { HeroCard } from "../green-till/hero-card"
 import {
   ListCard,
   RecordRow,
@@ -21,6 +20,7 @@ import {
 import { FinanceConnectedPayouts } from "./finance-connected-payouts"
 import { FinanceConnectedStatements } from "./finance-connected-statements"
 import { financeDisplayDate } from "./finance-display"
+import { FinanceSummary } from "./finance-summary"
 import { FinanceWorkspaceGate } from "./finance-workspace-gate"
 
 type Banking = RouterOutputs["connectedBanking"]
@@ -335,12 +335,12 @@ function AccountActivity({
   return (
     <FlatList
       className="flex-1"
-      contentContainerClassName="px-[18px] pb-12"
+      contentContainerClassName="px-[22px] pb-12"
       data={activity?.transactions ?? []}
       keyExtractor={(item) => item.id}
       ListHeaderComponent={
         <View className="gap-3">
-          <HeroCard
+          <FinanceSummary
             title={provider.name}
             label={provider.balance}
             amount={amount(current)}

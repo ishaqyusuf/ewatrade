@@ -529,10 +529,10 @@ function PeriodWorkspace({ book, actorUserId, tenantId }: FinanceWorkspace) {
   const date = (value: Date | string) => financeDisplayDate(value)
   return (
     <FinanceFormBody>
-      <Text className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+      <Text className="text-base font-semibold text-muted-foreground">
         Posting dates
       </Text>
-      <Text className="text-2xl font-bold">
+      <Text className="text-[30px] font-bold tabular-nums">
         {state
           ? state.closedThrough
             ? `Locked through ${date(state.closedThrough)} UTC`
@@ -577,7 +577,7 @@ function PeriodWorkspace({ book, actorUserId, tenantId }: FinanceWorkspace) {
         Refresh period and audit records
       </ActionButton>
       {state ? (
-        <View className="gap-4 rounded-2xl border border-border bg-card p-4">
+        <View className="gap-4 border-t border-border py-4">
           {selected ? (
             <>
               <Text className="text-lg font-bold">Review before recording</Text>
@@ -694,7 +694,7 @@ function PeriodWorkspace({ book, actorUserId, tenantId }: FinanceWorkspace) {
               {audit?.endsAt ? ` ending ${audit.endsAt} UTC` : ""}
             </Text>
             <Text>{audit?.reason ?? "Historical reason unavailable"}</Text>
-            <Text className="text-xs text-muted-foreground">
+            <Text className="text-sm text-muted-foreground">
               Actor {event.actorUserId} ·{" "}
               {financeDisplayDate(event.createdAt, true)} UTC
               {audit?.snapshot

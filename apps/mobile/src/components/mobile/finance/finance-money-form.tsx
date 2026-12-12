@@ -2,7 +2,6 @@ import { ActionButton } from "@/components/mobile/action-button"
 import { FormField } from "@/components/mobile/form-field"
 import { MoneyField } from "@/components/mobile/money-field"
 import { StatusBanner } from "@/components/mobile/status-banner"
-import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import {
   type FinanceMoneyKind,
@@ -24,6 +23,7 @@ import {
   FinanceConnectedMoneyRecipient,
 } from "./finance-connected-money-recipient"
 import { FinanceFormBody } from "./finance-form-body"
+import { FinanceChoice } from "./finance-ledger-layout"
 import type { FinanceWorkspace } from "./finance-workspace-gate"
 
 const meanings: Record<FinanceMoneyKind, string> = {
@@ -238,7 +238,7 @@ export function FinanceMoneyForm({
           <Text className="text-lg font-bold">
             {financeMoneyKinds[review.kind]}
           </Text>
-          <Text className="text-2xl font-bold">
+          <Text className="text-[30px] font-bold tabular-nums">
             {formatFinanceMoney(review.amountMinor, book.currencyCode)}
           </Text>
           <View className="gap-3 border-y border-border py-4">
@@ -281,7 +281,7 @@ export function FinanceMoneyForm({
           <Text className="text-sm font-semibold">What happened?</Text>
           {(Object.keys(financeMoneyKinds) as FinanceMoneyKind[]).map(
             (value) => (
-              <Choice
+              <FinanceChoice
                 key={value}
                 selected={value === kind}
                 label={financeMoneyKinds[value]}
@@ -297,7 +297,7 @@ export function FinanceMoneyForm({
             {kind === "TRANSFER" ? "From account" : "Account"}
           </Text>
           {accounts.map((account) => (
-            <Choice
+            <FinanceChoice
               key={account.id}
               selected={account.id === accountId}
               label={account.name}
@@ -317,7 +317,7 @@ export function FinanceMoneyForm({
                     a.id !== accountId && (!connected || a.purpose === "BANK"),
                 )
                 .map((account) => (
-                  <Choice
+                  <FinanceChoice
                     key={account.id}
                     selected={account.id === destinationAccountId}
                     label={account.name}
@@ -411,29 +411,5 @@ export function FinanceMoneyForm({
         </>
       )}
     </FinanceFormBody>
-  )
-}
-function Choice({
-  label,
-  selected,
-  onPress,
-  disabled,
-}: {
-  label: string
-  selected: boolean
-  onPress: () => void
-  disabled?: boolean
-}) {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected, disabled }}
-      disabled={disabled}
-      haptic
-      className={`rounded-xl border px-4 py-3 ${selected ? "border-primary bg-accent" : "border-border"}`}
-      onPress={onPress}
-    >
-      <Text className="text-base">{label}</Text>
-    </Pressable>
   )
 }

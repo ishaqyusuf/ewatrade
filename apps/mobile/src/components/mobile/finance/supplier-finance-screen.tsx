@@ -25,7 +25,6 @@ import { Suspense, lazy } from "react"
 import { useEffect, useRef, useState } from "react"
 import { FlatList, View } from "react-native"
 import { ClassicCustomerBookFilter } from "../appearances/classic/customer-book-screen"
-import { HeroCard } from "../green-till/hero-card"
 import {
   RecordRow,
   RowDivider,
@@ -35,6 +34,7 @@ import {
 import { useWorkflowHeader } from "../workflow-modal-screen"
 import { FinanceBankDateField } from "./finance-bank-date-field"
 import { financeDisplayDate } from "./finance-display"
+import { FinanceSummary } from "./finance-summary"
 import type { FinanceWorkspace } from "./finance-workspace-gate"
 
 import {
@@ -310,7 +310,7 @@ function SupplierDirectory({
     <View className="flex-1">
       <FlatList
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 120 }}
+        contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 120 }}
         data={suppliers}
         onScroll={noteFloatingScroll}
         scrollEventThrottle={16}
@@ -334,7 +334,7 @@ function SupplierDirectory({
               />
             ) : null}
             {query.isPending && !offline ? (
-              <Skeleton className="h-36 rounded-[20px]" />
+              <Skeleton className="h-36 rounded-none" />
             ) : null}
             {query.isError ? (
               <StatusBanner
@@ -358,7 +358,7 @@ function SupplierDirectory({
               <SectionHeader
                 title="Supplier accounts"
                 trailing={
-                  <Text className="text-xs font-bold text-muted-foreground">
+                  <Text className="text-sm font-bold text-muted-foreground">
                     {suppliers.length}
                     {query.hasNextPage ? "+" : ""}
                   </Text>
@@ -370,13 +370,7 @@ function SupplierDirectory({
         renderItem={({ item, index }) => {
           const last = index === suppliers.length - 1
           return (
-            <View
-              className={cn(
-                "overflow-hidden bg-card px-3.5",
-                index === 0 && "rounded-t-[20px]",
-                last && "rounded-b-[20px]",
-              )}
-            >
+            <View>
               <RecordRow
                 accessibilityLabel={`${item.name}, ${item.code}, open supplier statement`}
                 title={item.name}
@@ -480,7 +474,7 @@ export function SupplierFinanceDetail({
     return (
       <Suspense
         fallback={
-          <View className="px-[18px]">
+          <View className="px-[22px]">
             <DetailSkeleton label="Loading purchase history" rows={3} />
           </View>
         }
@@ -499,7 +493,7 @@ export function SupplierFinanceDetail({
     return (
       <Suspense
         fallback={
-          <View className="px-[18px]">
+          <View className="px-[22px]">
             <DetailSkeleton label="Loading purchase form" rows={3} />
           </View>
         }
@@ -521,7 +515,7 @@ export function SupplierFinanceDetail({
     return (
       <Suspense
         fallback={
-          <View className="px-[18px]">
+          <View className="px-[22px]">
             <DetailSkeleton label="Loading purchase" rows={3} />
           </View>
         }
@@ -561,7 +555,7 @@ export function SupplierFinanceDetail({
       </Suspense>
     )
   return (
-    <View className="flex-1 px-[18px]">
+    <View className="flex-1 px-[22px]">
       <View className="gap-3 pb-3">
         <View
           className={cn(
@@ -571,12 +565,12 @@ export function SupplierFinanceDetail({
         >
           <View className={cn("min-w-0", !largeText && "flex-1")}>
             <Text
-              className="text-lg font-extrabold tracking-tight text-foreground"
+              className="text-lg font-bold tracking-tight text-foreground"
               numberOfLines={largeText ? undefined : 2}
             >
               {supplier.name}
             </Text>
-            <Text className="text-xs text-muted-foreground">
+            <Text className="text-sm text-muted-foreground">
               {supplier.code} · {book.currencyCode} · all stores
             </Text>
           </View>
@@ -800,7 +794,7 @@ function SupplierStatement({
             />
           ) : null}
           {query.isPending && !offline ? (
-            <Skeleton className="h-48 rounded-[22px]" />
+            <Skeleton className="h-48 rounded-none" />
           ) : null}
           {query.isError ? (
             <StatusBanner
@@ -823,7 +817,7 @@ function SupplierStatement({
             />
           ) : null}
           {visible && query.data ? (
-            <HeroCard
+            <FinanceSummary
               label="Payable to supplier"
               amount={formatFinanceMoney(query.data.payableMinor, currencyCode)}
               sub={`Advance held ${formatFinanceMoney(query.data.advanceMinor, currencyCode)} · kept separate`}
@@ -867,13 +861,7 @@ function SupplierStatement({
         const canApply =
           !item.reversal && ["OPENING_ADVANCE", "ADVANCE"].includes(item.kind)
         return (
-          <View
-            className={cn(
-              "overflow-hidden bg-card px-3.5",
-              index === 0 && "rounded-t-[20px]",
-              last && "rounded-b-[20px]",
-            )}
-          >
+          <View>
             <RecordRow
               stackDetails
               title={item.description}
@@ -887,7 +875,7 @@ function SupplierStatement({
               status={
                 <>
                   {/* Payable after this line, from the server (advance is kept separate). */}
-                  <Text className="text-xs tabular-nums text-muted-foreground">
+                  <Text className="text-sm tabular-nums text-muted-foreground">
                     Bal{" "}
                     {formatFinanceMoney(item.payableBalanceMinor, currencyCode)}
                   </Text>
@@ -906,11 +894,11 @@ function SupplierStatement({
                   <Pressable
                     accessibilityLabel={`Correct ${supplierKindLabel(item.kind)} dated ${financeDisplayDate(item.effectiveAt)}`}
                     accessibilityRole="button"
-                    className="min-h-9 justify-center"
+                    className="min-h-12 justify-center"
                     hitSlop={6}
                     onPress={() => onReverse(item)}
                   >
-                    <Text className="text-xs font-bold text-primary">
+                    <Text className="text-sm font-bold text-primary">
                       Correct
                     </Text>
                   </Pressable>
@@ -919,11 +907,11 @@ function SupplierStatement({
                   <Pressable
                     accessibilityLabel={`Choose a purchase to apply ${supplierKindLabel(item.kind)} from ${financeDisplayDate(item.effectiveAt)}`}
                     accessibilityRole="button"
-                    className="min-h-9 justify-center"
+                    className="min-h-12 justify-center"
                     hitSlop={6}
                     onPress={() => onAllocateAdvance(item)}
                   >
-                    <Text className="text-xs font-bold text-primary">
+                    <Text className="text-sm font-bold text-primary">
                       Apply to a purchase
                     </Text>
                   </Pressable>
@@ -1214,7 +1202,7 @@ function SupplierAging({
             />
           ) : null}
           {query.isPending && validDay && !offline ? (
-            <Skeleton className="h-48 rounded-[20px]" />
+            <Skeleton className="h-48 rounded-none" />
           ) : null}
           {query.isError ? (
             <StatusBanner
@@ -1241,7 +1229,7 @@ function SupplierAging({
               <SectionHeader
                 title={`Payable aging · as of ${financeDisplayDate(`${asOfDate}T00:00:00.000Z`)}`}
               />
-              <View className="rounded-[20px] bg-card px-3.5 py-1.5 shadow-sm">
+              <View className="py-2">
                 {query.data.buckets.map((bucket, index) => {
                   const amount = BigInt(bucket.amountMinor)
                   const pct = total > 0n ? Number((amount * 100n) / total) : 0
@@ -1262,10 +1250,10 @@ function SupplierAging({
                       )}
                     >
                       <View className="flex-row justify-between gap-3">
-                        <Text className="min-w-0 flex-1 text-[13px] font-bold text-foreground">
+                        <Text className="min-w-0 flex-1 text-sm font-bold text-foreground">
                           {supplierAgingBucketLabels[bucket.bucket]}
                         </Text>
-                        <Text className="text-[13px] font-semibold tabular-nums text-muted-foreground">
+                        <Text className="text-sm font-semibold tabular-nums text-muted-foreground">
                           {formatFinanceMoney(bucket.amountMinor, currencyCode)}
                         </Text>
                       </View>
@@ -1285,7 +1273,7 @@ function SupplierAging({
                   )
                 })}
               </View>
-              <Text className="mt-2 px-0.5 text-xs text-muted-foreground">
+              <Text className="mt-2 px-0.5 text-sm text-muted-foreground">
                 Payable{" "}
                 {formatFinanceMoney(query.data.payableMinor, currencyCode)} ·
                 advance held{" "}
@@ -1318,13 +1306,7 @@ function SupplierAging({
         const last = index === rows.length - 1
         const overdue = item.bucket.startsWith("OVERDUE")
         return (
-          <View
-            className={cn(
-              "overflow-hidden bg-card px-3.5",
-              index === 0 && "rounded-t-[20px]",
-              last && "rounded-b-[20px]",
-            )}
-          >
+          <View>
             <RecordRow
               stackDetails
               title={item.reference || item.description}
@@ -1379,7 +1361,7 @@ function Amount({
 }: { label: string; amount: string; currencyCode: string }) {
   return (
     <View className="min-w-0 flex-1 gap-1">
-      <Text className="text-xs text-muted-foreground">{label}</Text>
+      <Text className="text-sm text-muted-foreground">{label}</Text>
       <Text className="text-base font-bold">
         {formatFinanceMoney(amount, currencyCode)}
       </Text>

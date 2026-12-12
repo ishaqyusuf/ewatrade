@@ -14,7 +14,7 @@ import { type Href, useRouter } from "expo-router"
 import { useMemo, useState } from "react"
 import { RefreshControl, ScrollView } from "react-native"
 import { ClassicOrdersFilterRow } from "./appearances/classic/orders-screen"
-import { HeroCard } from "./green-till/hero-card"
+import { FinanceSummary } from "./finance/finance-summary"
 import {
   type AttentionItem,
   AttentionRail,
@@ -215,7 +215,7 @@ function OperationalReportsContent({
       className="flex-1"
       contentContainerStyle={{
         gap: 16,
-        paddingHorizontal: 18,
+        paddingHorizontal: 22,
         paddingBottom: 48,
       }}
       refreshControl={
@@ -256,9 +256,9 @@ function OperationalReportsContent({
         values={REPORT_PERIODS}
       />
       {periodOrders.isPending && !offline ? (
-        <Skeleton className="h-48 rounded-[22px]" />
+        <Skeleton className="h-48 rounded-none" />
       ) : (
-        <HeroCard
+        <FinanceSummary
           label={`Sales · ${periodWords}`}
           amount={periodOrders.data ? figures.sales : "—"}
           pill={{
@@ -288,7 +288,7 @@ function OperationalReportsContent({
           title={`Received ${periodWords}`}
           trailing={
             periodPayments.data ? (
-              <Text className="text-xs font-bold text-muted-foreground">
+              <Text className="text-sm font-bold text-muted-foreground">
                 {figures.receivedCount}
               </Text>
             ) : undefined
@@ -330,7 +330,7 @@ function OperationalReportsContent({
             </Text>
           )
         ) : periodPayments.isPending && !offline ? (
-          <Skeleton className="h-24 rounded-[20px]" />
+          <Skeleton className="h-24 rounded-none" />
         ) : (
           <Text className="px-0.5 text-sm text-muted-foreground">
             Received totals unavailable.
@@ -342,7 +342,7 @@ function OperationalReportsContent({
           <SectionHeader
             title="Needs attention"
             trailing={
-              <Text className="text-xs font-bold text-muted-foreground">
+              <Text className="text-sm font-bold text-muted-foreground">
                 {attention.length}
               </Text>
             }
@@ -412,7 +412,7 @@ function OperationalReportsContent({
               color={colors.mutedForeground}
               name="Info"
             />
-            <Text className="min-w-0 flex-1 text-xs text-muted-foreground">
+            <Text className="min-w-0 flex-1 text-sm text-muted-foreground">
               {message}
             </Text>
           </View>

@@ -77,7 +77,7 @@ export function PaymentAlertDeliveries({
   return (
     <View
       accessibilityLabel="Payment alert delivery"
-      className="gap-2 rounded-[14px] border border-border px-3 py-2.5"
+      className="gap-2 border-b border-border py-3"
     >
       <View className="flex-row items-center gap-1.5">
         <Icon
@@ -99,7 +99,7 @@ export function PaymentAlertDeliveries({
         return (
           <View
             key={row.userId}
-            className="min-h-9 flex-row items-center gap-2"
+            className="min-h-12 flex-row items-center gap-2"
           >
             <View
               accessible
@@ -132,12 +132,12 @@ export function PaymentAlertDeliveries({
         )
       })}
       {retry.error ? (
-        <Text accessibilityRole="alert" className="text-xs text-destructive">
+        <Text accessibilityRole="alert" className="text-sm text-destructive">
           {retry.error.message}
         </Text>
       ) : null}
       {failed || unconfirmed ? (
-        <Text className="text-xs text-muted-foreground">
+        <Text className="text-sm text-muted-foreground">
           {`${failed ? "An alert couldn't be sent. " : ""}${unconfirmed ? "EwaTrade couldn't confirm one alert went out, so it won't send it again. " : ""}This payment is still in Payments to check.`}
         </Text>
       ) : null}

@@ -29,7 +29,6 @@ import { useEffect, useRef, useState } from "react"
 import { FlatList, ScrollView, View } from "react-native"
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller"
 import { ClassicCustomerBookFilter } from "../appearances/classic/customer-book-screen"
-import { HeroCard } from "../green-till/hero-card"
 import {
   GhostPreview,
   NudgeCard,
@@ -46,6 +45,7 @@ import { financeDisplayDate } from "./finance-display"
 import { FinanceExpenseReceipts } from "./finance-expense-receipts"
 import { FinanceExpenseReviewSheet } from "./finance-expense-review-sheet"
 import { FinanceChoice } from "./finance-ledger-layout"
+import { FinanceSummary } from "./finance-summary"
 import {
   type FinanceWorkspace,
   FinanceWorkspaceGate,
@@ -303,9 +303,9 @@ function SpendingWorkspace({
       {!creating ? (
         <>
           {bills.isPending && !offline ? (
-            <Skeleton className="h-52 rounded-[22px]" />
+            <Skeleton className="h-52 rounded-none" />
           ) : firstUse ? (
-            <HeroCard
+            <FinanceSummary
               label="Business money"
               pill={{
                 label: `Book from ${new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(book.startsAt))}`,
@@ -316,7 +316,6 @@ function SpendingWorkspace({
             >
               <View className="mt-4">
                 <ActionButton
-                  tone="cream"
                   icon="Plus"
                   disabled={!canSubmit}
                   onPress={startRecording}
@@ -324,9 +323,9 @@ function SpendingWorkspace({
                   Record first expense
                 </ActionButton>
               </View>
-            </HeroCard>
+            </FinanceSummary>
           ) : (
-            <HeroCard
+            <FinanceSummary
               label={
                 status
                   ? `${status === "PARTIAL" ? "Part paid" : status.toLowerCase()} expenses · still owed`
@@ -506,7 +505,7 @@ function SpendingWorkspace({
               color={colors.mutedForeground}
               name="Info"
             />
-            <Text className="min-w-0 flex-1 text-xs text-muted-foreground">
+            <Text className="min-w-0 flex-1 text-sm text-muted-foreground">
               This records what you owe. It does not send money. Pay it later
               from the expense.
             </Text>
@@ -521,17 +520,17 @@ function SpendingWorkspace({
             }
             trailing={
               recordCount === undefined ? undefined : (
-                <Text className="text-xs font-bold text-muted-foreground">
+                <Text className="text-sm font-bold text-muted-foreground">
                   {recordCount}
                 </Text>
               )
             }
           />
           <ScrollView
-            contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}
+            contentContainerStyle={{ gap: 8, paddingHorizontal: 22 }}
             horizontal
             showsHorizontalScrollIndicator={false}
-            style={{ flexGrow: 0, marginHorizontal: -18, marginTop: -8 }}
+            style={{ flexGrow: 0, marginHorizontal: -22, marginTop: -8 }}
           >
             {[
               { label: "Current", value: undefined },
@@ -594,7 +593,7 @@ function SpendingWorkspace({
       <ScrollView
         className="flex-1"
         contentContainerStyle={{
-          paddingHorizontal: 18,
+          paddingHorizontal: 22,
           paddingBottom: 30,
           gap: 12,
         }}
@@ -639,7 +638,7 @@ function SpendingWorkspace({
           keyboardShouldPersistTaps="handled"
           disableScrollOnKeyboardHide
         >
-          <View className="px-[18px] pb-12">{header}</View>
+          <View className="px-[22px] pb-12">{header}</View>
         </KeyboardAwareScrollView>
         {reviewSheet}
       </>
@@ -647,7 +646,7 @@ function SpendingWorkspace({
   return (
     <View className="flex-1">
       <FlatList
-        contentContainerClassName="px-[18px] pb-32"
+        contentContainerClassName="px-[22px] pb-32"
         keyboardShouldPersistTaps="handled"
         data={loadedBills}
         onScroll={noteFloatingScroll}
@@ -673,13 +672,7 @@ function SpendingWorkspace({
           )
         }
         renderItem={({ item, index }) => (
-          <View
-            className={cn(
-              "overflow-hidden bg-card px-3.5",
-              index === 0 && "rounded-t-[20px]",
-              index === loadedBills.length - 1 && "rounded-b-[20px]",
-            )}
-          >
+          <View>
             <RecordRow
               stackDetails
               title={item.description}
@@ -740,7 +733,7 @@ function SpendingWorkspace({
                 color={colors.mutedForeground}
                 name="Info"
               />
-              <Text className="min-w-0 flex-1 text-xs text-muted-foreground">
+              <Text className="min-w-0 flex-1 text-sm text-muted-foreground">
                 Recorded finance entries only. Sales and customer payments are
                 not posted here yet.
               </Text>

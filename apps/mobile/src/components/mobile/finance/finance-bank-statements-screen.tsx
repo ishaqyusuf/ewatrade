@@ -11,10 +11,10 @@ import { type Href, useRouter } from "expo-router"
 import { useState } from "react"
 import { FlatList, ScrollView, View } from "react-native"
 import { ClassicCustomerBookFilter } from "../appearances/classic/customer-book-screen"
-import { HeroCard } from "../green-till/hero-card"
 import { RecordRow, RowDivider, SectionHeader } from "../green-till/kit"
 import { validateNativeBankStatementPage } from "./finance-bank-read-state"
 import { financeDisplayDate } from "./finance-display"
+import { FinanceSummary } from "./finance-summary"
 import {
   type FinanceWorkspace,
   FinanceWorkspaceGate,
@@ -119,14 +119,14 @@ function BankStatementsWorkspace({
   return (
     <FlatList
       style={{ flex: 1 }}
-      contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 32 }}
+      contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 32 }}
       data={data?.items ?? []}
       keyExtractor={(item) => item.id}
       refreshing={query.isFetching}
       onRefresh={() => authority.runProtectedRead()}
       ListHeaderComponent={
         <View className="gap-4 pb-1">
-          <HeroCard
+          <FinanceSummary
             label="Imported from your bank"
             title={
               !data
@@ -196,10 +196,10 @@ function BankStatementsWorkspace({
           </View>
           {accounts.length > 1 ? (
             <ScrollView
-              contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}
+              contentContainerStyle={{ gap: 8, paddingHorizontal: 22 }}
               horizontal
               showsHorizontalScrollIndicator={false}
-              style={{ flexGrow: 0, marginHorizontal: -18 }}
+              style={{ flexGrow: 0, marginHorizontal: -22 }}
             >
               {[
                 { id: undefined, name: "All", archivedAt: null },
@@ -244,7 +244,7 @@ function BankStatementsWorkspace({
                 Newer
               </ActionButton>
             </View>
-            <Text className="text-xs font-bold text-muted-foreground">
+            <Text className="text-sm font-bold text-muted-foreground">
               Page {cursors.length}
             </Text>
             <View className="flex-1">
@@ -270,13 +270,7 @@ function BankStatementsWorkspace({
           accounts.find((a) => a.id === item.accountId)?.name ??
           "Original bank account"
         return (
-          <View
-            className={cn(
-              "overflow-hidden bg-card px-3.5",
-              index === 0 && "rounded-t-[20px]",
-              last && "rounded-b-[20px]",
-            )}
-          >
+          <View>
             <RecordRow
               stackDetails
               accessibilityLabel={`Review original statement ${item.reference}`}

@@ -121,7 +121,7 @@ export function FinanceConnectedPayouts({
   return (
     <FlatList
       className="flex-1"
-      contentContainerClassName="px-[18px] pb-12"
+      contentContainerClassName="px-[22px] pb-12"
       data={rows}
       keyExtractor={(row) => row.id}
       refreshing={history.isRefetching}
@@ -343,7 +343,7 @@ function PayoutDetails({
   return (
     <ScrollView
       className="flex-1"
-      contentContainerClassName="gap-4 px-[18px] pb-12"
+      contentContainerClassName="gap-4 px-[22px] pb-12"
       keyboardShouldPersistTaps="handled"
       refreshControl={
         <RefreshControl
@@ -358,10 +358,10 @@ function PayoutDetails({
       <Text className="text-base font-bold text-foreground">
         {statusLabel(payout)}
       </Text>
-      <View className="gap-3 rounded-[20px] bg-card p-4">
+      <View className="gap-3 border-t border-border py-4">
         {reviewRows.map(([label, value]) => (
           <View key={label} className="gap-0.5">
-            <Text className="text-xs text-muted-foreground">{label}</Text>
+            <Text className="text-sm text-muted-foreground">{label}</Text>
             <Text className="text-sm font-semibold text-foreground">
               {value}
             </Text>

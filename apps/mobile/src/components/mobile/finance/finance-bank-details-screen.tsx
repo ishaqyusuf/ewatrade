@@ -80,7 +80,7 @@ function BankDetailsWorkspace({
   if (!accountId) return <BankDetailsForm bookId={book.id} />
   if (accounts.isPending)
     return (
-      <View className="gap-4 px-[18px]">
+      <View className="gap-4 px-[22px]">
         <Skeleton className="h-16 rounded-[14px]" />
         <Skeleton className="h-16 rounded-[14px]" />
         <Skeleton className="h-16 rounded-[14px]" />
@@ -89,7 +89,7 @@ function BankDetailsWorkspace({
   const account = accounts.data?.find((candidate) => candidate.id === accountId)
   if (accounts.isError || !account)
     return (
-      <View className="px-[18px]">
+      <View className="px-[22px]">
         <StatusBanner
           icon="AlertCircle"
           title="Bank account unavailable"
@@ -221,7 +221,7 @@ function BankDetailsForm({
   return (
     <FinanceFormBody>
       {existing ? (
-        <Text className="text-lg font-extrabold text-foreground">
+        <Text className="text-lg font-bold text-foreground">
           {existing.name}
         </Text>
       ) : (
@@ -237,7 +237,7 @@ function BankDetailsForm({
         <Text className="text-sm font-bold text-foreground">
           Bank details for customers
         </Text>
-        <Text className="text-xs text-muted-foreground">
+        <Text className="text-sm text-muted-foreground">
           When you pick this account on a payment link, customers see these
           details.
         </Text>
@@ -310,7 +310,7 @@ function BankDetailsForm({
         // The form scrolls, so say why Save did nothing next to it.
         <Text
           accessibilityLiveRegion="polite"
-          className="text-xs text-destructive"
+          className="text-sm text-destructive"
         >
           Check payment alerts above before you save.
         </Text>

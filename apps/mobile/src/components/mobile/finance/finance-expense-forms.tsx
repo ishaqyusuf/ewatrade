@@ -152,7 +152,7 @@ export function FinanceExpensePaymentForm({
       </Text>
       {review && payout.ready && !payout.linked ? (
         <>
-          <Text className="text-2xl font-bold">
+          <Text className="text-[30px] font-bold tabular-nums">
             {formatFinanceMoney(review.amountMinor, book.currencyCode)}
           </Text>
           <Text>

@@ -860,17 +860,17 @@ export function SupplierPurchaseRegistrationForm({
       contentContainerStyle={{
         gap: 16,
         paddingBottom: 48,
-        paddingHorizontal: 18,
+        paddingHorizontal: 22,
       }}
       bottomOffset={100}
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
       disableScrollOnKeyboardHide
     >
-      <Text className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+      <Text className="text-base font-semibold text-muted-foreground">
         {supplier.name} · new purchase agreement
       </Text>
-      <Text className="text-2xl font-bold">Register agreed goods</Text>
+      <Text variant="h3">Register agreed goods</Text>
       <Text className="text-sm text-muted-foreground">
         This preserves the original goods and exact costs. Registration does not
         post a payable or move stock.
@@ -878,7 +878,7 @@ export function SupplierPurchaseRegistrationForm({
       {storeId &&
       availabilityReadAuthority.verified &&
       !availability.isFetching ? (
-        <Text className="text-xs text-muted-foreground">
+        <Text className="text-sm text-muted-foreground">
           Current Store · {balances[0]?.storeName ?? storeId}
         </Text>
       ) : null}
@@ -1038,7 +1038,7 @@ export function SupplierPurchaseRegistrationForm({
                   <Text className="font-semibold">
                     {balance.productName} · {balance.variantName}
                   </Text>
-                  <Text className="text-xs text-muted-foreground">
+                  <Text className="text-sm text-muted-foreground">
                     {balance.inventoryUnitName} · {balance.onHandQuantity} on
                     hand · version {balance.configurationVersionId.slice(0, 8)}
                   </Text>
@@ -1057,7 +1057,7 @@ export function SupplierPurchaseRegistrationForm({
             return (
               <View
                 key={line.balanceSourceId}
-                className="gap-3 rounded-2xl border border-border p-4"
+                className="gap-3 border-t border-border py-4"
               >
                 <Text className="font-bold">
                   {balance.productName} · {balance.variantName}
@@ -1915,7 +1915,7 @@ export function SupplierPurchaseRecognitionPanel({
       contentContainerStyle={{
         gap: 16,
         paddingBottom: 48,
-        paddingHorizontal: 18,
+        paddingHorizontal: 22,
       }}
       bottomOffset={100}
       keyboardDismissMode="interactive"
@@ -1965,10 +1965,10 @@ export function SupplierPurchaseRecognitionPanel({
       ) : null}
       {data ? (
         <>
-          <Text className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+          <Text className="text-base font-semibold text-muted-foreground">
             {supplier.name} · purchase source
           </Text>
-          <Text className="text-2xl font-bold">{data.description}</Text>
+          <Text variant="h3">{data.description}</Text>
           <Text className="text-sm text-muted-foreground">
             Agreed {financeDisplayDate(data.agreedAt)} · registered{" "}
             {money(data.amountMinor)}
@@ -2000,17 +2000,17 @@ export function SupplierPurchaseRecognitionPanel({
                   {money(line.amountMinor)}
                 </Text>
               </View>
-              <Text className="text-xs text-muted-foreground">
+              <Text className="text-sm text-muted-foreground">
                 {line.enteredQuantity} · configuration{" "}
                 {line.configurationVersionId.slice(0, 10)} · source{" "}
                 {line.balanceSourceId}
               </Text>
-              <Text className="text-xs text-muted-foreground">
+              <Text className="text-sm text-muted-foreground">
                 Categories:{" "}
                 {purchaseSourceCategoryNames(line.categories).join(", ")}
               </Text>
               {line.receipt ? (
-                <Text className="text-xs text-muted-foreground">
+                <Text className="text-sm text-muted-foreground">
                   Receipt {line.receipt.id} · stock movement{" "}
                   {line.receipt.stockMovementId} · valuation{" "}
                   {line.receipt.valuation?.status.toLowerCase() ??
@@ -2020,7 +2020,7 @@ export function SupplierPurchaseRecognitionPanel({
                     : ""}
                 </Text>
               ) : (
-                <Text className="text-xs text-muted-foreground">
+                <Text className="text-sm text-muted-foreground">
                   Physical receipt not recorded.
                 </Text>
               )}
@@ -2028,35 +2028,32 @@ export function SupplierPurchaseRecognitionPanel({
           ))}
           <Text className="text-lg font-bold">Dated source history</Text>
           {data.events.map((event) => (
-            <View
-              key={event.id}
-              className="gap-1 rounded-2xl border border-border p-4"
-            >
+            <View key={event.id} className="gap-1 border-t border-border py-4">
               <View className="flex-row items-start justify-between gap-3">
                 <Text className="font-semibold">
                   {event.stage.toLowerCase()} ·{" "}
                   {event.reversalOfId ? "correction" : "original"}
                 </Text>
-                <Text className="text-xs text-muted-foreground">
+                <Text className="text-sm text-muted-foreground">
                   {new Date(event.effectiveAt).toISOString().slice(0, 10)} UTC
                 </Text>
               </View>
-              <Text className="text-xs text-muted-foreground">
+              <Text className="text-sm text-muted-foreground">
                 {event.reference} · actor {event.actorUserId} · journal{" "}
                 {event.journalEntryId} · sequence {event.sequence}
               </Text>
               {event.reversalOfId ? (
-                <Text className="text-xs text-muted-foreground">
+                <Text className="text-sm text-muted-foreground">
                   Corrects source {event.reversalOfId} · {event.reason}
                 </Text>
               ) : null}
               {event.invoiceBillId ? (
-                <Text className="text-xs text-muted-foreground">
+                <Text className="text-sm text-muted-foreground">
                   Actual supplier bill {event.invoiceBillId}
                 </Text>
               ) : null}
               {event.reversalId ? (
-                <Text className="text-xs text-muted-foreground">
+                <Text className="text-sm text-muted-foreground">
                   Reversal {event.reversalId}
                 </Text>
               ) : null}
@@ -2107,7 +2104,7 @@ export function SupplierPurchaseRecognitionPanel({
                 ))}
               </View>
               {stage ? (
-                <View className="gap-3 rounded-2xl border border-border p-4">
+                <View className="gap-3 border-t border-border py-4">
                   <Text className="font-bold">
                     {stage === "INVOICE"
                       ? "Invoice and payable"
@@ -2115,7 +2112,7 @@ export function SupplierPurchaseRecognitionPanel({
                         ? "Dated ownership declaration"
                         : "Owned goods arriving"}
                   </Text>
-                  <Text className="text-xs text-muted-foreground">
+                  <Text className="text-sm text-muted-foreground">
                     {stage === "INVOICE"
                       ? "Only the invoice creates the actual supplier bill. The total must equal the immutable agreed costs."
                       : stage === "OWNERSHIP"
@@ -2196,7 +2193,7 @@ export function SupplierPurchaseRecognitionPanel({
                             return (
                               <Text
                                 key={line.id}
-                                className="text-xs text-muted-foreground"
+                                className="text-sm text-muted-foreground"
                               >
                                 {line.description}:{" "}
                                 {exact
@@ -2238,11 +2235,11 @@ export function SupplierPurchaseRecognitionPanel({
             </>
           ) : null}
           {reverseEventId && selectedReverseEvent ? (
-            <View className="gap-3 rounded-2xl border border-border p-4">
+            <View className="gap-3 border-t border-border py-4">
               <Text className="font-bold">
                 Correct selected {selectedReverseEvent.stage.toLowerCase()}
               </Text>
-              <Text className="text-xs text-muted-foreground">
+              <Text className="text-sm text-muted-foreground">
                 This posts the exact opposite source journal. Later purchase
                 facts and any active invoice settlements must be resolved first.
               </Text>
@@ -2270,7 +2267,7 @@ export function SupplierPurchaseRecognitionPanel({
             </View>
           ) : null}
           {review ? (
-            <View className="gap-3 rounded-2xl border border-primary p-4">
+            <View className="gap-3 border-t border-primary py-4">
               <StatusBanner
                 title={
                   review.kind === "stage"

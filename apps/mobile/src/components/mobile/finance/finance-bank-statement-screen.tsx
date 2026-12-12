@@ -13,7 +13,6 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { type Href, useRouter } from "expo-router"
 import { useEffect, useRef, useState } from "react"
 import { FlatList, View } from "react-native"
-import { HeroCard } from "../green-till/hero-card"
 import { SectionHeader } from "../green-till/kit"
 import {
   BankMatchFooter,
@@ -35,6 +34,7 @@ import {
 } from "./finance-bank-read-state"
 import { FinanceCommandFeedback } from "./finance-command-feedback"
 import { financeDisplayDate } from "./finance-display"
+import { FinanceSummary } from "./finance-summary"
 import {
   type FinanceWorkspace,
   FinanceWorkspaceGate,
@@ -42,7 +42,7 @@ import {
 import { useSupplierReadAuthority } from "./supplier-finance-screen"
 import { useNativeBankMatch } from "./use-native-bank-match"
 
-type Place = { first: boolean; last: boolean }
+type Place = { last: boolean }
 type MatchEvent =
   RouterOutputs["finance"]["bankStatements"]["history"]["items"][number]
 type Group = ReturnType<
@@ -59,14 +59,13 @@ type Item =
   | (Row & Place)
   | { kind: "GROUP"; group: Group }
 
-/** Header plus rows placed in one rounded card. */
+/** Keep each section’s final row free of a trailing divider. */
 function section(id: string, title: string, rows: Row[]): Item[] {
   if (!rows.length) return []
   return [
     { kind: "HEADER", id, title, count: rows.length },
     ...rows.map((row, index) => ({
       ...row,
-      first: index === 0,
       last: index === rows.length - 1,
     })),
   ]
@@ -362,7 +361,7 @@ function StatementWorkspace({
     <View style={{ flex: 1 }}>
       <FlatList
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 24 }}
+        contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 24 }}
         data={items}
         keyExtractor={(item) =>
           item.kind === "HEADER"
@@ -434,7 +433,7 @@ function StatementWorkspace({
             ) : null}
             {data ? (
               <>
-                <HeroCard
+                <FinanceSummary
                   label="Closing difference"
                   pill={
                     unmatched.length
@@ -466,7 +465,7 @@ function StatementWorkspace({
                     color={colors.mutedForeground}
                     name="Info"
                   />
-                  <Text className="min-w-0 flex-1 text-xs text-muted-foreground">
+                  <Text className="min-w-0 flex-1 text-sm text-muted-foreground">
                     {data.statement.reference} · {accountName} ·{" "}
                     {financeDisplayDate(data.statement.startsAt)} –{" "}
                     {financeDisplayDate(data.statement.endsAt)} · imported{" "}
@@ -541,12 +540,12 @@ function StatementWorkspace({
                   onActionPress={() => void history.refetch()}
                 />
               ) : null}
-              <Text className="mt-2 text-xs text-muted-foreground">
+              <Text className="mt-2 text-sm text-muted-foreground">
                 Matching links records; it never moves money. If something is
                 wrong, correct the original record. Equal balances do not prove
                 every transaction.
               </Text>
-              <Text className="text-xs text-muted-foreground">
+              <Text className="text-sm text-muted-foreground">
                 Evidence revision {data.bankRevision} · journal snapshot{" "}
                 {data.snapshotSequence}
               </Text>
@@ -559,7 +558,7 @@ function StatementWorkspace({
               <SectionHeader
                 title={item.title}
                 trailing={
-                  <Text className="text-xs font-bold text-muted-foreground">
+                  <Text className="text-sm font-bold text-muted-foreground">
                     {item.count}
                   </Text>
                 }
@@ -609,48 +608,39 @@ function StatementWorkspace({
               />
             )
           }
-          const shell = cn(
-            "overflow-hidden bg-card",
-            item.first && "rounded-t-[20px]",
-            item.last && "rounded-b-[20px]",
-          )
           if (item.kind === "BANK")
             return (
-              <View className={shell}>
-                <BankPickRow
-                  title={item.row.description || "No bank description"}
-                  meta={`${financeDisplayDate(item.row.occurredAt)} · ${item.row.externalId}`}
-                  amount={money(item.row.amountMinor)}
-                  checked={bankRowIds.includes(item.row.id)}
-                  disabled={!canPick}
-                  last={item.last}
-                  onToggle={() =>
-                    setBankRowIds((values) =>
-                      toggleNativeBankSelection(values, item.row.id),
-                    )
-                  }
-                />
-              </View>
-            )
-          const label = sourceLabel(item.row.sourceKind)
-          return (
-            <View className={shell}>
               <BankPickRow
-                title={item.row.description || label}
-                meta={`${financeDisplayDate(item.row.effectiveAt)} · ${label}`}
+                title={item.row.description || "No bank description"}
+                meta={`${financeDisplayDate(item.row.occurredAt)} · ${item.row.externalId}`}
                 amount={money(item.row.amountMinor)}
-                checked={journalLineIds.includes(item.row.id)}
+                checked={bankRowIds.includes(item.row.id)}
                 disabled={!canPick}
                 last={item.last}
-                sourceLabel={label.toLowerCase()}
-                onOpenSource={() => openSource(item.row.entryId)}
                 onToggle={() =>
-                  setJournalLineIds((values) =>
+                  setBankRowIds((values) =>
                     toggleNativeBankSelection(values, item.row.id),
                   )
                 }
               />
-            </View>
+            )
+          const label = sourceLabel(item.row.sourceKind)
+          return (
+            <BankPickRow
+              title={item.row.description || label}
+              meta={`${financeDisplayDate(item.row.effectiveAt)} · ${label}`}
+              amount={money(item.row.amountMinor)}
+              checked={journalLineIds.includes(item.row.id)}
+              disabled={!canPick}
+              last={item.last}
+              sourceLabel={label.toLowerCase()}
+              onOpenSource={() => openSource(item.row.entryId)}
+              onToggle={() =>
+                setJournalLineIds((values) =>
+                  toggleNativeBankSelection(values, item.row.id),
+                )
+              }
+            />
           )
         }}
       />

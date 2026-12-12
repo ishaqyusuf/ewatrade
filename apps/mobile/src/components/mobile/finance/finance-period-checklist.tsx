@@ -21,12 +21,12 @@ export function FinancePeriodChecklist({
   ).length
   const canProceed = checklist.dateLockEligible && blocked === 0
   return (
-    <View className="gap-4 rounded-2xl border border-border bg-card p-4">
+    <View className="gap-4 border-t border-border py-4">
       <View className="gap-1">
         <Text className="text-base font-semibold">
           Operational close checklist
         </Text>
-        <Text className="text-xs text-muted-foreground">
+        <Text className="text-sm text-muted-foreground">
           {new Date(checklist.from).toISOString().slice(0, 10)}–
           {new Date(checklist.through).toISOString().slice(0, 10)} UTC ·{" "}
           {checklist.currencyCode} · snapshot {checklist.snapshotSequence}
@@ -70,7 +70,7 @@ export function FinancePeriodChecklist({
               className="flex-row flex-wrap items-center justify-between gap-1"
             >
               <Text className="flex-1">{row.name}</Text>
-              <Text className="text-xs text-muted-foreground">
+              <Text className="text-sm text-muted-foreground">
                 Posted{" "}
                 {formatFinanceMoney(
                   row.closingBalanceMinor,

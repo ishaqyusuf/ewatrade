@@ -76,19 +76,19 @@ export function FinanceExpenseReviewSheet({
       {/* Gorhom views take no className; the padding lives on a View. It
           scrolls when the content is taller than the screen allows. */}
       <BottomSheetScrollView>
-        <View className="px-5 pb-6 pt-5">
+        <View className="px-[22px] pb-6 pt-5">
           {summary ? (
             <>
               <Text
                 accessibilityRole="header"
-                className="text-lg font-extrabold tracking-[-0.4px] text-foreground"
+                className="text-[21px] font-bold text-foreground"
               >
                 Review before recording
               </Text>
-              <Text className="mt-0.5 text-xs text-muted-foreground">
+              <Text className="mt-0.5 text-sm text-muted-foreground">
                 {summary.payee} · {summary.description}
               </Text>
-              <Text className="mb-0.5 mt-2.5 text-[34px] font-extrabold tracking-[-1.2px] tabular-nums text-foreground">
+              <Text className="mb-0.5 mt-2.5 text-[36px] font-bold tracking-[-1.2px] tabular-nums text-foreground">
                 {summary.amount}
               </Text>
               {[
@@ -100,12 +100,22 @@ export function FinanceExpenseReviewSheet({
               ].map((row) => (
                 <View
                   key={row.label}
-                  className="flex-row justify-between gap-3 border-t border-border py-2.5"
+                  className={
+                    largeText
+                      ? "gap-1 border-t border-border py-3"
+                      : "flex-row justify-between gap-3 border-t border-border py-3"
+                  }
                 >
                   <Text className="text-sm text-muted-foreground">
                     {row.label}
                   </Text>
-                  <Text className="min-w-0 flex-1 text-right text-sm font-bold text-foreground">
+                  <Text
+                    className={
+                      largeText
+                        ? "text-base font-semibold"
+                        : "min-w-0 flex-1 text-right text-base font-semibold"
+                    }
+                  >
                     {row.value}
                   </Text>
                 </View>

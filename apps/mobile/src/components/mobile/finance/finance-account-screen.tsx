@@ -13,12 +13,12 @@ import { type Href, useRouter } from "expo-router"
 import { useEffect, useState } from "react"
 import { FlatList, View } from "react-native"
 import { ClassicCustomerBookFilter } from "../appearances/classic/customer-book-screen"
-import { HeroCard } from "../green-till/hero-card"
 import { RecordRow, RowDivider } from "../green-till/kit"
 import { useWorkflowHeader } from "../workflow-modal-screen"
 import { FinanceBankDateField } from "./finance-bank-date-field"
 import { financeDisplayDate } from "./finance-display"
 import { FinanceFormBody } from "./finance-form-body"
+import { FinanceSummary } from "./finance-summary"
 import {
   type FinanceWorkspace,
   FinanceWorkspaceGate,
@@ -131,10 +131,10 @@ function StatementWindow({
   if (editing)
     return (
       <FinanceFormBody>
-        <Text className="text-lg font-extrabold text-foreground">
+        <Text className="text-lg font-bold text-foreground">
           Statement dates
         </Text>
-        <Text className="text-xs text-muted-foreground">
+        <Text className="text-sm text-muted-foreground">
           UTC dates on or after bookkeeping began.
         </Text>
         <FinanceBankDateField
@@ -177,7 +177,7 @@ function StatementWindow({
   return (
     <FlatList
       style={{ flex: 1 }}
-      contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 48 }}
+      contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 48 }}
       data={items}
       keyExtractor={(item) => item.id}
       refreshing={query.isRefetching}
@@ -195,7 +195,7 @@ function StatementWindow({
             />
           ) : null}
           {data ? (
-            <HeroCard
+            <FinanceSummary
               label="Closing balance"
               pill={{
                 label: `${shortDate(window.from)} – ${shortDate(window.through)}`,
@@ -280,7 +280,7 @@ function StatementWindow({
                   Newer
                 </ActionButton>
               </View>
-              <Text className="text-xs font-bold text-muted-foreground">
+              <Text className="text-sm font-bold text-muted-foreground">
                 Page {cursors.length}
               </Text>
               <View className="flex-1">
@@ -304,7 +304,7 @@ function StatementWindow({
               </View>
             </View>
           ) : data?.items.length ? (
-            <Text className="text-center text-xs text-muted-foreground">
+            <Text className="text-center text-sm text-muted-foreground">
               All entries shown
             </Text>
           ) : null}
@@ -314,7 +314,7 @@ function StatementWindow({
               color={colors.mutedForeground}
               name="Info"
             />
-            <Text className="min-w-0 flex-1 text-xs text-muted-foreground">
+            <Text className="min-w-0 flex-1 text-sm text-muted-foreground">
               Recorded finance entries only. Unposted sales and payments are
               excluded. Dates are UTC.
             </Text>
@@ -350,17 +350,11 @@ function StatementWindow({
         return (
           <View>
             {first ? (
-              <Text className="mb-2 mt-4 px-0.5 text-xs font-extrabold uppercase tracking-[1.2px] text-muted-foreground">
+              <Text className="mb-2 mt-4 px-0.5 text-base font-semibold text-muted-foreground">
                 {financeDisplayDate(item.effectiveAt)}
               </Text>
             ) : null}
-            <View
-              className={cn(
-                "overflow-hidden bg-card px-3.5",
-                first && "rounded-t-[20px]",
-                last && "rounded-b-[20px]",
-              )}
-            >
+            <View>
               <RecordRow
                 stackDetails
                 title={item.description}
@@ -371,7 +365,7 @@ function StatementWindow({
                   tint: net >= 0n ? "mint" : "rose",
                 }}
                 status={
-                  <Text className="text-xs tabular-nums text-muted-foreground">
+                  <Text className="text-sm tabular-nums text-muted-foreground">
                     Bal {money(item.balanceMinor)}
                   </Text>
                 }

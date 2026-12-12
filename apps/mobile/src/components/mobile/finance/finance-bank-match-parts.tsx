@@ -51,8 +51,8 @@ export function BankPickRow({
         accessibilityRole="checkbox"
         accessibilityState={{ checked, disabled }}
         className={cn(
-          "min-h-[62px] min-w-0 flex-1 flex-row items-center gap-3 py-3 pl-3.5",
-          onOpenSource ? "pr-1" : "pr-3.5",
+          "min-h-[68px] min-w-0 flex-1 flex-row items-center gap-3 py-3",
+          onOpenSource && "pr-1",
           disabled && "opacity-50",
         )}
         disabled={disabled}
@@ -74,28 +74,29 @@ export function BankPickRow({
           ) : null}
         </View>
         <View className="min-w-0 flex-1">
-          <Text
-            className="text-sm font-bold [-rn-line-height:22] text-foreground"
-            numberOfLines={largeText ? undefined : 1}
-          >
+          <Text className="text-sm font-bold [-rn-line-height:22] text-foreground">
             {title}
           </Text>
-          <Text
-            className="text-xs [-rn-line-height:22] text-muted-foreground"
-            numberOfLines={largeText ? undefined : 1}
-          >
+          <Text className="text-sm [-rn-line-height:22] text-muted-foreground">
             {meta}
           </Text>
+          {largeText ? (
+            <Text className="text-base font-semibold tabular-nums">
+              {amount}
+            </Text>
+          ) : null}
         </View>
-        <Text className="text-sm font-bold tabular-nums text-foreground">
-          {amount}
-        </Text>
+        {largeText ? null : (
+          <Text className="max-w-[45%] text-right text-base font-semibold tabular-nums">
+            {amount}
+          </Text>
+        )}
       </Pressable>
       {onOpenSource ? (
         <Pressable
           accessibilityLabel={`Open original ${sourceLabel ?? "record"}`}
           accessibilityRole="button"
-          className="mr-1.5 size-11 items-center justify-center rounded-full"
+          className="size-12 items-center justify-center rounded-full"
           haptic
           onPress={onOpenSource}
         >
@@ -136,15 +137,15 @@ export function BankMatchedGroupCard({
   onUndo: () => void
 }) {
   return (
-    <View className="mb-2.5 gap-1.5 rounded-[20px] bg-card px-3.5 py-3 shadow-sm">
-      <View className="flex-row items-center justify-between gap-3">
+    <View className="mb-2.5 gap-1.5 border-b border-border py-3">
+      <View className="flex-row flex-wrap items-center justify-between gap-3">
         <StatusPill icon="Link" label="Matched" tone="ok" />
-        <Text className="text-base font-extrabold tabular-nums text-foreground">
+        <Text className="text-base font-bold tabular-nums text-foreground">
           {amount}
         </Text>
       </View>
       {lines.map((line) => (
-        <View key={line.key} className="flex-row items-center gap-2">
+        <View key={line.key} className="flex-row flex-wrap items-center gap-2">
           <View
             className={cn(
               "rounded-md px-1.5 py-0.5",
@@ -153,7 +154,7 @@ export function BankMatchedGroupCard({
           >
             <Text
               className={cn(
-                "text-[11px] font-extrabold",
+                "text-sm font-bold",
                 line.side === "Bank"
                   ? "text-tint-sky-foreground"
                   : "text-muted-foreground",
@@ -162,38 +163,33 @@ export function BankMatchedGroupCard({
               {line.side}
             </Text>
           </View>
-          <Text
-            className="min-w-0 flex-1 text-[13px] text-foreground"
-            numberOfLines={1}
-          >
+          <Text className="min-w-[120px] grow basis-[120px] text-base text-foreground">
             {line.label}
           </Text>
-          <Text className="text-[13px] font-bold tabular-nums text-foreground">
+          <Text className="text-base font-semibold tabular-nums text-foreground">
             {line.amount}
           </Text>
         </View>
       ))}
       {reason ? (
-        <Text className="text-xs text-muted-foreground">“{reason}”</Text>
+        <Text className="text-sm text-muted-foreground">“{reason}”</Text>
       ) : null}
-      <View className="mt-1 flex-row items-center justify-between gap-3 border-t border-border pt-1.5">
-        <Text className="min-w-0 flex-1 text-[11px] text-muted-foreground">
+      <View className="mt-1 flex-row flex-wrap items-center justify-between gap-3 border-t border-border pt-1.5">
+        <Text className="min-w-0 flex-1 text-sm text-muted-foreground">
           {footnote ?? ""}
         </Text>
         {canUndo ? (
           <Pressable
             accessibilityRole="button"
             className={cn(
-              "min-h-11 justify-center px-1",
+              "min-h-12 justify-center px-1",
               disabled && "opacity-50",
             )}
             disabled={disabled}
             haptic
             onPress={onUndo}
           >
-            <Text className="text-[13px] font-extrabold text-primary">
-              Undo match
-            </Text>
+            <Text className="text-sm font-bold text-primary">Undo match</Text>
           </Pressable>
         ) : null}
       </View>
@@ -238,14 +234,14 @@ export function BankMatchFooter({
         ? "Pick both sides"
         : "Pick bank rows and posted records with equal totals"
   return (
-    <View className="gap-2 border-t border-border bg-background px-[18px] pb-4 pt-2.5">
+    <View className="gap-2 border-t border-border bg-background px-[22px] pb-4 pt-2.5">
       {count ? (
         <View className="flex-row items-center gap-2">
           <View className="min-w-0 flex-1">
-            <Text className="text-[11px] font-bold text-muted-foreground">
+            <Text className="text-sm font-bold text-muted-foreground">
               Bank · {bankCount}
             </Text>
-            <Text className="text-[15px] font-extrabold tabular-nums text-foreground">
+            <Text className="text-base font-bold tabular-nums text-foreground">
               {bankTotal}
             </Text>
           </View>
@@ -260,7 +256,7 @@ export function BankMatchFooter({
           >
             <Text
               className={cn(
-                "text-base font-extrabold",
+                "text-base font-bold",
                 equal
                   ? "text-tint-mint-foreground"
                   : differ
@@ -272,10 +268,10 @@ export function BankMatchFooter({
             </Text>
           </View>
           <View className="min-w-0 flex-1 items-end">
-            <Text className="text-[11px] font-bold text-muted-foreground">
+            <Text className="text-sm font-bold text-muted-foreground">
               Posted · {postedCount}
             </Text>
-            <Text className="text-[15px] font-extrabold tabular-nums text-foreground">
+            <Text className="text-base font-bold tabular-nums text-foreground">
               {postedTotal}
             </Text>
           </View>
@@ -285,7 +281,7 @@ export function BankMatchFooter({
         <Text
           accessibilityLiveRegion="polite"
           className={cn(
-            "text-center text-xs font-bold",
+            "text-center text-sm font-bold",
             equal
               ? "text-tint-mint-foreground"
               : differ
@@ -298,11 +294,11 @@ export function BankMatchFooter({
         {differ && onOpenSource ? (
           <Pressable
             accessibilityRole="button"
-            className="min-h-9 justify-center"
+            className="min-h-12 justify-center"
             haptic
             onPress={onOpenSource}
           >
-            <Text className="text-xs font-extrabold text-primary">
+            <Text className="text-sm font-bold text-primary">
               Open original record
             </Text>
           </Pressable>
@@ -387,7 +383,7 @@ export function BankMatchSheet({
         contentContainerStyle={{
           gap: 12,
           paddingBottom: 32,
-          paddingHorizontal: 18,
+          paddingHorizontal: 22,
         }}
         keyboardShouldPersistTaps="handled"
       >
@@ -403,7 +399,7 @@ export function BankMatchSheet({
             message="Enter the same reason again. The records you picked are kept. If you change anything, check the saved result first."
           />
         ) : null}
-        <View className="rounded-2xl bg-muted px-3">
+        <View className="border-y border-border">
           {[
             ...records,
             { key: "total", side: "Total" as const, label: total },
@@ -415,10 +411,10 @@ export function BankMatchSheet({
                 index > 0 && "border-t border-border",
               )}
             >
-              <Text className="text-[13px] text-muted-foreground">
+              <Text className="text-sm text-muted-foreground">
                 {record.side}
               </Text>
-              <Text className="min-w-0 flex-1 text-right text-[13px] font-bold text-foreground">
+              <Text className="min-w-0 flex-1 text-right text-sm font-bold text-foreground">
                 {record.label}
               </Text>
             </View>
@@ -448,7 +444,6 @@ export function BankMatchSheet({
           <StatusBanner tone="destructive" title="Not sent" message={error} />
         ) : null}
         <ActionButton
-          tone={match ? "gold" : undefined}
           variant={match ? undefined : "destructive"}
           disabled={!trimmed || busy || offline}
           isLoading={busy}

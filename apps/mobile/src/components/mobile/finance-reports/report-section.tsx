@@ -1,44 +1,24 @@
-import { RowDivider } from "@/components/mobile/green-till/kit"
+import { ListCard } from "@/components/mobile/green-till/kit"
 import { Icon } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
 import { cn } from "@/lib/utils"
 import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
-import { Children, Fragment, type ReactNode, isValidElement } from "react"
+import { Children, type ReactNode, isValidElement } from "react"
 import { View } from "react-native"
 
-/** Small caps label above a group of report rows ("Assets", "Accounts"). */
 export function ReportCaption({ children }: { children: string }) {
   return (
-    <Text className="px-1 pt-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+    <Text variant="h3" className="pt-2">
       {children}
     </Text>
   )
 }
 
-/**
- * Unpadded clipped card for report rows: each row owns its padding so the
- * pressed overlay reaches both edges, and rows after the first draw an inset
- * divider.
- */
 export function ReportRows({ children }: { children: ReactNode }) {
   const rows = Children.toArray(children).filter(isValidElement)
-  if (!rows.length) return null
-  return (
-    <View className="rounded-[20px] bg-card shadow-sm">
-      <View className="overflow-hidden rounded-[20px]">
-        {rows.map((row, index) => (
-          <Fragment key={row.key ?? index}>
-            <View>
-              {index > 0 ? <RowDivider position="top" /> : null}
-              {row}
-            </View>
-          </Fragment>
-        ))}
-      </View>
-    </View>
-  )
+  return rows.length ? <ListCard>{rows}</ListCard> : null
 }
 
 /** The report's key figure ("Net profit ₦184,500"), with an optional badge. */
@@ -54,14 +34,14 @@ export function ReportLead({
   label: string
 }) {
   return (
-    <View className="gap-1 rounded-[20px] bg-card px-4 py-3.5 shadow-sm">
+    <View className="gap-1 border-b border-border py-4">
       <View className="flex-row flex-wrap items-center justify-between gap-2">
         <Text className="text-sm font-semibold [-rn-line-height:20] text-muted-foreground">
           {label}
         </Text>
         {badge}
       </View>
-      <Text className="text-2xl font-extrabold [-rn-line-height:32] text-foreground">
+      <Text className="text-[30px] font-bold tabular-nums [-rn-line-height:36] text-foreground">
         {formatFinanceMoney(amount, currency)}
       </Text>
     </View>
@@ -70,7 +50,7 @@ export function ReportLead({
 
 export function ReportNote({ children }: { children: string }) {
   return (
-    <Text className="px-1 text-xs [-rn-line-height:18] text-muted-foreground">
+    <Text className="text-sm [-rn-line-height:20] text-muted-foreground">
       {children}
     </Text>
   )
@@ -83,7 +63,7 @@ export function ReportSection({
 }: { title: string; children: ReactNode }) {
   return (
     <View className="gap-3">
-      <Text className="px-1 text-lg font-bold">{title}</Text>
+      <Text variant="h3">{title}</Text>
       {children}
     </View>
   )
@@ -114,7 +94,7 @@ export function ReportAmount({
     >
       <Text
         className={cn(
-          "text-sm [-rn-line-height:20] text-foreground",
+          "text-base [-rn-line-height:22] text-foreground",
           !largeText && "min-w-0 flex-1",
           total && "font-bold",
         )}
@@ -123,10 +103,10 @@ export function ReportAmount({
       </Text>
       <Text
         className={cn(
-          "[-rn-line-height:22]",
-          total ? "text-base font-extrabold" : "text-sm font-semibold",
+          "text-base tabular-nums [-rn-line-height:22]",
+          total ? "font-bold" : "font-semibold",
           negative ? "text-destructive" : "text-foreground",
-          !largeText && "text-right",
+          !largeText && "max-w-[55%] text-right",
         )}
       >
         {money}
@@ -140,15 +120,13 @@ export function ReportAmount({
       haptic
       accessibilityRole="button"
       accessibilityLabel={`View ${label} account entries, ${money}`}
-      className="min-h-12 flex-row items-center gap-2 px-3.5 py-3"
+      className="min-h-12 flex-row items-center gap-2 py-3"
       onPress={onPress}
     >
       {content}
       <Icon className="size-[16px] text-muted-foreground" name="ChevronRight" />
     </Pressable>
   ) : (
-    <View className="min-h-12 flex-row items-center px-3.5 py-3">
-      {content}
-    </View>
+    <View className="min-h-12 flex-row items-center py-3">{content}</View>
   )
 }

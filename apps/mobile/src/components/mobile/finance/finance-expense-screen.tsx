@@ -18,7 +18,6 @@ import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { RefreshControl, ScrollView, View } from "react-native"
-import { HeroCard } from "../green-till/hero-card"
 import { ListCard, SectionHeader } from "../green-till/kit"
 import { FinanceCommandFeedback } from "./finance-command-feedback"
 import { financeDisplayDate } from "./finance-display"
@@ -28,6 +27,7 @@ import {
 } from "./finance-expense-forms"
 import { FinanceExpenseReceipts } from "./finance-expense-receipts"
 import { FinanceDetailScaffold, HistoryTimeline } from "./finance-ledger-layout"
+import { FinanceSummary } from "./finance-summary"
 import {
   type FinanceWorkspace,
   FinanceWorkspaceGate,
@@ -122,7 +122,7 @@ function ExpenseWorkspace({
     )
   if (offline || (detail.isFetching && detail.data))
     return (
-      <View className="gap-4 px-[18px]">
+      <View className="gap-4 px-[22px]">
         {feedback}
         <FinanceDetailScaffold
           title="Financial record"
@@ -139,14 +139,14 @@ function ExpenseWorkspace({
     )
   if (detail.isPending)
     return (
-      <View className="gap-4 px-[18px]">
+      <View className="gap-4 px-[22px]">
         {feedback}
-        <Skeleton className="h-48 rounded-[22px]" />
+        <Skeleton className="h-48 rounded-none" />
       </View>
     )
   if (detail.isError)
     return (
-      <View className="gap-4 px-[18px]">
+      <View className="gap-4 px-[22px]">
         {feedback}
         <StatusBanner
           title="Expense unavailable"
@@ -179,7 +179,7 @@ function ExpenseWorkspace({
       : undefined
     if (action.paymentId && !payment)
       return (
-        <View className="gap-4 px-[18px]">
+        <View className="gap-4 px-[22px]">
           {feedback}
           <StatusBanner
             message="The selected payment is unavailable. Refresh its expense history before continuing."
@@ -241,7 +241,7 @@ function ExpenseWorkspace({
   ]
   return (
     <ScrollView
-      contentContainerClassName="gap-4 px-[18px] pb-12"
+      contentContainerClassName="gap-4 px-[22px] pb-12"
       refreshControl={
         <RefreshControl
           refreshing={detail.isRefetching}
@@ -253,7 +253,7 @@ function ExpenseWorkspace({
     >
       {feedback}
       <View className="gap-2">
-        <HeroCard
+        <FinanceSummary
           label="Still owed"
           pill={status}
           amount={money(bill.outstandingMinor)}
@@ -264,7 +264,7 @@ function ExpenseWorkspace({
             { label: "Payments", value: String(activePayments.length) },
           ]}
         />
-        <Text className="mt-1 px-0.5 text-xs font-semibold text-muted-foreground">
+        <Text className="mt-1 px-0.5 text-sm font-semibold text-muted-foreground">
           {bill.payeeName} · {financeDisplayDate(bill.incurredAt)} UTC
         </Text>
       </View>
@@ -312,7 +312,7 @@ function ExpenseWorkspace({
             ) : null}
           </View>
           {latestActive ? (
-            <Text className="px-0.5 text-xs text-muted-foreground">
+            <Text className="px-0.5 text-sm text-muted-foreground">
               To cancel this expense, reverse its payments first.
             </Text>
           ) : null}
@@ -346,7 +346,7 @@ function ExpenseWorkspace({
                 {line.account.name}
                 {line.description ? ` · ${line.description}` : ""}
               </Text>
-              <Text className="text-sm font-bold tabular-nums text-foreground">
+              <Text className="text-base font-semibold tabular-nums text-foreground">
                 {money(line.amountMinor)}
               </Text>
             </View>
@@ -371,7 +371,7 @@ function ExpenseWorkspace({
           color={colors.mutedForeground}
           name="Info"
         />
-        <Text className="min-w-0 flex-1 text-xs text-muted-foreground">
+        <Text className="min-w-0 flex-1 text-sm text-muted-foreground">
           Recording a payment does not send money. It records money you already
           paid.
         </Text>

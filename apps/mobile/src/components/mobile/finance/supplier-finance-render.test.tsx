@@ -124,6 +124,12 @@ mock.module("@/components/mobile/workflow-modal-screen", () => ({
     if (header?.title) headerTitles.push(header.title)
   },
 }))
+mock.module("@/lib/floating-scroll-fade", () => ({
+  noteFloatingScroll: () => undefined,
+}))
+mock.module("@/components/mobile/list-create-fab", () => ({
+  ListCreateFab: button,
+}))
 mock.module("@/components/mobile/loading-skeletons", () => ({
   DetailSkeleton: view,
   ListSkeleton: view,
@@ -132,7 +138,6 @@ mock.module("../appearances/classic/customer-book-screen", () => ({
   ClassicCustomerBookFilter: ({ label }: { label: string }) =>
     React.createElement("button", { type: "button" }, label),
 }))
-mock.module("../green-till/hero-card", () => ({ HeroCard: view }))
 mock.module("../green-till/kit", () => ({
   RecordRow: view,
   RowDivider: view,
@@ -348,4 +353,36 @@ test("renders the real supplier statement and aging component trees with scoped 
   const retainedAging = render("aging")
   expect(retainedAging).not.toContain("PO-8821")
   expect(retainedAging).not.toContain("2,480,000.00")
+})
+
+test("finance summary keeps the full amount, separate balances and review context", async () => {
+  const { renderToStaticMarkup } = await import("react-dom/server")
+  const { FinanceSummary } = await import("./finance-summary")
+  const markup = renderToStaticMarkup(
+    React.createElement(
+      FinanceSummary,
+      {
+        label: "Payable to supplier",
+        amount: "₦1,234,567,890.12",
+        sub: "Advance held separately",
+        stats: [
+          { label: "Advance", value: "₦20.05" },
+          { label: "Payments", value: "0" },
+        ],
+      },
+      React.createElement("button", { type: "button" }, "Review"),
+    ),
+  )
+  for (const text of [
+    "Payable to supplier",
+    "₦1,234,567,890.12",
+    "Advance held separately",
+    "Advance",
+    "₦20.05",
+    "Payments",
+    ">0<",
+    "Review",
+  ]) {
+    expect(markup).toContain(text)
+  }
 })

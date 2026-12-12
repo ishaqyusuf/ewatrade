@@ -42,8 +42,8 @@ import {
   validateSupplierPurchaseHistoryPage,
   validateSupplierStatementPage,
 } from "./supplier-purchase-settlement-state"
-import { useMobileFinanceCommand } from "./use-mobile-finance-command"
 import { useConnectedFinancePayout } from "./use-connected-finance-payout"
+import { useMobileFinanceCommand } from "./use-mobile-finance-command"
 
 type Supplier = { id: string; code: string; name: string }
 export type PurchaseSettlementMode =
@@ -856,7 +856,7 @@ export function SupplierPurchaseSettlementForm({
   ) : null
 
   return (
-    <View className="gap-4 rounded-2xl border border-border bg-card p-4">
+    <View className="gap-4 border-t border-border py-4">
       <Text className="text-xl font-bold">{title}</Text>
       <Text className="text-sm text-muted-foreground">
         {supplier.code} · {supplier.name} · purchase{" "}
@@ -882,7 +882,7 @@ export function SupplierPurchaseSettlementForm({
           ) : null}
           {currentAdvances ? (
             <View className="gap-2">
-              <Text className="text-xs font-bold uppercase tracking-[1.4px]">
+              <Text className="text-base font-semibold">
                 Current supplier advances · complete purchase history checked
               </Text>
               {currentAdvances.length === 0 ? (
@@ -913,7 +913,7 @@ export function SupplierPurchaseSettlementForm({
                         )}{" "}
                         {source.reversed ? "available · reversed" : "available"}
                       </Text>
-                      <Text className="text-left text-xs text-muted-foreground">
+                      <Text className="text-left text-sm text-muted-foreground">
                         Source{" "}
                         {formatFinanceMoney(
                           source.amountMinor,
@@ -960,7 +960,7 @@ export function SupplierPurchaseSettlementForm({
       ) : null}
 
       {currentReview ? (
-        <View className="gap-3 rounded-xl border border-border p-4">
+        <View className="gap-3 border-t border-border py-4">
           <Text className="font-semibold">Review before recording</Text>
           {currentReview.mode === "pay" ? (
             <>
@@ -1042,7 +1042,7 @@ export function SupplierPurchaseSettlementForm({
               <Text>{currentReview.payload.reason}</Text>
             </>
           )}
-          <Text className="text-xs text-muted-foreground">
+          <Text className="text-sm text-muted-foreground">
             Finance rechecks current source, supplier, payable, allocation,
             account and cutoff authority when recording.
           </Text>
@@ -1082,7 +1082,7 @@ export function SupplierPurchaseSettlementForm({
                 onChangeValue={setAmount}
               />
               <View className="gap-2">
-                <Text className="text-xs font-bold uppercase tracking-[1.4px]">
+                <Text className="text-base font-semibold">
                   Pay from · choose active account
                 </Text>
                 {book.accounts
@@ -1184,7 +1184,7 @@ export function SupplierPurchaseSettlementForm({
                 maxLength={10}
                 autoCapitalize="none"
               />
-              <Text className="text-xs text-muted-foreground">
+              <Text className="text-sm text-muted-foreground">
                 Dates must be on or after the original supplier source and its
                 latest related settlement, and cannot be in the future.
               </Text>

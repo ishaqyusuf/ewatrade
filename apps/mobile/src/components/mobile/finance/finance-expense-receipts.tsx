@@ -539,12 +539,12 @@ function ReceiptWorkspace({ cancelled, sharedUpload, ...scope }: ReceiptProps) {
           {items.map((receipt) => (
             <View
               key={receipt.id}
-              className="gap-2 rounded-xl border border-border p-3"
+              className="gap-2 border-t border-border py-3"
             >
               <Text className="text-sm font-semibold">
                 {receipt.originalFileName}
               </Text>
-              <Text className="text-xs text-muted-foreground">
+              <Text className="text-sm text-muted-foreground">
                 {expenseReceiptStatus(receipt)}
               </Text>
               {canAttachExpenseReceipt(receipt) && !cancelled ? (

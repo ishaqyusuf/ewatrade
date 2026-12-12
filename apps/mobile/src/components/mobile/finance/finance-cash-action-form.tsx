@@ -164,10 +164,10 @@ export function FinanceCashActionForm({
             ? "Investigated adjustment"
             : "Reverse adjustment"}
       </Text>
-      <Text className="font-bold">
+      <Text className="text-base font-semibold">
         {source.reference} · {source.accountName}
       </Text>
-      <Text>
+      <Text className="tabular-nums">
         Original difference at count:{" "}
         {formatFinanceMoney(source.differenceMinor, book.currencyCode)}
       </Text>
