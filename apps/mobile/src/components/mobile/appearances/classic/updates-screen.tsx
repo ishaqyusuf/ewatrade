@@ -10,11 +10,11 @@ import { VariableContextProvider } from "nativewind"
 import { ScrollView } from "react-native-css/components/ScrollView"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { ActionButton } from "../../action-button"
-import { HeroCard } from "../../green-till/hero-card"
 import { ListCard, RecordRow, SectionHeader } from "../../green-till/kit"
+import { SettingsScreen } from "../../settings-screen"
 import { StatusBanner } from "../../status-banner"
 
-/** Pill for the hero, or none while nothing has been checked yet. */
+/** Status beside the version, or none while nothing has been checked yet. */
 function statusPill(status: string) {
   if (status === "Update ready" || status === "Rollback ready")
     return { label: "Downloaded", tone: "synced" as const }
@@ -76,47 +76,47 @@ export function ClassicUpdatesScreen(model: UpdatesPresentationProps) {
           <Pressable
             accessibilityLabel="Go back"
             accessibilityRole="button"
-            className="size-11 items-center justify-center rounded-full bg-card shadow-sm active:bg-accent"
+            className="size-12 items-center justify-center rounded-full bg-muted active:bg-accent"
             haptic
             onPress={model.onBack}
           >
             <Icon
-              className="size-[20px]"
+              className="size-[24px]"
               color={colors.foreground}
               name="ChevronLeft"
             />
           </Pressable>
           <Text
             accessibilityRole="header"
-            className="min-w-0 flex-1 text-center text-base font-extrabold tracking-tight text-foreground"
+            className="min-w-0 flex-1 text-center text-base font-semibold tracking-tight text-foreground"
           >
             App updates
           </Text>
-          <View className="size-11" />
+          <View className="size-12" />
         </View>
         <ScrollView
           className="flex-1"
-          contentContainerClassName="gap-4 px-[18px] pb-6"
+          contentContainerClassName="px-[22px] pb-6"
         >
-          <HeroCard
+          <SettingsScreen
             label={`This app · version ${info("App version") ?? "unknown"}`}
             pill={statusPill(model.status)}
             title={model.status}
             sub={model.message}
           >
             {model.downloading ? (
-              <View className="mt-4">
-                <UpdatesProgress progress={model.progress} />
-              </View>
+              <UpdatesProgress progress={model.progress} />
             ) : null}
-          </HeroCard>
+          </SettingsScreen>
           {model.errorMessage ? (
-            <StatusBanner
-              icon="AlertCircle"
-              message={model.errorMessage}
-              title="Update did not finish"
-              tone="destructive"
-            />
+            <View className="mt-4">
+              <StatusBanner
+                icon="AlertCircle"
+                message={model.errorMessage}
+                title="Update did not finish"
+                tone="destructive"
+              />
+            </View>
           ) : null}
           <View>
             <SectionHeader title="How updates work" />
@@ -166,7 +166,7 @@ export function ClassicUpdatesScreen(model: UpdatesPresentationProps) {
           </View>
         </ScrollView>
         {model.enabled ? (
-          <View className="px-[18px] pb-[var(--updates-bottom)] pt-2">
+          <View className="px-[22px] pb-[var(--updates-bottom)] pt-2">
             <ActionButton
               disabled={
                 !(model.canCheck || model.canDownload || model.canRestart)

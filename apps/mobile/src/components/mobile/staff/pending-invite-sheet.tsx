@@ -116,7 +116,7 @@ function SheetOption({
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       className={cn(
-        "min-h-14 flex-row gap-3 px-5 py-3",
+        "min-h-14 flex-row gap-3 mx-[22px] py-3 border-t border-border active:bg-accent",
         largeText ? "items-start" : "items-center",
       )}
       disabled={disabled}
@@ -125,7 +125,7 @@ function SheetOption({
     >
       <Icon
         className={cn(
-          "size-[20px]",
+          "size-[24px]",
           destructive ? "text-destructive" : "text-foreground",
         )}
         name={icon}
@@ -172,20 +172,20 @@ export function PendingInviteSheet({
       <BottomSheetScrollView showsVerticalScrollIndicator={false}>
         {row ? (
           <View className="gap-1 pb-8">
-            <View className="gap-1 px-5 pb-3">
-              <Text className="text-xl font-extrabold text-foreground">
+            <View className="gap-1 px-[22px] pb-3">
+              <Text className="text-[21px] font-bold tracking-[-1px] [-rn-line-height:26] text-foreground">
                 {actions.confirmCancel
                   ? `Cancel ${row.name}’s invite?`
                   : row.name}
               </Text>
-              <Text className="text-sm [-rn-line-height:22] text-muted-foreground">
+              <Text className="text-sm [-rn-line-height:20] text-muted-foreground">
                 {actions.confirmCancel
                   ? "The invite link stops working. You can invite them again later."
                   : [row.phone, row.inviteEmail].filter(Boolean).join(" · ")}
               </Text>
             </View>
             {actions.error ? (
-              <View className="px-5 pb-2">
+              <View className="px-[22px] pb-2">
                 <StatusBanner
                   icon="TriangleAlert"
                   message={actions.error}

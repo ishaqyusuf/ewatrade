@@ -14,7 +14,7 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import * as Crypto from "expo-crypto"
 import { useRouter } from "expo-router"
 import { useState } from "react"
-import { ScrollView } from "react-native"
+import { ScrollView } from "react-native-css/components/ScrollView"
 import { overviewRow } from "../product-reviews/product-reviews-model"
 import { useReviewOverview } from "../product-reviews/use-product-reviews"
 import { PublishStoreSheet, usePublishStoreSheet } from "./publish-store-sheet"
@@ -53,8 +53,10 @@ export function OnlineStoreContent() {
     return offline ? (
       <Notice text="Connect to the internet to see your online store." />
     ) : query.isError ? (
-      <View className="gap-3 px-[18px] pt-4">
-        <Notice text="Couldn’t load your online store." />
+      <View className="gap-3 px-[22px] pt-4">
+        <Text className="text-base text-muted-foreground">
+          Couldn’t load your online store.
+        </Text>
         <AuthMethodButton
           label="Try again"
           onPress={() => void query.refetch()}
@@ -119,15 +121,15 @@ export function OnlineStoreContent() {
   return (
     <>
       <ScrollView
-        contentContainerClassName="px-[18px] pb-10 pt-2"
+        contentContainerClassName="px-[22px] pb-10 pt-2"
         testID="online-store-screen"
       >
-        <View className="mt-2 gap-4 rounded-[20px] bg-card p-4 shadow-sm">
-          <View className="flex-row items-start gap-3">
-            <View className="min-w-0 flex-1 gap-1">
+        <View className="gap-4">
+          <View className="flex-row flex-wrap items-start gap-3">
+            <View className="min-w-[160px] flex-1 gap-2">
               <Text
                 accessibilityRole="header"
-                className="text-lg font-extrabold [-rn-line-height:26] text-foreground"
+                className="text-[30px] font-bold tracking-[-1.5px] [-rn-line-height:36] text-foreground"
               >
                 {copy.title}
               </Text>
@@ -144,7 +146,7 @@ export function OnlineStoreContent() {
 
           {status.nextAction === "set_up" ? (
             <View className="gap-3">
-              <Text className="text-sm [-rn-line-height:20] text-foreground">
+              <Text className="text-base [-rn-line-height:22] text-foreground">
                 We’ll start your store with a clean design that uses your items,
                 business name and contact details. Nothing is public until you
                 publish.
@@ -175,7 +177,7 @@ export function OnlineStoreContent() {
           ) : null}
 
           {status.nextAction === "unpause" ? (
-            <Text className="text-sm [-rn-line-height:20] text-foreground">
+            <Text className="text-base [-rn-line-height:22] text-foreground">
               Turn this store back on in Settings → Stores on the web dashboard.
             </Text>
           ) : null}
@@ -298,7 +300,7 @@ function ReviewsRow({
 
 function Notice({ text }: { text: string }) {
   return (
-    <Text className="px-[18px] pt-6 text-sm text-muted-foreground">{text}</Text>
+    <Text className="px-[22px] pt-6 text-sm text-muted-foreground">{text}</Text>
   )
 }
 

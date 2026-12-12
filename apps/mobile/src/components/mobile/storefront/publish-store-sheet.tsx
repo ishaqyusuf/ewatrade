@@ -35,10 +35,10 @@ export function PublishStoreSheet({
       }}
     >
       <BottomSheetView
-        style={{ gap: 12, paddingBottom: 24, paddingHorizontal: 20 }}
+        style={{ gap: 16, paddingBottom: 24, paddingHorizontal: 22 }}
         testID="publish-store-sheet"
       >
-        <Text className="text-sm [-rn-line-height:20] text-muted-foreground">
+        <Text className="text-base [-rn-line-height:22] text-muted-foreground">
           {changes
             ? "Customers will see your saved design straight away."
             : "Customers can visit your store as soon as it’s published."}

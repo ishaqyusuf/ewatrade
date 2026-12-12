@@ -5,8 +5,8 @@ import { View } from "@/components/ui/view"
 import { cn } from "@/lib/utils"
 import { ActionButton } from "../../action-button"
 import { EmptyState } from "../../empty-state"
-import { HeroCard } from "../../green-till/hero-card"
-import { RecordRow, RowDivider, StatusPill } from "../../green-till/kit"
+import { RecordRow, StatusPill } from "../../green-till/kit"
+import { SettingsScreen } from "../../settings-screen"
 import type { StaffRow } from "../../staff/staff-model"
 
 export function ClassicStaffHeader({
@@ -24,7 +24,7 @@ export function ClassicStaffHeader({
 }: {
   activeCount?: number
   pendingCount?: number
-  /** At the limit the hero button becomes See plans. */
+  /** At the limit the primary action becomes See plans. */
   onSeePlans?: () => void
   used?: number
   /** `null` means the plan has no staff limit. */
@@ -42,15 +42,15 @@ export function ClassicStaffHeader({
     ...(pendingCount ? [`${pendingCount} waiting to accept`] : []),
   ].join(" · ")
   return (
-    <HeroCard
+    <SettingsScreen
       label={
         used === undefined
           ? "Your team"
           : `${planName ?? "Your plan"} · staff places`
       }
-      amount={
+      title={
         loading
-          ? undefined
+          ? ""
           : used === undefined || limit === undefined
             ? `${activeCount + pendingCount} staff`
             : limit === null
@@ -62,11 +62,6 @@ export function ClassicStaffHeader({
           ? `${team} · as of ${new Date(updatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`
           : team
       }
-      progress={
-        used !== undefined && typeof limit === "number" && limit > 0
-          ? { done: used, total: limit }
-          : undefined
-      }
       pill={
         offline
           ? { label: "Offline", tone: "offline" }
@@ -75,48 +70,54 @@ export function ClassicStaffHeader({
             : undefined
       }
     >
-      {loading ? <Skeleton className="mt-4 h-10 w-full" /> : null}
-      {full && onSeePlans ? (
-        <View className="mt-4">
-          <ActionButton tone="cream" icon="Sparkles" onPress={onSeePlans}>
-            See plans for more places
-          </ActionButton>
-        </View>
-      ) : onInvite ? (
-        <View className="mt-4">
-          <ActionButton
-            tone="cream"
-            icon="UserPlus"
-            onPress={onInvite}
-            disabled={inviteDisabled}
-          >
-            Invite sales rep
-          </ActionButton>
+      {loading ? <Skeleton className="h-9 w-2/3 rounded-lg" /> : null}
+      {used !== undefined && typeof limit === "number" && limit > 0 ? (
+        <View
+          accessibilityRole="progressbar"
+          accessibilityLabel="Staff places used"
+          accessibilityValue={{
+            min: 0,
+            max: limit,
+            now: Math.min(used, limit),
+            text: `${used} of ${limit} used`,
+          }}
+          className="h-1.5 overflow-hidden rounded-full bg-muted"
+        >
+          <View
+            className="h-full rounded-full bg-primary"
+            style={{ width: `${Math.min(100, (100 * used) / limit)}%` }}
+          />
         </View>
       ) : null}
-    </HeroCard>
+      {full && onSeePlans ? (
+        <ActionButton icon="Sparkles" onPress={onSeePlans}>
+          See plans for more places
+        </ActionButton>
+      ) : onInvite ? (
+        <ActionButton
+          icon="UserPlus"
+          onPress={onInvite}
+          disabled={inviteDisabled}
+        >
+          Invite sales rep
+        </ActionButton>
+      ) : null}
+    </SettingsScreen>
   )
 }
 export function ClassicStaffRow({
   staff,
   onPress,
-  first = true,
   last = true,
 }: {
   staff: StaffRow
   onPress?: () => void
-  /** Rows of one group share a card: first rounds the top, last the bottom. */
+  /** Group boundaries supplied by the directory. */
   first?: boolean
   last?: boolean
 }) {
   return (
-    <View
-      className={cn(
-        "overflow-hidden bg-card px-3.5",
-        first && "rounded-t-[20px]",
-        last && "rounded-b-[20px]",
-      )}
-    >
+    <View>
       <RecordRow
         stackDetails
         onPress={onPress}
@@ -145,7 +146,7 @@ export function ClassicStaffRow({
         }
       />
       {staff.whatsapp ? <WhatsAppDeliveryChip state={staff.whatsapp} /> : null}
-      {last ? null : <RowDivider />}
+      {last ? null : <View className="ml-14 h-px bg-border" />}
     </View>
   )
 }
@@ -157,22 +158,17 @@ function WhatsAppDeliveryChip({
   const failed = state === "failed"
   return (
     <View className="flex-row pb-3 pl-14">
-      <View
-        className={cn(
-          "flex-row items-center gap-1.5 rounded-full px-2.5 py-1",
-          failed ? "bg-destructive/10" : "bg-primary/10",
-        )}
-      >
+      <View className="flex-row items-center gap-1">
         <Icon
           className={cn(
-            "size-[13px]",
+            "size-[17px]",
             failed ? "text-destructive" : "text-primary",
           )}
           name={failed ? "TriangleAlert" : state === "sent" ? "Check" : "Clock"}
         />
         <Text
           className={cn(
-            "text-xs font-semibold",
+            "text-sm font-medium",
             failed ? "text-destructive" : "text-foreground",
           )}
         >

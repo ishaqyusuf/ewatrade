@@ -8,7 +8,7 @@ import { StatusBanner } from "@/components/mobile/status-banner"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 
-/** 03 Market Preview: finish a staff profile after accepting an invitation. */
+/** Finish a staff profile after accepting an invitation. */
 export function ClassicStaffOnboardingScreen(
   props: StaffOnboardingPresentationProps,
 ) {
@@ -50,7 +50,7 @@ export function ClassicStaffOnboardingScreen(
           />
         ) : null}
       </View>
-      <View className="gap-3.5">
+      <View className="gap-4">
         <ActionButton
           disabled={!props.canSubmit || props.isSubmitting}
           isLoading={props.isSubmitting}
@@ -60,7 +60,7 @@ export function ClassicStaffOnboardingScreen(
         >
           Start selling
         </ActionButton>
-        <Text className="text-center text-xs [-rn-line-height:22] text-muted-foreground">
+        <Text className="text-center text-sm [-rn-line-height:20] text-muted-foreground">
           Your access stays tied to your own email.
         </Text>
       </View>

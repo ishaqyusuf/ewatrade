@@ -52,18 +52,18 @@ export function AccountPhoneScreen() {
     cooldown === 0
   const error = request.error?.message ?? verify.error?.message
   return (
-    <MobileScreen contentClassName="gap-5 px-[18px] py-2">
+    <MobileScreen contentClassName="gap-4 px-[22px] py-2">
       <QuietHeader
         backLabel="Account"
         onBack={() => router.back()}
         title="Phone sign-in"
       />
-      <Text className="text-base leading-6 text-foreground">
+      <Text className="text-base [-rn-line-height:22] text-foreground">
         Verify the phone number on your account once. Afterward, sign in using
         your phone number and a WhatsApp code.
       </Text>
       {status.data?.phone ? (
-        <Text className="text-lg font-semibold text-foreground">
+        <Text className="text-[21px] font-bold tracking-[-1px] [-rn-line-height:26] text-foreground">
           {status.data.phone}
         </Text>
       ) : null}
@@ -109,7 +109,7 @@ export function AccountPhoneScreen() {
           </ActionButton>
           {request.isSuccess ? (
             <>
-              <Text className="text-sm leading-6 text-muted-foreground">
+              <Text className="text-sm [-rn-line-height:20] text-muted-foreground">
                 {request.data.devCode
                   ? `Local test code: ${request.data.devCode}. No WhatsApp message was sent.`
                   : "Enter the code sent to your WhatsApp. It expires in five minutes."}

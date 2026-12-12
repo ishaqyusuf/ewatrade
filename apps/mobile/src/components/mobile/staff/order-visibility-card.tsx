@@ -1,8 +1,8 @@
 import { ActionButton } from "@/components/mobile/action-button"
-import { NudgeCard } from "@/components/mobile/nudge-card"
 import { Modal, useModal } from "@/components/ui/modal"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
+import { View } from "@/components/ui/view"
 import { useOrderVisibility } from "@/hooks/use-order-visibility"
 import { BottomSheetView } from "@gorhom/bottom-sheet"
 import { NudgeCard as TillNudgeCard } from "../green-till/kit"
@@ -24,11 +24,9 @@ export function OrderVisibilityCard({ review = false }: { review?: boolean }) {
     (choice) => choice.value === vm.query.data?.salesRepOrderVisibility,
   )?.label
   const keep = () => vm.update.mutate({ storeId: vm.storeId })
-  // Green Till: one row with the current rule and a Change link.
-  const tillRow = !review
   return (
     <>
-      {tillRow ? (
+      {!review ? (
         <TillNudgeCard
           icon="Eye"
           tint="sky"
@@ -54,9 +52,13 @@ export function OrderVisibilityCard({ review = false }: { review?: boolean }) {
           }
         />
       ) : (
-        <NudgeCard
-          title={review ? "Choose what your sales reps can see" : "Staff rules"}
-        >
+        <View className="mx-[22px] gap-3 border-y border-border py-4">
+          <Text
+            accessibilityRole="header"
+            className="text-[21px] font-bold tracking-[-1px] [-rn-line-height:26] text-foreground"
+          >
+            Choose what your sales reps can see
+          </Text>
           <Text className="text-sm text-muted-foreground">
             {vm.query.data?.name} · What sales reps can see
           </Text>
@@ -100,7 +102,7 @@ export function OrderVisibilityCard({ review = false }: { review?: boolean }) {
               {vm.update.error.message}
             </Text>
           ) : null}
-        </NudgeCard>
+        </View>
       )}
       <Modal
         ref={modal.ref}
@@ -108,7 +110,7 @@ export function OrderVisibilityCard({ review = false }: { review?: boolean }) {
         enableDynamicSizing
         maxDynamicContentSize={360}
       >
-        <BottomSheetView className="gap-2 px-5 pb-6">
+        <BottomSheetView className="gap-2 px-[22px] pb-6">
           {choices.map((choice) => (
             <Pressable
               key={choice.value}
@@ -116,10 +118,10 @@ export function OrderVisibilityCard({ review = false }: { review?: boolean }) {
               accessibilityState={{
                 checked:
                   choice.value === vm.query.data?.salesRepOrderVisibility,
-                disabled: vm.update.isPending,
+                disabled: vm.update.isPending || vm.isOffline,
               }}
               disabled={vm.update.isPending || vm.isOffline}
-              className="min-h-14 justify-center rounded-xl border border-border px-4 active:bg-accent"
+              className="min-h-[52px] justify-center border-b border-border py-3 active:bg-accent"
               onPress={() =>
                 vm.update.mutate(
                   { storeId: vm.storeId, visibility: choice.value },

@@ -132,8 +132,8 @@ export const StaffInvitationSheet = forwardRef<
         disableScrollOnKeyboardHide
         keyboardShouldPersistTaps="handled"
       >
-        <View className="gap-4 px-5 pt-1">
-          <Text className="text-sm [-rn-line-height:22] text-muted-foreground">
+        <View className="gap-4 px-[22px] pt-1">
+          <Text className="text-sm [-rn-line-height:20] text-muted-foreground">
             An account of their own, with Sales rep access to orders and stock
             work.
           </Text>
@@ -174,7 +174,7 @@ export const StaffInvitationSheet = forwardRef<
           />
           {whatsappEnabled ? (
             <View className="gap-2">
-              <Text className="text-xs font-bold text-foreground">
+              <Text className="text-sm font-bold text-foreground">
                 Invite by
               </Text>
               <View
@@ -191,12 +191,12 @@ export const StaffInvitationSheet = forwardRef<
                     }}
                     disabled={locked}
                     onPress={() => onChange({ ...draft, channel: item.value })}
-                    className={`min-h-11 flex-row items-center justify-center gap-1.5 rounded-full border px-3.5 ${draft.channel === item.value ? "border-primary bg-primary/10" : "border-border bg-card"}`}
+                    className={`min-h-12 flex-row items-center justify-center gap-1.5 rounded-full border px-3.5 ${draft.channel === item.value ? "border-primary bg-accent" : "border-border bg-background"}`}
                   >
                     {item.value === "whatsapp" ? (
                       <WhatsAppMark size={16} />
                     ) : null}
-                    <Text className="text-xs font-semibold text-foreground">
+                    <Text className="text-sm font-semibold text-foreground">
                       {item.label}
                     </Text>
                   </Pressable>
@@ -252,7 +252,7 @@ export const StaffInvitationSheet = forwardRef<
             value={draft.name}
             onChangeText={(name) => onChange({ ...draft, name })}
           />
-          <Text className="pb-5 text-xs [-rn-line-height:22] text-muted-foreground">
+          <Text className="pb-5 text-sm [-rn-line-height:20] text-muted-foreground">
             {quotaMessage}
           </Text>
         </View>

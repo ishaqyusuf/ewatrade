@@ -3,7 +3,6 @@ import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useAuthContext } from "@/hooks/use-auth"
-import { cn } from "@/lib/utils"
 import { useState } from "react"
 import { Linking, Share } from "react-native"
 import { displayUrl } from "./storefront-status"
@@ -35,32 +34,27 @@ function CircleButton({
   icon,
   label,
   onPress,
-  tone = "muted",
 }: {
   icon: IconKeys
   label: string
   onPress: () => void
-  tone?: "card" | "muted"
 }) {
   return (
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
-      className={cn(
-        "size-11 items-center justify-center rounded-full",
-        tone === "card" ? "bg-card" : "bg-muted",
-      )}
+      className="size-12 items-center justify-center rounded-full bg-muted active:bg-accent"
       haptic
       onPress={onPress}
     >
-      <Icon className="size-[18px] text-foreground" name={icon} />
+      <Icon className="size-[24px] text-primary" name={icon} />
     </Pressable>
   )
 }
 
 function Problem({ text }: { text: string | null }) {
   return text ? (
-    <Text accessibilityRole="alert" className="text-xs text-destructive">
+    <Text accessibilityRole="alert" className="text-sm text-destructive">
       {text}
     </Text>
   ) : null
@@ -89,24 +83,18 @@ export function StoreAddressRow({ url }: { url: string }) {
   const link = useStoreLink(url)
   return (
     <View className="gap-1.5">
-      <View className="min-h-[52px] flex-row items-center gap-2 rounded-2xl bg-muted py-1.5 pl-3.5 pr-1.5">
+      <View className="min-h-[52px] flex-row items-center gap-2 border-y border-border py-2">
         <Text
-          className="min-w-0 flex-1 text-sm font-bold [-rn-line-height:20] text-foreground"
+          className="min-w-0 flex-1 text-base font-semibold [-rn-line-height:22] text-foreground"
           numberOfLines={2}
         >
           {displayUrl(url)}
         </Text>
-        <CircleButton
-          icon="Eye"
-          label="Open your store"
-          onPress={link.open}
-          tone="card"
-        />
+        <CircleButton icon="Eye" label="Open your store" onPress={link.open} />
         <CircleButton
           icon="Share"
           label="Share store link"
           onPress={link.share}
-          tone="card"
         />
       </View>
       <Problem text={link.problem} />

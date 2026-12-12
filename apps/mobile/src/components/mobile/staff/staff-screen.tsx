@@ -149,7 +149,7 @@ export function StaffInviteContent({ onComplete }: StaffInviteProps) {
         >
           <FlatList
             className="flex-1"
-            contentContainerClassName="grow px-[18px] pb-[var(--staff-list-bottom)]"
+            contentContainerClassName="grow px-[22px] pb-[var(--staff-list-bottom)]"
             data={ordered}
             keyExtractor={(row) => row.id}
             showsVerticalScrollIndicator={false}
@@ -192,7 +192,7 @@ export function StaffInviteContent({ onComplete }: StaffInviteProps) {
                   />
                 ) : null}
                 <OrderVisibilityCard />
-                <View className="gap-3 px-4">
+                <View className="gap-3">
                   {invitation.notice ? (
                     <StatusBanner icon="Check" message={invitation.notice} />
                   ) : null}
@@ -237,7 +237,7 @@ export function StaffInviteContent({ onComplete }: StaffInviteProps) {
                   {vm.searchPending ? (
                     <Text
                       accessibilityLiveRegion="polite"
-                      className="text-xs text-muted-foreground"
+                      className="text-sm text-muted-foreground"
                     >
                       Updating directory…
                     </Text>
@@ -290,7 +290,7 @@ export function StaffInviteContent({ onComplete }: StaffInviteProps) {
                           : item.statusLabel
                       }
                       trailing={
-                        <Text className="text-xs font-bold text-muted-foreground">
+                        <Text className="text-sm font-semibold text-muted-foreground">
                           {
                             ordered.filter(
                               (row) => row.statusLabel === item.statusLabel,

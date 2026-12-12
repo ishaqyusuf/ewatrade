@@ -6,9 +6,9 @@ import type {
   WorkspaceHeaderProps,
   WorkspaceRowProps,
 } from "../../business-switch/business-switch-view"
+import { StatusPill } from "../../green-till/kit"
 import { SecondaryOperationalRow } from "../../secondary-operations"
 import { SettingsScreen } from "../../settings-screen"
-import { StatusBadge } from "../../status-badge"
 
 export function ClassicWorkspaceHeader({
   count,
@@ -30,12 +30,9 @@ export function ClassicWorkspaceRow({
 }: WorkspaceRowProps) {
   const row = getBusinessSwitchRowPresentation(business, currentBusinessId)
   return (
-    // Unpadded clipped card: the row owns its padding, so the selected tint
-    // fills the card to its rounded edges; each row is its own card, so no
-    // divider line on top.
-    <View className="overflow-hidden rounded-[20px] bg-card">
+    <View className="border-b border-border">
       <SecondaryOperationalRow
-        className="border-t-0 px-4"
+        className="border-t-0 py-3"
         title={business.name}
         detail={row.detail}
         metadata={row.metadata}
@@ -44,13 +41,10 @@ export function ClassicWorkspaceRow({
           business.logoMarkPath ? (
             <BusinessLogoMark
               path={business.logoMarkPath}
-              size={36}
+              size={40}
               fallback={
-                <View className="h-9 w-9 items-center justify-center rounded-full bg-muted">
-                  <Icon
-                    className="size-sm text-muted-foreground"
-                    name="Building2"
-                  />
+                <View className="size-10 items-center justify-center rounded-full bg-muted">
+                  <Icon className="size-[24px] text-primary" name="Building2" />
                 </View>
               }
             />
@@ -60,10 +54,10 @@ export function ClassicWorkspaceRow({
         disabled={disabled}
         onPress={row.canActivate ? onPress : undefined}
         trailing={
-          <StatusBadge
+          <StatusPill
             icon={row.selected ? "CircleCheck" : "Building2"}
             label={busy ? "Checking…" : row.badgeLabel}
-            tone={row.selected ? "primary" : "muted"}
+            tone={row.selected ? "info" : "muted"}
           />
         }
       />

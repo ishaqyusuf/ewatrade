@@ -7,7 +7,7 @@ import type { AutoUpdatePresentationProps } from "@/components/mobile/updates/up
 import { Icon } from "@/components/ui/icon"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
-import { useColors, useColorScheme } from "@/hooks/use-color"
+import { useColorScheme, useColors } from "@/hooks/use-color"
 import { StatusBar } from "expo-status-bar"
 import { VariableContextProvider } from "nativewind"
 import { ScrollView } from "react-native-css/components/ScrollView"
@@ -31,29 +31,29 @@ export function ClassicAutoUpdateScreen(model: AutoUpdatePresentationProps) {
         />
         <ScrollView
           className="flex-1"
-          contentContainerClassName="grow items-center justify-center gap-7 px-7 pt-[var(--auto-top)] pb-[var(--auto-bottom)]"
+          contentContainerClassName="grow items-center justify-center gap-6 px-[22px] pt-[var(--auto-top)] pb-[var(--auto-bottom)]"
         >
-          <View className="size-[68px] items-center justify-center rounded-full bg-primary/10">
+          <View className="size-16 items-center justify-center rounded-full bg-accent">
             <Icon
               name={model.failed ? "AlertCircle" : "Download"}
-              className="size-xl text-primary"
+              className="size-[28px] text-primary"
             />
           </View>
           <View className="gap-3" accessibilityLiveRegion="polite">
             <Text
               accessibilityRole="header"
-              className="text-center text-3xl font-extrabold text-foreground"
+              className="text-center text-[30px] font-bold tracking-[-1.5px] [-rn-line-height:36] text-foreground"
             >
               {model.title}
             </Text>
-            <Text className="text-center text-base text-muted-foreground [-rn-line-height:24]">
+            <Text className="text-center text-base text-muted-foreground [-rn-line-height:22]">
               {model.message}
             </Text>
           </View>
           {model.failed ? (
             <ActionButton onPress={model.onContinue}>Continue</ActionButton>
           ) : (
-            <View className="w-full gap-5">
+            <View className="w-full gap-4 border-y border-border py-4">
               {model.downloading ? (
                 <UpdatesProgress progress={model.progress} />
               ) : null}

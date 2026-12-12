@@ -6,11 +6,8 @@ import { isLocalSessionToken } from "@/lib/session-store"
 import { useTRPC } from "@/trpc/client"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "expo-router"
-import {
-  QuietGroup,
-  QuietHeader,
-  QuietRow,
-} from "./account-privacy/quiet-settings"
+import { QuietHeader, QuietRow } from "./account-privacy/quiet-settings"
+import { ListCard, SectionHeader } from "./green-till/kit"
 import { MobileScreen } from "./screen"
 import { StatusBanner } from "./status-banner"
 
@@ -40,7 +37,7 @@ export function AccountPrivacyScreen() {
   const statusError = request.error ?? deletionIntake.error
   const name = profile?.name || "Your account"
   return (
-    <MobileScreen contentClassName="gap-6 px-[18px] py-2">
+    <MobileScreen contentClassName="gap-0 px-[22px] py-2">
       <QuietHeader
         backLabel="Back"
         onBack={() => router.back()}
@@ -59,11 +56,11 @@ export function AccountPrivacyScreen() {
           }}
         />
       ) : null}
-      <QuietGroup>
+      <View className="mt-4">
         <QuietRow
           leading={
-            <View className="size-10 items-center justify-center rounded-full bg-tint-lilac">
-              <Text className="text-sm font-extrabold text-tint-lilac-foreground">
+            <View className="size-10 items-center justify-center rounded-full bg-accent">
+              <Text className="text-sm font-semibold text-primary">
                 {initialsOf(name)}
               </Text>
             </View>
@@ -72,31 +69,37 @@ export function AccountPrivacyScreen() {
           sub={profile?.email || "Signed-in account"}
           value={profile?.role ? getMobileRoleLabel(profile.role) : undefined}
         />
-      </QuietGroup>
-      <QuietGroup title="Connected">
-        <QuietRow
-          icon="WhatsApp"
-          title="Assistant on WhatsApp"
-          onPress={() => router.push("/assistant-whatsapp")}
-        />
-        {token && !isLocalSessionToken(token) && !token.startsWith("qas_") ? (
+      </View>
+      <View>
+        <SectionHeader title="Connected" />
+        <ListCard>
           <QuietRow
-            icon="FileText"
-            title="Your assistant data"
-            sub="Download private chats and retained files"
-            onPress={() => router.push("/assistant-data")}
+            icon="WhatsApp"
+            title="Assistant on WhatsApp"
+            onPress={() => router.push("/assistant-whatsapp")}
           />
-        ) : null}
-      </QuietGroup>
-      <QuietGroup title="Sign-in">
-        <QuietRow
-          icon="Phone"
-          title="Phone sign-in"
-          sub="Verify your phone for WhatsApp codes"
-          onPress={() => router.push("/account-phone")}
-        />
-      </QuietGroup>
-      <QuietGroup footer={LEAVE_BUSINESS_NOTE}>
+          {token && !isLocalSessionToken(token) && !token.startsWith("qas_") ? (
+            <QuietRow
+              icon="FileText"
+              title="Your assistant data"
+              sub="Download private chats and retained files"
+              onPress={() => router.push("/assistant-data")}
+            />
+          ) : null}
+        </ListCard>
+      </View>
+      <View>
+        <SectionHeader title="Sign-in" />
+        <ListCard>
+          <QuietRow
+            icon="Phone"
+            title="Phone sign-in"
+            sub="Verify your phone for WhatsApp codes"
+            onPress={() => router.push("/account-phone")}
+          />
+        </ListCard>
+      </View>
+      <View className="mt-6 gap-2 border-t border-border">
         {request.data ? (
           <QuietRow
             icon="Clock"
@@ -112,7 +115,10 @@ export function AccountPrivacyScreen() {
             onPress={() => router.push("/account-privacy-delete")}
           />
         )}
-      </QuietGroup>
+        <Text className="text-sm [-rn-line-height:20] text-muted-foreground">
+          {LEAVE_BUSINESS_NOTE}
+        </Text>
+      </View>
     </MobileScreen>
   )
 }

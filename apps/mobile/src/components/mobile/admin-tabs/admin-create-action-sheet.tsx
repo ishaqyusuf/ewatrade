@@ -1,12 +1,10 @@
-import { RowDivider } from "@/components/mobile/green-till/kit"
-import { StatusBadge } from "@/components/mobile/status-badge"
+import { ListCard, StatusPill } from "@/components/mobile/green-till/kit"
 import { Icon } from "@/components/ui/icon"
 import { Modal, type useModal } from "@/components/ui/modal"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useAuthContext } from "@/hooks/use-auth"
-import { useColorScheme } from "@/hooks/use-color"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet"
 import { useRouter } from "expo-router"
@@ -15,7 +13,6 @@ import {
   type AdminCreateAction,
   buildAdminCreateActions,
 } from "@/lib/admin-create-actions"
-import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
 import { cn } from "@/lib/utils"
 import type { MobileWorkspaceFeatureAvailability } from "@/lib/workspace-feature-availability"
 
@@ -58,21 +55,6 @@ export function AdminCreateActionSheet({
   )
 }
 
-const CATALOG_TINTS = {
-  Goods: {
-    chip: "bg-tint-mint-foreground/15",
-    tint: "mint",
-    fg: "text-tint-mint-foreground",
-    surface: "bg-tint-mint",
-  },
-  Services: {
-    chip: "bg-tint-sky-foreground/15",
-    tint: "sky",
-    fg: "text-tint-sky-foreground",
-    surface: "bg-tint-sky",
-  },
-} as const
-
 export function AdminCreateActionContent({
   actions,
   onActionPress,
@@ -80,120 +62,36 @@ export function AdminCreateActionContent({
   actions: AdminCreateAction[]
   onActionPress: (action: AdminCreateAction) => void
 }) {
-  const largeTextLayout = useLargeTextLayout()
-  const catalog = actions.filter((action) => action.emphasis === "catalog")
-  const others = actions.filter((action) => action.emphasis !== "catalog")
   return (
-    <View className="gap-3 px-4 pb-5">
+    <View className="gap-3 px-[22px] pb-6">
       <Text
         accessibilityRole="header"
-        className="px-1 pb-1 text-xl font-extrabold tracking-tight [-rn-line-height:28] text-foreground"
+        className="text-[21px] font-bold tracking-[-1px] [-rn-line-height:26] text-foreground"
       >
         What are you adding?
       </Text>
-      {catalog.length ? (
-        <View className={largeTextLayout ? "gap-3" : "flex-row gap-3"}>
-          {catalog.map((action) => (
-            <CatalogTile
-              action={action}
-              key={action.label}
-              onPress={() => onActionPress(action)}
-            />
-          ))}
-        </View>
-      ) : null}
-      {others.length ? (
-        <View className="overflow-hidden rounded-[20px] bg-background">
-          {others.map((action, index) => (
-            <CreateRow
-              action={action}
-              divider={index > 0}
-              key={action.label}
-              onPress={() => onActionPress(action)}
-            />
-          ))}
-        </View>
-      ) : null}
-    </View>
-  )
-}
-
-function CatalogTile({
-  action,
-  onPress,
-}: {
-  action: AdminCreateAction
-  onPress: () => void
-}) {
-  const largeTextLayout = useLargeTextLayout()
-  const { colorScheme } = useColorScheme()
-  const tint =
-    CATALOG_TINTS[action.label as keyof typeof CATALOG_TINTS] ??
-    CATALOG_TINTS.Goods
-  return (
-    <Pressable
-      accessibilityHint={action.detail}
-      accessibilityLabel={action.label}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: action.disabled }}
-      className={cn(
-        "min-h-[132px] gap-4 rounded-[20px] p-4",
-        largeTextLayout ? "w-full" : "flex-1",
-        tint.surface,
-        action.disabled && "opacity-60",
-      )}
-      disabled={action.disabled}
-      haptic
-      onPress={onPress}
-    >
-      <View className="flex-row items-start justify-between gap-2">
-        <View
-          className={cn(
-            "size-11 items-center justify-center rounded-2xl",
-            tint.chip,
-          )}
-        >
-          {/* Icon takes its colour as a prop; tint text classes don't reach it. */}
-          <Icon
-            className="size-[22px]"
-            color={GREEN_TILL_THEME[colorScheme][`${tint.tint}Foreground`]}
-            name={action.icon}
+      <ListCard>
+        {actions.map((action) => (
+          <CreateRow
+            key={action.label}
+            action={action}
+            onPress={() => onActionPress(action)}
           />
-        </View>
-        {action.disabled && action.statusLabel ? (
-          <StatusBadge label={action.statusLabel} tone="warning" />
-        ) : null}
-      </View>
-      <View className="gap-0.5">
-        <Text
-          className={cn(
-            "text-lg font-extrabold tracking-tight [-rn-line-height:24]",
-            tint.fg,
-          )}
-        >
-          {action.label}
-        </Text>
-        <Text
-          className={cn("text-xs [-rn-line-height:18] opacity-80", tint.fg)}
-        >
-          {action.detail}
-        </Text>
-      </View>
-    </Pressable>
+        ))}
+      </ListCard>
+    </View>
   )
 }
 
 function CreateRow({
   action,
-  divider,
   onPress,
 }: {
   action: AdminCreateAction
-  divider: boolean
   onPress: () => void
 }) {
   const largeTextLayout = useLargeTextLayout()
-  const locked = action.disabled && action.statusLabel
+  const locked = action.disabled ? action.statusLabel : undefined
   return (
     <Pressable
       accessibilityHint={action.detail}
@@ -201,7 +99,7 @@ function CreateRow({
       accessibilityRole="button"
       accessibilityState={{ disabled: action.disabled }}
       className={cn(
-        "min-h-16 flex-row gap-3 px-3.5 py-3",
+        "min-h-[68px] flex-row gap-3 py-3 active:bg-accent",
         largeTextLayout ? "items-start" : "items-center",
         action.disabled && !action.statusLabel && "opacity-50",
       )}
@@ -209,16 +107,15 @@ function CreateRow({
       haptic
       onPress={onPress}
     >
-      {divider ? <RowDivider position="top" /> : null}
       <View
         className={cn(
-          "size-10 items-center justify-center rounded-xl bg-card",
+          "size-10 items-center justify-center rounded-full bg-muted",
           largeTextLayout && "mt-0.5",
         )}
       >
         <Icon
           className={cn(
-            "size-[20px]",
+            "size-[24px]",
             locked ? "text-muted-foreground" : "text-primary",
           )}
           name={action.icon}
@@ -227,26 +124,27 @@ function CreateRow({
       <View className="min-w-0 flex-1 gap-0.5">
         <Text
           className={cn(
-            "text-base font-bold [-rn-line-height:22]",
+            "text-base font-semibold [-rn-line-height:22]",
             locked ? "text-muted-foreground" : "text-foreground",
           )}
         >
           {action.label}
         </Text>
-        <Text className="text-xs [-rn-line-height:18] text-muted-foreground">
+        <Text className="text-sm [-rn-line-height:20] text-muted-foreground">
           {action.detail}
         </Text>
+        {locked && largeTextLayout ? (
+          <StatusPill label={locked} tone="warn" />
+        ) : null}
       </View>
       {locked ? (
-        <StatusBadge
-          className={largeTextLayout ? "mt-1" : undefined}
-          label={action.statusLabel as string}
-          tone="warning"
-        />
+        largeTextLayout ? null : (
+          <StatusPill label={locked} tone="warn" />
+        )
       ) : (
         <Icon
           className={cn(
-            "size-[18px] text-muted-foreground",
+            "size-[17px] text-muted-foreground",
             largeTextLayout && "mt-1",
           )}
           name="ChevronRight"
