@@ -48,7 +48,7 @@ export function CatalogFreeSaleLines({
   return (
     <View className="gap-2.5">
       {catalogFreeLines.length ? (
-        <View className="overflow-hidden rounded-[20px] bg-card">
+        <View className="overflow-hidden border-b border-border">
           {catalogFreeLines.map((line, index) => (
             <View
               key={line.id}

@@ -52,7 +52,21 @@ standIn("components/mobile/commerce/commerce-model", {
 })
 standIn("components/mobile/status-banner", { StatusBanner: () => null })
 standIn("hooks/use-color", { useColors: () => ({}) })
-standIn("lib/order-attachment-upload", { orderAttachmentSource: () => null })
+standIn("lib/order-attachment-upload", {
+  ORDER_ATTACHMENT_MAX_BYTES: 1,
+  orderAttachmentSource: () => null,
+})
+standIn("lib/session-store", { getSessionGeneration: () => generation })
+standIn("components/mobile/receipts/receipt-file", {
+  deliverReceiptFile: () => {
+    throw Error("Unexpected file delivery")
+  },
+})
+mock.module("expo/fetch", () => ({
+  fetch: () => {
+    throw Error("Unexpected attachment fetch")
+  },
+}))
 standIn("lib/utils", {
   cn: (...parts: unknown[]) => parts.filter(Boolean).join(" "),
 })

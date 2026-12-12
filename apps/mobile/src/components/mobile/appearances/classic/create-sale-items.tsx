@@ -31,7 +31,7 @@ import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useBottomSearchScroll } from "@/hooks/use-bottom-search-scroll"
-import { useColorScheme, useColors } from "@/hooks/use-color"
+import { useColorScheme } from "@/hooks/use-color"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
 import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
 import { itemsScrollRestore } from "@/lib/sale-step-motion"
@@ -39,7 +39,6 @@ import { cn } from "@/lib/utils"
 import { formatMinorMoney } from "@ewatrade/utils"
 import { searchMatch } from "@ewatrade/utils/search-rank"
 import { useEffect, useRef } from "react"
-import { Text as NativeText } from "react-native"
 import type { ScrollViewProps } from "react-native"
 import { FlatList } from "react-native-css/components/FlatList"
 import {
@@ -66,7 +65,6 @@ type Entry =
       type: "choice"
       key: string
       offering: OfferingRow
-      first: boolean
       last: boolean
     }
 
@@ -164,7 +162,7 @@ export function ClassicSaleItems({
     entries.push({
       type: "label",
       key: "label:sale",
-      title: "IN THIS SALE",
+      title: "In this sale",
       count: lines.length,
       first: true,
     })
@@ -184,7 +182,7 @@ export function ClassicSaleItems({
     entries.push({
       type: "label",
       key: "label:more",
-      title: lines.length ? "MORE ITEMS" : "ALL ITEMS",
+      title: lines.length ? "More items" : "Items",
       count: choices.length,
       first: !lines.length,
     })
@@ -193,7 +191,6 @@ export function ClassicSaleItems({
         type: "choice",
         key: offering.id,
         offering,
-        first: index === 0,
         last: index === choices.length - 1,
       }),
     )
@@ -246,6 +243,30 @@ export function ClassicSaleItems({
         ListHeaderComponent={
           <View className="gap-3 pb-1">
             <SaleScanNoticeCard scan={scan} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Customer: ${selectedCustomer?.name ?? "Walk-in customer"}`}
+              accessibilityState={{ disabled: !canContinue }}
+              disabled={!canContinue}
+              onPress={proceedToCustomer}
+              className="min-h-16 flex-row items-center gap-3 py-2"
+            >
+              <View className="size-11 items-center justify-center rounded-full bg-muted">
+                <Icon
+                  name={selectedCustomer ? "User" : "ShoppingBag"}
+                  className="size-5 text-muted-foreground"
+                />
+              </View>
+              <Text className="flex-1 text-sm font-semibold text-foreground">
+                {selectedCustomer?.name ?? "Walk-in customer"}
+              </Text>
+              {canContinue ? (
+                <Icon
+                  name="ChevronRight"
+                  className="size-5 text-muted-foreground"
+                />
+              ) : null}
+            </Pressable>
             {isOffline ? (
               <StatusBanner
                 icon="Wind"
@@ -305,14 +326,14 @@ export function ClassicSaleItems({
                 className="size-[22px] text-muted-foreground"
                 name={search ? "Search" : "ReceiptText"}
               />
-              <Text className="text-center text-sm font-bold text-foreground">
+              <Text className="text-center text-base font-semibold text-foreground">
                 {choicesLoading
                   ? "Loading Catalog"
                   : search
                     ? `No items match “${productSearch.trim()}”`
                     : "Nothing to sell yet"}
               </Text>
-              <Text className="text-center text-xs text-muted-foreground">
+              <Text className="text-center text-sm text-muted-foreground">
                 {choicesLoading
                   ? "Loading available goods and services."
                   : search
@@ -332,7 +353,7 @@ export function ClassicSaleItems({
                 entry.first ? "pt-1" : "pt-[18px]",
               )}
             >
-              <Text className="text-xs font-extrabold tracking-[0.3px] text-muted-foreground">
+              <Text className="text-xl font-bold tracking-tight text-foreground">
                 {entry.title}
               </Text>
               <Text className="text-xs font-extrabold tabular-nums text-muted-foreground">
@@ -351,7 +372,6 @@ export function ClassicSaleItems({
           ) : (
             <SaleChoiceRow
               disabled={model.actionsLocked}
-              first={entry.first}
               last={entry.last}
               offering={entry.offering}
               onAdd={() => addOffering(entry.offering)}
@@ -402,13 +422,7 @@ export function ClassicSaleItems({
         >
           <ActionButton
             accessibilityLabel="Next: customer"
-            className={cn(
-              largeText
-                ? "w-full rounded-full"
-                : "min-h-[52px] w-[132px] rounded-full",
-              // Floating over the list, so a disabled Proceed stays solid.
-              !canContinue && "border border-border bg-card opacity-100",
-            )}
+            className={largeText ? "w-full" : "min-h-[52px] w-[132px]"}
             disabled={!canContinue}
             onPress={proceedToCustomer}
             testID="sale-next-step"
@@ -446,7 +460,7 @@ function SaleChoicesSkeleton() {
       <View className="gap-2 pb-2">
         <Skeleton height={14} radius={4} width={96} />
       </View>
-      <View className="rounded-[20px] bg-card px-3.5">
+      <View className="border-b border-border">
         {[0.62, 0.48, 0.7, 0.55, 0.4].map((width, index, rows) => (
           <View
             key={width}
@@ -470,19 +484,16 @@ function SaleChoicesSkeleton() {
 
 function SaleChoiceRow({
   disabled,
-  first,
   last,
   offering,
   onAdd,
 }: {
   disabled: boolean
-  first: boolean
   last: boolean
   offering: OfferingRow
   onAdd: () => void
 }) {
   const largeText = useLargeTextLayout()
-  const colors = useColors()
   const { colorScheme } = useColorScheme()
   const palette = GREEN_TILL_THEME[colorScheme]
   const tint = catalogAvatarTint(
@@ -496,13 +507,7 @@ function SaleChoiceRow({
     unitName: offering.unitName ?? offering.offeringName,
   })
   return (
-    <View
-      className={cn(
-        "bg-card px-3.5",
-        first && "rounded-t-[20px]",
-        last && "rounded-b-[20px]",
-      )}
-    >
+    <View>
       <View
         className={cn(
           "min-h-[62px] gap-2.5 py-3",
@@ -516,12 +521,12 @@ function SaleChoiceRow({
             alignItems: "center",
             backgroundColor: palette[tint],
             borderRadius: 13,
-            height: 42,
+            height: 56,
             justifyContent: "center",
-            width: 42,
+            width: 56,
           }}
         >
-          <NativeText
+          <Text
             maxFontSizeMultiplier={1.3}
             style={{
               color: palette[`${tint}Foreground`],
@@ -530,16 +535,16 @@ function SaleChoiceRow({
             }}
           >
             {Array.from(offering.itemName.trim())[0]?.toUpperCase() ?? "?"}
-          </NativeText>
+          </Text>
         </View>
         <View className="min-w-0 flex-1">
           <Text
             numberOfLines={largeText ? undefined : 1}
-            className="text-sm font-bold text-foreground"
+            className="text-base font-semibold text-foreground"
           >
             {saleOfferingTitle(offering)}
           </Text>
-          <Text className="text-xs text-muted-foreground">
+          <Text className="text-sm text-muted-foreground">
             {[
               offering.fixedPriceMinor === null
                 ? "No price"
@@ -560,7 +565,7 @@ function SaleChoiceRow({
               paddingHorizontal: 8,
             }}
           >
-            <NativeText
+            <Text
               style={{
                 color: palette.roseForeground,
                 fontSize: 16,
@@ -569,7 +574,7 @@ function SaleChoiceRow({
               }}
             >
               {offering.disabledReason}
-            </NativeText>
+            </Text>
           </View>
         ) : (
           <Pressable
@@ -578,30 +583,9 @@ function SaleChoiceRow({
             disabled={disabled}
             haptic
             onPress={onAdd}
-            style={{
-              alignItems: "center",
-              backgroundColor: colors.accent,
-              borderRadius: 11,
-              flexDirection: "row",
-              gap: 4,
-              height: 36,
-              paddingHorizontal: 14,
-            }}
+            className="size-12 items-center justify-center rounded-full bg-primary/10 active:bg-primary/20"
           >
-            <Icon
-              className="size-[15px]"
-              color={colors.accentForeground}
-              name="Plus"
-            />
-            <NativeText
-              style={{
-                color: colors.accentForeground,
-                fontSize: 16,
-                fontWeight: "800",
-              }}
-            >
-              Add
-            </NativeText>
+            <Icon className="size-5 text-primary" name="Plus" />
           </Pressable>
         )}
       </View>

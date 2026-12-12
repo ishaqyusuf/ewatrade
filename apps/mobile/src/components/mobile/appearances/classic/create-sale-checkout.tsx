@@ -1,4 +1,5 @@
 import { ActionButton } from "@/components/mobile/action-button"
+import { OrderSummary } from "@/components/mobile/appearances/classic/order-summary"
 import { BottomSearchFooter } from "@/components/mobile/bottom-search-footer"
 import { CatalogFreeSaleSummaryRows } from "@/components/mobile/create-sale/catalog-free-sale-lines"
 import { CheckoutMoneyAccountField } from "@/components/mobile/create-sale/checkout-money-account"
@@ -8,7 +9,6 @@ import {
   deliveryDateLabel,
 } from "@/components/mobile/create-sale/create-sale-model"
 import type { SaleStepViewProps } from "@/components/mobile/create-sale/create-sale-presentation"
-import { HeroCard } from "@/components/mobile/green-till/hero-card"
 import { MoneyField } from "@/components/mobile/money-field"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Icon, type IconKeys } from "@/components/ui/icon"
@@ -19,23 +19,23 @@ import { View } from "@/components/ui/view"
 import { useColorScheme, useColors } from "@/hooks/use-color"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
 import { noteFloatingScroll } from "@/lib/floating-scroll-fade"
-import { GREEN_TILL_THEME, type GreenTillTint } from "@/lib/green-till-theme"
+import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
 import { cn } from "@/lib/utils"
 import { formatMinorMoney, minorToMajorInput } from "@ewatrade/utils"
 import DateTimePicker from "@react-native-community/datetimepicker"
 import { useState } from "react"
-import { Text as NativeText, Platform } from "react-native"
+import { Platform } from "react-native"
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller"
 
 const money = (minor: number, currency: string) =>
   formatMinorMoney(minor, currency).replace(/\.00(?=\D*$)/, "")
 
 const PAYMENT_CHOICES: ReadonlyArray<
-  readonly ["paid" | "part" | "pending", string, IconKeys, GreenTillTint]
+  readonly ["paid" | "part" | "pending", string, IconKeys]
 > = [
-  ["paid", "Paid in full", "Check", "mint"],
-  ["part", "Part payment", "Wallet", "amber"],
-  ["pending", "Payment pending", "Clock", "amber"],
+  ["paid", "Paid in full", "Check"],
+  ["part", "Part payment", "Wallet"],
+  ["pending", "Payment pending", "Clock"],
 ]
 
 const METHOD_ICON: Record<string, IconKeys> = {
@@ -44,7 +44,7 @@ const METHOD_ICON: Record<string, IconKeys> = {
   pos: "CreditCard",
 }
 
-/** Step 3 of the 02 Cart & Sheet pick: pay, order, delivery, confirm. */
+/** Review the order before choosing payment and delivery. */
 export function ClassicSaleCheckout({
   model,
   actionsHeight,
@@ -102,16 +102,16 @@ export function ClassicSaleCheckout({
     <View className="flex-1">
       {/* The balance stays put while payment and order details scroll. */}
       <View className="px-4 pb-2">
-        <HeroCard
-          label={balance > 0 ? "Balance due" : "Total · paid in full"}
-          amount={money(balance > 0 ? balance : totalMinor, currencyCode)}
+        <OrderSummary
+          label="Order total"
+          amount={money(totalMinor, currencyCode)}
           pill={{
             label: isOffline ? "Will queue" : itemCount,
             tone: isOffline ? "offline" : "synced",
           }}
           sub={
             balance > 0
-              ? `Total ${money(totalMinor, currencyCode)} · received ${money(paymentSummary.receivedMinor, currencyCode)}`
+              ? `Balance due ${money(balance, currencyCode)} · received ${money(paymentSummary.receivedMinor, currencyCode)}`
               : `${methodLabel} · nothing left to collect`
           }
         />
@@ -143,9 +143,111 @@ export function ClassicSaleCheckout({
               tone="warning"
             />
           ) : null}
-          <SectionLabel>HOW ARE THEY PAYING?</SectionLabel>
-          <View className="gap-2.5">
-            {PAYMENT_CHOICES.map(([choice, label, icon, tint]) => {
+          <View className="border-b border-border py-1">
+            <View className="min-h-[58px] flex-row items-center gap-3 border-b border-border py-2.5">
+              <View
+                style={{
+                  alignItems: "center",
+                  backgroundColor: selectedCustomer
+                    ? palette.lilac
+                    : palette.sky,
+                  borderRadius: 999,
+                  height: 40,
+                  justifyContent: "center",
+                  width: 40,
+                }}
+              >
+                {selectedCustomer ? (
+                  <Text
+                    maxFontSizeMultiplier={1.3}
+                    style={{
+                      color: palette.lilacForeground,
+                      fontSize: 16,
+                      fontWeight: "800",
+                    }}
+                  >
+                    {initials}
+                  </Text>
+                ) : (
+                  <Icon
+                    className="size-[18px]"
+                    color={palette.skyForeground}
+                    name="ShoppingBag"
+                  />
+                )}
+              </View>
+              <View className="min-w-0 flex-1">
+                <Text
+                  numberOfLines={1}
+                  className="text-base font-semibold text-foreground"
+                >
+                  {selectedCustomer?.name ?? "Walk-in customer"}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  className="text-sm text-muted-foreground"
+                >
+                  {selectedCustomer
+                    ? [selectedCustomer.phone, selectedCustomer.email]
+                        .filter(Boolean)
+                        .join(" · ") || "No contact details"
+                    : "No customer attached to this sale"}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityLabel="Change customer"
+                accessibilityRole="button"
+                className="min-h-11 justify-center px-1"
+                haptic
+                onPress={() => setStep("customer")}
+              >
+                <Text className="text-xs font-extrabold text-primary">
+                  Change
+                </Text>
+              </Pressable>
+            </View>
+            <SectionLabel
+              action={{
+                label: "Edit",
+                accessibilityLabel: "Edit sale items",
+                onPress: () => setStep("items"),
+              }}
+            >
+              Items
+            </SectionLabel>
+            {selectedRows.map(
+              ({ id, offering, quantity, totalMinor: lineTotal }, index) => (
+                <View
+                  key={id}
+                  className={cn(
+                    "gap-2 py-2.5",
+                    !largeText && "flex-row items-start justify-between",
+                    index < selectedRows.length - 1 && "border-b border-border",
+                  )}
+                >
+                  <View className="min-w-0 flex-1">
+                    <Text className="text-base font-semibold text-foreground">
+                      {offering.displayName}
+                    </Text>
+                    <Text className="text-sm text-muted-foreground">
+                      {`${quantity} × ${money(offering.fixedPriceMinor ?? 0, offering.currencyCode)}`}
+                    </Text>
+                  </View>
+                  <Text className="text-sm font-extrabold tabular-nums text-foreground">
+                    {money(lineTotal ?? 0, offering.currencyCode)}
+                  </Text>
+                </View>
+              ),
+            )}
+            <CatalogFreeSaleSummaryRows
+              model={model}
+              hasRowsAbove={selectedRows.length > 0}
+            />
+          </View>
+
+          <SectionLabel>Payment</SectionLabel>
+          <View className={cn("gap-2", !largeText && "flex-row")}>
+            {PAYMENT_CHOICES.map(([choice, label, icon]) => {
               const on = paymentChoice === choice
               return (
                 <Pressable
@@ -165,73 +267,38 @@ export function ClassicSaleCheckout({
                     else if (choice === "pending" || paymentChoice === "paid")
                       setAmountReceived("")
                   }}
-                  style={{
-                    alignItems: "center",
-                    backgroundColor: colors.card,
-                    borderColor: on ? colors.primary : "transparent",
-                    borderRadius: 18,
-                    borderWidth: 2,
-                    flexDirection: "row",
-                    gap: 12,
-                    minHeight: 66,
-                    paddingHorizontal: 12,
-                    paddingVertical: 10,
-                  }}
+                  className={cn(
+                    "min-h-20 items-center justify-center gap-2 rounded-2xl border p-2",
+                    !largeText && "flex-1",
+                    on ? "border-primary bg-primary/10" : "border-border",
+                  )}
                 >
-                  <View
-                    style={{
-                      alignItems: "center",
-                      backgroundColor: palette[tint],
-                      borderRadius: 13,
-                      height: 40,
-                      justifyContent: "center",
-                      width: 40,
-                    }}
+                  <Icon
+                    name={icon}
+                    className={cn(
+                      "size-5",
+                      on ? "text-primary" : "text-foreground",
+                    )}
+                  />
+                  <Text
+                    className={cn(
+                      "text-center text-sm font-semibold",
+                      on ? "text-primary" : "text-foreground",
+                    )}
                   >
-                    <Icon
-                      className="size-[19px]"
-                      color={palette[`${tint}Foreground`]}
-                      name={icon}
-                    />
-                  </View>
-                  <View className="min-w-0 flex-1">
-                    <Text className="text-base font-bold text-foreground">
-                      {label}
-                    </Text>
-                    <Text className="text-xs text-muted-foreground">
-                      {choice === "paid"
-                        ? `Collect ${money(totalMinor, currencyCode)} now`
-                        : choice === "part"
-                          ? "Enter what they paid now"
-                          : "Record now, collect later"}
-                    </Text>
-                  </View>
-                  <View
-                    style={{
-                      alignItems: "center",
-                      borderColor: on ? colors.primary : colors.border,
-                      borderRadius: 999,
-                      borderWidth: 2,
-                      height: 22,
-                      justifyContent: "center",
-                      width: 22,
-                    }}
-                  >
-                    {on ? (
-                      <View
-                        style={{
-                          backgroundColor: colors.primary,
-                          borderRadius: 999,
-                          height: 10,
-                          width: 10,
-                        }}
-                      />
-                    ) : null}
-                  </View>
+                    {label}
+                  </Text>
                 </Pressable>
               )
             })}
           </View>
+          <Text className="text-sm text-muted-foreground">
+            {paymentChoice === "paid"
+              ? `Collect ${money(totalMinor, currencyCode)} now`
+              : paymentChoice === "part"
+                ? "Enter what they paid now"
+                : "Record now, collect later"}
+          </Text>
           {paymentChoice !== "pending" ? (
             <View
               className={cn(
@@ -258,9 +325,10 @@ export function ClassicSaleCheckout({
                       backgroundColor: on ? colors.primary : colors.card,
                       borderRadius: 14,
                       flex: largeText ? undefined : 1,
-                      flexDirection: "row",
+                      flexDirection: largeText ? "row" : "column",
+                      paddingVertical: 10,
                       gap: 7,
-                      height: 44,
+                      minHeight: 44,
                       justifyContent: "center",
                     }}
                   >
@@ -269,17 +337,18 @@ export function ClassicSaleCheckout({
                       color={on ? colors.primaryForeground : colors.foreground}
                       name={METHOD_ICON[value] ?? "Wallet"}
                     />
-                    <NativeText
+                    <Text
                       style={{
                         color: on
                           ? colors.primaryForeground
                           : colors.foreground,
-                        fontSize: 16,
-                        fontWeight: "800",
+                        fontSize: 14,
+                        textAlign: "center",
+                        fontWeight: "700",
                       }}
                     >
                       {label}
-                    </NativeText>
+                    </Text>
                   </Pressable>
                 )
               })}
@@ -317,112 +386,10 @@ export function ClassicSaleCheckout({
             state={model.accountState}
           />
 
-          <SectionLabel
-            action={{
-              label: "Edit",
-              accessibilityLabel: "Edit sale items",
-              onPress: () => setStep("items"),
-            }}
-          >
-            ORDER
-          </SectionLabel>
-          <View className="rounded-[20px] bg-card px-3.5 py-1 shadow-sm">
-            <View className="min-h-[58px] flex-row items-center gap-3 border-b border-border py-2.5">
-              <View
-                style={{
-                  alignItems: "center",
-                  backgroundColor: selectedCustomer
-                    ? palette.lilac
-                    : palette.sky,
-                  borderRadius: 999,
-                  height: 40,
-                  justifyContent: "center",
-                  width: 40,
-                }}
-              >
-                {selectedCustomer ? (
-                  <NativeText
-                    maxFontSizeMultiplier={1.3}
-                    style={{
-                      color: palette.lilacForeground,
-                      fontSize: 16,
-                      fontWeight: "800",
-                    }}
-                  >
-                    {initials}
-                  </NativeText>
-                ) : (
-                  <Icon
-                    className="size-[18px]"
-                    color={palette.skyForeground}
-                    name="Store"
-                  />
-                )}
-              </View>
-              <View className="min-w-0 flex-1">
-                <Text
-                  numberOfLines={1}
-                  className="text-sm font-bold text-foreground"
-                >
-                  {selectedCustomer?.name ?? "Walk-in customer"}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  className="text-xs text-muted-foreground"
-                >
-                  {selectedCustomer
-                    ? [selectedCustomer.phone, selectedCustomer.email]
-                        .filter(Boolean)
-                        .join(" · ") || "No contact details"
-                    : "No customer attached to this sale"}
-                </Text>
-              </View>
-              <Pressable
-                accessibilityLabel="Change customer"
-                accessibilityRole="button"
-                className="min-h-11 justify-center px-1"
-                haptic
-                onPress={() => setStep("customer")}
-              >
-                <Text className="text-xs font-extrabold text-primary">
-                  Change
-                </Text>
-              </Pressable>
-            </View>
-            {selectedRows.map(
-              ({ id, offering, quantity, totalMinor: lineTotal }, index) => (
-                <View
-                  key={id}
-                  className={cn(
-                    "gap-2 py-2.5",
-                    !largeText && "flex-row items-start justify-between",
-                    index < selectedRows.length - 1 && "border-b border-border",
-                  )}
-                >
-                  <View className="min-w-0 flex-1">
-                    <Text className="text-sm font-bold text-foreground">
-                      {offering.displayName}
-                    </Text>
-                    <Text className="text-xs text-muted-foreground">
-                      {`${quantity} × ${money(offering.fixedPriceMinor ?? 0, offering.currencyCode)}`}
-                    </Text>
-                  </View>
-                  <Text className="text-sm font-extrabold tabular-nums text-foreground">
-                    {money(lineTotal ?? 0, offering.currencyCode)}
-                  </Text>
-                </View>
-              ),
-            )}
-            <CatalogFreeSaleSummaryRows
-              model={model}
-              hasRowsAbove={selectedRows.length > 0}
-            />
-          </View>
-
           <CheckoutReturnables model={model} />
 
-          <SectionLabel>DELIVERY</SectionLabel>
-          <View className="rounded-[20px] bg-card px-3.5 py-1 shadow-sm">
+          <SectionLabel>Delivery</SectionLabel>
+          <View className="border-b border-border py-1">
             <View className="min-h-[58px] flex-row items-center gap-3 border-b border-border py-2.5">
               <View
                 style={{
@@ -441,10 +408,10 @@ export function ClassicSaleCheckout({
                 />
               </View>
               <View className="min-w-0 flex-1">
-                <Text className="text-sm font-bold text-foreground">
+                <Text className="text-base font-semibold text-foreground">
                   {deliveryDateLabel(deliveryDueAt)}
                 </Text>
-                <Text className="text-xs text-muted-foreground">
+                <Text className="text-sm text-muted-foreground">
                   Delivery due
                 </Text>
               </View>
@@ -495,10 +462,10 @@ export function ClassicSaleCheckout({
             ) : null}
             <View className="min-h-[58px] flex-row items-center gap-3 py-2.5">
               <View className="min-w-0 flex-1">
-                <Text className="text-sm font-bold text-foreground">
+                <Text className="text-base font-semibold text-foreground">
                   {hasStockLines ? "Fulfil stock now" : "Mark as fulfilled"}
                 </Text>
-                <Text className="text-xs text-muted-foreground">
+                <Text className="text-sm text-muted-foreground">
                   {fulfillmentOption.reason ??
                     (hasStockLines
                       ? "Commit reserved stock when you confirm"
@@ -534,7 +501,6 @@ export function ClassicSaleCheckout({
           isLoading={isSubmitting}
           loadingLabel="Confirming sale"
           onPress={() => void submit()}
-          tone="gold"
         >
           {`${isOffline ? "Queue order" : "Confirm sale"} · ${money(totalMinor, currencyCode)}`}
         </ActionButton>
@@ -552,7 +518,7 @@ function SectionLabel({
 }) {
   return (
     <View className="mt-3 min-h-8 flex-row items-center justify-between">
-      <Text className="text-xs font-extrabold tracking-[0.3px] text-muted-foreground">
+      <Text className="text-xl font-bold tracking-tight text-foreground">
         {children}
       </Text>
       {action ? (

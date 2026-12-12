@@ -421,7 +421,7 @@ export function OrdersScreen() {
           ) : null
         }
         ListHeaderComponent={
-          <View className="gap-5 pb-4">
+          <View className="gap-2 pb-1">
             <ClassicOrdersMasthead
               title={rep ? "Your sales" : "Orders"}
               businessName={auth.profile?.businessName ?? "Your business"}
@@ -595,7 +595,7 @@ export function OrdersScreen() {
                   <Text className="text-base font-extrabold text-foreground">
                     {dayHeaders.get(item.id)?.label}
                   </Text>
-                  <Text className="text-xs font-bold tabular-nums text-muted-foreground">
+                  <Text className="text-sm font-bold tabular-nums text-primary">
                     {item.id === lastDayId && lastDayExact
                       ? `${orderTotalsMoney(lastDayExact)} · ${lastDayExact.orderCount}`
                       : `${item.id === lastDayId && orders.hasNextPage ? "Loaded · " : ""}${dayHeaders.get(item.id)?.total} · ${dayHeaders.get(item.id)?.count}`}

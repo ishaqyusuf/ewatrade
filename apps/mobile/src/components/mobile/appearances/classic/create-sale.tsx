@@ -20,7 +20,7 @@ import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
 import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
 import { cn } from "@/lib/utils"
 import { formatMinorMoney } from "@ewatrade/utils"
-import { Text as NativeText, TextInput } from "react-native"
+import { TextInput } from "react-native"
 
 export function ClassicSaleTopBar({
   onBack,
@@ -35,7 +35,7 @@ export function ClassicSaleTopBar({
         <Pressable
           accessibilityLabel="Go to previous sale step"
           accessibilityRole="button"
-          className="size-11 items-center justify-center rounded-full bg-card shadow-sm active:bg-accent"
+          className="size-12 items-center justify-center rounded-full active:bg-accent"
           haptic
           onPress={onBack}
           transition
@@ -47,7 +47,7 @@ export function ClassicSaleTopBar({
         <Text
           accessibilityRole="header"
           numberOfLines={1}
-          className="text-[17px] font-extrabold tracking-tight text-foreground"
+          className="text-[26px] font-bold tracking-tight text-foreground"
         >
           {title}
         </Text>
@@ -62,7 +62,7 @@ export function ClassicSaleTopBar({
       <Pressable
         accessibilityLabel="Close create sale"
         accessibilityRole="button"
-        className="size-11 items-center justify-center rounded-full bg-card shadow-sm active:bg-accent"
+        className="size-12 items-center justify-center rounded-full active:bg-accent"
         haptic
         onPress={onClose}
         transition
@@ -92,13 +92,7 @@ export function ClassicSelectedOrderLine({
   const lineTotalMinor = saleLineTotalMinor(offering.fixedPriceMinor, quantity)
   const single = !quantity || stepSaleQuantity(quantity, -1) === "0"
   return (
-    <View
-      className={cn(
-        "bg-card px-3.5",
-        position.first && "rounded-t-[20px]",
-        position.last && "rounded-b-[20px]",
-      )}
-    >
+    <View>
       <View
         className={cn(
           "min-h-[66px] gap-2.5 py-3",
@@ -120,7 +114,7 @@ export function ClassicSelectedOrderLine({
           {offering.imageUrl ? (
             <SaleItemAvatar choice={offering} />
           ) : (
-            <NativeText
+            <Text
               maxFontSizeMultiplier={1.3}
               style={{
                 color: palette[`${tint}Foreground`],
@@ -129,17 +123,17 @@ export function ClassicSelectedOrderLine({
               }}
             >
               {Array.from(offering.itemName.trim())[0]?.toUpperCase() ?? "?"}
-            </NativeText>
+            </Text>
           )}
         </View>
         <View className="min-w-0 flex-1">
           <Text
             numberOfLines={largeText ? undefined : 1}
-            className="text-sm font-bold text-foreground"
+            className="text-base font-semibold text-foreground"
           >
             {saleOfferingTitle(offering)}
           </Text>
-          <Text className="text-xs text-muted-foreground">
+          <Text className="text-sm text-muted-foreground">
             {[
               offering.fixedPriceMinor === null
                 ? "Price not set"
@@ -259,7 +253,7 @@ export function ClassicCustomerSuggestionRow({
       </View>
       <View className="min-w-0 flex-1 gap-1">
         <Text className="font-extrabold text-foreground">{customer.name}</Text>
-        <Text className="text-xs text-muted-foreground">
+        <Text className="text-sm text-muted-foreground">
           {[
             customer.directoryId ? "Saved customer" : "Previous sale contact",
             customer.phone,

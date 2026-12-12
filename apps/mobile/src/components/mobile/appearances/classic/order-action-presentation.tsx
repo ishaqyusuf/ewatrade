@@ -18,11 +18,11 @@ export function ClassicOrderActionSummary({
 }: OrderActionSummaryProps) {
   return (
     <View className="gap-1">
-      <Text className="text-lg font-extrabold text-foreground" selectable>
+      <Text className="text-sm text-muted-foreground" selectable>
         {label}
       </Text>
       <Text
-        className="text-2xl font-extrabold tabular-nums text-foreground"
+        className="text-[34px] font-bold tracking-tight tabular-nums text-foreground"
         selectable
       >
         {value}
@@ -55,7 +55,6 @@ export function ClassicOrderActionStack({
         disabled={disabled}
         isLoading={isLoading}
         loadingLabel={loadingLabel}
-        tone="gold"
         onPress={onConfirm}
       >
         {actionLabel}
@@ -76,8 +75,8 @@ export function ClassicOrderPaymentChoice({
       accessibilityState={{ selected }}
       className={cn(
         "items-center justify-center rounded-xl border px-4",
-        largeText ? "min-h-14 min-w-[46%] flex-1" : "min-h-11",
-        selected ? "border-foreground bg-foreground" : "border-border bg-card",
+        largeText ? "min-h-14 min-w-[46%] flex-1" : "min-h-12",
+        selected ? "border-primary bg-primary/10" : "border-border bg-card",
       )}
       haptic
       onPress={onPress}
@@ -86,7 +85,7 @@ export function ClassicOrderPaymentChoice({
         className={cn(
           "text-base font-bold [-rn-include-font-padding:false] [-rn-text-align-vertical:center]",
           largeText ? "[-rn-line-height:24]" : "[-rn-line-height:22]",
-          selected ? "text-background" : "text-foreground",
+          selected ? "text-primary" : "text-foreground",
         )}
         maxFontSizeMultiplier={COMPACT_CONTROL_FONT_SCALE_CAP}
       >

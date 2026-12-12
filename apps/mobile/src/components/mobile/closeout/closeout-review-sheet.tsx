@@ -36,7 +36,7 @@ export function CloseoutReviewSheet({ model }: { model: CloseoutViewModel }) {
       <BottomSheetFooter {...props}>
         <View
           onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
-          className="gap-2 border-t border-border bg-card px-5 pb-5 pt-3"
+          className="gap-2 border-t border-border bg-background px-5 pb-5 pt-3"
         >
           <ActionButton
             disabled={confirmDisabled}
@@ -66,9 +66,6 @@ export function CloseoutReviewSheet({ model }: { model: CloseoutViewModel }) {
     ),
     [
       confirmDisabled,
-      model.offline,
-      model.canManage,
-      model.scopeChanged,
       model.pending,
       model.phase,
       model.hasAttempt,
@@ -100,7 +97,7 @@ export function CloseoutReviewSheet({ model }: { model: CloseoutViewModel }) {
             <View className="gap-3 px-5 pb-2 pt-5">
               <Text
                 accessibilityRole="header"
-                className="text-xl font-extrabold text-foreground"
+                className="text-[21px] font-bold tracking-tight text-foreground"
               >
                 Confirm closeout
               </Text>
@@ -123,7 +120,7 @@ export function CloseoutReviewSheet({ model }: { model: CloseoutViewModel }) {
                 />
               ) : null}
               {model.hasAttempt ? (
-                <Text className="text-xs [-rn-line-height:22] text-muted-foreground">
+                <Text className="text-sm [-rn-line-height:22] text-muted-foreground">
                   These declarations are locked for retry with the same request
                   IDs. Closing this review does not undo a server-side closeout.
                 </Text>
@@ -139,14 +136,14 @@ export function CloseoutReviewSheet({ model }: { model: CloseoutViewModel }) {
                 Expected {item.balance.onHandQuantity} → Declared{" "}
                 {item.declaredQuantity} {item.balance.inventoryUnitName}
               </Text>
-              <Text className="text-xs text-muted-foreground">
+              <Text className="text-sm text-muted-foreground">
                 Variance {item.variance} {item.balance.inventoryUnitName}
               </Text>
             </View>
           )}
           ListFooterComponent={
             <View className="px-5 pt-4">
-              <Text className="text-xs [-rn-line-height:22] text-muted-foreground">
+              <Text className="text-sm [-rn-line-height:22] text-muted-foreground">
                 Reason: {model.review?.reason || "End of shift closeout"}
               </Text>
               <View className="h-[var(--closeout-review-footer)]" />

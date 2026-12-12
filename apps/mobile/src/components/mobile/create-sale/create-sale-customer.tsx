@@ -1,17 +1,14 @@
 import { ActionButton } from "@/components/mobile/action-button"
 import { ClassicCustomerSuggestionRow } from "@/components/mobile/appearances/classic/create-sale"
+import { OrderSummary } from "@/components/mobile/appearances/classic/order-summary"
 import { BottomSearchFooter } from "@/components/mobile/bottom-search-footer"
-import { HeroCard } from "@/components/mobile/green-till/hero-card"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Text } from "@/components/ui/text"
 import { useBottomSearchScroll } from "@/hooks/use-bottom-search-scroll"
-import { useColorScheme } from "@/hooks/use-color"
-import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
 import { shouldFetchNextListPage } from "@/lib/list-pagination"
 import { formatMinorMoney } from "@ewatrade/utils"
 import { useRef } from "react"
 import { View } from "react-native"
-import { Text as NativeText } from "react-native"
 import { FlatList } from "react-native-css/components/FlatList"
 import {
   ClassicBuyerRail,
@@ -57,7 +54,6 @@ export function CreateSaleCustomerStep({
     contactNotice?.kind === "match"
       ? model.selectedCustomer?.id === contactNotice.customer.id
       : Boolean(contactNotice)
-  const heroPalette = GREEN_TILL_THEME[useColorScheme().colorScheme]
   const scrollHide = useBottomSearchScroll()
 
   return (
@@ -90,7 +86,7 @@ export function CreateSaleCustomerStep({
         ListHeaderComponent={
           <View className="px-2">
             <View className="pb-4">
-              <HeroCard
+              <OrderSummary
                 label="Sale total"
                 amount={formatMinorMoney(
                   model.totalMinor,
@@ -100,27 +96,7 @@ export function CreateSaleCustomerStep({
                   label: `${model.selectedRows.length + model.catalogFreeLines.length} ${model.selectedRows.length + model.catalogFreeLines.length === 1 ? "item" : "items"}`,
                   tone: isOffline ? "offline" : "synced",
                 }}
-                sub={
-                  <NativeText
-                    numberOfLines={1}
-                    style={{
-                      color: heroPalette.heroMuted,
-                      flexShrink: 1,
-                      fontSize: 16,
-                      lineHeight: 22,
-                    }}
-                  >
-                    {"Buyer: "}
-                    <NativeText
-                      style={{
-                        color: heroPalette.heroForeground,
-                        fontWeight: "800",
-                      }}
-                    >
-                      {model.selectedCustomer?.name ?? "Walk-in"}
-                    </NativeText>
-                  </NativeText>
-                }
+                sub={`Buyer · ${model.selectedCustomer?.name ?? "Walk-in"}`}
               />
             </View>
             {recentOrders.isError ? (
@@ -145,8 +121,8 @@ export function CreateSaleCustomerStep({
               />
             ) : null}
             <View className="gap-3 pb-2">
-              <Text className="text-xs font-extrabold tracking-[0.3px] text-muted-foreground">
-                WHO IS BUYING?
+              <Text className="text-xl font-bold tracking-tight text-foreground">
+                Who is buying?
               </Text>
               <ClassicBuyerRail
                 customers={customers}
@@ -160,8 +136,8 @@ export function CreateSaleCustomerStep({
                 selectedId={model.selectedCustomer?.id ?? null}
               />
               {customerSearch ? (
-                <Text className="pt-2 text-xs font-extrabold tracking-[0.3px] text-muted-foreground">
-                  SEARCH RESULTS
+                <Text className="pt-2 text-xl font-bold tracking-tight text-foreground">
+                  Search results
                 </Text>
               ) : (
                 <>
@@ -194,8 +170,8 @@ export function CreateSaleCustomerStep({
                       )}
                     </View>
                   ) : null}
-                  <Text className="pt-2 text-xs font-extrabold tracking-[0.3px] text-muted-foreground">
-                    SELECTED
+                  <Text className="pt-2 text-xl font-bold tracking-tight text-foreground">
+                    Selected
                   </Text>
                   <ClassicSelectedBuyer customer={model.selectedCustomer} />
                 </>

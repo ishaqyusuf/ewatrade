@@ -41,14 +41,14 @@ export function CheckoutReturnables({
   return (
     <>
       <View className="mt-3 min-h-8 flex-row items-center">
-        <Text className="text-xs font-extrabold tracking-[0.3px] text-muted-foreground">
-          RETURNABLES
+        <Text className="text-xl font-bold tracking-tight text-foreground">
+          Returnables
         </Text>
       </View>
       {blocked && !returnables.length ? (
         <View
           accessible
-          className="min-h-[58px] flex-row items-center gap-3 rounded-[20px] bg-card px-3.5 py-2.5 opacity-60 shadow-sm"
+          className="min-h-[58px] flex-row items-center gap-3 border-b border-border py-2.5 opacity-60"
         >
           <ReturnableBadge />
           <Text className="min-w-0 flex-1 text-sm font-bold text-foreground">
@@ -59,7 +59,7 @@ export function CheckoutReturnables({
         <View className="gap-2">
           {returnables.map((row) => (
             <View
-              className="gap-2 rounded-[20px] bg-card px-3.5 py-3 shadow-sm"
+              className="gap-2 border-b border-border py-3"
               key={row.catalogItemId}
             >
               <View className="flex-row items-center gap-3">

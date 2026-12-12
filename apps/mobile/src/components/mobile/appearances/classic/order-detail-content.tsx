@@ -1,4 +1,5 @@
 import { ActionButton } from "@/components/mobile/action-button"
+import { OrderSummary } from "@/components/mobile/appearances/classic/order-summary"
 import { catalogAvatarTint } from "@/components/mobile/catalog/catalog-shelf-model"
 import {
   type CommercialOrder,
@@ -18,7 +19,6 @@ import {
 } from "@/components/mobile/commerce/commercial-order-overview-model"
 import { OrderCustomerCredit } from "@/components/mobile/customer-ledger/order-customer-credit"
 import { recordAvatar } from "@/components/mobile/dashboard/green-till-home-model"
-import { HeroCard } from "@/components/mobile/green-till/hero-card"
 import { QuickActionRow } from "@/components/mobile/green-till/kit"
 import type {
   OrderDetailContentProps,
@@ -51,7 +51,7 @@ import { minorToMajorInput } from "@ewatrade/utils/currency"
 import { useRouter } from "expo-router"
 import { VariableContextProvider } from "nativewind"
 import type { ReactNode } from "react"
-import { Text as NativeText, View as NativeView } from "react-native"
+import { View as NativeView } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 export function ClassicOrderDetailContent({
@@ -379,7 +379,7 @@ export function CommercialOrderOverviewHeader({
         <Pressable
           accessibilityLabel="Go back"
           accessibilityRole="button"
-          className="size-11 items-center justify-center rounded-full bg-card shadow-sm active:bg-accent"
+          className="size-12 items-center justify-center rounded-full active:bg-accent"
           haptic
           onPress={onBack}
         >
@@ -394,7 +394,7 @@ export function CommercialOrderOverviewHeader({
             {kicker ?? "Order overview"}
           </Text>
           <Text
-            className="text-[17px] font-extrabold tracking-tight text-foreground"
+            className="text-[26px] font-bold tracking-tight text-foreground"
             numberOfLines={1}
             selectable
           >
@@ -405,7 +405,7 @@ export function CommercialOrderOverviewHeader({
           <Pressable
             accessibilityLabel="Open receipt"
             accessibilityRole="button"
-            className="size-11 items-center justify-center rounded-full bg-card shadow-sm active:bg-accent"
+            className="size-12 items-center justify-center rounded-full active:bg-accent"
             haptic
             onPress={onReceipt}
           >
@@ -479,8 +479,6 @@ function OrderOverviewSummary({
   order: CommercialOrder
   summary: ReturnType<typeof getCommercialOrderOverviewSummary>
 }) {
-  const { colorScheme } = useColorScheme()
-  const palette = GREEN_TILL_THEME[colorScheme]
   const closed = isClosedOrder(order.status)
   const paidPercent =
     order.totalMinor > 0
@@ -494,14 +492,14 @@ function OrderOverviewSummary({
       : 0
   if (closed)
     return (
-      <View className="gap-3 rounded-[26px] bg-muted p-5">
+      <View className="gap-3 border-b border-border py-4">
         <Text className="text-[23px] font-extrabold text-muted-foreground">
           {commerceStatusLabel(order.status)}
         </Text>
         <Text className="text-sm text-muted-foreground">
           Order value · {formatMinorMoney(order.totalMinor, order.currencyCode)}
         </Text>
-        <Text className="text-xs text-muted-foreground">
+        <Text className="text-sm text-muted-foreground">
           Payment and fulfilment are unavailable for this order.
         </Text>
       </View>
@@ -513,7 +511,7 @@ function OrderOverviewSummary({
   const returnLabel = commercialOrderReturnLabel(summary)
   return (
     <View className="gap-3">
-      <HeroCard
+      <OrderSummary
         label={
           credited ? "Credited in full" : due ? "Balance due" : "Paid in full"
         }
@@ -596,7 +594,7 @@ function OrderCustomerRow({
       <Pressable
         accessibilityLabel={hasCustomer ? "Open customer overview" : name}
         accessibilityRole={hasCustomer ? "button" : "text"}
-        className="min-h-[66px] flex-row items-center gap-3 rounded-[20px] bg-card px-3.5 py-3 shadow-sm active:opacity-80"
+        className="min-h-[66px] flex-row items-center gap-3 border-b border-border py-3 active:opacity-80"
         disabled={!hasCustomer}
         haptic
         onPress={onPress}
@@ -618,7 +616,7 @@ function OrderCustomerRow({
               name="Store"
             />
           ) : (
-            <NativeText
+            <Text
               maxFontSizeMultiplier={1.3}
               style={{
                 color: palette.lilacForeground,
@@ -627,7 +625,7 @@ function OrderCustomerRow({
               }}
             >
               {avatar.initials}
-            </NativeText>
+            </Text>
           )}
         </NativeView>
         <View className="min-w-0 flex-1">
@@ -639,7 +637,7 @@ function OrderCustomerRow({
             {name}
           </Text>
           <Text
-            className="text-xs text-muted-foreground"
+            className="text-sm text-muted-foreground"
             numberOfLines={1}
             selectable
           >
@@ -719,9 +717,7 @@ function OrderOverviewSection({
           </Text>
         ) : null}
       </View>
-      <View className="rounded-[20px] bg-card px-3.5 shadow-sm">
-        {children}
-      </View>
+      <View className="border-b border-border">{children}</View>
     </View>
   )
 }
@@ -825,7 +821,7 @@ function OrderLineRow({
             name="Wrench"
           />
         ) : (
-          <NativeText
+          <Text
             maxFontSizeMultiplier={1.3}
             style={{
               color: palette[`${tint}Foreground`],
@@ -834,20 +830,20 @@ function OrderLineRow({
             }}
           >
             {Array.from(title.trim())[0]?.toUpperCase() ?? "?"}
-          </NativeText>
+          </Text>
         )}
       </NativeView>
       <View className="min-w-0 flex-1 gap-1">
         <Text className="text-base font-bold text-foreground" selectable>
           {title}
         </Text>
-        <Text className="text-xs text-muted-foreground" selectable>
+        <Text className="text-sm text-muted-foreground" selectable>
           {catalogFree
             ? option
             : `${option ? `${option} · ` : ""}${formatCommerceQuantity(line.quantity)} × ${price}`}
         </Text>
         {line.note && !catalogFree ? (
-          <Text className="text-xs text-muted-foreground" selectable>
+          <Text className="text-sm text-muted-foreground" selectable>
             {line.note}
           </Text>
         ) : null}
@@ -873,7 +869,7 @@ function OrderLineRow({
             }
             name={state.icon}
           />
-          <NativeText
+          <Text
             style={{
               color: state.tint
                 ? palette[`${state.tint}Foreground`]
@@ -884,7 +880,7 @@ function OrderLineRow({
             }}
           >
             {state.label}
-          </NativeText>
+          </Text>
         </NativeView>
         {catalogDraft ? (
           <Pressable
@@ -931,7 +927,7 @@ function OrderLineRow({
               color={colors.primaryForeground}
               name="Package"
             />
-            <NativeText
+            <Text
               style={{
                 color: colors.primaryForeground,
                 fontSize: 16,
@@ -939,7 +935,7 @@ function OrderLineRow({
               }}
             >
               {isFulfilling ? "Fulfilling…" : "Fulfil"}
-            </NativeText>
+            </Text>
           </Pressable>
         ) : null}
       </View>
@@ -982,7 +978,7 @@ function OrderTotalRow({
       >
         {label}
       </Text>
-      <NativeText
+      <Text
         selectable
         style={{
           color:
@@ -997,7 +993,7 @@ function OrderTotalRow({
         }}
       >
         {value}
-      </NativeText>
+      </Text>
     </View>
   )
 }
@@ -1114,10 +1110,10 @@ function OrderActivityTimeline({
                     <Text className="text-xs font-bold text-foreground">
                       {change.label}
                     </Text>
-                    <Text className="text-xs text-muted-foreground line-through">
+                    <Text className="text-sm text-muted-foreground line-through">
                       {change.before}
                     </Text>
-                    <Text className="text-xs text-muted-foreground">→</Text>
+                    <Text className="text-sm text-muted-foreground">→</Text>
                     <Text className="text-xs font-bold text-foreground">
                       {change.after}
                     </Text>

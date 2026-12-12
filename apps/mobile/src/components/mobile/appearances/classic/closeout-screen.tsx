@@ -1,3 +1,4 @@
+import { OrderSummary } from "@/components/mobile/appearances/classic/order-summary"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
@@ -6,7 +7,6 @@ import type {
   CloseoutHeaderProps,
   CloseoutRowProps,
 } from "../../closeout/closeout-presentation"
-import { HeroCard } from "../../green-till/hero-card"
 import { StatusPill } from "../../green-till/kit"
 import { ExactQuantityStepper } from "../../stock-intake/exact-quantity-stepper"
 export function ClassicCloseoutHeader({
@@ -31,7 +31,7 @@ export function ClassicCloseoutHeader({
           : `All ${count} match`
   const who = `${attendantName} · ${storeName}`
   return (
-    <HeroCard
+    <OrderSummary
       label={
         offline && updatedAt
           ? `Your custody · as of ${new Date(updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
@@ -71,7 +71,7 @@ export function ClassicCloseoutHeader({
           <Skeleton className="h-10 w-full" />
         </View>
       ) : null}
-    </HeroCard>
+    </OrderSummary>
   )
 }
 /** "−2" or "+3" with a real minus sign. */
@@ -81,20 +81,13 @@ export function signedVariance(variance: string) {
 
 export function ClassicCloseoutRow({
   line,
-  index,
   last = false,
   disabled,
   onChange,
 }: CloseoutRowProps) {
   const row = line.balance
   return (
-    <View
-      className={cn(
-        "bg-card px-3.5",
-        index === 0 && "rounded-t-[20px]",
-        last && "mb-1 rounded-b-[20px]",
-      )}
-    >
+    <View>
       <View className={cn("gap-2.5 py-3.5", !last && "border-b border-border")}>
         <View className="flex-row items-start justify-between gap-3">
           <Text

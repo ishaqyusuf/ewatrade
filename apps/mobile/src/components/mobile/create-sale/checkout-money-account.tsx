@@ -57,7 +57,7 @@ export function CheckoutMoneyAccountField({
   const lower = methodLabel.toLowerCase()
   if (state.kind === "not_needed") return null
   const label = (
-    <Text className="mx-0.5 mb-2 mt-4 text-xs font-extrabold uppercase tracking-[1px] text-muted-foreground">
+    <Text className="mx-0.5 mb-2 mt-4 text-lg font-bold text-foreground">
       Into
     </Text>
   )
@@ -167,8 +167,8 @@ export function CheckoutMoneyAccountField({
         accessibilityRole="button"
         accessibilityState={{ disabled: disabled || !canChange }}
         className={cn(
-          "min-h-16 flex-row items-center gap-3 rounded-[18px] bg-card px-3.5 py-3",
-          !selected && "border-2 border-destructive",
+          "min-h-16 flex-row items-center gap-3 border-b border-border py-3",
+          !selected && "rounded-xl border-2 border-destructive px-3",
         )}
         disabled={disabled || !canChange}
         haptic
@@ -241,7 +241,7 @@ export function CheckoutMoneyAccountField({
           })}
           {others.length ? (
             <>
-              <Text className="mt-3 text-xs font-extrabold uppercase tracking-[1px] text-muted-foreground">
+              <Text className="mt-3 text-lg font-bold text-foreground">
                 Not for {lower}
               </Text>
               {others.map((account) => (

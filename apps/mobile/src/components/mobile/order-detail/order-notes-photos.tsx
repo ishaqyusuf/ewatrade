@@ -173,7 +173,7 @@ export function OrderNotesAndPhotos({
       <Text className="text-base font-extrabold text-foreground">
         Notes & photos
       </Text>
-      <View className="gap-3 rounded-[20px] bg-card p-3.5 shadow-sm">
+      <View className="gap-3 border-b border-border py-3.5">
         {isOffline ? (
           <Text className="text-xs text-muted-foreground">
             Connect to add notes or photos to this order.
@@ -317,7 +317,7 @@ export function OrderNotesAndPhotos({
         </Text>
       ) : null}
       {entries.length ? (
-        <View className="rounded-[20px] bg-card px-3.5 shadow-sm">
+        <View className="border-b border-border">
           {entries.map((entry, index) => (
             <View
               key={entry.id}

@@ -36,7 +36,7 @@ function RequestCard({
   const [note, setNote] = useState("")
   return (
     <View
-      className="gap-3 rounded-[20px] bg-card p-4 shadow-sm"
+      className="gap-3 border-b border-border py-4"
       testID={`change-approval-${request.id}`}
     >
       <View className="gap-1">

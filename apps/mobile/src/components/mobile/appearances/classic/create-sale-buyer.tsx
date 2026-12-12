@@ -9,7 +9,7 @@ import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useColorScheme, useColors } from "@/hooks/use-color"
 import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
-import { Text as NativeText, ScrollView } from "react-native"
+import { ScrollView } from "react-native"
 
 const RAIL_LIMIT = 8
 
@@ -135,15 +135,15 @@ function RailChoice({
         {icon ? (
           <Icon className="size-[20px]" color={fg} name={icon} />
         ) : (
-          <NativeText
+          <Text
             maxFontSizeMultiplier={1.3}
             style={{ color: fg, fontSize: 16, fontWeight: "800" }}
           >
             {initials}
-          </NativeText>
+          </Text>
         )}
       </View>
-      <NativeText
+      <Text
         maxFontSizeMultiplier={1.3}
         numberOfLines={1}
         style={{
@@ -153,7 +153,7 @@ function RailChoice({
         }}
       >
         {label}
-      </NativeText>
+      </Text>
     </Pressable>
   )
 }
@@ -173,7 +173,7 @@ export function ClassicSelectedBuyer({
     .join("")
     .toUpperCase()
   return (
-    <View className="min-h-[66px] flex-row items-center gap-3 rounded-[20px] bg-card px-3.5 py-3 shadow-sm">
+    <View className="min-h-[66px] flex-row items-center gap-3 border-b border-border py-3">
       <View
         style={{
           alignItems: "center",
@@ -185,7 +185,7 @@ export function ClassicSelectedBuyer({
         }}
       >
         {customer ? (
-          <NativeText
+          <Text
             maxFontSizeMultiplier={1.3}
             style={{
               color: palette.lilacForeground,
@@ -194,7 +194,7 @@ export function ClassicSelectedBuyer({
             }}
           >
             {initials}
-          </NativeText>
+          </Text>
         ) : (
           <Icon
             className="size-[18px]"

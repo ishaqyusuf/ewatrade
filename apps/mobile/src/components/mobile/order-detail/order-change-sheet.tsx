@@ -1663,7 +1663,7 @@ function ReturnForm({
           ) : null}
         </View>
       ))}
-      <View className="rounded-[18px] bg-card px-3.5 shadow-sm">
+      <View className="border-b border-border">
         <ToggleRow
           disabled={
             !credit?.allowed || nothingToCredit || Boolean(cashBackLocked)
