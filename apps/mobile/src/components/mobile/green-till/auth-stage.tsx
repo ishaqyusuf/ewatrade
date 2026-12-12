@@ -1,10 +1,10 @@
 import { Icon, type IconKeys } from "@/components/ui/icon"
+import { Text } from "@/components/ui/text"
 import { useColorScheme, useColors } from "@/hooks/use-color"
 import { GREEN_TILL_THEME, type GreenTillTint } from "@/lib/green-till-theme"
 import { Children, type ReactElement, type ReactNode, useId } from "react"
 import {
   StyleSheet,
-  Text,
   View,
   type ViewStyle,
   useWindowDimensions,
@@ -18,8 +18,6 @@ import Animated, {
 } from "react-native-reanimated"
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg"
 
-// 03 Market Preview: small app cards on a mint stage above each auth form.
-// Cards start 16pt lower than the first build so the logo row has room (10 Oct).
 // Sample figures are always labelled as examples; setup previews use the
 // owner's own answers.
 
@@ -58,7 +56,7 @@ export function StageHeroCard({
     <View
       accessible={false}
       importantForAccessibility="no-hide-descendants"
-      style={[styles.card, frame(box), { shadowColor: palette.cardShadow }]}
+      style={[styles.card, frame(box)]}
     >
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <Svg width="100%" height="100%">
@@ -156,10 +154,8 @@ export function StageCard({
               borderWidth: 1.5,
               borderStyle: "dashed",
               borderColor: palette.stageInk,
-              elevation: 0,
-              shadowOpacity: 0,
             }
-          : { backgroundColor: colors.card, shadowColor: palette.cardShadow },
+          : { backgroundColor: colors.card },
         centered ? { alignItems: "center" } : null,
       ]}
     >
@@ -479,10 +475,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     paddingHorizontal: 14,
     paddingVertical: 12,
-    elevation: 8,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.35,
-    shadowRadius: 14,
   },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 5, marginTop: 6 },
   chip: {

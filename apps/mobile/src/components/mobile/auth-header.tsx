@@ -67,15 +67,13 @@ export function AuthHeader({
           />
         </View>
         {badge ? (
-          <Text className="text-xs font-bold uppercase tracking-[1.5px] text-primary">
-            {badge}
-          </Text>
+          <Text className="text-sm font-semibold text-primary">{badge}</Text>
         ) : null}
       </View>
       <View className={cn("gap-3", isCentered && "items-center")}>
         <Text
           className={cn(
-            "text-[34px] font-bold leading-[39px] text-foreground",
+            "text-[30px] font-bold tracking-tight leading-[36px] text-foreground",
             isCentered && "text-center",
           )}
         >
@@ -83,7 +81,7 @@ export function AuthHeader({
         </Text>
         <Text
           className={cn(
-            "text-base leading-6 text-muted-foreground",
+            "text-base leading-[22px] text-muted-foreground",
             isCentered && "text-center",
           )}
         >
@@ -131,7 +129,7 @@ export function AuthBrandHeader({ subtitle, title }: AuthBrandHeaderProps) {
       <View className={cn("gap-2", !largeTextLayout && "items-center")}>
         <Text
           className={cn(
-            "text-xl font-bold leading-6 text-foreground",
+            "text-[30px] font-bold tracking-tight leading-[36px] text-foreground",
             largeTextLayout ? "text-left" : "text-center",
           )}
         >
@@ -139,7 +137,7 @@ export function AuthBrandHeader({ subtitle, title }: AuthBrandHeaderProps) {
         </Text>
         <Text
           className={cn(
-            "text-xs [-rn-line-height:22] text-muted-foreground",
+            "text-sm [-rn-line-height:22] text-muted-foreground",
             largeTextLayout ? "w-full text-left" : "max-w-[260px] text-center",
           )}
         >
@@ -188,13 +186,13 @@ export function AuthMethodButton({
           alignItems: "center",
           backgroundColor: variant === "sso" ? colors.card : "transparent",
           borderColor: colors.border,
-          borderRadius: 14,
-          borderWidth: isLink ? 0 : 1.5,
+          borderRadius: 18,
+          borderWidth: isLink ? 0 : 1,
           flexDirection: "row",
           gap: isLink ? 7 : 9,
           justifyContent: "center",
-          minHeight: isLink ? 44 : variant === "outline" ? 50 : 48,
-          opacity: disabled ? 0.45 : 1,
+          minHeight: isLink ? 48 : 55,
+          opacity: disabled ? 0.36 : 1,
           paddingHorizontal: isLink ? 8 : 12,
           paddingVertical: largeTextLayout ? 8 : 0,
         }}
@@ -219,9 +217,8 @@ export function AuthMethodButton({
               ? "text-sm font-bold text-primary"
               : variant === "outline"
                 ? "text-base font-bold text-foreground"
-                : "text-base font-extrabold text-foreground",
+                : "text-base font-semibold text-foreground",
           )}
-          numberOfLines={largeTextLayout ? 2 : 1}
         >
           {pending && loadingLabel ? loadingLabel : label}
         </Text>
@@ -237,16 +234,16 @@ export function AuthMethodButton({
       style={{
         backgroundColor: isPrimary ? colors.primary : colors.card,
         borderColor: isPrimary ? colors.primary : colors.border,
-        borderRadius: 12,
+        borderRadius: 18,
         borderWidth: 1,
-        opacity: disabled ? 0.55 : 1,
+        opacity: disabled ? 0.36 : 1,
         paddingHorizontal: 12,
       }}
       transition
     >
       <View
         className={cn(
-          "min-h-[50px] flex-row items-center justify-center gap-2.5",
+          "min-h-[55px] flex-row items-center justify-center gap-2.5",
           largeTextLayout && "py-2",
         )}
       >
@@ -285,7 +282,6 @@ export function AuthMethodButton({
             "min-w-0 shrink text-center text-sm font-bold",
             isPrimary ? "text-primary-foreground" : "text-foreground",
           )}
-          numberOfLines={largeTextLayout ? 2 : 1}
         >
           {pending && loadingLabel ? loadingLabel : label}
         </Text>
@@ -332,8 +328,8 @@ export function AuthDivider({ label, plain = false }: AuthDividerProps) {
       <Text
         className={
           plain
-            ? "text-xs font-bold text-muted-foreground"
-            : "text-xs font-bold uppercase tracking-[1.4px] text-muted-foreground"
+            ? "text-sm font-bold text-muted-foreground"
+            : "text-sm font-medium text-muted-foreground"
         }
       >
         {label}
@@ -362,9 +358,9 @@ export function AuthFooterAction({
       href={href}
       transition
     >
-      <Text className="text-center text-xs [-rn-line-height:22] text-muted-foreground">
+      <Text className="text-center text-sm [-rn-line-height:22] text-muted-foreground">
         {eyebrow}{" "}
-        <Text className="text-xs font-extrabold text-primary">{label}</Text>
+        <Text className="text-sm font-semibold text-primary">{label}</Text>
       </Text>
     </Pressable>
   )

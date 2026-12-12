@@ -62,7 +62,7 @@ const contracts = [
     file: "components/mobile/green-till/auth-list.tsx",
     markers: [
       "useLargeTextLayout",
-      '"min-h-11 flex-row items-start gap-3 py-3"',
+      '"min-h-[52px] flex-row items-start gap-3 py-3"',
       "marginTop: largeTextLayout ? 4 : 0",
       'className={largeTextLayout ? "mt-2.5" : undefined}',
     ],
@@ -131,8 +131,8 @@ const contracts = [
     file: "components/mobile/otp-input.tsx",
     markers: [
       "useLargeTextLayout",
-      'largeTextLayout ? "h-[64px]" : "h-[54px]"',
-      'largeTextLayout ? "h-16 w-12" : "h-14 w-10"',
+      'largeTextLayout ? "h-16" : "h-14"',
+      "min-w-0 flex-1 border-b p-0 text-center",
     ],
   },
   {
@@ -246,8 +246,10 @@ const contracts = [
   {
     file: "components/mobile/green-till/kit.tsx",
     markers: [
-      'stackDetails && largeText ? "items-start" : "flex-row items-center"',
-      "const lines = largeText ? undefined : 1",
+      'stacked ? "items-start" : "flex-row items-center"',
+      "largeText && stackDetails",
+      "fontScale >= 1.5",
+      "const lines = largeText || stacked ? undefined : 1",
     ],
   },
   {
@@ -362,7 +364,7 @@ const contracts = [
       "useLargeTextLayout",
       '"flex-row items-center"',
       '"w-full text-left"',
-      "numberOfLines={largeTextLayout ? 2 : 1}",
+      "min-w-0 shrink text-center [-rn-line-height:22]",
       "paddingVertical: largeTextLayout ? 8 : 0",
     ],
   },
@@ -370,8 +372,9 @@ const contracts = [
     file: "components/mobile/form-field.tsx",
     markers: [
       "useLargeTextLayout",
-      "largeTextLayout ? 64 : 50",
-      "const shouldShowLabel = !isAuthVariant || largeTextLayout",
+      "largeTextLayout ? 64 : 52",
+      "min-w-0 flex-1 text-sm font-medium leading-5",
+      'accessibilityLiveRegion="polite"',
       "numberOfLines={isMultiline ? inputProps.numberOfLines : 1}",
       "!isMultiline && largeTextLayout ? { height: 64 } : undefined",
     ],

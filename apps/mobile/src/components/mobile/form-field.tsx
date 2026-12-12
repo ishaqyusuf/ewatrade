@@ -4,7 +4,6 @@ import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { useColors } from "@/hooks/use-color"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
-import { COMPACT_CONTROL_FONT_SCALE_CAP } from "@/lib/mobile-accessibility-layout"
 import { cn } from "@/lib/utils"
 import type { ComponentProps, ReactNode } from "react"
 import { useState } from "react"
@@ -46,8 +45,6 @@ export function FormField({
   variant = "filled",
   ...inputProps
 }: FormFieldProps) {
-  const isAuthVariant = variant === "auth"
-  const isGreenGate = variant === "green-gate"
   const colors = useColors()
   const largeTextLayout = useLargeTextLayout()
   const [isFocused, setIsFocused] = useState(false)
@@ -75,9 +72,9 @@ export function FormField({
         ? "text-primary"
         : "text-muted-foreground",
   )
-  const shouldShowLabel = !isAuthVariant || largeTextLayout
+
   const isMultiline = !!inputProps.multiline
-  const singleLineHeight = largeTextLayout ? 64 : 50
+  const singleLineHeight = largeTextLayout ? 64 : 52
   const embeddedStyle =
     inputProps.style || (!isMultiline && largeTextLayout)
       ? [
@@ -87,60 +84,47 @@ export function FormField({
       : undefined
 
   return (
-    <View
-      className={cn(isAuthVariant ? "gap-2" : "gap-2.5", containerClassName)}
-    >
-      {shouldShowLabel ? (
-        <View
+    <View className={cn("gap-1", containerClassName)}>
+      <View
+        className={cn(
+          "flex-row items-center justify-between gap-3",
+          largeTextLayout ? "min-h-8" : "min-h-5",
+        )}
+      >
+        <Text
           className={cn(
-            "flex-row items-center justify-between gap-3",
-            largeTextLayout ? "min-h-8" : "min-h-5",
+            "min-w-0 flex-1 text-sm font-medium leading-5",
+            error
+              ? "text-destructive"
+              : isFocused
+                ? "text-primary"
+                : "text-muted-foreground",
           )}
         >
-          <Text
-            className={cn(
-              "min-w-0 flex-1 text-xs font-bold",
-              isGreenGate
-                ? "[-rn-line-height:22]"
-                : "uppercase tracking-[1.4px]",
-              !isGreenGate &&
-                (largeTextLayout ? "leading-7" : "leading-[22px]"),
-              error
-                ? "text-destructive"
-                : isFocused
-                  ? "text-primary"
-                  : "text-muted-foreground",
-            )}
-            maxFontSizeMultiplier={COMPACT_CONTROL_FONT_SCALE_CAP}
+          {label}
+        </Text>
+        {actionLabel && onActionPress ? (
+          <Pressable
+            accessibilityLabel={`${actionLabel} ${label}`}
+            accessibilityRole="button"
+            className="min-h-12 justify-center px-1"
+            haptic
+            onPress={onActionPress}
           >
-            {label}
-          </Text>
-          {actionLabel && onActionPress ? (
-            <Pressable
-              accessibilityLabel={`${actionLabel} ${label}`}
-              accessibilityRole="button"
-              className="min-h-11 justify-center px-1"
-              haptic
-              onPress={onActionPress}
-            >
-              <Text className="text-xs font-bold text-primary">
-                {actionLabel}
-              </Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
+            <Text className="text-sm font-semibold text-primary">
+              {actionLabel}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
       <View
         style={{
           alignItems: isMultiline ? "flex-start" : "center",
-          backgroundColor: isGreenGate ? colors.muted : colors.card,
           borderColor: activeBorderColor,
-          borderRadius: isGreenGate ? 14 : 12,
-          borderWidth: isFocused || error ? 1.5 : 1,
+          borderBottomWidth: isFocused ? 2 : 1,
           flexDirection: "row",
-          gap: 10,
-          minHeight: isMultiline ? 92 : singleLineHeight,
-          paddingHorizontal: 14,
+          gap: 6,
+          minHeight: isMultiline ? 110 : singleLineHeight,
           paddingVertical: isMultiline ? 10 : largeTextLayout ? 6 : 0,
         }}
       >
@@ -150,7 +134,7 @@ export function FormField({
               <Pressable
                 accessibilityLabel={leadingActionLabel}
                 accessibilityRole="button"
-                className="min-h-11 min-w-11 items-center justify-center rounded-full active:bg-accent"
+                className="min-h-12 min-w-12 items-center justify-center rounded-full active:bg-accent"
                 disabled={inputProps.editable === false}
                 haptic
                 onPress={onLeadingActionPress}
@@ -161,7 +145,12 @@ export function FormField({
               <Icon className={iconClassName} name={leadingIcon} />
             )
           ) : leadingText ? (
-            <Text className={cn("font-semibold", iconClassName)}>
+            <Text
+              className={cn(
+                "text-lg font-semibold",
+                error ? "text-destructive" : "text-foreground",
+              )}
+            >
               {leadingText}
             </Text>
           ) : null)}
@@ -175,7 +164,7 @@ export function FormField({
                     ? "min-h-[72px] flex-1 border-0 bg-transparent px-0 py-0"
                     : "h-[48px] flex-1 border-0 bg-transparent px-0",
                   inputClassName,
-                  isGreenGate && "text-base font-semibold",
+                  variant === "green-gate" && "tracking-tight",
                 ),
               })}
           expand
@@ -194,9 +183,15 @@ export function FormField({
         ) : null}
       </View>
       {error ? (
-        <Text className="text-xs font-medium text-destructive">{error}</Text>
+        <Text
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          className="text-sm text-destructive"
+        >
+          {error}
+        </Text>
       ) : helper ? (
-        <Text className="text-xs text-muted-foreground">{helper}</Text>
+        <Text className="text-sm text-muted-foreground">{helper}</Text>
       ) : null}
     </View>
   )

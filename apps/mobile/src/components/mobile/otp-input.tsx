@@ -18,7 +18,7 @@ type OtpInputProps = {
   onChange: (value: string) => void
   value: string
   variant?: "default" | "reference" | "green-till"
-  /** Marks every box as wrong after a rejected code (green-till only). */
+  /** Marks every box as wrong after a rejected code. */
   invalid?: boolean
 }
 
@@ -106,28 +106,15 @@ export function OtpInput({
               selectionColor={colors.primary}
               showSoftInputOnFocus={!disableSystemKeyboard}
               className={cn(
-                "p-0 text-center font-bold [-rn-text-align-vertical:center]",
-                isGreenTill
-                  ? cn(
-                      "flex-1 rounded-[14px] border-[1.5px] text-[22px] font-extrabold tabular-nums [-rn-include-font-padding:false]",
-                      largeTextLayout ? "h-[64px]" : "h-[54px]",
-                      invalid
-                        ? "border-destructive bg-destructive/10 text-destructive"
-                        : index === value.length
-                          ? "border-primary bg-muted text-foreground"
-                          : "border-border bg-muted text-foreground",
-                    )
-                  : cn(
-                      "rounded-xl border text-foreground",
-                      isReferenceVariant
-                        ? "bg-muted text-[21px] [-rn-include-font-padding:false]"
-                        : "h-14 flex-1 bg-card text-xl",
-                      isReferenceVariant &&
-                        (largeTextLayout ? "h-16 w-12" : "h-14 w-10"),
-                      isReferenceVariant && isActive
-                        ? "border-primary"
-                        : "border-border",
-                    ),
+                "min-w-0 flex-1 border-b p-0 text-center text-[21px] [-rn-font-family:DMSans680] tabular-nums [-rn-text-align-vertical:center] [-rn-include-font-padding:false]",
+                largeTextLayout ? "h-16" : "h-14",
+                isReferenceVariant && "max-w-12",
+                invalid
+                  ? "border-destructive text-destructive"
+                  : isActive
+                    ? "border-primary text-foreground"
+                    : "border-border text-foreground",
+                index === value.length && "border-b-2",
               )}
               value={digit}
             />

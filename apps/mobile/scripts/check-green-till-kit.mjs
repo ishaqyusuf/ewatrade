@@ -22,14 +22,14 @@ const contracts = [
     markers: [
       "export function SectionHeader",
       "export function QuickActionRow",
-      "size-[54px]",
-      "bg-gold",
+      "min-h-[52px] items-center justify-center",
+      'action.gold ? "text-primary" : "text-foreground"',
       "export function AttentionRail",
       "if (!items.length) return null",
       "export function ListCard",
       "export function RecordRow",
       "export function StatusPill",
-      'fontWeight: "700"',
+      'fontWeight: "500"',
       "export function SetupSteps",
       "export function GhostPreview",
       'variant = "chart"',
@@ -62,9 +62,15 @@ const contracts = [
   },
   {
     file: "components/ui/switch.tsx",
-    // Off track keeps 3:1 contrast (palette.switchOff); styles are explicit
+    // Off track keeps 3:1 contrast (colors.mutedForeground); styles are explicit
     // because NativeWind does not reach the old node_modules primitive.
-    markers: ["palette.switchOff", "accessibilityRole=\"switch\""],
+    markers: [
+      "const TRACK_WIDTH = 50",
+      "const TRACK_HEIGHT = 30",
+      "const THUMB = 24",
+      "checked ? colors.primary : colors.mutedForeground",
+      'accessibilityRole="switch"',
+    ],
   },
 ]
 

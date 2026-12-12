@@ -10,6 +10,7 @@ import {
   type StyleProp,
   View,
   type ViewStyle,
+  useWindowDimensions,
 } from "react-native"
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -47,6 +48,8 @@ export function MobileScreen({
   const edgeFeedback = useScrollEdgeFeedback()
   const colors = useColors()
   const insets = useSafeAreaInsets()
+  const { width } = useWindowDimensions()
+  const gutter = width < 360 ? "px-4" : width >= 700 ? "px-14" : "px-[22px]"
   const bottomPadding = Math.max(insets.bottom + 24, 40)
 
   return (
@@ -84,13 +87,13 @@ export function MobileScreen({
               refreshControl={refreshControl}
               scrollEventThrottle={16}
             >
-              <View className={cn("min-h-full px-6 py-6", contentClassName)}>
+              <View className={cn("min-h-full py-6", gutter, contentClassName)}>
                 {children}
                 <SearchFooterSpacer />
               </View>
             </KeyboardAwareScrollView>
           ) : (
-            <View className={cn("flex-1 px-6 py-6", contentClassName)}>
+            <View className={cn("flex-1 py-6", gutter, contentClassName)}>
               <View
                 style={[
                   { flex: 1, paddingBottom: bottomPadding },

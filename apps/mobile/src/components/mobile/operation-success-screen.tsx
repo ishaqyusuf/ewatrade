@@ -1,13 +1,14 @@
 import { ActionButton } from "@/components/mobile/action-button"
-import { HeroCard } from "@/components/mobile/green-till/hero-card"
 import {
   GhostPreview,
   QuickActionRow,
   StatusPill,
 } from "@/components/mobile/green-till/kit"
 import { MobileScreen } from "@/components/mobile/screen"
+import { Icon } from "@/components/ui/icon"
 import { Text } from "@/components/ui/text"
 import { useAuthContext } from "@/hooks/use-auth"
+import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
 import { isSalesRepRole } from "@/lib/mobile-roles"
 import {
   type OperationSuccessParams,
@@ -15,11 +16,12 @@ import {
   exitOutcome,
   rebaseOutcomeOnHome,
 } from "@/lib/operation-success-navigation"
+import { cn } from "@/lib/utils"
 import { useRoute } from "@react-navigation/native"
 import { useNavigation, useRouter } from "expo-router"
 import { useEffect, useRef } from "react"
 import { View } from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
+
 import { WhatsAppFollowUp } from "./customer-messages/whatsapp-action"
 
 function paymentLabel(paymentState: OperationSuccessParams["paymentState"]) {
@@ -30,6 +32,41 @@ function paymentLabel(paymentState: OperationSuccessParams["paymentState"]) {
   return undefined
 }
 
+function OutcomeHeading({
+  queued = false,
+  title,
+  subtitle,
+}: { queued?: boolean; title: string; subtitle?: string }) {
+  return (
+    <View className="items-center gap-2 py-4">
+      <View
+        accessible
+        accessibilityLabel={queued ? "Pending sync" : "Done"}
+        className={cn(
+          "size-[44px] items-center justify-center rounded-full",
+          queued ? "bg-warn" : "bg-success",
+        )}
+      >
+        <Icon
+          name={queued ? "Clock" : "Check"}
+          className="size-6 text-background"
+        />
+      </View>
+      <Text
+        accessibilityRole="header"
+        className="text-center text-[21px] font-bold leading-[26px] tracking-tight"
+      >
+        {title}
+      </Text>
+      {subtitle ? (
+        <Text className="text-center text-base leading-[22px] text-muted-foreground">
+          {subtitle}
+        </Text>
+      ) : null}
+    </View>
+  )
+}
+
 function SuccessDetailRow({
   label,
   value,
@@ -37,12 +74,20 @@ function SuccessDetailRow({
   label: string
   value: string
 }) {
+  const stacked = useLargeTextLayout()
   return (
-    <View className="min-h-12 flex-row items-center justify-between gap-4 border-b border-border py-3 last:border-b-0">
-      <Text className="text-sm text-muted-foreground">{label}</Text>
+    <View
+      className={cn(
+        "min-h-[52px] border-b border-border py-3 last:border-b-0",
+        stacked ? "gap-1" : "flex-row items-center justify-between gap-4",
+      )}
+    >
+      <Text className="text-base">{label}</Text>
       <Text
-        className="min-w-0 flex-1 text-right text-sm font-extrabold text-foreground"
-        numberOfLines={2}
+        className={cn(
+          "min-w-0 text-base font-semibold tabular-nums",
+          !stacked && "flex-1 text-right",
+        )}
         selectable
       >
         {value}
@@ -57,7 +102,7 @@ export function OperationSuccessScreen({
   params: OperationSuccessParams
 }) {
   const router = useRouter()
-  const insets = useSafeAreaInsets()
+
   const kind =
     params.kind === "order" ||
     params.kind === "product" ||
@@ -69,48 +114,42 @@ export function OperationSuccessScreen({
   const returnable = kind === "product" && params.usage === "RETURNABLE"
   const internalUse =
     returnable || (kind === "product" && params.usage === "INTERNAL_USE")
+  const action: {
+    icon: "Package" | "Receipt"
+    onPress: () => void
+    label: string
+    testID: string
+  } = returnable
+    ? {
+        icon: "Package",
+        label: "Open Returnables",
+        onPress: () => router.replace("/returnables-modal" as never),
+        testID: "item-success-returnables",
+      }
+    : internalUse
+      ? {
+          icon: "Package",
+          label: "Open catalog",
+          onPress: () => router.replace("/catalog-items-modal" as never),
+          testID: "item-success-catalog",
+        }
+      : {
+          icon: "Receipt",
+          label: "Take your first order",
+          onPress: () => router.replace("/create-sale-modal" as never),
+          testID: "item-success-first-order",
+        }
   return (
-    <View className="flex-1 bg-background px-[18px]">
-      <View
-        style={{
-          paddingBottom: Math.max(insets.bottom, 16) + 8,
-          paddingTop: Math.max(insets.top, 20) + 20,
-        }}
-      >
-        <HeroCard
-          cta={
-            returnable
-              ? {
-                  icon: "Package",
-                  label: "Open Returnables",
-                  onPress: () => router.replace("/returnables-modal" as never),
-                  testID: "item-success-returnables",
-                }
-              : internalUse
-                ? {
-                    icon: "Package",
-                    label: "Open catalog",
-                    onPress: () =>
-                      router.replace("/catalog-items-modal" as never),
-                    testID: "item-success-catalog",
-                  }
-                : {
-                    icon: "Receipt",
-                    label: "Take your first order",
-                    onPress: () =>
-                      router.replace("/create-sale-modal" as never),
-                    testID: "item-success-first-order",
-                  }
-          }
-          done
-          sub={
+    <MobileScreen contentClassName="gap-4">
+      <View testID="item-success-hero" className="gap-4">
+        <OutcomeHeading
+          subtitle={
             returnable
               ? "Add it at checkout when it goes out with an order. Never sold."
               : internalUse
                 ? "Hidden from customer orders. Record its stock with Stock in."
                 : "Available in your catalog. You can change it any time."
           }
-          testID="item-success-hero"
           title={
             returnable
               ? `${params.name || "Your item"} is saved as a returnable`
@@ -119,31 +158,38 @@ export function OperationSuccessScreen({
                 : `${params.name || "Your item"} is ready to sell`
           }
         />
-        <QuickActionRow
-          actions={[
-            {
-              icon: "Plus",
-              label: "Add another",
-              onPress: () =>
-                router.replace("/first-product-setup-modal" as never),
-            },
-            {
-              icon: "Package",
-              label: "Catalog",
-              onPress: () => router.replace("/catalog-items-modal" as never),
-            },
-            {
-              icon: "House",
-              label: "Home",
-              onPress: () => router.replace("/dashboard"),
-            },
-          ]}
-        />
-        {internalUse ? null : (
-          <GhostPreview message="Today’s sales appear on Home after your first order." />
-        )}
+        <ActionButton
+          icon={action.icon}
+          testID={action.testID}
+          onPress={action.onPress}
+        >
+          {action.label}
+        </ActionButton>
       </View>
-    </View>
+      <QuickActionRow
+        actions={[
+          {
+            icon: "Plus",
+            label: "Add another",
+            onPress: () =>
+              router.replace("/first-product-setup-modal" as never),
+          },
+          {
+            icon: "Package",
+            label: "Catalog",
+            onPress: () => router.replace("/catalog-items-modal" as never),
+          },
+          {
+            icon: "House",
+            label: "Home",
+            onPress: () => router.replace("/dashboard"),
+          },
+        ]}
+      />
+      {internalUse ? null : (
+        <GhostPreview message="Today’s sales appear on Home after your first order." />
+      )}
+    </MobileScreen>
   )
 }
 
@@ -176,32 +222,44 @@ function SaleSuccess({ params }: { params: OperationSuccessParams }) {
           ? "POS"
           : undefined
   return (
-    <MobileScreen contentClassName="gap-4 px-[18px]">
-      <HeroCard
-        label={queued ? "Order queued" : "Sale recorded"}
-        amount={params.amount}
-        sub={
+    <MobileScreen contentClassName="gap-4">
+      <OutcomeHeading
+        title={queued ? "Order queued" : "Sale recorded"}
+        subtitle={
           queued
             ? "Saved on this device. It will sync when you reconnect."
             : params.reference
         }
-        pill={{
-          label: queued ? "Pending sync" : "Recorded",
-          tone: queued ? "offline" : "synced",
-        }}
-        stats={[
-          { label: "Customer", value: params.customer || "Walk-in" },
-          {
-            label: "In this sale",
-            value: `${params.itemCount ?? "0"} items${params.unitCount ? ` · ${params.unitCount} units` : ""}`,
-          },
-        ]}
       />
-      <View className="gap-3 rounded-[20px] bg-card p-3.5">
+      <View className="items-center gap-2">
+        {params.amount ? (
+          <Text
+            accessibilityRole="header"
+            className="text-center text-[36px] font-bold leading-[42px] tracking-tight tabular-nums"
+          >
+            {params.amount}
+          </Text>
+        ) : null}
         <StatusPill
-          label={paymentLabel(params.paymentState) ?? "Payment pending"}
-          tone={params.paymentState === "paid" ? "ok" : "warn"}
+          label={queued ? "Pending sync" : "Recorded"}
+          tone={queued ? "warn" : "ok"}
         />
+      </View>
+      <View className="border-t border-border">
+        <SuccessDetailRow
+          label="Customer"
+          value={params.customer || "Walk-in"}
+        />
+        <SuccessDetailRow
+          label="In this sale"
+          value={`${params.itemCount ?? "0"} items${params.unitCount ? ` · ${params.unitCount} units` : ""}`}
+        />
+        <View className="min-h-[52px] justify-center">
+          <StatusPill
+            label={paymentLabel(params.paymentState) ?? "Payment pending"}
+            tone={params.paymentState === "paid" ? "ok" : "warn"}
+          />
+        </View>
         {method ? (
           <SuccessDetailRow label="Payment method" value={method} />
         ) : null}
@@ -234,7 +292,6 @@ function SaleSuccess({ params }: { params: OperationSuccessParams }) {
         />
       ) : null}
       <ActionButton
-        tone="gold"
         icon="Plus"
         onPress={() =>
           leave({ to: "new-sale", service: params.saleKind === "service" })

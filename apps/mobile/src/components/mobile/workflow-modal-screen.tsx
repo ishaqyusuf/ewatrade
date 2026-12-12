@@ -176,43 +176,33 @@ function DefaultWorkflowModalChrome({
           scroll={false}
         >
           {hideHeader ? null : (
-            // Green Till: X on the left, centred title, balancing spacer.
-            <View className="mb-3.5 flex-row items-center gap-2.5 px-4">
+            <View className="min-h-[69px] flex-row items-center gap-2 pl-2.5 pr-[22px] py-1">
               <Pressable
                 accessibilityLabel={override?.backLabel ?? closeLabel}
                 accessibilityRole="button"
-                className="size-11 items-center justify-center rounded-full bg-card shadow-sm active:bg-accent"
+                className="size-12 items-center justify-center rounded-full active:bg-accent"
                 haptic
                 onPress={override?.onBack ?? onClose}
                 transition
               >
                 <Icon
-                  className={
-                    showBack
-                      ? "size-[20px] text-foreground"
-                      : "size-[18px] text-foreground"
-                  }
+                  className="size-6 text-foreground"
                   name={showBack ? "ArrowLeft" : "X"}
                 />
               </Pressable>
-              <View className="min-w-0 flex-1 items-center">
+              <View className="min-w-0 flex-1">
                 <Text
                   accessibilityRole="header"
-                  numberOfLines={1}
-                  className="text-center text-base font-extrabold tracking-tight text-foreground"
+                  className="text-[21px] leading-[26px] font-bold tracking-tight text-foreground"
                 >
                   {override?.title ?? title}
                 </Text>
                 {subtitle && !override ? (
-                  <Text
-                    numberOfLines={1}
-                    className="text-center text-xs text-muted-foreground"
-                  >
+                  <Text className="text-sm text-muted-foreground">
                     {subtitle}
                   </Text>
                 ) : null}
               </View>
-              <View className="size-11" />
             </View>
           )}
           <View className="min-h-0 flex-1">{children}</View>

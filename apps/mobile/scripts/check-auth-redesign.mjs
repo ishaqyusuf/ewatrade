@@ -9,10 +9,11 @@ const requiredMarkers = [
     file: "components/mobile/form-field.tsx",
     markers: [
       '"green-gate"',
-      "isGreenGate",
+      'variant === "green-gate"',
+      "borderBottomWidth: isFocused ? 2 : 1",
       "leadingIcon",
       "trailingIcon",
-      "const singleLineHeight = largeTextLayout ? 64 : 50",
+      "const singleLineHeight = largeTextLayout ? 64 : 52",
       "numberOfLines={isMultiline ? inputProps.numberOfLines : 1}",
       "accessibilityLabel={inputProps.accessibilityLabel ?? label}",
     ],
@@ -26,8 +27,8 @@ const requiredMarkers = [
       "Pressable",
       "haptic",
       "transition",
-      // One line, or two at large text so method labels never truncate.
-      "numberOfLines={largeTextLayout ? 2 : 1}",
+      // Method labels shrink and wrap as system type grows.
+      "min-w-0 shrink text-center [-rn-line-height:22]",
     ],
   },
   {

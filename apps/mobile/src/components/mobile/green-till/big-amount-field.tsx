@@ -1,12 +1,14 @@
 import { Pressable } from "@/components/ui/pressable"
+import { Text } from "@/components/ui/text"
 import { useColorScheme, useColors } from "@/hooks/use-color"
+import { LAGOON_FONTS } from "@/lib/design-foundation"
 import { GREEN_TILL_THEME, type GreenTillTint } from "@/lib/green-till-theme"
 import {
   formatCurrencyInput,
   getCurrencySymbol,
   normalizeCurrencyInput,
 } from "@ewatrade/utils"
-import { Text as NativeText, TextInput, View } from "react-native"
+import { TextInput, View } from "react-native"
 
 export type AmountSuggestion = {
   label: string
@@ -15,10 +17,6 @@ export type AmountSuggestion = {
   tint: GreenTillTint
 }
 
-/**
- * Green Till's centred money entry: a small label, the amount large in the
- * middle of a card, and tinted chips that fill a suggested amount.
- */
 export function BigAmountField({
   currencyCode,
   editable = true,
@@ -42,14 +40,11 @@ export function BigAmountField({
     <View
       style={{
         alignItems: "center",
-        backgroundColor: colors.card,
-        borderRadius: 22,
-        boxShadow: "0 1px 3px rgba(24, 36, 32, 0.08)",
         gap: 2,
-        padding: 16,
+        paddingVertical: 16,
       }}
     >
-      <NativeText
+      <Text
         style={{
           color: colors.mutedForeground,
           fontSize: 16,
@@ -57,18 +52,18 @@ export function BigAmountField({
         }}
       >
         {label}
-      </NativeText>
+      </Text>
       <View style={{ alignItems: "center", flexDirection: "row" }}>
-        <NativeText
+        <Text
           style={{
             color: value ? colors.foreground : colors.mutedForeground,
-            fontSize: 38,
-            fontWeight: "800",
-            letterSpacing: -1.2,
+            fontSize: 48,
+            fontWeight: "600",
+            letterSpacing: -2.64,
           }}
         >
           {symbol}
-        </NativeText>
+        </Text>
         <TextInput
           accessibilityLabel={label}
           editable={editable}
@@ -79,10 +74,11 @@ export function BigAmountField({
           placeholderTextColor={colors.mutedForeground}
           style={{
             color: colors.foreground,
-            fontSize: 38,
+            fontSize: 48,
             fontVariant: ["tabular-nums"],
-            fontWeight: "800",
-            letterSpacing: -1.2,
+            fontFamily: LAGOON_FONTS.action,
+            flexShrink: 1,
+            letterSpacing: -2.64,
             minWidth: 40,
             padding: 0,
           }}
@@ -110,20 +106,20 @@ export function BigAmountField({
               style={{
                 backgroundColor: palette[suggestion.tint],
                 borderRadius: 999,
-                minHeight: 32,
+                minHeight: 48,
                 justifyContent: "center",
                 paddingHorizontal: 10,
               }}
             >
-              <NativeText
+              <Text
                 style={{
                   color: palette[`${suggestion.tint}Foreground`],
                   fontSize: 16,
-                  fontWeight: "800",
+                  fontWeight: "600",
                 }}
               >
                 {suggestion.label}
-              </NativeText>
+              </Text>
             </Pressable>
           ))}
         </View>

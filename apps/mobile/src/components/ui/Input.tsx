@@ -1,5 +1,5 @@
-// import { useAuth } from '@providers/auth-provider'
 import { useColors } from "@/hooks/use-color"
+import { LAGOON_FONTS } from "@/lib/design-foundation"
 import { cn } from "@/lib/utils"
 import { Ionicons } from "@expo/vector-icons"
 import { useState } from "react"
@@ -9,7 +9,9 @@ import {
   type FieldValues,
   type Path,
 } from "react-hook-form"
-import { Text, TextInput, type TextInputProps, View } from "react-native"
+import { TextInput, type TextInputProps, View } from "react-native"
+import { Pressable } from "./pressable"
+import { Text } from "./text"
 
 interface InputProps<T extends FieldValues> extends TextInputProps {
   label?: string
@@ -30,8 +32,8 @@ export function Input<T extends FieldValues>({
   ...rest
 }: InputProps<T>) {
   const [isPasswordVisible, setIsPasswordVisible] = useState(true)
+  const [focused, setFocused] = useState(false)
   const colors = useColors()
-  // const { user } = useAuth()
 
   const togglePasswordVisibility = () => {
     setIsPasswordVisible(!isPasswordVisible)
@@ -48,28 +50,37 @@ export function Input<T extends FieldValues>({
         }) => (
           <>
             <View className="flex-row justify-between">
-              <Text className="mb-1 text-sm font-poppins-medium text-foreground">
+              <Text className="mb-1 text-sm font-medium text-muted-foreground">
                 {label}
               </Text>
               {error && (
-                <Text className="font-poppins text-xs text-destructive">
+                <Text
+                  accessibilityRole="alert"
+                  accessibilityLiveRegion="polite"
+                  className="shrink text-sm text-destructive"
+                >
                   {error?.message}
                 </Text>
               )}
             </View>
             <View
               className={cn(
-                "flex-row items-center rounded-xl border bg-card p-4",
-                error ? "border-destructive" : "border-border",
+                "min-h-[52px] flex-row items-center gap-2 border-b",
+                focused && "border-b-2",
+                error
+                  ? "border-destructive"
+                  : focused
+                    ? "border-primary"
+                    : "border-border",
               )}
             >
               {icon ? (
                 <Ionicons name={icon} size={20} color={colors.primary} />
               ) : null}
-              <View className={cn("flex-1 mx-3", className)}>
+              <View className={cn("flex-1", className)}>
                 <TextInput
                   value={value}
-                  onBlur={onBlur}
+                  accessibilityLabel={label}
                   onChangeText={onChange}
                   secureTextEntry={
                     name === "password" ||
@@ -84,15 +95,24 @@ export function Input<T extends FieldValues>({
                   autoCorrect={false}
                   placeholderTextColor={colors.mutedForeground}
                   style={{
-                    flex: 1,
+                    minHeight: 48,
                     color: colors.foreground,
-                    fontFamily: "Poppins",
+                    fontFamily: LAGOON_FONTS.row,
                     fontSize: 18,
                     textAlignVertical: "center",
                     paddingVertical: 0,
                     includeFontPadding: false,
                   }}
                   {...rest}
+                  onFocus={(event) => {
+                    setFocused(true)
+                    rest.onFocus?.(event)
+                  }}
+                  onBlur={(event) => {
+                    setFocused(false)
+                    onBlur()
+                    rest.onBlur?.(event)
+                  }}
                 />
               </View>
               {(name === "password" ||
@@ -101,12 +121,22 @@ export function Input<T extends FieldValues>({
                 name === "newPassword" ||
                 name === "confirmNewPassword") &&
                 String(value ?? "").length > 0 && (
-                  <Ionicons
-                    name={isPasswordVisible ? "eye-off-outline" : "eye-outline"}
-                    size={20}
-                    color={colors.primary}
+                  <Pressable
+                    className="size-12 items-center justify-center"
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      isPasswordVisible ? "Show password" : "Hide password"
+                    }
                     onPress={togglePasswordVisibility}
-                  />
+                  >
+                    <Ionicons
+                      name={
+                        isPasswordVisible ? "eye-off-outline" : "eye-outline"
+                      }
+                      size={20}
+                      color={colors.primary}
+                    />
+                  </Pressable>
                 )}
             </View>
           </>

@@ -7,10 +7,7 @@ import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
 import { GREEN_TILL_THEME, type GreenTillTint } from "@/lib/green-till-theme"
 import { cn } from "@/lib/utils"
 import { Children, Fragment, type ReactNode } from "react"
-import { type AccessibilityRole, Text as NativeText } from "react-native"
-
-// Green Till list pieces for the 03 auth screens: a white card of rows with
-// hairline dividers, tinted icon chips, radios, checkboxes and pill chips.
+import type { AccessibilityRole } from "react-native"
 
 export function AuthListCard({
   children,
@@ -21,11 +18,7 @@ export function AuthListCard({
 }) {
   const rows = Children.toArray(children).filter(Boolean)
   return (
-    <View
-      className={cn(
-        flat ? "" : "rounded-[20px] bg-card px-[14px] py-0.5 shadow-sm",
-      )}
-    >
+    <View className={cn(!flat && "border-y border-border")}>
       {rows.map((row, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: rows keep their order
         <Fragment key={index}>
@@ -71,8 +64,8 @@ export function AuthListRow({
   // the control, icon chip and chevron sit beside the title's first line.
   const largeTextLayout = useLargeTextLayout()
   const rowClassName = largeTextLayout
-    ? "min-h-11 flex-row items-start gap-3 py-3"
-    : "min-h-11 flex-row items-center gap-3 py-3"
+    ? "min-h-[52px] flex-row items-start gap-3 py-3"
+    : "min-h-[52px] flex-row items-center gap-3 py-3"
   const body = (
     <>
       {control ? (
@@ -85,11 +78,11 @@ export function AuthListRow({
           style={{
             alignItems: "center",
             backgroundColor: palette[tint],
-            borderRadius: 11,
-            height: 36,
+            borderRadius: 999,
+            height: 43,
             justifyContent: "center",
             marginTop: largeTextLayout ? 4 : 0,
-            width: 36,
+            width: 43,
           }}
         >
           <Icon
@@ -100,11 +93,11 @@ export function AuthListRow({
         </View>
       ) : null}
       <View className="min-w-0 flex-1">
-        <Text className="text-sm font-bold [-rn-line-height:22] text-foreground">
+        <Text className="text-base font-semibold [-rn-line-height:22] text-foreground">
           {title}
         </Text>
         {subtitle ? (
-          <Text className="text-xs [-rn-line-height:22] text-muted-foreground">
+          <Text className="text-sm [-rn-line-height:22] text-muted-foreground">
             {subtitle}
           </Text>
         ) : null}
@@ -207,7 +200,7 @@ export function AuthChip({
       ) : null}
       <Text
         className={cn(
-          "text-xs font-bold [-rn-line-height:22]",
+          "text-sm font-bold [-rn-line-height:22]",
           selected ? "text-primary" : "text-foreground",
         )}
       >
@@ -219,7 +212,7 @@ export function AuthChip({
 
 export function AuthGroupLabel({ children }: { children: ReactNode }) {
   return (
-    <Text className="text-xs font-extrabold [-rn-line-height:22] text-foreground">
+    <Text className="text-sm font-extrabold [-rn-line-height:22] text-foreground">
       {children}
     </Text>
   )
@@ -258,7 +251,7 @@ export function InviteCard({
         paddingVertical: 1,
       }}
     >
-      <NativeText
+      <Text
         style={{
           color: palette.lilacForeground,
           fontSize: 16,
@@ -269,7 +262,7 @@ export function InviteCard({
         }}
       >
         {role}
-      </NativeText>
+      </Text>
     </View>
   )
   return (
@@ -278,12 +271,12 @@ export function InviteCard({
       accessibilityLabel={`${businessName}, ${email}, ${role}`}
       style={{
         alignItems: "center",
-        backgroundColor: palette.lilac,
-        borderRadius: 18,
+        borderBottomColor: colors.border,
+        borderBottomWidth: 1,
         flexDirection: "row",
         gap: 12,
         opacity: muted ? 0.6 : 1,
-        padding: 14,
+        paddingVertical: 12,
       }}
     >
       <View
@@ -296,7 +289,7 @@ export function InviteCard({
           width: 44,
         }}
       >
-        <NativeText
+        <Text
           maxFontSizeMultiplier={1.3}
           style={{
             color: colors.primaryForeground,
@@ -305,10 +298,10 @@ export function InviteCard({
           }}
         >
           {initial}
-        </NativeText>
+        </Text>
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <NativeText
+        <Text
           numberOfLines={lines}
           style={{
             color: palette.lilacForeground,
@@ -318,8 +311,8 @@ export function InviteCard({
           }}
         >
           {businessName}
-        </NativeText>
-        <NativeText
+        </Text>
+        <Text
           numberOfLines={lines}
           style={{
             color: palette.lilacForeground,
@@ -329,7 +322,7 @@ export function InviteCard({
           }}
         >
           {email}
-        </NativeText>
+        </Text>
         {largeText ? roleChip : null}
       </View>
       {largeText ? null : roleChip}

@@ -187,7 +187,7 @@ export function GreenTillAuthScreen({
               ? { style: styles.stageControls }
               : {
                   className:
-                    "absolute left-5 right-4 top-3 min-h-11 flex-row items-center gap-2",
+                    "absolute left-5 right-4 top-3 min-h-12 flex-row items-center gap-2",
                 })}
           >
             <BrandLogo reverse={colorScheme === "dark"} width={92} />
@@ -197,23 +197,17 @@ export function GreenTillAuthScreen({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={backLabel}
-                  className="size-11 items-center justify-center rounded-full bg-card shadow-sm active:bg-accent"
+                  className="size-12 items-center justify-center rounded-full active:bg-accent"
                   href={backHref}
                   onPress={onBack}
                   haptic
                 >
-                  <Icon
-                    name="ChevronLeft"
-                    className="size-base text-foreground"
-                  />
+                  <Icon name="ChevronLeft" className="size-6 text-foreground" />
                 </Pressable>
               ) : null}
             </View>
           </View>
         </View>
-        {/* The sheet casts a soft shadow up onto the stage so it reads as its
-            own layer (owner, 10 Oct). boxShadow, because Android elevation
-            ignores shadowOffset and drew no upward shadow. */}
         <View
           style={[
             styles.sheet,
@@ -222,9 +216,6 @@ export function GreenTillAuthScreen({
             dimmed && narrow ? styles.narrowDimmedSheet : null,
             {
               backgroundColor: colors.background,
-              boxShadow: dimmed
-                ? `0 -6px 20px -12px ${palette.heroTo}59`
-                : `0 -8px 26px -8px ${palette.heroTo}6B`,
             },
           ]}
         >
@@ -246,13 +237,13 @@ export function GreenTillAuthScreen({
                       }
                     : {
                         className:
-                          "text-[23px] font-extrabold tracking-tight [-rn-line-height:28] text-foreground",
+                          "text-[30px] font-bold tracking-tight [-rn-line-height:36] text-foreground",
                       })}
                 >
                   {title}
                 </Text>
                 {subtitle ? (
-                  <Text className="text-xs [-rn-line-height:22] text-muted-foreground">
+                  <Text className="text-base [-rn-line-height:22] text-muted-foreground">
                     {subtitle}
                   </Text>
                 ) : null}
@@ -298,7 +289,7 @@ export function AuthStagePill({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      className="min-h-11 justify-center rounded-full bg-card px-4 shadow-sm active:bg-accent"
+      className="min-h-12 justify-center rounded-full px-4 active:bg-accent"
       onPress={onPress}
       haptic
     >
@@ -353,11 +344,11 @@ const styles = StyleSheet.create({
     gap: 16,
     marginTop: -30,
     paddingBottom: 24,
-    paddingHorizontal: 18,
+    paddingHorizontal: 22,
     paddingTop: 28,
   },
-  groupedSheet: { gap: 28, paddingHorizontal: 20, paddingTop: 32 },
-  dimmedSheet: { marginTop: -26, paddingBottom: 56, paddingHorizontal: 24 },
+  groupedSheet: { gap: 28, paddingHorizontal: 22, paddingTop: 32 },
+  dimmedSheet: { marginTop: -26, paddingBottom: 56, paddingHorizontal: 22 },
   narrowDimmedSheet: { gap: 20, paddingHorizontal: 16, paddingTop: 24 },
   header: { gap: 16 },
   groupedHeader: { gap: 14 },
@@ -376,10 +367,10 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   dimmedTitle: {
-    fontSize: 24,
-    fontWeight: "800",
-    letterSpacing: -0.6,
-    lineHeight: 28,
+    fontSize: 30,
+    fontWeight: "700",
+    letterSpacing: -1.5,
+    lineHeight: 36,
   },
   narrowDimmedTitle: { fontSize: 21, lineHeight: 26 },
   progress: { flexDirection: "row", gap: 6 },

@@ -24,7 +24,7 @@ export function MobileWorkflowChrome({
   /** Replaces the X with a back chevron for a nested view (Green Till). */
   onBack?: () => void
   backLabel?: string
-  /** A 44pt control in the right slot, balancing the left button. */
+  /** Optional trailing control. */
   trailing?: ReactNode
 }) {
   const insets = useSafeAreaInsets()
@@ -39,32 +39,26 @@ export function MobileWorkflowChrome({
           style={colorScheme === "dark" ? "light" : "dark"}
         />
         {!hideHeader ? (
-          // Green Till: X on the left, centred title, balancing spacer.
-          <View className="flex-row items-center gap-2.5 px-4 pb-3.5 pt-2">
+          <View className="min-h-[69px] flex-row items-center gap-2 pl-2.5 pr-[22px] py-1">
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={onBack ? (backLabel ?? "Back") : closeLabel}
               onPress={onBack ?? onClose}
               haptic
-              className="size-11 items-center justify-center rounded-full bg-card shadow-sm active:bg-accent"
+              className="size-12 items-center justify-center rounded-full active:bg-accent"
             >
               <Icon
                 name={onBack ? "ChevronLeft" : "X"}
-                className={
-                  onBack
-                    ? "size-[20px] text-foreground"
-                    : "size-[18px] text-foreground"
-                }
+                className="size-6 text-foreground"
               />
             </Pressable>
             <Text
               accessibilityRole="header"
-              numberOfLines={1}
-              className="min-w-0 flex-1 text-center text-base font-extrabold tracking-tight text-foreground"
+              className="min-w-0 flex-1 text-[21px] leading-[26px] font-bold tracking-tight text-foreground"
             >
               {title}
             </Text>
-            {trailing ?? <View className="size-11" />}
+            {trailing}
           </View>
         ) : null}
         <SearchFooterScope className="min-h-0 flex-1 bg-background">

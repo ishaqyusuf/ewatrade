@@ -5,10 +5,6 @@ import { View } from "@/components/ui/view"
 import { useColors } from "@/hooks/use-color"
 import type { ReactNode } from "react"
 
-/**
- * Green Till screen bar: round close (X) or back (‹) button on the left, a
- * centred title, and a matching 44pt slot on the right.
- */
 export function ScreenBar({
   kind = "close",
   label,
@@ -24,31 +20,28 @@ export function ScreenBar({
 }) {
   const colors = useColors()
   return (
-    <View className="flex-row items-center gap-2.5">
-      <View className="rounded-full bg-card shadow-sm">
-        <Pressable
-          accessibilityLabel={label}
-          accessibilityRole="button"
-          className="size-11 items-center justify-center rounded-full active:opacity-80"
-          haptic
-          onPress={onPress}
-          transition
-        >
-          <Icon
-            className={kind === "back" ? "size-[20px]" : "size-[18px]"}
-            color={colors.foreground}
-            name={kind === "back" ? "ChevronLeft" : "X"}
-          />
-        </Pressable>
-      </View>
+    <View className="min-h-[69px] flex-row items-center gap-2">
+      <Pressable
+        accessibilityLabel={label}
+        accessibilityRole="button"
+        className="-ml-3 size-12 items-center justify-center rounded-full active:opacity-80"
+        haptic
+        onPress={onPress}
+        transition
+      >
+        <Icon
+          className="size-6"
+          color={colors.foreground}
+          name={kind === "back" ? "ChevronLeft" : "X"}
+        />
+      </Pressable>
       <Text
         accessibilityRole="header"
-        className="min-w-0 flex-1 text-center text-base font-extrabold tracking-tight text-foreground"
-        numberOfLines={1}
+        className="min-w-0 flex-1 text-[21px] leading-[26px] font-bold tracking-tight text-foreground"
       >
         {title}
       </Text>
-      {trailing ?? <View className="size-11" />}
+      {trailing}
     </View>
   )
 }

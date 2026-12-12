@@ -35,13 +35,7 @@ import type {
 } from "@gorhom/bottom-sheet"
 import { BottomSheetModal } from "@gorhom/bottom-sheet"
 import * as React from "react"
-import {
-  BackHandler,
-  Platform,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-} from "react-native"
+import { BackHandler, Platform, View, useWindowDimensions } from "react-native"
 import { Easing } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Path, Svg } from "react-native-svg"
@@ -51,17 +45,17 @@ import {
   AppBottomSheetBackdrop,
 } from "@/components/app/bottom-sheet-backdrop"
 import { useColors } from "@/hooks/use-color"
-import { COMPACT_CONTROL_FONT_SCALE_CAP } from "@/lib/mobile-accessibility-layout"
+
 import { Pressable } from "./pressable"
 import { Text } from "./text"
 
 // The same easing drives the surface and its position-linked backdrop.
 const SHEET_MOTION = {
-  duration: 300,
+  duration: 210,
   easing: Easing.bezier(0.22, 0.61, 0.36, 1),
 }
 
-const FLOATING_SHEET_RADIUS = 32
+const SHEET_RADIUS = 28
 const FLOATING_SHEET_SIDE_INSET = 8
 
 function getFloatingBottomInset() {
@@ -104,7 +98,7 @@ export const Modal = React.forwardRef(
       snapPoints: _snapPoints,
       title,
       hideHeader = false,
-      detached = true,
+      detached = false,
       bottomInset,
       enableDynamicSizing = false,
       ...props
@@ -116,14 +110,16 @@ export const Modal = React.forwardRef(
     const insets = useSafeAreaInsets()
     const resolvedBottomInset =
       bottomInset ??
-      Math.max(getFloatingBottomInset(), insets.bottom + FLOATING_SHEET_NAV_GAP)
+      (detached
+        ? Math.max(
+            getFloatingBottomInset(),
+            insets.bottom + FLOATING_SHEET_NAV_GAP,
+          )
+        : insets.bottom)
     const maxDynamicContentSize = React.useMemo(
       () =>
         props.maxDynamicContentSize ??
-        Math.max(
-          240,
-          height - resolvedBottomInset - FLOATING_SHEET_SIDE_INSET * 2,
-        ),
+        Math.max(0, height * 0.86 - resolvedBottomInset),
       [height, props.maxDynamicContentSize, resolvedBottomInset],
     )
     const detachedProps = React.useMemo(
@@ -210,48 +206,26 @@ export const Modal = React.forwardRef(
           style={[
             style,
             {
-              backgroundColor: colors.card,
-              borderColor: colors.border,
-              borderWidth: StyleSheet.hairlineWidth,
+              backgroundColor: colors.background,
+              borderTopLeftRadius: SHEET_RADIUS,
+              borderTopRightRadius: SHEET_RADIUS,
+              borderBottomLeftRadius: detached ? SHEET_RADIUS : 0,
+              borderBottomRightRadius: detached ? SHEET_RADIUS : 0,
             },
-            detached
-              ? {
-                  borderRadius: FLOATING_SHEET_RADIUS,
-                  borderBottomLeftRadius: FLOATING_SHEET_RADIUS,
-                  borderBottomRightRadius: FLOATING_SHEET_RADIUS,
-                  borderTopLeftRadius: FLOATING_SHEET_RADIUS,
-                  borderTopRightRadius: FLOATING_SHEET_RADIUS,
-                }
-              : null,
             props.backgroundStyle,
           ]}
         />
       ),
-      [colors.border, colors.card, detached, props.backgroundStyle],
+      [colors.background, detached, props.backgroundStyle],
     )
     const renderHandleComponent = React.useCallback(
-      () =>
-        hideHeader ? (
-          <View
-            className={
-              detached
-                ? "mb-4 mt-3 h-1.5 w-12 self-center rounded-full bg-muted-foreground/25"
-                : "mb-2 mt-2 h-1 w-12 self-center rounded-lg bg-muted-foreground/25"
-            }
-          />
-        ) : (
-          <>
-            <View
-              className={
-                detached
-                  ? "mb-8 mt-3 h-1.5 w-12 self-center rounded-full bg-muted-foreground/25"
-                  : "mb-8 mt-2 h-1 w-12 self-center rounded-lg bg-muted-foreground/25"
-              }
-            />
-            <ModalHeader title={title} dismiss={modal.dismiss} />
-          </>
-        ),
-      [detached, hideHeader, title, modal.dismiss],
+      () => (
+        <>
+          <View className="my-2.5 h-[5px] w-[38px] self-center rounded-full bg-border" />
+          {!hideHeader && <ModalHeader title={title} dismiss={modal.dismiss} />}
+        </>
+      ),
+      [hideHeader, title, modal.dismiss],
     )
 
     return (
@@ -335,11 +309,11 @@ const getDetachedProps = (
       style: [
         {
           overflow: "hidden",
-          borderRadius: FLOATING_SHEET_RADIUS,
-          borderBottomLeftRadius: FLOATING_SHEET_RADIUS,
-          borderBottomRightRadius: FLOATING_SHEET_RADIUS,
-          borderTopLeftRadius: FLOATING_SHEET_RADIUS,
-          borderTopRightRadius: FLOATING_SHEET_RADIUS,
+          borderRadius: SHEET_RADIUS,
+          borderBottomLeftRadius: SHEET_RADIUS,
+          borderBottomRightRadius: SHEET_RADIUS,
+          borderTopLeftRadius: SHEET_RADIUS,
+          borderTopRightRadius: SHEET_RADIUS,
         },
         style,
       ],
@@ -369,31 +343,20 @@ const getDetachedProps = (
  */
 
 const ModalHeader = React.memo(({ title, dismiss }: ModalHeaderProps) => {
-  const colors = useColors()
-
   return (
-    <>
-      {title && (
-        <View className="flex-row bg-card px-2 py-4">
-          <View className="size-6" />
-          <View className="flex-1">
-            <Text
-              maxFontSizeMultiplier={COMPACT_CONTROL_FONT_SCALE_CAP}
-              style={{
-                color: colors.primary,
-                fontSize: 16,
-                fontWeight: "700",
-                lineHeight: 26,
-                textAlign: "center",
-              }}
-            >
-              {title}
-            </Text>
-          </View>
-        </View>
-      )}
+    <View className="min-h-12 flex-row items-center gap-2 pl-[22px] pr-3">
+      <View className="min-w-0 flex-1">
+        {title ? (
+          <Text
+            accessibilityRole="header"
+            className="text-[21px] font-bold tracking-tight leading-[26px] text-foreground"
+          >
+            {title}
+          </Text>
+        ) : null}
+      </View>
       <CloseButton close={dismiss} />
-    </>
+    </View>
   )
 })
 ModalHeader.displayName = "ModalHeader"
@@ -403,20 +366,14 @@ const CloseButton = ({ close }: { close: () => void }) => {
   return (
     <Pressable
       onPress={close}
-      className="absolute right-3 top-3 size-6 items-center justify-center "
+      className="size-12 items-center justify-center rounded-full active:bg-accent"
       haptic
-      hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
       accessibilityLabel="close modal"
       accessibilityRole="button"
       accessibilityHint="closes the modal"
       transition
     >
-      <Svg
-        width={24}
-        height={24}
-        fill={colors.mutedForeground}
-        viewBox="0 0 24 24"
-      >
+      <Svg width={24} height={24} fill={colors.foreground} viewBox="0 0 24 24">
         <Path d="M18.707 6.707a1 1 0 0 0-1.414-1.414L12 10.586 6.707 5.293a1 1 0 0 0-1.414 1.414L10.586 12l-5.293 5.293a1 1 0 1 0 1.414 1.414L12 13.414l5.293 5.293a1 1 0 0 0 1.414-1.414L13.414 12l5.293-5.293Z" />
       </Svg>
     </Pressable>

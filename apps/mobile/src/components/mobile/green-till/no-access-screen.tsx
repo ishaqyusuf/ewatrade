@@ -82,12 +82,12 @@ export function ClassicNoAccessScreen({
       </ActionButton>
       <Pressable
         accessibilityRole="button"
-        className="-mt-2 min-h-11 flex-row items-center justify-center gap-1.5"
+        className="-mt-2 min-h-12 flex-row items-center justify-center gap-1.5"
         haptic
         onPress={onSignOut}
       >
         <Icon className="size-[16px] text-muted-foreground" name="LogOut" />
-        <Text className="text-xs [-rn-line-height:22] text-muted-foreground">
+        <Text className="text-sm [-rn-line-height:22] text-muted-foreground">
           Sign out
         </Text>
       </Pressable>

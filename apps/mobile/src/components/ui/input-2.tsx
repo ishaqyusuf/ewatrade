@@ -1,8 +1,9 @@
 import { useColors } from "@/hooks/use-color"
+import { LAGOON_FONTS } from "@/lib/design-foundation"
 import { cn } from "@/lib/utils"
 import { BottomSheetTextInput } from "@gorhom/bottom-sheet"
-import type { ComponentType } from "react"
 import { VariableContextProvider } from "nativewind"
+import type { ComponentType } from "react"
 import {
   Platform,
   TextInput,
@@ -42,10 +43,11 @@ function Input({
     : { width: "100%" }
   const embeddedInputStyle: TextStyle = {
     color: foregroundColor ?? colors.foreground,
-    fontSize: 16,
-    lineHeight: 20,
+    fontFamily: LAGOON_FONTS.row,
+    fontSize: 18,
+    lineHeight: 24,
     minWidth: 0,
-    opacity: props.editable === false ? 0.5 : 1,
+    opacity: props.editable === false ? 0.36 : 1,
     paddingHorizontal: 0,
     paddingVertical: 0,
     textAlign: inputTextAlign ?? "left",
@@ -67,26 +69,13 @@ function Input({
             ? [embeddedInputStyle, style]
             : [
                 {
-                  alignItems: "center",
-                  backgroundColor: colors.card,
+                  ...embeddedInputStyle,
                   borderColor: className?.includes("border-destructive")
                     ? colors.destructive
                     : colors.border,
-                  borderRadius: 12,
-                  borderWidth: 1,
-                  color: foregroundColor ?? colors.foreground,
-                  flexDirection: "row",
-                  fontSize: 16,
-                  height: 48,
-                  lineHeight: 20,
-                  minWidth: 0,
-                  opacity: props.editable === false ? 0.5 : 1,
-                  paddingHorizontal: 16,
+                  borderBottomWidth: 1,
+                  minHeight: props.multiline ? 110 : 52,
                   paddingVertical: 4,
-                  textAlign: inputTextAlign ?? "left",
-                  ...(expand
-                    ? { flexBasis: 0, flexGrow: 1, flexShrink: 1 }
-                    : { width: "100%" }),
                 },
                 style,
               ]
@@ -103,12 +92,12 @@ function Input({
       const field = (
         <NativeTextInput
           className={cn(
-            "min-w-0 bg-transparent border-0 px-0 py-0 text-base text-foreground [-rn-line-height:22]",
+            "min-w-0 bg-transparent border-0 px-0 py-0 text-lg text-foreground [-rn-line-height:24] [-rn-font-family:DMSans580]",
             expand ? "basis-0 grow shrink" : "w-full",
             props.multiline
               ? "min-h-[72px] [-rn-text-align-vertical:top]"
               : "h-12",
-            props.editable === false && "opacity-50",
+            props.editable === false && "opacity-[0.36]",
             inputTextAlign === "center"
               ? "text-center"
               : inputTextAlign === "right"
@@ -151,10 +140,10 @@ function Input({
   return (
     <NativeTextInput
       className={cn(
-        "flex h-12 w-full min-w-0 flex-row items-center border border-border bg-background px-3 py-1 text-base [-rn-line-height:22] text-foreground dark:bg-input/30 sm:h-9 rounded-lg",
+        "min-h-[52px] w-full min-w-0 border-b border-border bg-transparent px-0 py-1 text-lg [-rn-font-family:DMSans580] [-rn-line-height:24] text-foreground focus:border-b-2 focus:border-primary",
         props.editable === false &&
           cn(
-            "opacity-50",
+            "opacity-[0.36]",
             Platform.select({
               web: "disabled:pointer-events-none disabled:cursor-not-allowed",
             }),
@@ -165,8 +154,7 @@ function Input({
             "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
             "aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
           ),
-          native:
-            "placeholder:text-muted-foreground/50 placeholder:dark:text-gray-400",
+          native: "placeholder:text-muted-foreground",
         }),
         className,
       )}
