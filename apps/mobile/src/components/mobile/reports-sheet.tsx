@@ -15,6 +15,7 @@ import { type Href, useRouter } from "expo-router"
 import { useMemo, useState } from "react"
 import { RefreshControl, ScrollView } from "react-native"
 import { ClassicOrdersFilterRow } from "./appearances/classic/orders-screen"
+import { countLabel } from "./dashboard/green-till-home-model"
 import { FinanceSummary } from "./finance/finance-summary"
 import {
   type AttentionItem,
@@ -198,7 +199,10 @@ function OperationalReportsContent({
       key: "sync",
       icon: "RefreshCw",
       tint: "amber",
-      title: `${reconciliation.data.provisionalCommands} pending records`,
+      title: countLabel(
+        reconciliation.data.provisionalCommands,
+        "pending record",
+      ),
       sub: "Review sync activity",
       onPress: () => router.push("/sync-status-modal"),
     })
@@ -207,7 +211,7 @@ function OperationalReportsContent({
       key: "service",
       icon: "Wrench",
       tint: "rose",
-      title: `${services.data.work.overdueJobs} overdue jobs`,
+      title: countLabel(services.data.work.overdueJobs, "overdue job"),
       sub: "Open service work",
       onPress: () => router.push("/service-jobs-modal" as Href),
     })

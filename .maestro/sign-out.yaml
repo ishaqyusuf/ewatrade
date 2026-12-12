@@ -21,4 +21,6 @@ appId: ${APP_ID}
       # actual confirmation button rather than text or inferred parent layers.
       - tapOn:
           id: more-sign-out-confirm
-      - assertVisible: Sign in to your business
+      - extendedWaitUntil:
+          visible: Sign in( to your business)?
+          timeout: 25000

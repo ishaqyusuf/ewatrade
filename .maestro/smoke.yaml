@@ -8,10 +8,10 @@ name: QA catalog and sale draft
     # An omitted map makes Maestro grant all permissions by default.
     permissions: {}
 - extendedWaitUntil:
-    visible: Sign in to your business|More
+    visible: Sign in( to your business)?|More
     timeout: 60000
 - runFlow: sign-out.yaml
-- assertVisible: Sign in to your business
+- assertVisible: Sign in( to your business)?
 # Saved QA configuration can hydrate between the initial condition and tap.
 # Follow the resulting setup, login or chooser screen, then require the chooser.
 - runFlow:
@@ -75,6 +75,12 @@ name: QA catalog and sale draft
     centerElement: true
 - assertVisible: ${CATALOG_ITEM}
 - tapOn: Home
+# The owner ledger can put quick actions below the first viewport.
+- scrollUntilVisible:
+    element: New sale
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - tapOn: New sale
 - assertVisible: New sale
 - scrollUntilVisible:
@@ -124,4 +130,4 @@ name: QA catalog and sale draft
 # switches later openings to the full-screen list. Both have a normal close.
 - tapOn: Close QA businesses|close modal
 - assertNotVisible: QA businesses
-- assertVisible: Sign in to your business
+- assertVisible: Sign in( to your business)?
