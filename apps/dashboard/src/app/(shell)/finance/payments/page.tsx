@@ -13,11 +13,13 @@ export default async function Page() {
   const tenant = await getActiveTenant(session.user.id)
   if (!tenant || !canUseSalesOperations(tenant.membership.role)) redirect("/")
   return (
-    <PaymentsToCheck
-      timeZone={tenant.tenant.timezone}
-      showFinanceMenu={["OWNER", "ADMIN"].includes(
-        tenant.membership.role.toUpperCase(),
-      )}
-    />
+    <div className="contents [&_section[aria-label='Payments_to_check']]:rounded-none [&_section[aria-label='Payments_to_check']]:border-x-0 [&_section[aria-label='Payments_to_check']]:bg-transparent">
+      <PaymentsToCheck
+        timeZone={tenant.tenant.timezone}
+        showFinanceMenu={["OWNER", "ADMIN"].includes(
+          tenant.membership.role.toUpperCase(),
+        )}
+      />
+    </div>
   )
 }

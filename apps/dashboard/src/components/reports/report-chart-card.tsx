@@ -42,14 +42,11 @@ export function ReportChartCard({
   return (
     <section
       aria-label={title}
-      className={cn(
-        "grid min-w-0 content-start gap-3.5 rounded-[var(--ui-radius-surface)] border border-border bg-card p-4 sm:p-5",
-        className,
-      )}
+      className={cn("grid min-w-0 content-start gap-4", className)}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
         <div className="min-w-0">
-          <h2 className="font-semibold">{title}</h2>
+          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>
         </div>
         {action}
@@ -74,7 +71,7 @@ export function ReportChartCard({
           {showTable ? (
             <section
               aria-label={`${title} table`}
-              className="max-h-80 overflow-auto rounded-[var(--ui-radius-item)] border border-border"
+              className="directory-ledger max-h-80 overflow-auto border-y border-border"
               id={tableId}
               // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users must be able to scroll the report table.
               tabIndex={0}
@@ -138,7 +135,7 @@ export function ReportChartEmpty({
   title: string
 }) {
   return (
-    <div className="grid min-h-52 place-items-center rounded-[var(--ui-radius-item)] border border-dashed border-border p-4 text-center">
+    <div className="grid min-h-52 place-items-center border-y border-border py-6 text-center">
       <div className="grid justify-items-center gap-1">
         <p className="font-semibold">{title}</p>
         <p className="text-sm text-muted-foreground">{description}</p>

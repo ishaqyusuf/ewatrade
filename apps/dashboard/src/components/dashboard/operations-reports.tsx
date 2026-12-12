@@ -130,6 +130,9 @@ function SalesHeadlines({
   )
 }
 
+const reportColumns =
+  "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-7 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-10 lg:[&>:last-child]:border-l lg:[&>:last-child]:border-border lg:[&>:last-child]:pl-8"
+
 function SalesCharts({
   onRange,
   range,
@@ -141,7 +144,7 @@ function SalesCharts({
 }) {
   const report = useSalesReport(store, range)
   return (
-    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div className={reportColumns}>
       {report.partial ? (
         <output className="block rounded-[var(--ui-radius-surface)] border border-[var(--warning-border)] bg-[var(--warning)] p-4 text-sm text-[var(--warning-foreground)] lg:col-span-2">
           Only the first 5,000 orders in these dates are counted. Pick fewer
@@ -162,10 +165,12 @@ function MoneyInCard({ range, store }: { range: ReportRange; store: Store }) {
   return (
     <section
       aria-label="How customers paid"
-      className="grid min-w-0 content-start gap-3.5 rounded-[var(--ui-radius-surface)] border border-border bg-card p-4 sm:p-5"
+      className="grid min-w-0 content-start gap-4"
     >
       <div>
-        <h2 className="font-semibold">How customers paid</h2>
+        <h2 className="text-lg font-semibold tracking-tight">
+          How customers paid
+        </h2>
         <p className="mt-0.5 text-sm text-muted-foreground">
           Money in: <span className="tabular-nums">{money(totalMinor)}</span>
         </p>
@@ -187,7 +192,7 @@ function MoneyInCard({ range, store }: { range: ReportRange; store: Store }) {
           }))}
         />
       ) : (
-        <p className="rounded-[var(--ui-radius-item)] border border-dashed border-border p-4 text-sm text-muted-foreground">
+        <p className="border-t border-border py-5 text-sm text-muted-foreground">
           No payments recorded in these dates.
         </p>
       )}
@@ -334,10 +339,7 @@ const panelSkeleton = (
 )
 
 const chartsSkeleton = (
-  <div
-    aria-hidden="true"
-    className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
-  >
+  <div aria-hidden="true" className={reportColumns}>
     <div className="h-80 animate-pulse rounded-[var(--ui-radius-surface)] bg-muted" />
     <div className="h-80 animate-pulse rounded-[var(--ui-radius-surface)] bg-muted" />
   </div>
@@ -363,10 +365,10 @@ function RightNowCard({
   return (
     <section
       aria-label="Right now"
-      className="grid min-w-0 content-start gap-3.5 rounded-[var(--ui-radius-surface)] border border-border bg-card p-4 sm:p-5"
+      className="grid min-w-0 content-start gap-4"
     >
-      <h2 className="font-semibold">Right now</h2>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <h2 className="text-lg font-semibold tracking-tight">Right now</h2>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
         {MORE.map((option) => (
           <Button
             aria-pressed={tab === option.value}
@@ -451,7 +453,12 @@ export function OperationsReports({ store }: { store: Store }) {
             <SalesCharts onRange={setRange} range={range} store={store} />
           </IsolatedReport>
         </div>
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
+        <div
+          className={cn(
+            reportColumns,
+            "border-t border-border pt-7 lg:items-start",
+          )}
+        >
           <div
             className={cn(
               "min-w-0 transition-opacity",

@@ -1,5 +1,6 @@
 "use client"
 
+import { ReportHeadlineStrip } from "@/components/reports/report-headline-strip"
 import {
   InlineRowCheckbox,
   InlineSelectAllCheckbox,
@@ -54,30 +55,27 @@ export function FinanceSupplierAgingView({
         All stores, including starting balances not tied to a store. On{" "}
         {aging.asOfDate}.
       </p>
-      <dl
-        data-summary-grid
-        data-summary-money
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-      >
-        <div>
-          <dt className="text-sm text-muted-foreground">You owe</dt>
-          <dd className="text-lg font-medium tabular-nums">
-            {money(aging.payableMinor)}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-sm text-muted-foreground">Paid ahead</dt>
-          <dd className="text-lg font-medium tabular-nums">
-            {money(aging.advanceMinor)}
-          </dd>
-        </div>
-      </dl>
+      <ReportHeadlineStrip
+        compact
+        label="Supplier balances"
+        items={[
+          { label: "You owe", value: money(aging.payableMinor), money: true },
+          {
+            label: "Paid ahead",
+            value: money(aging.advanceMinor),
+            money: true,
+          },
+        ]}
+      />
       <p className="text-sm text-muted-foreground">
         Money paid ahead is kept apart from what you owe. Payments up to this
         day reduce what is still to pay. Each bill is placed by its original due
         date; a bill with no due date goes under No due date.
       </p>
-      <section className="border border-border" aria-label="When it's due">
+      <section
+        className="directory-ledger border-y border-border"
+        aria-label="When it's due"
+      >
         <Table>
           <TableHeader>
             <TableRow>
@@ -114,7 +112,7 @@ export function FinanceSupplierAgingView({
       </div>
       <InlineSelectionStatus selection={selection} />
       <section
-        className="overflow-x-auto border border-border"
+        className="directory-ledger overflow-x-auto border-y border-border"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: Wide source table supports keyboard scrolling.
         tabIndex={0}
         aria-label="Bills still to pay"

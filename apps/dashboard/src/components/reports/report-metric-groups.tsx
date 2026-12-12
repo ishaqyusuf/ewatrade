@@ -193,11 +193,11 @@ export function ReportTabPanel({
   return (
     <section
       aria-label={title}
-      className="grid min-w-0 gap-5 rounded-[var(--ui-radius-surface)] border border-border bg-card p-4 sm:p-6"
+      className="grid min-w-0 gap-5 border-t border-border pt-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="font-semibold">{title}</h2>
+          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
           {description ? (
             <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
               {description}

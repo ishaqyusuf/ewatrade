@@ -248,7 +248,7 @@ export function TopSellersCard({ report }: { report: OperationsSalesReport }) {
           />
         </>
       ) : (
-        <p className="rounded-[var(--ui-radius-item)] border border-dashed border-border p-4 text-sm text-muted-foreground">
+        <p className="border-t border-border py-5 text-sm text-muted-foreground">
           Nothing sold in these dates.
         </p>
       )}

@@ -132,7 +132,7 @@ function ActivityPageBody({ timeZone }: { timeZone: string }) {
       {drift ? (
         <div
           role="alert"
-          className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-[var(--ui-radius-surface)] border border-dashed px-5 text-center"
+          className="flex min-h-56 flex-col items-center justify-center gap-3 border-y border-border px-5 text-center"
         >
           <p className="font-medium">Your access has changed</p>
           <p className="text-sm text-muted-foreground">
@@ -147,7 +147,7 @@ function ActivityPageBody({ timeZone }: { timeZone: string }) {
       ) : list.isError && !list.isFetchNextPageError ? (
         <div
           role="alert"
-          className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-[var(--ui-radius-surface)] border border-dashed px-5 text-center"
+          className="flex min-h-56 flex-col items-center justify-center gap-3 border-y border-border px-5 text-center"
         >
           <p className="font-medium">Activity couldn't load</p>
           <p className="text-sm text-muted-foreground">

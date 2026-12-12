@@ -316,7 +316,7 @@ function WithFullBook({
 
 function FinanceSetupIntro() {
   return (
-    <section className="grid max-w-xl gap-3 rounded-[var(--ui-radius-surface)] border border-border bg-card p-5">
+    <section className="grid max-w-xl gap-3 border-y border-border py-6">
       <h2 className="text-xl font-semibold">Start tracking your money</h2>
       <p className="text-muted-foreground">
         Pick the day you start. Next, add what each cash, bank and mobile money

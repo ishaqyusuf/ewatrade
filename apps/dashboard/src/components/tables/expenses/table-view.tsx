@@ -7,6 +7,7 @@ import type {
   FinanceBookStatus,
 } from "@/components/finance/types"
 import { Pill } from "@/components/orders/overview/order-overview-parts"
+import { ReportHeadlineStrip } from "@/components/reports/report-headline-strip"
 import {
   BottomBar,
   DirectoryCollection,
@@ -152,22 +153,32 @@ export function ExpenseTableView({
 
   return (
     <div className="grid gap-4">
-      <div className="grid grid-cols-2 gap-4 rounded-[var(--ui-radius-surface)] border border-border bg-card p-4 sm:grid-cols-3">
-        {(
-          [
-            ["Spent", summary.summary.incurredMinor],
-            ["Paid", summary.summary.paidAgainstBillsMinor],
-            ["Still to pay", summary.summary.outstandingMinor],
-          ] as const
-        ).map(([label, value]) => (
-          <div key={label}>
-            <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="mt-1 text-lg font-semibold tabular-nums sm:text-xl">
-              {formatFinanceMoney(value, currency)}
-            </p>
-          </div>
-        ))}
-      </div>
+      <ReportHeadlineStrip
+        label="Expense totals"
+        items={[
+          {
+            label: "Spent",
+            value: formatFinanceMoney(summary.summary.incurredMinor, currency),
+            money: true,
+          },
+          {
+            label: "Paid",
+            value: formatFinanceMoney(
+              summary.summary.paidAgainstBillsMinor,
+              currency,
+            ),
+            money: true,
+          },
+          {
+            label: "Still to pay",
+            value: formatFinanceMoney(
+              summary.summary.outstandingMinor,
+              currency,
+            ),
+            money: true,
+          },
+        ]}
+      />
 
       {isFetchNextPageError || isRefetchError ? (
         <div className="flex items-center justify-between gap-3" role="alert">
@@ -296,7 +307,7 @@ export function ExpenseTableView({
       ) : (
         <section
           ref={tableScroll.setContainerRef}
-          className="max-h-[560px] overflow-auto overscroll-contain rounded-[var(--ui-radius-surface)] border border-border bg-card max-md:hidden"
+          className="directory-ledger max-h-[560px] overflow-auto overscroll-contain border-y border-border max-md:hidden"
           aria-label="Expense records"
         >
           <DndContext

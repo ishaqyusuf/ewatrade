@@ -65,7 +65,7 @@ export function BankDetailsCards({
           customers where to transfer.
         </p>
       ) : null}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
         {isPending ? (
           <output className="h-36 animate-pulse rounded-xl bg-muted" />
         ) : (
@@ -80,7 +80,7 @@ export function BankDetailsCards({
         <button
           type="button"
           onClick={onAdd}
-          className="grid min-h-36 place-content-center justify-items-center gap-1 rounded-xl border border-dashed border-border p-4 text-center text-sm hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="grid min-h-36 place-content-center justify-items-center gap-1 border-t border-border p-4 text-center text-sm hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <HugeiconsIcon icon={Add01Icon} className="size-5" aria-hidden />
           <span className="font-medium">Add bank details</span>
@@ -102,7 +102,7 @@ function BankDetailsCard({
 }) {
   const number = account.bankAccountNumber ?? ""
   return (
-    <article className="grid gap-3 rounded-xl border border-border bg-card p-4 text-sm">
+    <article className="grid min-w-0 gap-3 border-t border-border py-4 text-sm">
       <header className="flex items-start gap-3">
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted">
           <HugeiconsIcon icon={BankIcon} className="size-4" aria-hidden />

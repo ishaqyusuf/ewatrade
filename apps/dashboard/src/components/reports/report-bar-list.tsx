@@ -34,13 +34,13 @@ export function ReportBarList({
 }) {
   const largest = max ?? Math.max(0, ...rows.map((row) => row.value))
   return (
-    <ol aria-label={label} className="grid gap-1">
+    <ol aria-label={label} className="grid divide-y divide-border">
       {rows.map((row) => {
         const width = largest > 0 ? (row.value / largest) * 100 : 0
         return (
           <li
             className={cn(
-              "-mx-1.5 grid items-center gap-x-3 gap-y-1 rounded px-1.5 py-1 text-sm hover:bg-muted/60",
+              "grid items-center gap-x-3 gap-y-1.5 py-3 text-sm hover:bg-[var(--hover)]",
               layout === "stacked"
                 ? "grid-cols-[minmax(0,1fr)_auto]"
                 : "grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto]",

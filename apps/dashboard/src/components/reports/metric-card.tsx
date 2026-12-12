@@ -7,17 +7,15 @@ export function MetricCard({
   hint,
 }: { label: string; value: ReactNode; money?: boolean; hint?: ReactNode }) {
   return (
-    <dl className="flex min-w-0 flex-col gap-3 border border-border bg-background p-6">
+    <dl className="flex min-w-0 flex-col gap-1 border-t border-border py-5">
       <dt className="text-sm font-normal text-muted-foreground">{label}</dt>
       <dd
         data-summary-money={money || undefined}
-        className="break-words text-3xl font-normal tabular-nums"
+        className="text-xl font-semibold tracking-tight [overflow-wrap:anywhere] tabular-nums"
       >
         {value}
       </dd>
-      {hint ? (
-        <dd className="-mt-2 text-sm text-muted-foreground">{hint}</dd>
-      ) : null}
+      {hint ? <dd className="text-sm text-muted-foreground">{hint}</dd> : null}
     </dl>
   )
 }

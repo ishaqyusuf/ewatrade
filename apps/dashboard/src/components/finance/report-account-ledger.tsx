@@ -1,5 +1,6 @@
 "use client"
 import { FormFeedback } from "@/components/forms/form-feedback"
+import { ReportHeadlineStrip } from "@/components/reports/report-headline-strip"
 import { SheetFrame } from "@/components/sheets/sheet-frame"
 import { useFinanceParams } from "@/hooks/use-finance-params"
 import { useTRPC } from "@/trpc/client"
@@ -146,24 +147,32 @@ function LedgerRows({
           {formatFinanceDate(from)} to {formatFinanceDate(through)}
         </p>
       </div>
-      <dl data-summary-grid className="grid grid-cols-2 gap-2">
-        {[
-          ["Start", first.openingBalanceMinor],
-          ["End", first.closingBalanceMinor],
-          ["Debits", first.debitMinor],
-          ["Credits", first.creditMinor],
-        ].map(([label, value]) => (
-          <div
-            key={label}
-            className="grid gap-1 rounded-[var(--ui-radius-item)] border border-border p-3"
-          >
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="font-semibold tabular-nums">
-              {money(value ?? "0")}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <ReportHeadlineStrip
+        compact
+        label="Account totals"
+        items={[
+          {
+            label: "Start",
+            value: money(first.openingBalanceMinor ?? "0"),
+            money: true,
+          },
+          {
+            label: "End",
+            value: money(first.closingBalanceMinor ?? "0"),
+            money: true,
+          },
+          {
+            label: "Debits",
+            value: money(first.debitMinor ?? "0"),
+            money: true,
+          },
+          {
+            label: "Credits",
+            value: money(first.creditMinor ?? "0"),
+            money: true,
+          },
+        ]}
+      />
       <FinanceReportLedgerExport bookId={book.id} ledger={first} />
       {!entries.length ? (
         <p>No entries in this period.</p>

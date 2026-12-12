@@ -1,6 +1,7 @@
 "use client"
 
 import { DateRangeControl } from "@/components/date-range-control"
+import { ReportHeadlineStrip } from "@/components/reports/report-headline-strip"
 import {
   InlineRowCheckbox,
   InlineSelectAllCheckbox,
@@ -131,23 +132,32 @@ function StatementPages({
   const money = (value: string) => formatFinanceMoney(value, book.currencyCode)
   return (
     <div className="grid gap-4">
-      <dl
-        data-summary-grid
-        data-summary-money
-        className="grid grid-cols-2 gap-4 lg:grid-cols-4"
-      >
-        {[
-          ["At the start", statement.openingBalanceMinor],
-          ["Money in", statement.debitMinor],
-          ["Money out", statement.creditMinor],
-          ["At the end", statement.closingBalanceMinor],
-        ].map(([label, amount]) => (
-          <div key={label}>
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="font-medium tabular-nums">{money(amount ?? "0")}</dd>
-          </div>
-        ))}
-      </dl>
+      <ReportHeadlineStrip
+        compact
+        label="Account statement"
+        items={[
+          {
+            label: "At the start",
+            value: money(statement.openingBalanceMinor ?? "0"),
+            money: true,
+          },
+          {
+            label: "Money in",
+            value: money(statement.debitMinor ?? "0"),
+            money: true,
+          },
+          {
+            label: "Money out",
+            value: money(statement.creditMinor ?? "0"),
+            money: true,
+          },
+          {
+            label: "At the end",
+            value: money(statement.closingBalanceMinor ?? "0"),
+            money: true,
+          },
+        ]}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           {cursors.length > 1
@@ -168,7 +178,7 @@ function StatementPages({
       </div>
       <ul
         aria-label="Money in and out"
-        className="divide-y divide-border rounded-[var(--ui-radius-surface)] border border-border md:hidden"
+        className="divide-y divide-border border-y border-border md:hidden"
       >
         {statement.items.length ? (
           statement.items.map((entry) => {
@@ -214,7 +224,7 @@ function StatementPages({
         )}
       </ul>
       <section
-        className="overflow-x-auto rounded-[var(--ui-radius-surface)] border border-border max-md:hidden"
+        className="overflow-x-auto directory-ledger border-y border-border max-md:hidden"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users must be able to scroll the wide statement.
         tabIndex={0}
         aria-label="Money in and out"

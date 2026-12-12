@@ -270,7 +270,7 @@ export function FinanceBankStatementTableView({
       ) : (
         <section
           ref={tableScroll.setContainerRef}
-          className="max-h-[560px] overflow-auto overscroll-contain rounded-[var(--ui-radius-surface)] border border-border bg-card max-md:hidden"
+          className="directory-ledger max-h-[560px] overflow-auto overscroll-contain border-y border-border max-md:hidden"
           aria-label="Bank statements"
         >
           <DndContext

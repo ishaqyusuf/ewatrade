@@ -234,11 +234,13 @@ export function MoneyAccountsDataTable({
   )
   return (
     <div className="grid min-w-0 gap-3">
-      <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-border pt-5">
         <span className="text-muted-foreground">
           {accounts.length} account{accounts.length === 1 ? "" : "s"}
         </span>
-        <span className="text-xl font-semibold tabular-nums">{total}</span>
+        <span className="text-2xl font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere]">
+          {total}
+        </span>
       </p>
       <FinanceRowList label="Money accounts" className="md:hidden">
         {accounts.map((account) => (

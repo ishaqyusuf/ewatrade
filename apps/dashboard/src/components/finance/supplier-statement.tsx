@@ -1,5 +1,6 @@
 "use client"
 
+import { ReportHeadlineStrip } from "@/components/reports/report-headline-strip"
 import {
   InlineRowCheckbox,
   InlineSelectAllCheckbox,
@@ -242,24 +243,22 @@ function FinanceSupplierHistory({
           {statement.supplier.code}
         </p>
       </div>
-      <dl
-        data-summary-grid
-        data-summary-money
-        className="grid gap-4 sm:grid-cols-2"
-      >
-        <div>
-          <dt className="text-sm text-muted-foreground">You owe</dt>
-          <dd className="font-medium tabular-nums">
-            {money(statement.payableMinor)}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-sm text-muted-foreground">Paid ahead</dt>
-          <dd className="font-medium tabular-nums">
-            {money(statement.advanceMinor)}
-          </dd>
-        </div>
-      </dl>
+      <ReportHeadlineStrip
+        compact
+        label="Supplier statement"
+        items={[
+          {
+            label: "You owe",
+            value: money(statement.payableMinor),
+            money: true,
+          },
+          {
+            label: "Paid ahead",
+            value: money(statement.advanceMinor),
+            money: true,
+          },
+        ]}
+      />
       <div className="flex flex-wrap gap-2">
         {BigInt(statement.payableMinor) > 0n ? (
           <Button
@@ -316,7 +315,7 @@ function FinanceSupplierHistory({
       </div>
       <ul
         aria-label="Bills and payments"
-        className="divide-y divide-border rounded-[var(--ui-radius-surface)] border border-border md:hidden"
+        className="divide-y divide-border border-y border-border md:hidden"
       >
         {statement.data.length ? (
           statement.data.map((entry) => {
@@ -374,7 +373,7 @@ function FinanceSupplierHistory({
         )}
       </ul>
       <section
-        className="overflow-x-auto rounded-[var(--ui-radius-surface)] border border-border max-md:hidden"
+        className="overflow-x-auto directory-ledger border-y border-border max-md:hidden"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: This wide historical table needs keyboard scrolling.
         tabIndex={0}
         aria-label="Bills and payments"

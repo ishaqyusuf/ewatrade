@@ -34,8 +34,8 @@ export function FinanceOverview({ book }: { book: FinanceBookStatus }) {
     refetch: () => void overview.refetch(),
   })
   return (
-    <div className="grid gap-4 pb-8">
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+    <div className="grid min-w-0 gap-8 pb-8">
+      <div className="grid min-w-0 items-start gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-10 lg:[&>section+section]:border-l lg:[&>section+section]:border-border lg:[&>section+section]:pl-8">
         <OverviewAccounts
           book={book}
           balances={read((data) => data.balances)}
@@ -68,13 +68,10 @@ function Panel({
   children: ReactNode
 }) {
   return (
-    <section
-      aria-label={title}
-      className="min-w-0 overflow-hidden rounded-[var(--ui-radius-surface)] border border-border bg-card"
-    >
-      <div className="flex items-start justify-between gap-3 px-4 pt-4 pb-3">
+    <section aria-label={title} className="min-w-0">
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-4">
         <div className="grid min-w-0 gap-1">
-          <h2 className="text-base font-semibold">{title}</h2>
+          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
           {lead}
         </div>
         <Link
@@ -102,12 +99,12 @@ function PanelRows({
 }
 
 function PanelState({ children }: { children: ReactNode }) {
-  return <p className="px-4 py-6 text-muted-foreground">{children}</p>
+  return <p className="py-6 text-muted-foreground">{children}</p>
 }
 
 function PanelSkeleton() {
   return (
-    <div className="grid gap-3 p-4">
+    <div className="grid gap-3 py-4">
       <Skeleton className="h-5 w-2/3" />
       <Skeleton className="h-5 w-1/2" />
       <Skeleton className="h-5 w-3/5" />
@@ -117,7 +114,7 @@ function PanelSkeleton() {
 
 function PanelError({ retry }: { retry: () => void }) {
   return (
-    <div className="grid justify-items-start gap-2 px-4 py-4" role="alert">
+    <div className="grid justify-items-start gap-2 py-4" role="alert">
       <p>We couldn&apos;t load this.</p>
       <Button variant="outline" onClick={retry}>
         Try again
@@ -149,7 +146,7 @@ function OverviewAccounts({
       link={{ href: "/finance/accounts", label: "Accounts" }}
       lead={
         balances.data && accounts.length ? (
-          <p className="text-3xl font-semibold tabular-nums">
+          <p className="text-3xl font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-4xl">
             {formatFinanceMoney(total.toString(), book.currencyCode)}
           </p>
         ) : null

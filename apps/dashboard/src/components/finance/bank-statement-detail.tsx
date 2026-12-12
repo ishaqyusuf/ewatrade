@@ -22,7 +22,7 @@ import {
 } from "@ewatrade/ui"
 import { formatFinanceMoney } from "@ewatrade/utils/finance-money"
 import { useQuery } from "@tanstack/react-query"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { type BankReviewAction, FinanceBankMatchForm } from "./bank-match-form"
 import { FinanceBankMatchHistory } from "./bank-match-history"
 import { bankMatchSelection } from "./bank-match-state"
@@ -35,6 +35,7 @@ export function FinanceBankStatementDetail({
   book,
   statementId,
 }: { book: FinanceBook; statementId: string }) {
+  const selectionId = useId()
   const trpc = useTRPC()
   const { setParams } = useFinanceParams()
   const { actorUserId, tenantId, recoveryRefresh } = useFinanceForm()
@@ -178,7 +179,7 @@ export function FinanceBankStatementDetail({
           {query.isFetching ? "Refreshing…" : "Refresh"}
         </Button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-6 border-y border-border py-5 sm:grid-cols-2">
         {(
           [
             [
@@ -198,7 +199,7 @@ export function FinanceBankStatementDetail({
           <section
             key={label}
             aria-label={label}
-            className="rounded-[var(--ui-radius-surface)] border border-border p-4"
+            className="min-w-0 [overflow-wrap:anywhere]"
           >
             <h4 className="mb-2 font-semibold">{label}</h4>
             <dl className="grid gap-1.5">
@@ -240,12 +241,16 @@ export function FinanceBankStatementDetail({
           <>
             <ul
               aria-label="Bank lines"
-              className="max-h-96 divide-y divide-border overflow-y-auto overscroll-contain rounded-[var(--ui-radius-surface)] border border-border md:hidden"
+              className="max-h-96 divide-y divide-border overflow-y-auto overscroll-contain border-y border-border md:hidden"
             >
               {data.rows.map((row) => (
                 <li key={row.id}>
-                  <label className="flex min-h-14 items-center gap-3 px-4 py-2.5">
+                  <label
+                    htmlFor={`${selectionId}-bank-${row.id}`}
+                    className="flex min-h-14 items-center gap-3 px-4 py-2.5"
+                  >
                     <Checkbox
+                      id={`${selectionId}-bank-${row.id}`}
                       aria-label={`Select bank line ${row.externalId}`}
                       checked={bankRowIds.includes(row.id)}
                       disabled={
@@ -283,7 +288,7 @@ export function FinanceBankStatementDetail({
                 </li>
               ))}
             </ul>
-            <div className="max-h-80 overflow-auto overscroll-contain rounded-[var(--ui-radius-surface)] border border-border max-md:hidden">
+            <div className="max-h-80 overflow-auto overscroll-contain directory-ledger border-y border-border max-md:hidden">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -382,12 +387,16 @@ export function FinanceBankStatementDetail({
           <>
             <ul
               aria-label="Records not matched yet"
-              className="max-h-96 divide-y divide-border overflow-y-auto overscroll-contain rounded-[var(--ui-radius-surface)] border border-border md:hidden"
+              className="max-h-96 divide-y divide-border overflow-y-auto overscroll-contain border-y border-border md:hidden"
             >
               {data.candidates.map((line) => (
                 <li key={line.id} className="grid gap-2 px-4 py-2.5">
-                  <label className="flex min-h-11 items-center gap-3">
+                  <label
+                    htmlFor={`${selectionId}-record-${line.id}`}
+                    className="flex min-h-11 items-center gap-3"
+                  >
                     <Checkbox
+                      id={`${selectionId}-record-${line.id}`}
                       aria-label={`Select record ${line.sequence}`}
                       checked={journalLineIds.includes(line.id)}
                       disabled={
@@ -431,7 +440,7 @@ export function FinanceBankStatementDetail({
                 </li>
               ))}
             </ul>
-            <div className="max-h-80 overflow-auto overscroll-contain rounded-[var(--ui-radius-surface)] border border-border max-md:hidden">
+            <div className="max-h-80 overflow-auto overscroll-contain directory-ledger border-y border-border max-md:hidden">
               <Table>
                 <TableHeader>
                   <TableRow>

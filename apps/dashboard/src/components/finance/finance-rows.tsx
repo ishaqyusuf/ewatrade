@@ -20,7 +20,7 @@ export function FinanceRowList({
     <ul
       aria-label={label}
       className={cn(
-        "min-w-0 divide-y divide-border overflow-hidden rounded-[var(--ui-radius-surface)] border border-border bg-card",
+        "min-w-0 divide-y divide-border border-y border-border",
         className,
       )}
     >
@@ -59,17 +59,18 @@ export function FinanceRow({
         ) : null}
       </span>
       {amount || aside ? (
-        <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
+        <span className="flex max-w-[55%] min-w-0 shrink-0 flex-col items-end gap-1 text-right sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-x-3">
           {amount ? (
-            <span className="font-semibold tabular-nums">{amount}</span>
+            <span className="min-w-0 font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere]">
+              {amount}
+            </span>
           ) : null}
           {aside}
         </span>
       ) : null}
     </>
   )
-  const row =
-    "flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2.5"
+  const row = "flex min-h-14 w-full items-center justify-between gap-3 py-3.5"
   return (
     <li className="min-w-0">
       {onOpen ? (

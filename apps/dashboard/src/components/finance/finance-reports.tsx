@@ -220,7 +220,7 @@ function ReportResults({
                     snapshot={report.snapshotSequence}
                   />
                 </dt>
-                <dd className="tabular-nums">
+                <dd className="min-w-0 text-right tabular-nums [overflow-wrap:anywhere]">
                   {money(account.periodBalanceMinor)}
                 </dd>
               </div>
@@ -325,7 +325,7 @@ function ReportResults({
                       snapshot={report.snapshotSequence}
                     />
                   </dt>
-                  <dd className="tabular-nums">
+                  <dd className="min-w-0 text-right tabular-nums [overflow-wrap:anywhere]">
                     {money(account.closingBalanceMinor)}
                   </dd>
                 </div>
@@ -336,19 +336,19 @@ function ReportResults({
         <dl className="grid gap-3">
           <div className="flex justify-between gap-4">
             <dt>Profit not yet closed</dt>
-            <dd className="tabular-nums">
+            <dd className="min-w-0 text-right tabular-nums [overflow-wrap:anywhere]">
               {money(report.balanceSheet.unclosedEarningsMinor)}
             </dd>
           </div>
           <div className="flex justify-between gap-4">
             <dt>Owner's money including profit</dt>
-            <dd className="tabular-nums">
+            <dd className="min-w-0 text-right tabular-nums [overflow-wrap:anywhere]">
               {money(report.balanceSheet.totalEquityMinor)}
             </dd>
           </div>
           <div className="flex justify-between gap-4 border-t border-border pt-3 font-medium">
             <dt>What you owe plus owner's money</dt>
-            <dd className="tabular-nums">
+            <dd className="min-w-0 text-right tabular-nums [overflow-wrap:anywhere]">
               {money(report.balanceSheet.liabilitiesAndEquityMinor)}
             </dd>
           </div>
@@ -391,7 +391,7 @@ function TrialBalanceTable({
 }) {
   return (
     <section
-      className="mt-3 overflow-x-auto"
+      className="directory-ledger mt-3 overflow-x-auto"
       // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users must be able to scroll the report table.
       tabIndex={0}
       aria-label="Account totals table"
