@@ -7,7 +7,7 @@ import {
 import { loadSheetCode } from "@/components/sheets/load-sheet-code"
 import { useQuickChatParam } from "@/hooks/use-quick-chat-param"
 import { Button, cn } from "@ewatrade/ui"
-import { BubbleChatIcon } from "@hugeicons/core-free-icons"
+import { SparklesIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import dynamic from "next/dynamic"
 import { usePathname } from "next/navigation"
@@ -96,7 +96,7 @@ export function QuickAssistant() {
         title="Assistant"
         onClick={() => (opened ? minimize() : open())}
       >
-        <HugeiconsIcon icon={BubbleChatIcon} className="size-6" />
+        <HugeiconsIcon icon={SparklesIcon} className="size-6 fill-current" />
       </Button>
       {initialized ? (
         <QuickAssistantPanel opened={opened} onMinimize={minimize} />

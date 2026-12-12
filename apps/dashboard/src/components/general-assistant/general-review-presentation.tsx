@@ -41,7 +41,7 @@ export function GeneralReviewPresentationBody({
           </p>
         ) : (
           <>
-            <p className="text-base leading-tight font-semibold">
+            <p className="text-[19px] leading-tight font-bold tracking-tight">
               {p.summary.party}
               {p.summary.amountLabel ? (
                 <span className="text-sm font-normal text-muted-foreground">
@@ -97,16 +97,16 @@ export function GeneralReviewPresentationBody({
         // A stacked list, not a table: assistant output never uses
         // multi-column tables because owners read it on a phone.
         <div className="flex flex-col text-sm">
-          <ul className="flex flex-col divide-y divide-border/60 border-y border-border/60">
+          <ul className="flex flex-col divide-y border-y">
             {rows.map((row, index) => {
               const [name, lead, ...rest] = row.cells
               return (
                 // biome-ignore lint/suspicious/noArrayIndexKey: rows have no ids
-                <li key={index} className="flex flex-col gap-0.5 py-2">
+                <li key={index} className="flex flex-col gap-1 py-3">
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="min-w-0 flex-1 font-medium">{name}</span>
                     {lead !== undefined ? (
-                      <span className="shrink-0 text-right tabular-nums">
+                      <span className="max-w-[60%] text-right font-bold tabular-nums">
                         {lead}
                       </span>
                     ) : null}
@@ -194,7 +194,7 @@ export function GeneralReviewPresentationBody({
                                 </span>
                               ) : null}
                             </span>
-                            <span className="max-w-[45%] shrink-0 text-right tabular-nums">
+                            <span className="max-w-[45%] max-w-[60%] text-right font-bold tabular-nums">
                               {row.value}
                             </span>
                           </li>

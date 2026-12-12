@@ -272,7 +272,7 @@ export function GeneralThread({
     const outcomes = proposals.filter(isGeneralOutcome)
     const drafts = proposals.filter((proposal) => !isGeneralOutcome(proposal))
     return (
-      <div className="flex flex-col gap-3">
+      <div className={cn("flex flex-col gap-4", !compact && "ml-[35px]")}>
         {outcomes.length ? (
           <GeneralOutcomeList
             heading={heading}
@@ -367,7 +367,7 @@ export function GeneralThread({
         <StickToBottom.Content
           className={cn(
             "flex flex-col gap-5 py-6",
-            compact ? "px-4" : "px-4 sm:px-6",
+            compact ? "px-4" : "px-1 text-[17px] leading-normal",
             contentClassName,
           )}
         >
@@ -483,8 +483,8 @@ export function GeneralThread({
                     {text ? (
                       <p
                         className={cn(
-                          "min-w-0 max-w-[85%] whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl border bg-muted/50 px-4 py-2.5 text-foreground",
-                          compact ? "text-sm" : "text-[15px] leading-relaxed",
+                          "min-w-0 max-w-[88%] whitespace-pre-wrap [overflow-wrap:anywhere] rounded-[19px] rounded-br bg-primary/10 text-foreground",
+                          compact ? "px-4 py-2.5 text-sm" : "px-5 py-[13px]",
                         )}
                       >
                         {text}
@@ -503,8 +503,18 @@ export function GeneralThread({
                 <div
                   id={`general-message-${message.id}`}
                   tabIndex={-1}
-                  className="flex min-w-0 scroll-mt-6 flex-col gap-2 text-foreground focus:outline-none"
+                  className={cn(
+                    "relative flex min-w-0 scroll-mt-6 flex-col gap-2 text-foreground focus:outline-none [overflow-wrap:anywhere]",
+                    !compact && "pl-9",
+                  )}
                 >
+                  {!compact ? (
+                    <HugeiconsIcon
+                      aria-hidden="true"
+                      icon={SparklesIcon}
+                      className="absolute top-0 left-0 size-[23px] fill-current text-primary"
+                    />
+                  ) : null}
                   {message.id === responseId ? (
                     <p className="text-xs text-muted-foreground">
                       Saved response from WhatsApp
@@ -516,7 +526,7 @@ export function GeneralThread({
                         "space-y-3",
                         compact
                           ? "text-sm leading-relaxed"
-                          : "text-[15px] leading-7",
+                          : "text-[17px] leading-normal",
                       )}
                       components={markdownComponents}
                       isAnimating={streaming}
@@ -649,7 +659,7 @@ export function GeneralComposer({
     placeholder:
       exhausted && vm.data
         ? `Replies resume on ${generalBudgetResets(vm.data.allowance)}`
-        : "Ask anything",
+        : "Ask about your business…",
     label: "Ask a question or say what to record",
     voiceConversationId: enabled ? vm.conversationId : null,
     footer,
@@ -727,17 +737,22 @@ export function GeneralSuggestions({
 }) {
   const { disabled } = generalChatFlags(vm)
   return (
-    <div className={cn("flex flex-wrap gap-2", className)}>
+    <div className={cn("flex flex-wrap gap-[5px] sm:gap-[9px]", className)}>
       {suggestions.map((suggestion) => (
         <Button
           key={suggestion}
           size="sm"
           variant="outline"
-          className="rounded-[999px]"
+          className="h-auto min-h-10 max-w-full rounded-full px-2.5 text-sm font-semibold whitespace-normal shadow-none sm:min-h-[42px] sm:px-3.5"
           disabled={disabled}
           onClick={() => vm.setDraft(suggestion)}
         >
           {suggestion}
+          <HugeiconsIcon
+            aria-hidden="true"
+            icon={ArrowUpRight01Icon}
+            className="size-4 text-primary"
+          />
         </Button>
       ))}
     </div>

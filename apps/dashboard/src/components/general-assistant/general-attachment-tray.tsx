@@ -76,7 +76,7 @@ export function GeneralAttachComposer({
             {files.map((item) => (
               <span
                 key={item.localId}
-                className="flex max-w-56 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs"
+                className="flex max-w-full items-center gap-2 rounded-xl border bg-primary/5 px-3 py-1.5 text-xs"
                 title={item.error ?? item.summary ?? item.fileName}
               >
                 <span className="truncate">{item.fileName}</span>
@@ -98,7 +98,7 @@ export function GeneralAttachComposer({
                 <button
                   type="button"
                   aria-label={`Remove ${item.fileName}`}
-                  className="shrink-0"
+                  className="size-7 shrink-0 rounded-full"
                   onClick={() => attachments.remove(item.localId)}
                 >
                   <HugeiconsIcon icon={Cancel01Icon} className="size-3" />

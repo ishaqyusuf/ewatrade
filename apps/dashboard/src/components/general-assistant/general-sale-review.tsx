@@ -41,12 +41,12 @@ function Row({
   return (
     <div
       className={cn(
-        "flex min-h-7 items-center justify-between gap-4",
+        "flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2",
         className,
       )}
     >
       <dt className="shrink-0 text-muted-foreground">{label}</dt>
-      <dd className="flex min-w-0 items-center justify-end gap-2 text-right">
+      <dd className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 text-right">
         {children}
       </dd>
     </div>
@@ -109,15 +109,15 @@ export function GeneralSaleReview({
           <GeneralChatPhotoThumb attachmentId={photo} className="size-12" />
         ) : null}
       </div>
-      <dl className="divide-y border-t text-sm">
+      <dl className="divide-y border-y text-[15px] sm:text-[17px]">
         {account ? (
           <Row label="Paid into">
-            <span className="truncate font-medium">{account.name}</span>
+            <span className="font-bold">{account.name}</span>
             {account.note ? <Note>{account.note}</Note> : null}
           </Row>
         ) : null}
         <Row label="Customer">
-          <span className="truncate font-medium">{customer.name}</span>
+          <span className="font-bold">{customer.name}</span>
           {customer.note ? <Note>{customer.note}</Note> : null}
           {changeCustomer && onChoice ? (
             <Button

@@ -4,9 +4,9 @@ import { readPollInterval } from "@/trpc/query-read-errors"
 import { Button } from "@ewatrade/ui"
 import {
   ArrowUp02Icon,
+  Attachment01Icon,
   Cancel01Icon,
   Mic01Icon,
-  PlusSignIcon,
   StopIcon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -45,7 +45,7 @@ type ComposerProps = {
   footer?: ReactNode
   /** Files are ready to send, so an empty message may be sent. */
   hasAttachments?: boolean
-  /** Shows the + button and the attached files inside the box. */
+  /** Shows the attachment button and the attached files inside the box. */
   attach?: ComposerAttach
 }
 
@@ -59,7 +59,7 @@ export type ComposerAttach = {
 
 /**
  * The chat box shared by the assistant page and the quick-assistant widget.
- * One line to start, grows to 3 lines on phones and 5 on larger screens.
+ * Two lines to start, grows to 3 lines on phones and 5 on larger screens.
  * Enter adds a line; the round Send button or Ctrl/⌘+Enter sends.
  */
 export function AssistantComposer(props: ComposerProps) {
@@ -214,27 +214,19 @@ function ComposerBox({
 }: ComposerProps & { voice: Voice | null }) {
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
   const fileRef = useRef<HTMLInputElement | null>(null)
-  // Wrapped text stacks the box (text on top, buttons below) until cleared;
-  // large screens are always stacked.
-  const [wrapped, setWrapped] = useState(false)
   useLayoutEffect(() => {
     const textarea = inputRef.current
     if (!textarea) return
     textarea.style.height = ""
-    if (!value) {
-      setWrapped(false)
-      return
-    }
+    if (!value) return
     const style = getComputedStyle(textarea)
     const lineHeight = Number.parseFloat(style.lineHeight)
     const padding =
       Number.parseFloat(style.paddingTop) +
       Number.parseFloat(style.paddingBottom)
-    if (textarea.scrollHeight - padding > lineHeight * 1.5) setWrapped(true)
     const lines = window.matchMedia("(min-width: 768px)").matches ? 5 : 3
     textarea.style.height = `${Math.min(textarea.scrollHeight, lineHeight * lines + padding)}px`
   }, [value])
-  const stacked = wrapped || value.includes("\n")
   const working = voice?.working === true
   const canSend =
     !busy &&
@@ -246,7 +238,7 @@ function ComposerBox({
   const send = () => {
     if (canSend) onSend()
   }
-  const round = "size-9 shrink-0 rounded-[50%]"
+  const round = "size-10 shrink-0 rounded-full"
 
   return (
     <div>
@@ -265,7 +257,7 @@ function ComposerBox({
         </p>
       ) : null}
       <form
-        className="rounded-[26px] border border-border bg-background p-1.5 shadow-xs"
+        className="rounded-[21px] border border-muted-foreground/40 bg-background px-4 py-[13px] shadow-sm focus-within:border-primary"
         onSubmit={(event) => {
           event.preventDefault()
           send()
@@ -332,41 +324,12 @@ function ComposerBox({
           </output>
         ) : (
           <div className="flex flex-wrap items-center gap-1">
-            {attach ? (
-              <>
-                <input
-                  ref={fileRef}
-                  hidden
-                  multiple
-                  accept={attach.accept}
-                  type="file"
-                  onChange={(event) => {
-                    attach.onFiles(Array.from(event.target.files ?? []))
-                    event.target.value = ""
-                  }}
-                />
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className={`${round} ${stacked ? "order-2" : "order-1"} lg:order-2`}
-                  aria-label="Attach a photo or PDF"
-                  title="Attach a photo or PDF"
-                  disabled={disabled || busy || attach.disabled}
-                  onClick={() => fileRef.current?.click()}
-                >
-                  <HugeiconsIcon icon={PlusSignIcon} className="size-5" />
-                </Button>
-              </>
-            ) : null}
-            <div
-              className={`relative min-w-0 ${stacked ? "order-1 basis-full" : "order-2 flex-1"} lg:order-1 lg:basis-full`}
-            >
+            <div className="relative min-w-0 basis-full">
               <textarea
                 ref={inputRef}
                 aria-label={label}
-                rows={1}
-                className="block w-full resize-none bg-transparent px-3 py-2 text-sm leading-5 outline-none disabled:opacity-60"
+                rows={2}
+                className="block w-full resize-none bg-transparent p-1 text-[17px] leading-6 outline-none disabled:opacity-60"
                 maxLength={8000}
                 value={value}
                 disabled={disabled || working}
@@ -386,17 +349,49 @@ function ComposerBox({
                 // One line only; the field's own placeholder would wrap.
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute inset-x-3 top-2 truncate text-sm leading-5 text-muted-foreground"
+                  className="pointer-events-none absolute inset-x-1 top-1 truncate text-[17px] leading-6 text-muted-foreground"
                 >
                   {placeholder}
                 </span>
               )}
             </div>
-            <span
-              aria-hidden
-              className={`${stacked ? "order-3 flex-1" : "hidden"} lg:order-3 lg:block lg:flex-1`}
-            />
-            <div className="order-4 flex items-center gap-1">
+            {attach ? (
+              <>
+                <input
+                  ref={fileRef}
+                  hidden
+                  multiple
+                  accept={attach.accept}
+                  type="file"
+                  onChange={(event) => {
+                    attach.onFiles(Array.from(event.target.files ?? []))
+                    event.target.value = ""
+                  }}
+                />
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className={round}
+                  aria-label={
+                    attach.accept.includes("image/")
+                      ? "Attach a photo or PDF"
+                      : "Attach a PDF"
+                  }
+                  title={
+                    attach.accept.includes("image/")
+                      ? "Attach a photo or PDF"
+                      : "Attach a PDF"
+                  }
+                  disabled={disabled || busy || attach.disabled}
+                  onClick={() => fileRef.current?.click()}
+                >
+                  <HugeiconsIcon icon={Attachment01Icon} className="size-5" />
+                </Button>
+              </>
+            ) : null}
+            <span aria-hidden className="flex-1" />
+            <div className="flex items-center gap-2.5">
               {voice ? (
                 <Button
                   type="button"
@@ -426,7 +421,7 @@ function ComposerBox({
                 <Button
                   type="submit"
                   size="icon"
-                  className={`${round} disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100`}
+                  className={`${round} disabled:opacity-70`}
                   aria-label="Send"
                   title="Send (Ctrl+Enter)"
                   disabled={!canSend}

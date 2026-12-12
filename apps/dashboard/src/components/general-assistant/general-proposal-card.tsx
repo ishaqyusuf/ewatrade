@@ -103,7 +103,7 @@ function ReviewLines({
   folded?: boolean
 }) {
   return (
-    <ul className="min-w-0 flex-1 space-y-1 text-sm">
+    <ul className="min-w-0 flex-1 divide-y text-[15px] [&>li]:py-3">
       {lines.map((line, index) => {
         const pair = reviewPair(line)
         const [label = "", value = ""] = pair ?? []
@@ -130,7 +130,7 @@ function ReviewLines({
                 >
                   {label}
                 </span>
-                <span className="max-w-[60%] text-right tabular-nums">
+                <span className="max-w-[60%] text-right font-bold tabular-nums">
                   {value}
                 </span>
               </span>
@@ -207,6 +207,8 @@ export function GeneralProposalCard({
   const lines = reviewLines(proposal, currencyCode)
   const [showAll, setShowAll] = useState(expanded)
   const long = lines.length > COLLAPSE_AFTER
+  const reviewActionClass =
+    "h-auto min-h-[42px] max-w-full rounded-xl px-2.5 text-sm font-semibold whitespace-normal sm:px-4 sm:text-base"
   const lapsed = new Date(proposal.expiresAt).getTime() <= Date.now()
   const pending = proposal.status === "PENDING" && !lapsed
   // Expired drafts stay editable; saving issues a fresh approval.
@@ -216,12 +218,14 @@ export function GeneralProposalCard({
     <section
       aria-label={title}
       className={cn(
-        "flex min-w-0 flex-col gap-3 rounded-lg border border-l-[3px] bg-card px-4 py-3 [overflow-wrap:anywhere]",
+        "flex min-w-0 flex-col gap-4 border-l-[3px] px-[18px] [overflow-wrap:anywhere]",
         renewable ? "border-l-amber-500" : "border-l-primary",
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">{title}</h3>
+        <h3 className="text-[19px] leading-tight font-bold tracking-tight">
+          {title}
+        </h3>
         {renewable ? (
           <Badge
             variant="outline"
@@ -364,10 +368,10 @@ export function GeneralProposalCard({
       ) : null}
       {pending || renewable ? (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 sm:gap-3">
             {pending ? (
               <Button
-                size="sm"
+                className={reviewActionClass}
                 disabled={disabled || !proposal.approvalToken}
                 onClick={onConfirm}
               >
@@ -382,7 +386,7 @@ export function GeneralProposalCard({
               </Button>
             ) : null}
             <Button
-              size="sm"
+              className={reviewActionClass}
               variant="outline"
               disabled={disabled}
               onClick={onEdit}
@@ -391,8 +395,8 @@ export function GeneralProposalCard({
             </Button>
             {pending ? (
               <Button
-                size="sm"
-                variant="ghost"
+                className={reviewActionClass}
+                variant="outline"
                 disabled={disabled}
                 onClick={onCancel}
               >

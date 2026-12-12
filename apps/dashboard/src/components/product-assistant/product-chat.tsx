@@ -339,7 +339,7 @@ export function ProductChat({
         <AssistantAllowance compact />
       </div>
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex min-h-0 flex-col overflow-hidden rounded-lg border max-md:rounded-none max-md:border-0 max-md:pb-[env(safe-area-inset-bottom)]">
+        <div className="flex min-h-0 flex-col overflow-hidden rounded-[21px] border max-md:rounded-none max-md:border-0 max-md:pb-[env(safe-area-inset-bottom)]">
           {data.runFailure ? (
             <output className="border-b p-3 text-sm">
               The reply could not finish. Your draft is safe. Send your message
@@ -367,7 +367,7 @@ export function ProductChat({
           </SetupDraftCardContext.Provider>
         </div>
         <aside
-          className="min-h-0 overflow-y-auto rounded-lg border bg-muted/20 p-4 max-md:hidden"
+          className="min-h-0 overflow-y-auto border-l-[3px] border-primary px-[18px] py-2 max-md:hidden"
           aria-label="Live product draft"
         >
           {draftDetails(false)}
@@ -408,7 +408,7 @@ function PhoneDraftCard({
     <section
       ref={ref}
       aria-label="Live product draft"
-      className="rounded-xl border bg-background p-3 md:hidden"
+      className="border-l-[3px] border-primary bg-background px-4 py-3 md:hidden"
     >
       {children}
     </section>

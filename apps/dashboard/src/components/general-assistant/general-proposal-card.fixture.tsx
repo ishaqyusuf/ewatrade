@@ -232,7 +232,7 @@ test("without an amount, the subject leads the card", () => {
     }),
   )
   expect(html).toContain(
-    '<p class="text-base leading-tight font-semibold">Amina Bello<span class="text-sm font-normal text-muted-foreground"> new customer</span></p>',
+    '<p class="text-[19px] leading-tight font-bold tracking-tight">Amina Bello<span class="text-sm font-normal text-muted-foreground"> new customer</span></p>',
   )
 })
 

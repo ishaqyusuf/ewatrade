@@ -69,7 +69,7 @@ export function GeneralAnswerCard({
   // Value and meaning first; where it came from in a small line; the original
   // record opens from the right (below on narrow chats).
   return (
-    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 rounded-lg border px-4 py-3 [overflow-wrap:anywhere]">
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 border-l-[3px] border-primary px-4 py-1 [overflow-wrap:anywhere]">
       <div className="min-w-0 flex-1 basis-56">
         <p className="text-xs text-muted-foreground">{answer.title}</p>
         <p className="text-xl leading-tight font-semibold tabular-nums">

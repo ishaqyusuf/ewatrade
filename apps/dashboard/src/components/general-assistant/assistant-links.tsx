@@ -30,7 +30,7 @@ function QuietLink({
       type="button"
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-muted",
+        "inline-flex min-h-9 max-w-full items-center rounded-lg px-2 text-[13px] [overflow-wrap:anywhere] hover:bg-muted",
         warn
           ? "font-medium text-amber-700 dark:text-amber-400"
           : "text-muted-foreground hover:text-foreground",
@@ -91,10 +91,10 @@ export function AssistantLinks({
 
   return (
     <div className={cn("flex flex-col items-center gap-1", className)}>
-      <div className="flex flex-wrap items-center justify-center gap-x-1">
+      <div className="flex max-w-full flex-wrap items-center justify-center gap-x-1">
         <Link
           href="/account/whatsapp"
-          className="inline-flex min-h-11 items-center rounded-md px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="inline-flex min-h-9 max-w-full items-center rounded-lg px-2 text-[13px] [overflow-wrap:anywhere] text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           WhatsApp assistant
         </Link>
