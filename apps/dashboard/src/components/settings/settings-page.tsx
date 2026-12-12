@@ -57,9 +57,7 @@ export function SettingsSection({
       {title || action ? (
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
-            {title ? (
-              <h2 className="text-base font-semibold">{title}</h2>
-            ) : null}
+            {title ? <h2 className="text-lg font-semibold">{title}</h2> : null}
             {description ? (
               <p className="mt-0.5 text-sm text-muted-foreground">
                 {description}
@@ -72,7 +70,7 @@ export function SettingsSection({
       {bare ? (
         children
       ) : (
-        <div className="divide-y divide-border rounded-[10px] border border-border bg-card">
+        <div className="divide-y divide-border border-y border-border">
           {children}
         </div>
       )}
@@ -101,7 +99,7 @@ export function SettingsRow({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5",
+        "flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-4",
         className,
       )}
     >

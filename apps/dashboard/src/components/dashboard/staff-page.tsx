@@ -157,7 +157,7 @@ export function StaffPage({
         {notice ? (
           <output
             aria-live="polite"
-            className="flex items-center justify-between gap-3 rounded-[var(--ui-radius-item)] border border-border bg-card px-4 py-3 text-sm"
+            className="flex items-center justify-between gap-3 border-y border-border py-4 text-sm"
           >
             {notice}
             <Button
@@ -189,7 +189,7 @@ export function StaffPage({
             }
           />
         ) : (
-          <div className="grid justify-items-center gap-3 rounded-[var(--ui-radius-surface)] border border-border bg-card px-4 py-10 text-center">
+          <div className="grid justify-items-center gap-3 border-y border-border px-4 py-12 text-center">
             <p className="text-base">
               {staffQuery ? `No one matches “${staffQuery}”.` : "No one here."}
             </p>

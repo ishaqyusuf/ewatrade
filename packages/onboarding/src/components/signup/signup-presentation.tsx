@@ -83,7 +83,7 @@ function Presentation({ children }: { children: ReactNode }) {
         )}
         {children}
         <aside
-          className="signup-preview launch-v4"
+          className="signup-preview store-preview"
           data-platform={platform}
           aria-label="Your store preview"
         >

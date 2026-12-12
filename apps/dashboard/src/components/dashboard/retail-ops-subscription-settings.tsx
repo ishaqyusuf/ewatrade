@@ -188,8 +188,8 @@ function PlanCard({
   return (
     <div
       className={cn(
-        "flex flex-col gap-1 rounded-xl border bg-card p-3.5",
-        current ? "border-primary ring-1 ring-primary" : "border-border",
+        "flex flex-col gap-2 border-t-2 bg-card px-1 pt-4",
+        current ? "border-primary" : "border-border",
       )}
     >
       <div className="flex items-center justify-between gap-2">

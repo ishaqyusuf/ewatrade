@@ -87,7 +87,7 @@ export function OnlineStore({
           <h2 id="store-setup-title" className="px-1 text-base font-medium">
             Finish setting up your store
           </h2>
-          <ul className="divide-y divide-border overflow-hidden rounded-[var(--ui-radius-surface)] border border-border bg-card">
+          <ul className="divide-y divide-border border-y border-border">
             {setup.map((item) => (
               <Row
                 key={item.key}
@@ -103,7 +103,7 @@ export function OnlineStore({
       ) : null}
       <ul
         aria-label="Your online store"
-        className="divide-y divide-border overflow-hidden rounded-[var(--ui-radius-surface)] border border-border bg-card"
+        className="divide-y divide-border border-y border-border"
       >
         <Row
           href="/storefront/studio"
@@ -243,7 +243,7 @@ function StatusCard({
   return (
     <section
       aria-labelledby="store-status-title"
-      className="grid gap-4 rounded-[var(--ui-radius-surface)] border border-border bg-card p-4 sm:p-6"
+      className="grid gap-5 border-b border-border pb-6"
     >
       <div className="flex items-start gap-3">
         <span
@@ -322,7 +322,7 @@ function Row({
 }) {
   const body = (
     <>
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-[var(--ui-radius-control)] bg-muted text-muted-foreground">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-primary">
         <HugeiconsIcon icon={icon} className="size-5" />
       </span>
       <span className="grid min-w-0 flex-1 gap-0.5 text-left">

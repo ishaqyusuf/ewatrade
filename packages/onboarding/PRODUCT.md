@@ -42,7 +42,7 @@ permission, legal, age and provider behavior.
 
 ## Brand Commitments
 
-Use the existing EwaTrade name/marks and the approved marketing v15 visual
+Use the existing EwaTrade name/marks and the approved Lagoon 01 visual
 language as the web continuity reference. The owner asked to keep current signup
 steps/rules, build real HTML screens, and review the Workshop before implementation.
 
@@ -51,9 +51,8 @@ steps/rules, build real HTML screens, and review the Workshop before implementat
 Implemented signup Workshop direction 02 v2:
 `a9b4a59d-4c63-4159-b555-4332ca0b69c5` in
 `ewatrade/dashboard/owner-signup-redesign`. Preserve later v3 and all history.
-Current source and live local `/signup` are behavior evidence; the new marketing
-at `apps/marketing/src/components/marketing/experiences/launch-v4` is visual
-continuity evidence. No testimonials or conversion metrics are supplied.
+The live local `/signup` and `/setup` flows use dashboard DM Sans and Lagoon
+colors. The current homepage lives in `apps/marketing/src/components/marketing`. No testimonials or conversion metrics are supplied.
 
 ## Product Principles
 

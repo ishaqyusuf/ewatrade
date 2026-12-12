@@ -32,7 +32,7 @@ export function DomainList({
   return (
     <ul
       aria-label="Web addresses"
-      className="divide-y divide-border overflow-hidden rounded-[var(--ui-radius-surface)] border border-border bg-card"
+      className="divide-y divide-border border-y border-border"
     >
       <li className="flex min-h-[72px] items-center gap-3 px-4 py-3 sm:px-5">
         <Icon />
@@ -90,7 +90,7 @@ function detail(domain: DomainRow) {
 
 function Icon() {
   return (
-    <span className="flex size-10 shrink-0 items-center justify-center rounded-[var(--ui-radius-control)] bg-muted text-muted-foreground">
+    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-primary">
       <HugeiconsIcon icon={Globe02Icon} className="size-5" />
     </span>
   )
