@@ -380,3 +380,49 @@ describe("URLs", () => {
     expect(formatMoney(null)).toBeNull()
   })
 })
+
+test("editing during debounce discards stale responses and errors", () => {
+  const checking = reduce(initialDomainSearchState({ query: "obi" }), {
+    type: "search_started",
+    label: "obi",
+    requestId: 7,
+  })
+  for (const query of ["obinna", ""]) {
+    const edited = reduce(checking, { type: "typed", query })
+    expect(
+      reduce(edited, {
+        type: "search_settled",
+        requestId: 7,
+        response: ok([result("obi.com.ng")]),
+      }),
+    ).toBe(edited)
+    expect(
+      reduce(edited, {
+        type: "search_failed",
+        requestId: 7,
+        reason: "rate_limited",
+      }),
+    ).toBe(edited)
+  }
+})
+
+test("changing the name immediately revokes the previous selection", () => {
+  const found = searched("obi", ok([result("obi.com.ng")]))
+  const edited = reduce(found, { type: "typed", query: "obinna" })
+  expect(browserPreview(edited).url).toBe("obinna.com.ng")
+  expect(reduce(edited, { type: "get_started" }).choice).toBeNull()
+})
+
+test("split typed ending preserves store name, results and subsequent ending changes", () => {
+  const done = searched(
+    "Ada Fabrics.com",
+    ok([result("adafabrics.com"), result("adafabrics.com.ng")]),
+  )
+  const split = reduce(done, { type: "split_ending" })
+  expect(split.query).toBe("Ada Fabrics")
+  expect(split.tld).toBe("com")
+  expect(shouldSearch(split)).toBe(false)
+  const next = reduce(split, { type: "picked", domain: "adafabrics.com.ng" })
+  expect(shouldSearch(next)).toBe(false)
+  expect(browserPreview(next).url).toBe("adafabrics.com.ng")
+})

@@ -1,4 +1,5 @@
 import { DomainsPageView } from "@/components/domains/domains-page-view"
+import { getMarketingLinks } from "@/lib/marketing-links"
 import { isMarketingSignupEnabled } from "@/lib/marketing-signup"
 import { isWebsiteDomainsLaunchApproved } from "@ewatrade/db/website-domains-launch-gate"
 import type { Metadata } from "next"
@@ -17,9 +18,11 @@ export function generateMetadata(): Metadata {
 }
 
 export default function DomainsPage() {
+  const signupEnabled = isMarketingSignupEnabled()
   return (
     <DomainsPageView
-      signupEnabled={isMarketingSignupEnabled()}
+      signupEnabled={signupEnabled}
+      {...getMarketingLinks(signupEnabled)}
       domainSearchEnabled={isWebsiteDomainsLaunchApproved()}
     />
   )

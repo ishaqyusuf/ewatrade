@@ -1,0 +1,22 @@
+.lagoon .pitchLinks > a:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--blue);
+}
+
+.lagoon #domains [data-suggest] {
+  display: flex;
+  text-align: left;
+}
+
+.lagoon #startDomain button[data-step="start"] {
+  display: flex;
+}
+
+.lagoon fieldset#browse {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin-inline: 0;
+}

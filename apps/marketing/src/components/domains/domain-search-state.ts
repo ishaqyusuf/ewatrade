@@ -75,8 +75,6 @@ export type DomainSearchState = {
   choice: DomainChoice | null
   /** Hide the whole section (launch gate off). */
   disabled: boolean
-  /** Last request id handed out; stale responses are ignored. */
-  lastRequestId: number
   /** query+tld of the last settled search, to skip identical repeats. */
   lastSearchKey: string | null
 }
@@ -87,7 +85,6 @@ export function initialDomainSearchState(
   return {
     choice: null,
     disabled: init.disabled ?? false,
-    lastRequestId: 0,
     lastSearchKey: null,
     phase: { kind: "idle" },
     pick: null,
@@ -98,6 +95,7 @@ export function initialDomainSearchState(
 
 export type DomainSearchAction =
   | { type: "typed"; query: string }
+  | { type: "split_ending" }
   | { type: "tld_selected"; tld: DomainTld }
   | { type: "search_started"; requestId: number; label: string }
   | { type: "stage_advanced"; requestId: number }
@@ -124,7 +122,7 @@ export function searchKey(query: string, tld: DomainTld) {
   return `${query.trim().toLowerCase()}|${tld}`
 }
 
-function findResult(state: DomainSearchState, domain: string) {
+export function findResult(state: DomainSearchState, domain: string) {
   if (state.phase.kind !== "result") return null
   const { results, suggestions } = state.phase.response
   return (
@@ -150,17 +148,21 @@ export function domainSearchReducer(
 ): DomainSearchState {
   switch (action.type) {
     case "typed": {
-      // Editing the name leaves any result in place until the next search
-      // settles, but a new name invalidates the Get started step.
-      const typedTld = typedEnding(action.query)
+      // Invalidate immediately, even before the next debounce fires.
+      return initialDomainSearchState({
+        disabled: state.disabled,
+        query: action.query,
+        tld: typedEnding(action.query) ?? state.tld,
+      })
+    }
+    case "split_ending": {
+      if (!typedEnding(state.query)) return state
+      const query = businessName(state.query)
+      if (!query || typedLabel(query) !== typedLabel(state.query)) return state
       return {
         ...state,
-        choice: null,
-        query: action.query,
-        tld: typedTld ?? state.tld,
-        ...(action.query.trim()
-          ? {}
-          : { phase: { kind: "idle" }, pick: null, lastSearchKey: null }),
+        query,
+        lastSearchKey: state.lastSearchKey ? searchKey(query, state.tld) : null,
       }
     }
     case "tld_selected": {
@@ -179,13 +181,16 @@ export function domainSearchReducer(
           }
         }
       }
-      return { ...state, choice: null, tld: action.tld }
+      return initialDomainSearchState({
+        disabled: state.disabled,
+        query: state.query,
+        tld: action.tld,
+      })
     }
     case "search_started":
       return {
         ...state,
         choice: null,
-        lastRequestId: action.requestId,
         phase: {
           kind: "checking",
           label: action.label,
@@ -205,7 +210,11 @@ export function domainSearchReducer(
       }
     }
     case "search_settled": {
-      if (action.requestId !== state.lastRequestId) return state
+      if (
+        state.phase.kind !== "checking" ||
+        action.requestId !== state.phase.requestId
+      )
+        return state
       const { response } = action
       const key = searchKey(state.query, state.tld)
       switch (response.status) {
@@ -241,21 +250,27 @@ export function domainSearchReducer(
       return state
     }
     case "search_failed":
-      if (action.requestId !== state.lastRequestId) return state
+      if (
+        state.phase.kind !== "checking" ||
+        action.requestId !== state.phase.requestId
+      )
+        return state
       return {
         ...state,
         lastSearchKey: null,
         phase: { kind: action.reason },
       }
-    case "picked": {
-      const result = findResult(state, action.domain)
-      if (!result?.purchasable) return state
-      return { ...state, choice: null, pick: result.domain, tld: result.tld }
-    }
+    case "picked":
     case "suggestion_picked": {
       const result = findResult(state, action.domain)
       if (!result?.purchasable) return state
-      return { ...state, choice: null, pick: result.domain, tld: result.tld }
+      return {
+        ...state,
+        choice: null,
+        pick: result.domain,
+        tld: result.tld,
+        lastSearchKey: searchKey(state.query, result.tld),
+      }
     }
     case "get_started": {
       if (!state.pick) return state
@@ -311,6 +326,15 @@ export function shouldSearch(state: DomainSearchState) {
 // ---------------------------------------------------------------------------
 // Live address bar (client-side only; the server decides validity)
 // ---------------------------------------------------------------------------
+
+export function businessName(query: string) {
+  return query
+    .trim()
+    .replace(/^([a-z]+:\/\/)?(www\.)?/i, "")
+    .split(/[/?#]/)[0]
+    ?.replace(/\.(com\.ng|com)\.?$/i, "")
+    .trim()
+}
 
 function cleanHost(query: string) {
   return (
