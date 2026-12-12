@@ -1,10 +1,12 @@
 import { Icon, type IconKeys } from "@/components/ui/icon"
+import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
+import { useColors } from "@/hooks/use-color"
 import type { GreenTillTint } from "@/lib/green-till-theme"
 import { cn } from "@/lib/utils"
+import Svg, { Path } from "react-native-svg"
 import { ActionButton } from "../action-button"
-import { homeGreeting } from "../appearances/classic/home-counter-parts"
 import { ListCard, RecordRow, SectionHeader } from "../green-till/kit"
 import { StatusBanner } from "../status-banner"
 
@@ -161,29 +163,25 @@ export function AssistantChatRow({
   )
 }
 
-/** Questions send at once (arrow); record requests fill the box (pencil). */
-function PromptGlyph({ send }: { send: boolean }) {
+const spokes = Array.from({ length: 12 }, (_, i) => i * 30)
+
+function AssistantMark() {
+  const colors = useColors()
   return (
-    <View
-      className={cn(
-        "size-[30px] items-center justify-center rounded-full",
-        send && "bg-muted",
-      )}
-    >
-      <Icon
-        className={cn(
-          "size-[16px]",
-          send ? "text-foreground" : "text-muted-foreground",
-        )}
-        name={send ? "ArrowUp" : "Pencil"}
-      />
-    </View>
+    <Svg accessible={false} width={46} height={46} viewBox="0 0 40 40">
+      {spokes.map((angle) => (
+        <Path
+          key={angle}
+          fill={colors.primary}
+          transform={`rotate(${angle} 20 20)`}
+          d="M18 16L15 2Q18 1 21 1L21 15Z"
+        />
+      ))}
+    </Svg>
   )
 }
 
-/** Assistant home (Workshop A2a v2.2, Prompt rows): greeting, role prompts, Recent. */
 export function AssistantHome({
-  name,
   role,
   chats,
   disabled,
@@ -204,16 +202,18 @@ export function AssistantHome({
   onAllChats: () => void
   onSearch?: () => void
 }) {
-  const firstName = name?.trim().split(/\s+/)[0]
+  const prompts = assistantSuggestions(role)
   return (
-    <View className="pt-0.5">
-      <Text
-        accessibilityRole="header"
-        className="mb-3.5 text-2xl font-extrabold tracking-tight [-rn-line-height:30] text-foreground"
-      >
-        {homeGreeting(new Date().getHours())}
-        {firstName ? `, ${firstName}` : ""}
-      </Text>
+    <View className="pt-3">
+      <View className="gap-3.5 pb-7">
+        <AssistantMark />
+        <Text
+          accessibilityRole="header"
+          className="text-[29px] font-bold tracking-tight [-rn-line-height:35] text-foreground"
+        >
+          Ask about today
+        </Text>
+      </View>
       {state === "setup" ? (
         <View className="mt-10 items-center gap-1.5 px-3">
           <View className="mb-2 size-[52px] items-center justify-center rounded-full bg-muted">
@@ -243,18 +243,41 @@ export function AssistantHome({
             </View>
           ) : null}
           <View className={cn(disabled && "opacity-45")}>
-            <ListCard>
-              {assistantSuggestions(role).map((prompt) => (
-                <RecordRow
-                  key={prompt.title}
-                  title={prompt.title}
-                  meta={prompt.sub}
-                  avatar={{ icon: prompt.icon, tint: prompt.tint }}
-                  status={<PromptGlyph send={prompt.send} />}
-                  onPress={disabled ? undefined : () => onSuggestion(prompt)}
+            {prompts.map((prompt, index) => (
+              <Pressable
+                key={prompt.title}
+                accessibilityRole="button"
+                accessibilityLabel={prompt.title}
+                accessibilityHint={`${prompt.sub}. ${prompt.send ? "Sends immediately" : "Opens a draft"}`}
+                accessibilityState={{ disabled }}
+                disabled={disabled}
+                onPress={() => onSuggestion(prompt)}
+                className={cn(
+                  "min-h-16 flex-row items-center gap-4 py-3 active:opacity-60",
+                  index < prompts.length - 1 && "border-b border-border",
+                )}
+              >
+                <View
+                  style={
+                    prompt.send
+                      ? { transform: [{ rotate: "-45deg" }] }
+                      : undefined
+                  }
+                >
+                  <Icon
+                    name={prompt.send ? "ArrowUp" : prompt.icon}
+                    className="size-[22px] text-muted-foreground"
+                  />
+                </View>
+                <Text className="min-w-0 flex-1 text-base font-semibold text-foreground">
+                  {prompt.title}
+                </Text>
+                <Icon
+                  name="ChevronRight"
+                  className="size-4 text-muted-foreground"
                 />
-              ))}
-            </ListCard>
+              </Pressable>
+            ))}
           </View>
           {chats.length ? (
             <>

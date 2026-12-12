@@ -64,7 +64,7 @@ export function OwedForCard({
     : null
   const orders = aging.unpaidOrders
   return (
-    <View className="gap-3 rounded-[20px] bg-card p-3.5 shadow-sm">
+    <View className="gap-3 border-t border-border py-3">
       <View className="flex-row items-baseline justify-between gap-2">
         <Text className="min-w-0 flex-1 text-base font-extrabold text-foreground">
           Owes you {whole(aging.totalOwedMinor)} in all
@@ -130,7 +130,7 @@ export function OwedForCard({
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: showOrders }}
-          className="-mx-3.5 border-t border-border px-3.5 pt-3 active:opacity-80"
+          className="border-t border-border pt-3 active:opacity-80"
           haptic
           onPress={() => setShowOrders((open) => !open)}
         >

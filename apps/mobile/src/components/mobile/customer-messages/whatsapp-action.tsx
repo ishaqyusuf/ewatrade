@@ -110,7 +110,7 @@ export function WhatsAppFollowUp({
   if (action.state.kind === "hidden") return null
   const ready = action.state.kind === "ready"
   return (
-    <View className="flex-row items-center gap-3 rounded-2xl bg-card px-3.5 py-3 shadow-sm">
+    <View className="flex-row items-center gap-3 border-t border-border py-3">
       <Text className="min-w-0 flex-1 text-base text-foreground">
         {done} Let the customer know?
       </Text>

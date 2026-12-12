@@ -79,11 +79,7 @@ export function CustomerConversationListItem({
       </NativeText>
     </View>
   )
-  const shell = cn(
-    "mx-[18px] overflow-hidden bg-card",
-    first && "mt-1 rounded-t-[20px]",
-    last && "rounded-b-[20px]",
-  )
+  const shell = cn("mx-[22px]", first && "mt-1")
 
   if (largeTextLayout) {
     return (
@@ -92,7 +88,7 @@ export function CustomerConversationListItem({
           accessibilityHint={presentation.accessibilityHint}
           accessibilityLabel={presentation.accessibilityLabel}
           accessibilityRole="button"
-          className="min-h-[112px] flex-row items-start gap-3.5 px-4 py-4 active:opacity-80"
+          className="min-h-[112px] flex-row items-start gap-3.5 py-4 active:opacity-80"
           haptic
           onPress={onPress}
         >
@@ -147,10 +143,10 @@ export function CustomerConversationListItem({
               )}
               {presentation.unreadLabel ? (
                 <View
-                  className="mt-0.5 min-w-5 shrink-0 items-center justify-center rounded-full bg-gold px-1.5 py-0.5"
+                  className="mt-0.5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 py-0.5"
                   importantForAccessibility="no-hide-descendants"
                 >
-                  <Text className="text-xs font-extrabold text-gold-foreground">
+                  <Text className="text-xs font-extrabold text-primary-foreground">
                     {presentation.unreadLabel}
                   </Text>
                 </View>
@@ -169,7 +165,7 @@ export function CustomerConversationListItem({
         accessibilityHint={presentation.accessibilityHint}
         accessibilityLabel={presentation.accessibilityLabel}
         accessibilityRole="button"
-        className="min-h-[76px] flex-row items-center gap-3.5 px-4 py-3.5 active:opacity-80"
+        className="min-h-[76px] flex-row items-center gap-3.5 py-3.5 active:opacity-80"
         haptic
         onPress={onPress}
       >
@@ -231,10 +227,10 @@ export function CustomerConversationListItem({
             )}
             {presentation.unreadLabel ? (
               <View
-                className="min-w-5 items-center justify-center rounded-full bg-gold px-1.5 py-0.5"
+                className="min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5"
                 importantForAccessibility="no-hide-descendants"
               >
-                <Text className="text-xs font-extrabold text-gold-foreground">
+                <Text className="text-xs font-extrabold text-primary-foreground">
                   {presentation.unreadLabel}
                 </Text>
               </View>

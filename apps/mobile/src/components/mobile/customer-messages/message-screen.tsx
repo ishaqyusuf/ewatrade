@@ -169,7 +169,7 @@ function MessageHeader({
       preview.eventKey === "payment.refund_recorded")
   return (
     <View className="gap-4">
-      <View className="gap-0.5 rounded-[20px] bg-card px-3.5 py-3 shadow-sm">
+      <View className="gap-0.5 border-b border-border py-3">
         <Text className="text-base font-bold text-foreground" numberOfLines={1}>
           {preview.recipient?.name || "Customer"}
         </Text>
@@ -206,7 +206,7 @@ function MessageHeader({
                 accessibilityState={{ checked: selected }}
                 className={cn(
                   "min-h-11 justify-center rounded-2xl px-3.5 py-2",
-                  selected ? "bg-primary" : "bg-card shadow-sm",
+                  selected ? "bg-primary" : "bg-muted",
                 )}
                 haptic="selection"
                 onPress={() => onEvent(event.key)}
@@ -250,7 +250,7 @@ function MessageHeader({
                 accessibilityState={{ checked: selected }}
                 className={cn(
                   "min-h-12 flex-row items-center gap-3 rounded-2xl px-3.5 py-3",
-                  selected ? "bg-tint-mint" : "bg-card shadow-sm",
+                  selected ? "bg-accent" : "bg-background",
                 )}
                 haptic="selection"
                 onPress={() => onSource(choice.id)}
@@ -383,7 +383,7 @@ function MessageBody({
           </Text>
           <Textarea
             accessibilityLabel="This message only"
-            className="min-h-40 rounded-2xl border-0 bg-card px-3.5 py-3 text-base"
+            className="min-h-40 rounded-2xl border-0 bg-muted px-3.5 py-3 text-base"
             numberOfLines={10}
             onChangeText={(next) => setMode({ kind: "edit", text: next })}
             value={mode.text}
@@ -581,7 +581,7 @@ function Composer({
         />
       ) : null}
       {preview.canManageTemplates ? (
-        <View className="gap-3 rounded-[20px] bg-card px-3.5 py-3 shadow-sm">
+        <View className="gap-3 border-b border-border py-3">
           <Text className="text-base text-foreground">
             Save it so future {event.label.toLowerCase()} messages are ready.
           </Text>

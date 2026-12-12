@@ -781,7 +781,7 @@ function ComposeAll({
           </Text>
           <Textarea
             accessibilityLabel="Anything to include"
-            className="min-h-20 rounded-2xl border-0 bg-card px-3.5 py-3 text-base"
+            className="min-h-20 rounded-2xl border-0 bg-muted px-3.5 py-3 text-base"
             maxLength={500}
             numberOfLines={4}
             onChangeText={setInstructions}
@@ -854,7 +854,7 @@ function ComposeAll({
       {drafts.map((draft) => (
         <View
           key={draft.eventKey}
-          className="gap-3 rounded-[20px] bg-card px-3.5 py-3 shadow-sm"
+          className="gap-3 border-b border-border py-3"
         >
           <Pressable
             accessibilityRole="checkbox"

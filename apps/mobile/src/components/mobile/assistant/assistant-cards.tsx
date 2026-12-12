@@ -86,7 +86,7 @@ export function ProposalCard({
   const large = useLargeTextLayout()
   const actionClass = large ? "w-full" : "min-h-[44px] w-auto px-3"
   return (
-    <View className="gap-3 rounded-[18px] border border-gold bg-card p-3">
+    <View className="gap-3 border-y border-border py-4">
       <View className="flex-row flex-wrap items-center justify-between gap-2">
         <Text className="text-base [-rn-line-height:22] font-bold text-foreground">
           {title}
@@ -209,7 +209,7 @@ export function UnavailableProposalCard({
   return (
     <View
       accessibilityRole="summary"
-      className="gap-1 rounded-[18px] border border-border bg-card p-3"
+      className="gap-1 border-t border-border py-3"
     >
       <Text className="text-base [-rn-line-height:22] font-bold text-foreground">
         Saved action unavailable here

@@ -789,7 +789,7 @@ export function Choice({
       className={
         selected
           ? "min-h-12 justify-center rounded-[14px] border-[1.5px] border-primary bg-accent px-4 py-3"
-          : "min-h-12 justify-center rounded-[14px] border-[1.5px] border-transparent bg-card px-4 py-3 shadow-sm"
+          : "min-h-12 justify-center rounded-[14px] border-[1.5px] border-border bg-background px-4 py-3"
       }
       haptic
       onPress={onPress}
@@ -825,7 +825,7 @@ export function ChoiceChip({
       className={
         selected
           ? "min-h-10 flex-row items-center gap-1.5 rounded-xl border-[1.5px] border-primary bg-accent px-3.5"
-          : "min-h-10 flex-row items-center gap-1.5 rounded-xl border-[1.5px] border-transparent bg-card px-3.5 shadow-sm"
+          : "min-h-10 flex-row items-center gap-1.5 rounded-xl border-[1.5px] border-border bg-background px-3.5"
       }
       haptic
       onPress={onPress}

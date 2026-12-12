@@ -53,7 +53,7 @@ export function CustomerShellHeader({
           <View className="min-w-0 flex-1">
             <Text
               accessibilityRole="header"
-              className="text-lg font-bold text-foreground"
+              className="text-[24px] font-bold tracking-tight text-foreground"
               numberOfLines={largeTextLayout ? 2 : 1}
             >
               {storeName || "Conversation"}
@@ -114,7 +114,7 @@ export function CustomerShellHeader({
             accessibilityHint="Open sign-in, data and deletion options"
             accessibilityLabel="Account"
             accessibilityRole="button"
-            className="size-11 items-center justify-center rounded-full bg-card shadow-sm active:bg-accent"
+            className="size-11 items-center justify-center rounded-full bg-muted active:bg-accent"
             haptic
             onPress={() => router.push("/account-privacy")}
           >

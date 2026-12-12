@@ -309,7 +309,7 @@ export function AskAssistantLive() {
                     ? []
                     : [
                         {
-                          icon: "SquarePen" as const,
+                          icon: "Plus" as const,
                           label: "New chat",
                           onPress: vm.fresh,
                         },
@@ -340,7 +340,8 @@ export function AskAssistantLive() {
           keyExtractor={(item) => item.id}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
-            padding: 18,
+            paddingHorizontal: 22,
+            paddingTop: 18,
             gap: 14,
             paddingBottom: 30 + composerHeight,
           }}
@@ -559,7 +560,7 @@ export function AskAssistantLive() {
                             .map((row, index) => (
                               <View
                                 key={`${answer.id}:record:${index}`}
-                                className="gap-2 rounded-xl bg-muted/40 p-3"
+                                className="gap-2 border-t border-border py-3"
                               >
                                 <Text className="font-semibold">
                                   {index + 1}. {row.title} · {row.type}
@@ -798,7 +799,7 @@ export function AskAssistantLive() {
             busy={vm.busy}
             disabled={disabled || exhausted || !!vm.queued || !!noAccess}
             inputRef={input}
-            placeholder="Ask anything"
+            placeholder="Ask about your business"
             surface={colors.card}
             reason={
               vm.offline

@@ -20,7 +20,6 @@ import { FlatList, Text as NativeText, View } from "react-native"
 import { ReportExportActions } from "../finance-reports/report-export-actions"
 import { HeroCard } from "../green-till/hero-card"
 import {
-  ListCard,
   QuickActionRow,
   RecordRow,
   SectionHeader,
@@ -109,7 +108,7 @@ function Accounts({ customerId }: { customerId: string }) {
     )
   return (
     <View className="flex-1 gap-3">
-      <View className="gap-2 px-4">
+      <View className="gap-2 px-[22px]">
         {query.data.accounts.length > 1 ? (
           <View className="flex-row flex-wrap gap-2">
             {query.data.accounts.map((a) => (
@@ -117,7 +116,7 @@ function Accounts({ customerId }: { customerId: string }) {
                 key={a.id}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: a.id === selected?.id }}
-                className={`rounded-xl border px-4 py-2 ${a.id === selected?.id ? "border-primary bg-accent" : "border-border"}`}
+                className={`min-h-11 justify-center rounded-full border px-4 py-2 ${a.id === selected?.id ? "border-primary bg-accent" : "border-border"}`}
                 onPress={() => setAccountId(a.id)}
               >
                 <Text>{a.currencyCode}</Text>
@@ -359,7 +358,7 @@ function Statement({
   return (
     <FlatList
       style={{ flex: 1 }}
-      contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
+      contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 32 }}
       data={s.entries}
       keyExtractor={(entry) => entry.id}
       ListHeaderComponent={
@@ -496,43 +495,31 @@ function Statement({
         return (
           <View>
             {first ? (
-              <Text className="pb-2 pt-3 text-xs font-bold text-muted-foreground">
+              <Text className="pb-1 pt-4 text-sm font-semibold text-muted-foreground">
                 {statementDay(e.effectiveAt)}
               </Text>
             ) : null}
-            <View
-              className={
-                first && last
-                  ? "overflow-hidden rounded-[20px] bg-card px-3.5"
-                  : first
-                    ? "overflow-hidden rounded-t-[20px] bg-card px-3.5"
-                    : last
-                      ? "overflow-hidden rounded-b-[20px] bg-card px-3.5"
-                      : "overflow-hidden bg-card px-3.5"
-              }
-            >
-              <View className={last ? undefined : "border-b border-border"}>
-                <RecordRow
-                  stackDetails
-                  title={ledgerLabels[e.kind] ?? "Account entry"}
-                  meta={e.description}
-                  amount={`${e.side === "CREDIT" ? "−" : "+"}${whole(e.amountMinor)}`}
-                  avatar={{
-                    icon: e.side === "CREDIT" ? "Wallet" : "ReceiptText",
-                    tint: e.side === "CREDIT" ? "mint" : "amber",
-                  }}
-                  status={
-                    e.reversalOfId ? (
-                      <StatusPill tone="muted" label="Correction" />
-                    ) : (
-                      <Text className="text-xs tabular-nums text-muted-foreground">
-                        Net {whole(e.runningBalanceMinor)}
-                      </Text>
-                    )
-                  }
-                  onPress={() => open("entry", e.id)}
-                />
-              </View>
+            <View className={last ? undefined : "border-b border-border"}>
+              <RecordRow
+                stackDetails
+                title={ledgerLabels[e.kind] ?? "Account entry"}
+                meta={e.description}
+                amount={`${e.side === "CREDIT" ? "−" : "+"}${whole(e.amountMinor)}`}
+                avatar={{
+                  icon: e.side === "CREDIT" ? "Wallet" : "ReceiptText",
+                  tint: e.side === "CREDIT" ? "mint" : "amber",
+                }}
+                status={
+                  e.reversalOfId ? (
+                    <StatusPill tone="muted" label="Correction" />
+                  ) : (
+                    <Text className="text-xs tabular-nums text-muted-foreground">
+                      Net {whole(e.runningBalanceMinor)}
+                    </Text>
+                  )
+                }
+                onPress={() => open("entry", e.id)}
+              />
             </View>
           </View>
         )

@@ -4,6 +4,7 @@ import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useColors } from "@/hooks/use-color"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
+import { lagoonTextStyle } from "@/lib/design-foundation"
 import type {
   StoreConversationAttachmentDraft,
   StoreConversationAttachmentKind,
@@ -159,7 +160,7 @@ export function CustomerConversationComposer({
         onLayout={(event) => onHeightChange(event.nativeEvent.layout.height)}
         style={{ paddingBottom: composerBottomInset }}
       >
-        <View className="bg-background">
+        <View className="border-t border-border bg-background">
           <ScrollView
             contentContainerClassName="gap-2 px-3 pt-2"
             keyboardShouldPersistTaps="handled"
@@ -370,7 +371,7 @@ export function CustomerConversationComposer({
               <View
                 accessibilityLabel={voicePresentation?.accessibilityLabel}
                 accessibilityLiveRegion="polite"
-                className="min-h-14 flex-row items-center gap-2 rounded-full border border-border bg-card px-1.5 py-1"
+                className="min-h-14 flex-row items-center gap-2 rounded-full bg-muted px-1.5 py-1"
               >
                 <Pressable
                   accessibilityLabel="Cancel voice note"
@@ -444,7 +445,7 @@ export function CustomerConversationComposer({
               </View>
             ) : (
               <View
-                className={`min-h-14 flex-row gap-1 rounded-[28px] border border-border bg-card px-1.5 py-1 ${
+                className={`min-h-14 flex-row gap-1 rounded-[28px] bg-muted px-1.5 py-1 ${
                   messageInputHeight > 32 ? "items-end" : "items-center"
                 }`}
                 nativeID="chatContainer"
@@ -483,7 +484,7 @@ export function CustomerConversationComposer({
                         ? "size-sm text-primary"
                         : "size-sm text-muted-foreground"
                     }
-                    name={pickerOpen ? "X" : "Plus"}
+                    name={pickerOpen ? "X" : "Paperclip"}
                   />
                 </Pressable>
                 <View className="min-w-0 flex-1 px-2">
@@ -514,6 +515,7 @@ export function CustomerConversationComposer({
                     selectionColor={colors.primary}
                     style={{
                       color: colors.foreground,
+                      ...lagoonTextStyle(16),
                       fontSize: 16,
                       height: messageInputHeight,
                       includeFontPadding: false,

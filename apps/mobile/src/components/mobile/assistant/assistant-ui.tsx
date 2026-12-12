@@ -4,6 +4,7 @@ import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useColors } from "@/hooks/use-color"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
+import { lagoonTextStyle } from "@/lib/design-foundation"
 import { useRouter } from "expo-router"
 import { Children, type ReactNode, useRef, useState } from "react"
 import {
@@ -52,7 +53,7 @@ export function AssistantHeader({
   const router = useRouter()
   const large = useLargeTextLayout()
   return (
-    <View className="border-b border-border bg-card px-[18px] pb-3 pt-2">
+    <View className="bg-background px-3 pb-2 pt-2">
       <View className="flex-row items-center gap-3">
         <Pressable
           accessibilityRole="button"
@@ -60,19 +61,19 @@ export function AssistantHeader({
           className="size-[44px] items-center justify-center rounded-full"
           onPress={() => router.back()}
         >
-          <Icon name="X" className="size-[20px] text-foreground" />
+          <Icon name="ArrowLeft" className="size-[24px] text-foreground" />
         </Pressable>
         <View className="min-w-0 flex-1">
           <Text
             accessibilityRole="header"
-            className="text-lg font-bold [-rn-line-height:26] text-foreground"
+            className="text-[26px] font-bold tracking-tight [-rn-line-height:32] text-foreground"
           >
             {title}
           </Text>
           {/* One line: a wrapped line here was measured one line tall and
               clipped at large text. */}
           <Text
-            className="text-base [-rn-line-height:22] text-muted-foreground"
+            className="text-sm [-rn-line-height:20] text-muted-foreground"
             numberOfLines={1}
           >
             {business}
@@ -92,8 +93,8 @@ export function AssistantHeader({
               name={item.icon}
               className={
                 disabled
-                  ? "size-[20px] text-muted-foreground"
-                  : "size-[20px] text-foreground"
+                  ? "size-[22px] text-muted-foreground"
+                  : "size-[22px] text-foreground"
               }
             />
           </Pressable>
@@ -145,7 +146,7 @@ export function AssistantBubble({
   if (user)
     return (
       <View className="items-end gap-2">
-        <View className="max-w-[82%] rounded-[18px] rounded-br-[6px] border border-border bg-muted px-3.5 py-2.5">
+        <View className="max-w-[90%] rounded-[22px] rounded-br-[4px] bg-accent px-4 py-3">
           <AssistantText text={text} user />
         </View>
         {children}
@@ -253,7 +254,7 @@ export function AssistantComposer({
   const talk = !busy && !!voice && !value.trim() && !canSendEmpty
   const plus = onAttach ? (
     <ComposerIcon
-      icon={attachOpen ? "X" : "Plus"}
+      icon={attachOpen ? "X" : "Paperclip"}
       label={attachOpen ? "Close attach menu" : "Attach a photo or file"}
       disabled={disabled || busy}
       onPress={onAttach}
@@ -276,12 +277,12 @@ export function AssistantComposer({
       disabled={talkDisabled}
       haptic
       onPress={voice.start}
-      style={roundButton(colors.foreground, talkDisabled)}
+      style={roundButton(colors.primary, talkDisabled)}
     >
       <Icon
         name="AudioLines"
         className="size-[22px]"
-        color={colors.background}
+        color={colors.primaryForeground}
       />
     </Pressable>
   ) : (
@@ -292,12 +293,12 @@ export function AssistantComposer({
       disabled={!busy && sendDisabled}
       haptic
       onPress={busy ? onStop : onSend}
-      style={roundButton(colors.foreground, !busy && sendDisabled)}
+      style={roundButton(colors.primary, !busy && sendDisabled)}
     >
       <Icon
         name={busy ? "Square" : "ArrowUp"}
         className="size-[20px]"
-        color={colors.background}
+        color={colors.primaryForeground}
       />
     </Pressable>
   )
@@ -311,7 +312,7 @@ export function AssistantComposer({
       fadeAbove={36}
       veilAlpha="4D"
     >
-      <View className="gap-2 px-3 pt-1.5">
+      <View className="gap-2 border-t border-border px-[22px] pt-3">
         {reason ? (
           <Text
             accessibilityLiveRegion="polite"
@@ -340,10 +341,8 @@ export function AssistantComposer({
         ) : null}
         <View
           style={{
-            backgroundColor: colors.card,
-            borderColor: colors.border,
+            backgroundColor: colors.muted,
             borderRadius: stacked ? 28 : 999,
-            borderWidth: 1,
             gap: 6,
             padding: stacked ? 8 : 5,
           }}
@@ -442,6 +441,7 @@ export function AssistantComposer({
                   selectionColor={colors.primary}
                   style={{
                     color: colors.foreground,
+                    ...lagoonTextStyle(16),
                     fontSize: 16,
                     lineHeight: 22,
                     maxHeight: 160,
@@ -461,6 +461,7 @@ export function AssistantComposer({
                     pointerEvents="none"
                     style={{
                       color: colors.mutedForeground,
+                      ...lagoonTextStyle(16),
                       fontSize: 16,
                       lineHeight: 22,
                       left: stacked ? 10 : 6,
@@ -579,16 +580,16 @@ function ComposerIcon({
   )
 }
 
-/** The round send/talk button: inverted against the box (owner's reference). */
+/** The round send/talk button: shared by text and voice. */
 function roundButton(color: string, dimmed: boolean) {
   return {
     alignItems: "center",
     backgroundColor: color,
     borderRadius: 999,
-    height: 44,
+    height: 48,
     justifyContent: "center",
     opacity: dimmed ? 0.4 : 1,
-    width: 44,
+    width: 48,
   } as const
 }
 
@@ -636,8 +637,8 @@ export function AssistantDayMarker({
     return null
   return (
     <View className="mb-1 items-center">
-      <View className="rounded-full bg-muted px-2.5 py-0.5">
-        <Text className="text-base [-rn-line-height:22] font-extrabold text-muted-foreground">
+      <View className="px-2.5 py-1">
+        <Text className="text-sm [-rn-line-height:20] font-semibold text-muted-foreground">
           {day}
         </Text>
       </View>

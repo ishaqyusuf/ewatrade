@@ -164,7 +164,7 @@ export function EarlierOrdersScreen({ customerId }: { customerId: string }) {
             customer. Linking shows them under {name}. It doesn’t add to what
             they owe.
           </Text>
-          <View className="rounded-[20px] bg-card px-3.5 py-0.5 shadow-sm">
+          <View className="py-0.5">
             {data.items.map((item, index) => {
               const checked = !unpicked.has(item.orderId)
               return (
@@ -175,8 +175,8 @@ export function EarlierOrdersScreen({ customerId }: { customerId: string }) {
                   accessibilityState={{ checked, disabled: link.isPending }}
                   className={
                     index > 0
-                      ? "-mx-3.5 flex-row items-start gap-3 border-t border-border px-3.5 py-3 active:opacity-80"
-                      : "-mx-3.5 flex-row items-start gap-3 px-3.5 py-3 active:opacity-80"
+                      ? "flex-row items-start gap-3 border-t border-border py-3 active:opacity-80"
+                      : "flex-row items-start gap-3 py-3 active:opacity-80"
                   }
                   disabled={link.isPending}
                   haptic

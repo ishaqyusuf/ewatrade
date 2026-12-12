@@ -37,8 +37,8 @@ export function AssistantEntry({ query }: { query?: string }) {
       }
       className={
         query
-          ? "min-h-[52px] flex-row items-center gap-3 rounded-[18px] bg-gold px-3 py-2"
-          : "size-[44px] items-center justify-center rounded-full bg-gold"
+          ? "min-h-[52px] flex-row items-center gap-3 border-t border-border py-2"
+          : "size-[44px] items-center justify-center rounded-full"
       }
       onPress={() => {
         if (
@@ -55,9 +55,9 @@ export function AssistantEntry({ query }: { query?: string }) {
           })
       }}
     >
-      <Icon name="Sparkles" className="size-[20px] text-gold-foreground" />
+      <Icon name="Sparkles" className="size-[24px] text-primary" />
       {query ? (
-        <Text className="min-w-0 flex-1 text-sm font-bold text-gold-foreground">
+        <Text className="min-w-0 flex-1 text-base font-semibold text-foreground">
           Ask the assistant about ‘{query}’
         </Text>
       ) : null}

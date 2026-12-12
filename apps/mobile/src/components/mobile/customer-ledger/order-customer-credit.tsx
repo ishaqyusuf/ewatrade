@@ -69,7 +69,7 @@ export function OrderCustomerCredit({ order }: { order: OrderCreditIdentity }) {
       />
     )
   return (
-    <View className="gap-3 rounded-[20px] bg-card p-3.5 shadow-sm">
+    <View className="gap-3 border-t border-border py-3">
       <View className="flex-row items-center justify-between gap-3">
         <View className="min-w-0 flex-1">
           <Text className="text-sm text-muted-foreground">
@@ -82,7 +82,7 @@ export function OrderCustomerCredit({ order }: { order: OrderCreditIdentity }) {
           ) : null}
         </View>
         <Text
-          className="text-base font-extrabold tabular-nums text-foreground"
+          className="text-xl font-bold tabular-nums text-foreground"
           selectable
         >
           {view.available}

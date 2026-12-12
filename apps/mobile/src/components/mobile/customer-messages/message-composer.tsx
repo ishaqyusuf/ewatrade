@@ -20,11 +20,8 @@ import {
 /** The customer's view of the text: plain, newlines kept. */
 export function MessageBubble({ text }: { text: string }) {
   return (
-    <View className="self-stretch rounded-[18px] rounded-tr-[6px] bg-tint-mint px-3.5 py-3">
-      <Text
-        className="text-base leading-[22px] text-tint-mint-foreground"
-        selectable
-      >
+    <View className="self-stretch rounded-[22px] rounded-br-[4px] bg-accent px-4 py-3">
+      <Text className="text-base leading-[22px] text-foreground" selectable>
         {text}
       </Text>
     </View>
@@ -76,7 +73,7 @@ export function MessageComposer({
       <Textarea
         ref={input}
         accessibilityLabel={label}
-        className="min-h-36 rounded-2xl border-0 bg-card px-3.5 py-3 text-base"
+        className="min-h-36 rounded-2xl border-0 bg-muted px-3.5 py-3 text-base"
         editable={editable}
         numberOfLines={8}
         onChangeText={onChange}
@@ -99,7 +96,7 @@ export function MessageComposer({
             key={name}
             accessibilityLabel={`Insert ${messageVariableLabel(name)}`}
             accessibilityRole="button"
-            className="min-h-11 justify-center rounded-full bg-card px-3.5 shadow-sm"
+            className="min-h-11 justify-center rounded-full bg-muted px-3.5"
             disabled={!editable}
             haptic="selection"
             onPress={() => {
