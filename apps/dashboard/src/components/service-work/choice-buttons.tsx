@@ -32,7 +32,7 @@ export function ChoiceButtons<T extends string>({
             size="sm"
             disabled={disabled}
             className={cn(
-              checked && "border-primary bg-primary/5 text-primary",
+              checked && "border-primary bg-info text-info-foreground",
             )}
             onClick={() => onChange(option.value)}
           >
@@ -44,7 +44,7 @@ export function ChoiceButtons<T extends string>({
   )
 }
 
-/** Small uppercase heading for a group of fields inside a service sheet. */
+/** Heading for a group of fields inside a service sheet. */
 export function SheetSection({
   children,
   title,
@@ -63,10 +63,10 @@ export function SheetSection({
         className,
       )}
     >
-      <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+      <h3 className="text-base font-semibold tracking-tight">
         {title}
         {optional ? (
-          <span className="ml-1.5 font-normal tracking-normal normal-case">
+          <span className="ml-1.5 text-xs font-normal tracking-normal text-muted-foreground">
             Optional
           </span>
         ) : null}

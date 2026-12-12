@@ -410,9 +410,9 @@ export function OrderForm({
         }}
       />
       {totalMinor !== null ? (
-        <div className="flex items-baseline justify-between border-t border-border pt-3">
-          <span className="text-sm text-muted-foreground">Order total</span>
-          <span className="text-base font-semibold tabular-nums">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-[var(--ui-radius-surface)] bg-muted px-4 py-3">
+          <span className="text-sm font-medium">Order total</span>
+          <span className="break-all text-2xl font-semibold tracking-tight tabular-nums">
             {orderMoney(totalMinor, store.currencyCode)}
           </span>
         </div>
@@ -463,7 +463,7 @@ export function OrderForm({
       </div>
       <button
         type="button"
-        className="w-fit text-sm font-medium text-primary"
+        className="min-h-11 w-fit text-sm font-semibold text-primary hover:underline"
         onClick={() => setShowCustomer((current) => !current)}
       >
         {showCustomer ? "Hide customer details" : "Add customer details"}
@@ -471,7 +471,7 @@ export function OrderForm({
       {showCustomer ? (
         <div ref={customerArea} className="grid gap-3">
           {creatingCustomer ? (
-            <div className="grid gap-3 border border-border p-4">
+            <div className="grid gap-3 border-t border-border pt-4">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-sm font-semibold">New customer</h3>
                 <Button

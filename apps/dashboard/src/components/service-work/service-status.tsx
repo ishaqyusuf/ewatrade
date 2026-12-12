@@ -2,25 +2,23 @@ import { cn } from "@ewatrade/ui"
 import { type JobStep, type WorkJob, jobGate } from "./service-utils"
 
 const COLORS = {
-  queued: "bg-slate-400",
-  in_progress: "bg-sky-500",
-  partially_ready: "bg-cyan-500",
-  blocked: "bg-amber-500",
-  ready_for_handoff: "bg-violet-500",
-  completed: "bg-emerald-500",
-  cancelled: "bg-red-500",
+  queued: "bg-muted-foreground",
+  in_progress: "bg-info-foreground",
+  partially_ready: "bg-primary",
+  blocked: "bg-warning-foreground",
+  ready_for_handoff: "bg-highlight-foreground",
+  completed: "bg-success-foreground",
+  cancelled: "bg-danger-foreground",
   all: "bg-foreground/60",
-  open: "bg-sky-500",
+  open: "bg-info-foreground",
 } as const
 
-export function ServiceStatusSquare({
-  status,
-}: { status: keyof typeof COLORS }) {
+export function ServiceStatusDot({ status }: { status: keyof typeof COLORS }) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "inline-block size-2 shrink-0 rounded-[2px]",
+        "inline-block size-[7px] shrink-0 rounded-full",
         COLORS[status],
       )}
     />

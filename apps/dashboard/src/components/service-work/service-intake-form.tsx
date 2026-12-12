@@ -635,7 +635,7 @@ export function ServiceIntakeForm({
           <div className="grid min-w-0 gap-4">
             {lines.length ? (
               <div
-                className="grid gap-3 rounded-[var(--ui-radius-surface)] border border-border p-4"
+                className="grid gap-3 border-y border-border py-4"
                 aria-label="Selected services"
               >
                 <h3 className="text-sm font-medium">
@@ -743,7 +743,7 @@ export function ServiceIntakeForm({
       </SheetSection>
       <SheetSection title="Customer" optional={!summary.needsQuote}>
         {customer ? (
-          <div className="flex items-center justify-between gap-3 rounded-[var(--ui-radius-surface)] border border-border p-3">
+          <div className="flex items-center justify-between gap-3 rounded-[var(--ui-radius-surface)] bg-muted p-3">
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">
                 {customer.name || customer.phone}

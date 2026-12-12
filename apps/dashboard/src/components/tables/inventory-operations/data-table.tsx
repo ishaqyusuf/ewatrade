@@ -86,7 +86,7 @@ export function OperationsDataTable({
   )
   const record = rows.find((row) => row.id === params.record) ?? null
   return (
-    <div className="grid gap-4">
+    <div className="directory-ledger grid min-w-0 gap-4 tabular-nums">
       {/* Above the table: a link to a change outside the loaded pages must be seen. */}
       {params.record && !record ? (
         <output className="flex flex-wrap items-center justify-between gap-2 rounded-md border px-4 py-3 text-sm">

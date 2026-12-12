@@ -130,7 +130,7 @@ export function ServiceWorkTableView({
         <section
           ref={scroll.setContainerRef}
           aria-label="Service jobs"
-          className="max-h-[640px] overflow-auto overscroll-contain rounded-[var(--ui-radius-surface)] border border-border bg-card"
+          className="directory-ledger max-h-[640px] overflow-auto overscroll-contain tabular-nums"
         >
           <DndContext
             id="service-work-table-dnd"

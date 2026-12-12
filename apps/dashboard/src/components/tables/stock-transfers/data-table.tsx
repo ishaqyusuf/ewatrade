@@ -90,7 +90,7 @@ export function TransfersDataTable({
   )
   const columns = useMemo(() => transferColumns(), [])
   return (
-    <div className="grid gap-4">
+    <div className="directory-ledger grid min-w-0 gap-4 tabular-nums">
       <InventoryLedgerTable
         rows={rows}
         columns={columns}

@@ -2,7 +2,7 @@
 import { stockDate, transferStatusLabel } from "@/lib/inventory-labels"
 import { formatStockQuantity } from "@/lib/inventory-view"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
-import { Badge, cn } from "@ewatrade/ui"
+import { cn } from "@ewatrade/ui"
 import { compareExactDecimals } from "@ewatrade/utils/exact-decimal"
 import type { ColumnDef } from "@tanstack/react-table"
 export type StockTransfer = RouterOutputs["inventory"]["transfers"][number]
@@ -15,24 +15,23 @@ export const transferSortFields = [
 ] as const
 
 const statusTone: Record<string, string> = {
-  IN_TRANSIT: "bg-info text-info-foreground",
-  DISPATCHED: "bg-info text-info-foreground",
-  RECEIVED: "bg-success text-success-foreground",
-  CANCELLED: "bg-[var(--neutral)] text-[var(--neutral-foreground)]",
-  EXCEPTION: "bg-danger text-danger-foreground",
+  IN_TRANSIT: "text-info-foreground",
+  DISPATCHED: "text-info-foreground",
+  RECEIVED: "text-success-foreground",
+  CANCELLED: "text-muted-foreground",
+  EXCEPTION: "text-danger-foreground",
 }
 
 export function TransferStatusBadge({ status }: { status: string }) {
   return (
-    <Badge
+    <span
       className={cn(
-        "rounded-full border-0",
-        statusTone[status] ??
-          "bg-[var(--neutral)] text-[var(--neutral-foreground)]",
+        "inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap before:size-[7px] before:shrink-0 before:rounded-full before:bg-current",
+        statusTone[status] ?? "text-muted-foreground",
       )}
     >
       {transferStatusLabel(status)}
-    </Badge>
+    </span>
   )
 }
 

@@ -56,7 +56,7 @@ export function InventoryTransfersPage({
   return (
     <TableToolbarSlotProvider>
       <ScrollableContent>
-        <div className="flex min-w-0 flex-1 flex-col gap-4 pt-4 pb-8">
+        <div className="flex min-w-0 flex-1 flex-col gap-4 pt-6 md:pt-9 pb-8">
           <InventoryPageHeader
             storePicker={storePicker}
             showShipments={showShipments}

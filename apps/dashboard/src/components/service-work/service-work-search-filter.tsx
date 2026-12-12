@@ -16,7 +16,7 @@ import {
   DropdownMenuSubTrigger,
 } from "@ewatrade/ui"
 import { useQuery } from "@tanstack/react-query"
-import { ServiceStatusSquare } from "./service-status"
+import { ServiceStatusDot } from "./service-status"
 
 const dueLabels = {
   all: "Any time",
@@ -195,7 +195,7 @@ export function ServiceWorkSearchFilter({
                   })
                 }
               >
-                <ServiceStatusSquare status={stageColors[stage]} />
+                <ServiceStatusDot status={stageColors[stage]} />
                 {stageLabels[stage]}
               </DropdownMenuCheckboxItem>
             ))}

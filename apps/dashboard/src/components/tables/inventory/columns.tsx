@@ -9,7 +9,7 @@ import {
   inventoryStatusLabels,
 } from "@/lib/inventory-view"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
-import { Badge, Button, cn } from "@ewatrade/ui"
+import { Button, cn } from "@ewatrade/ui"
 import { compareExactDecimals } from "@ewatrade/utils/exact-decimal"
 import type { ColumnDef, SortingFn } from "@tanstack/react-table"
 
@@ -26,19 +26,24 @@ export const inventorySortFields = [
 ] as const
 
 const statusTone: Record<InventoryStockStatus, string> = {
-  in_stock: "bg-success text-success-foreground",
-  low: "bg-warning text-warning-foreground",
-  out: "bg-danger text-danger-foreground",
-  transit: "bg-info text-info-foreground",
-  staff: "bg-[var(--neutral)] text-[var(--neutral-foreground)]",
+  in_stock: "text-success-foreground",
+  low: "text-warning-foreground",
+  out: "text-danger-foreground",
+  transit: "text-info-foreground",
+  staff: "text-muted-foreground",
 }
 
 export function InventoryStatusBadge({ row }: { row: InventoryBalance }) {
   const status = getInventoryStatus(row)
   return (
-    <Badge className={cn("rounded-full border-0", statusTone[status])}>
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap before:size-[7px] before:shrink-0 before:rounded-full before:bg-current",
+        statusTone[status],
+      )}
+    >
       {inventoryStatusLabels[status]}
-    </Badge>
+    </span>
   )
 }
 

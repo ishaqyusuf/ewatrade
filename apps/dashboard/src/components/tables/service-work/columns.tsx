@@ -1,6 +1,6 @@
 "use client"
 import {
-  ServiceStatusSquare,
+  ServiceStatusDot,
   serviceStatusChoices,
 } from "@/components/service-work/service-status"
 import {
@@ -12,11 +12,9 @@ import {
   jobGate,
   jobStage,
   jobWhat,
-  toneClass,
 } from "@/components/service-work/service-utils"
 import { selectColumn } from "@/components/tables/core"
 import {
-  Badge,
   Button,
   DropdownMenu,
   DropdownMenuContent,
@@ -52,9 +50,10 @@ export function getServiceWorkAssignment(
 export function ServiceWorkStatusBadge({ job }: { job: WorkJob }) {
   const stage = jobStage(job)
   return (
-    <Badge className={cn("rounded-full", toneClass(stage.tone))}>
+    <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+      <ServiceStatusDot status={job.summary} />
       {stage.label}
-    </Badge>
+    </span>
   )
 }
 
@@ -129,14 +128,14 @@ export function ServiceWorkStatusMenu({
       <DropdownMenuTrigger
         render={
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             disabled={actions.isPending}
             aria-label={`Update status for ${job.orderNumber}`}
             data-row-interactive="true"
             onClick={(event) => event.stopPropagation()}
           >
-            <ServiceStatusSquare status={job.summary} />
+            <ServiceStatusDot status={job.summary} />
             {stage.label}
             <HugeiconsIcon
               icon={ArrowDown01Icon}
@@ -164,7 +163,7 @@ export function ServiceWorkStatusMenu({
               value={choice.value}
               disabled={!choice.enabled && choice.value !== job.summary}
             >
-              <ServiceStatusSquare status={choice.value} />
+              <ServiceStatusDot status={choice.value} />
               {choice.value === job.summary ? stage.label : choice.label}
             </DropdownMenuRadioItem>
           ))}

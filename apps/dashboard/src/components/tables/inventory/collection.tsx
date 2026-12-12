@@ -51,7 +51,7 @@ function InventoryList({ rows, onOpen, onStores }: CollectionProps) {
   return (
     <ul
       aria-label="Stock list"
-      className="divide-y divide-border overflow-hidden rounded-[var(--ui-radius-surface)] border border-border bg-card"
+      className="divide-y divide-border border-y border-border"
     >
       {rows.map((row) => {
         const balance = row.original
@@ -60,7 +60,7 @@ function InventoryList({ rows, onOpen, onStores }: CollectionProps) {
         return (
           <li
             key={row.id}
-            className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 py-3 pr-1 pl-4 md:grid-cols-[minmax(0,1fr)_9rem_9rem_8.5rem_auto]"
+            className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 px-1 py-4 md:grid-cols-[minmax(0,1fr)_9rem_9rem_8.5rem_auto]"
           >
             <div className="grid min-w-0 gap-0.5">
               <ProductName balance={balance} onOpen={onOpen} />

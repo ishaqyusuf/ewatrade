@@ -58,7 +58,7 @@ export function InventoryQuantityInput({
   return (
     <Field className="gap-2">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <InputGroup appearance="form" className="h-10">
+      <InputGroup appearance="form">
         <InputGroupInput
           id={id}
           inputMode="decimal"

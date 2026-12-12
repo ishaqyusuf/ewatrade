@@ -98,7 +98,7 @@ export function OrderCustomerPicker({
 
   if (selected)
     return (
-      <div className="flex items-center justify-between gap-3 border border-border p-3">
+      <div className="flex items-center justify-between gap-3 rounded-[var(--ui-radius-surface)] bg-muted p-3">
         <div className="min-w-0">
           <p className="text-sm font-medium">
             {selected.name || selected.phone}

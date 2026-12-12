@@ -99,7 +99,7 @@ export function InventoryTableHeader({
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-auto min-w-0 rounded-none p-0 text-sm font-normal hover:bg-transparent"
+                  className="h-auto min-w-0 rounded-none p-0 text-xs font-medium text-muted-foreground hover:bg-transparent"
                   aria-label={`Sort by ${label}${direction ? `, currently ${direction === "asc" ? "ascending" : "descending"}` : ", not sorted"}`}
                   onClick={(event) => {
                     event.stopPropagation()
@@ -192,7 +192,7 @@ export function InventoryTableSettings({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button type="button" variant="outline" className="rounded-none">
+          <Button type="button" variant="outline">
             Columns
           </Button>
         }

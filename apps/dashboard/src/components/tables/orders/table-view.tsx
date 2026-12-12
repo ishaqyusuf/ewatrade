@@ -143,7 +143,7 @@ export function OrdersTableView({
       ) : (
         <section
           ref={tableScroll.setContainerRef}
-          className="max-h-[560px] overflow-auto overscroll-contain border border-border"
+          className="directory-ledger max-h-[560px] overflow-auto overscroll-contain tabular-nums"
           aria-label="Commercial orders"
         >
           <DndTable

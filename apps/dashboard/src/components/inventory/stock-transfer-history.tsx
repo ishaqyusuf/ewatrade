@@ -15,9 +15,7 @@ export function StockTransferHistory({
     trpc.inventory.transferReview.queryOptions({ transferId, storeId }),
   )
   if (review.isPending)
-    return (
-      <output className="text-muted-foreground">Loading arrivals…</output>
-    )
+    return <output className="text-muted-foreground">Loading arrivals…</output>
   if (review.isError)
     return (
       <div role="alert" className="grid gap-2">
@@ -36,11 +34,11 @@ export function StockTransferHistory({
   const data = review.data
   return (
     <section className="grid gap-3" aria-label="Arrivals">
-      <h3 className="font-medium">Arrivals</h3>
+      <h3 className="font-semibold tracking-tight">Arrivals</h3>
       {data.acknowledgments.length ? (
-        <ol className="grid gap-3">
+        <ol className="divide-y divide-border border-y border-border tabular-nums">
           {data.acknowledgments.map((entry) => (
-            <li key={entry.id} className="grid gap-1 border-l pl-3">
+            <li key={entry.id} className="grid gap-1 py-3">
               <p>
                 {entry.kind === "RECEIVE"
                   ? "Received"

@@ -1,4 +1,5 @@
 import { beforeEach, expect, mock, test } from "bun:test"
+import { cn } from "@ewatrade/ui/cn"
 import { QUICK_SALE_DESCRIPTION_REQUIRED } from "@ewatrade/utils/catalog-free-lines"
 import { DOMParser } from "@xmldom/xmldom"
 import {
@@ -41,6 +42,11 @@ const control = (props: ControlProps) => {
   return null
 }
 mock.module("@ewatrade/ui", () => ({
+  cn,
+  DropdownMenu: pass,
+  DropdownMenuContent: pass,
+  DropdownMenuItem: leaf,
+  DropdownMenuTrigger: leaf,
   Button: (props: { children: ReactNode; onClick?: () => void }) => {
     const text = [props.children]
       .flat()
@@ -84,6 +90,9 @@ port("../forms/form-feedback", {
   },
 })
 port("./order-item-picker", { OrderItemPicker: leaf })
+port("../returnables/use-returnables", {
+  useReturnableItems: () => ({ data: [] }),
+})
 port("./order-item-row", { OrderItemRow: leaf })
 port("./order-customer-picker", { OrderCustomerPicker: leaf })
 port("./order-payment-account", {

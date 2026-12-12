@@ -40,7 +40,7 @@ export function SalesPage({
   return (
     <TableToolbarSlotProvider>
       <ScrollableContent>
-        <div className="flex min-w-0 flex-1 flex-col gap-6 pt-6">
+        <div className="flex min-w-0 flex-1 flex-col gap-4 pt-6 pb-8 md:pt-9">
           <OrdersHeader
             storeName={store.name}
             salesRep={salesRep}

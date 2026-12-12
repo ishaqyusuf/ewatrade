@@ -62,13 +62,15 @@ export function OrderCatalogFreeLines({
           <fieldset
             key={line.id}
             disabled={disabled}
-            className="min-w-0 space-y-3 border border-border p-4"
+            className="min-w-0 space-y-3 border-0 border-t border-border px-0 pt-4 pb-1"
           >
             <legend className="sr-only">
               {label} {index + 1}
             </legend>
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-sm font-semibold">{label}</h3>
+              <h3 className="text-base font-semibold tracking-tight">
+                {label}
+              </h3>
               <Button
                 type="button"
                 variant="ghost"

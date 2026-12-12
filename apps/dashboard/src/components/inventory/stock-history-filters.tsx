@@ -140,7 +140,7 @@ function CategoryChoices({
       maxLength={80}
       placeholder="Search categories"
       aria-label="Search categories"
-      className="h-9 rounded-none"
+      className="h-[var(--ui-control-h)]"
       // Typing stays in the field instead of moving the menu's highlight;
       // the arrows go on to the menu so the keyboard reaches the results.
       onKeyDown={(event) => {
@@ -190,7 +190,7 @@ function CategoryChoices({
       {rows.map((row, index) => (
         <label
           key={row.key}
-          className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-xs leading-5 ${row.checked ? "border-foreground/60 bg-foreground/5" : "border-border"} ${row.disabled ? "opacity-50" : "cursor-pointer"} ${index === 1 ? "mt-2" : ""}`}
+          className={`flex min-h-11 items-center gap-2 rounded-[var(--ui-radius-control)] border px-3 py-2 text-xs leading-5 ${row.checked ? "border-primary bg-info text-info-foreground" : "border-border"} ${row.disabled ? "opacity-50" : "cursor-pointer"} ${index === 1 ? "mt-2" : ""}`}
         >
           <input
             type="checkbox"
@@ -306,7 +306,7 @@ export function StockHistoryFilters() {
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent
               appearance="dashboard"
-              className="w-72 max-w-[calc(100vw-32px)] rounded-none bg-popover p-0 shadow-md before:hidden"
+              className="w-72 max-w-[calc(100vw-32px)] rounded-[var(--ui-radius-surface)] bg-popover p-0 shadow-md before:hidden"
               sideOffset={14}
               alignOffset={-4}
             >

@@ -73,7 +73,7 @@ function ServiceWorkList({ rows, timeZone, actions }: CollectionProps) {
   return (
     <ul
       aria-label="Service jobs"
-      className="divide-y divide-border overflow-hidden rounded-[var(--ui-radius-surface)] border border-border bg-card"
+      className="divide-y divide-border border-y border-border"
     >
       {rows.map((row) => {
         const job = row.original
@@ -85,7 +85,7 @@ function ServiceWorkList({ rows, timeZone, actions }: CollectionProps) {
           <li
             key={row.id}
             {...rowOpenHandlers(job, actions)}
-            className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 py-3 pr-1 pl-4 hover:bg-[var(--hover)]"
+            className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 px-1 py-4 hover:bg-[var(--hover)]"
           >
             <div className="grid min-w-0 gap-1">
               <button

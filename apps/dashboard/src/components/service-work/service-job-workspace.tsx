@@ -41,7 +41,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react"
 import Link from "next/link"
 import { serviceActivityEvents } from "./service-activity"
-import { ServiceStatusSquare } from "./service-status"
+import { ServiceStatusDot } from "./service-status"
 
 import { ConnectedOrderPayment } from "@/components/connected-banking/connected-order-payment"
 import {
@@ -425,7 +425,7 @@ function JobSummary({
     <div className="grid gap-5">
       <div className="flex flex-wrap items-center gap-2">
         <Badge className={cn("rounded-full", toneClass(stage.tone))}>
-          <ServiceStatusSquare status={job.summary} />
+          <ServiceStatusDot status={job.summary} />
           {stage.label}
         </Badge>
         {late ? (
@@ -498,7 +498,7 @@ function JobSummary({
       </dl>
 
       <SummarySection title="Work">
-        <ul className="grid overflow-hidden rounded-[var(--ui-radius-surface)] border border-border">
+        <ul className="grid border-y border-border">
           {job.lines.map((line) => (
             <WorkLine
               key={line.id}
@@ -513,7 +513,7 @@ function JobSummary({
       </SummarySection>
 
       <SummarySection title="Money">
-        <dl className="grid grid-cols-[120px_1fr] gap-x-3 gap-y-2 text-sm">
+        <dl className="grid grid-cols-[120px_1fr] gap-x-3 gap-y-2 border-t border-border pt-4 text-sm tabular-nums">
           <dt className="text-muted-foreground">Total</dt>
           <dd className="tabular-nums">
             {formatPrice(job.orderTotalMinor, job.currencyCode)}
@@ -1178,7 +1178,7 @@ function JobStepView({
   const customer = job.customerName || "the walk-in customer"
 
   const moneyList = (
-    <dl className="grid grid-cols-[120px_1fr] gap-x-3 gap-y-2 text-sm">
+    <dl className="grid grid-cols-[120px_1fr] gap-x-3 gap-y-2 border-t border-border pt-4 text-sm tabular-nums">
       <dt className="text-muted-foreground">Total</dt>
       <dd>{formatPrice(job.orderTotalMinor, job.currencyCode)}</dd>
       <dt className="text-muted-foreground">Paid</dt>

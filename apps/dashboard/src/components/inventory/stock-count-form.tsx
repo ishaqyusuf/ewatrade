@@ -417,7 +417,7 @@ export function StockCountForm({ store }: { store: StoreSummary }) {
           Untick all
         </Button>
       </div>
-      <div className="max-h-[420px] overflow-auto border border-border">
+      <div className="directory-ledger max-h-[420px] overflow-auto border-y border-border">
         <table className="w-full min-w-[560px] border-collapse text-sm">
           <thead className="sticky top-0 bg-background">
             <tr className="border-b border-border text-left text-muted-foreground">
@@ -624,7 +624,7 @@ function CountReview({
           {`Stock changed for ${stale.length} product${stale.length === 1 ? "" : "s"} since this count was saved, so it can’t be finished. Count again to start a fresh count with the same products.`}
         </FormFeedback>
       ) : null}
-      <div className="overflow-auto rounded-[var(--ui-radius-surface)] border border-border">
+      <div className="directory-ledger overflow-auto border-y border-border">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-border text-left text-muted-foreground">

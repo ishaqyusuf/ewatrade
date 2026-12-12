@@ -84,7 +84,7 @@ function OrdersGrid({ rows, timeZone, openDetails }: CollectionProps) {
 }
 
 /**
- * One bordered panel with a row per order. A row is one button that opens
+ * Each order is one button that opens
  * the order: customer and number on the left, total and one chip (money due,
  * else the status) on the right. Items show from lg.
  */
@@ -92,7 +92,7 @@ function OrdersList({ rows, timeZone, openDetails }: CollectionProps) {
   return (
     <ul
       aria-label="Orders"
-      className="divide-y overflow-hidden rounded-[var(--ui-radius-surface)] border bg-card"
+      className="divide-y divide-border border-y border-border"
     >
       {rows.map((row) => {
         const order = row.original
@@ -101,7 +101,7 @@ function OrdersList({ rows, timeZone, openDetails }: CollectionProps) {
             <button
               type="button"
               onClick={() => openDetails(order.id)}
-              className={`${ROW_BUTTON} grid min-h-[4.5rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-3 lg:grid-cols-[minmax(12rem,1fr)_minmax(0,1.2fr)_auto]`}
+              className={`${ROW_BUTTON} grid min-h-[4.5rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-1 py-4 lg:grid-cols-[minmax(12rem,1fr)_minmax(0,1.2fr)_auto]`}
             >
               <span className="grid min-w-0 gap-0.5">
                 <span className="truncate font-medium">

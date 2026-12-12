@@ -26,7 +26,7 @@ export function InventorySummary({
 }) {
   const { stockFilter, setParams } = useInventoryParams()
   return (
-    <fieldset className="m-0 grid min-w-0 grid-cols-2 gap-2 border-0 p-0 lg:grid-cols-4">
+    <fieldset className="m-0 grid min-w-0 grid-cols-2 gap-x-3 gap-y-1 border-0 p-0 lg:grid-cols-4">
       <legend className="sr-only">Show stock</legend>
       {tiles.map((tile) => {
         const active = stockFilter === tile.id
@@ -43,16 +43,16 @@ export function InventorySummary({
               })
             }
             className={cn(
-              "flex min-h-[4.75rem] min-w-0 flex-col items-start justify-between gap-1 rounded-[var(--ui-radius-surface)] border border-border bg-card px-4 py-3 text-left transition-colors hover:bg-[var(--hover)]",
-              active && "border-foreground ring-1 ring-foreground",
+              "flex min-h-[4.75rem] min-w-0 flex-col items-start justify-between gap-1 border-b-2 border-border px-2 py-3 text-left transition-colors hover:bg-[var(--hover)]",
+              active && "border-primary bg-info",
             )}
           >
-            <span className="truncate text-sm text-muted-foreground">
+            <span className="text-xs font-medium text-muted-foreground">
               {tile.label}
             </span>
             <span
               className={cn(
-                "text-2xl font-semibold tabular-nums",
+                "text-2xl font-semibold tracking-tight tabular-nums",
                 count > 0 && tile.tone,
               )}
             >

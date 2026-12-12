@@ -68,11 +68,8 @@ export function StockHistoryTotals({
   const limit = mobile ? 2 : 3
   const shown = all ? rows : rows.slice(0, limit)
   return (
-    <section
-      aria-label="Net change"
-      className="overflow-hidden rounded-[var(--ui-radius-surface)] border border-border bg-card"
-    >
-      <div className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
+    <section aria-label="Net change" className="border-y border-border">
+      <div className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 px-1 py-2">
         <button
           type="button"
           aria-expanded={open}
@@ -87,7 +84,7 @@ export function StockHistoryTotals({
               !open && "-rotate-90",
             )}
           />
-          <span className="shrink-0 font-medium">Net change</span>
+          <span className="shrink-0 font-semibold">Net change</span>
           <span className="truncate text-muted-foreground">
             {scope} · {storeLabel}
           </span>
@@ -100,7 +97,7 @@ export function StockHistoryTotals({
       </div>
       <div id={id} hidden={!open} className="border-t border-border">
         {note ? (
-          <p className="flex items-start gap-2 bg-[var(--hover)] px-4 py-2 text-xs text-muted-foreground">
+          <p className="flex items-start gap-2 bg-[var(--hover)] px-1 py-2 text-xs text-muted-foreground">
             <HugeiconsIcon
               icon={InformationCircleIcon}
               className="mt-0.5 size-3.5 shrink-0"
@@ -109,11 +106,11 @@ export function StockHistoryTotals({
           </p>
         ) : null}
         {totals.isPending ? (
-          <output className="block px-4 py-3 text-sm text-muted-foreground">
+          <output className="block px-1 py-3 text-sm text-muted-foreground">
             Adding up changes…
           </output>
         ) : totals.isError ? (
-          <div role="alert" className="px-4 py-3 text-sm">
+          <div role="alert" className="px-1 py-3 text-sm">
             Could not add up these changes.{" "}
             <button
               type="button"
@@ -124,7 +121,7 @@ export function StockHistoryTotals({
             </button>
           </div>
         ) : !rows.length ? (
-          <p className="px-4 py-3 text-sm text-muted-foreground">
+          <p className="px-1 py-3 text-sm text-muted-foreground">
             {filter.uncategorized || filter.categoryNameIds.length
               ? "No changes with these categories."
               : "No stock changes yet."}
@@ -137,7 +134,7 @@ export function StockHistoryTotals({
                 return (
                   <li
                     key={`${row.storeId}:${row.variantId}:${row.configurationVersionId}`}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 px-4 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_auto_8rem]"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 px-1 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_auto_8rem]"
                   >
                     <span className="min-w-0 truncate">
                       {row.productName ?? "Product"}
@@ -176,7 +173,7 @@ export function StockHistoryTotals({
                 type="button"
                 aria-expanded={all}
                 onClick={() => setAll(!all)}
-                className="min-h-11 w-full border-t border-border px-4 text-left text-sm underline-offset-4 hover:underline"
+                className="min-h-11 w-full border-t border-border px-1 text-left text-sm underline-offset-4 hover:underline"
               >
                 {all ? "Show less" : `Show all ${rows.length}`}
               </button>

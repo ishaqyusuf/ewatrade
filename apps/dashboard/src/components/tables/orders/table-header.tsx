@@ -112,7 +112,7 @@ export function OrdersTableHeader({
                     <Button
                       type="button"
                       variant="ghost"
-                      className="h-auto min-w-0 p-0 text-left font-normal hover:bg-transparent"
+                      className="h-auto min-w-0 p-0 text-left text-xs font-medium text-muted-foreground hover:bg-transparent"
                       aria-label={`Sort by ${label}${sortDirection ? `, currently ${sortDirection === "asc" ? "ascending" : "descending"}` : ", not sorted"}`}
                       onClick={(event) => {
                         event.stopPropagation()

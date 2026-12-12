@@ -168,7 +168,7 @@ type RetainedOperation =
   | { kind: "use"; input: RouterInputs["inventory"]["recordInternalUse"] }
 
 const field =
-  "h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+  "h-[var(--ui-control-h)] w-full rounded-[var(--ui-radius-control)] border border-input bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
 
 export function InventoryOperationForm({
   store: initialStore,

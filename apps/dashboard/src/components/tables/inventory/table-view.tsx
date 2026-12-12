@@ -102,7 +102,7 @@ export function InventoryTableView({
       ) : (
         <section
           ref={tableScroll.setContainerRef}
-          className="max-h-[640px] overflow-auto overscroll-contain rounded-[var(--ui-radius-surface)] border border-border bg-card"
+          className="directory-ledger max-h-[640px] overflow-auto overscroll-contain tabular-nums"
           aria-label="Stock"
         >
           <DndContext

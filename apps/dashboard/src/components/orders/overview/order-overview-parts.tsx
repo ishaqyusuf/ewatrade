@@ -6,13 +6,12 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import type { ReactNode } from "react"
 import type { PillTone } from "./order-overview-model"
 
-// Midnight Paper status pairs (AA in light and dark).
 const PILL: Record<PillTone, string> = {
-  amber: "bg-warning text-warning-foreground",
-  green: "bg-success text-success-foreground",
-  blue: "bg-info text-info-foreground",
-  muted: "bg-[var(--neutral)] text-[var(--neutral-foreground)]",
-  red: "bg-danger text-danger-foreground",
+  amber: "text-warning-foreground",
+  green: "text-success-foreground",
+  blue: "text-info-foreground",
+  muted: "text-muted-foreground",
+  red: "text-danger-foreground",
 }
 
 export function Pill({
@@ -27,7 +26,7 @@ export function Pill({
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center whitespace-nowrap rounded-full px-2.5 text-xs font-medium",
+        "inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap before:size-[7px] before:shrink-0 before:rounded-full before:bg-current",
         PILL[tone],
         className,
       )}

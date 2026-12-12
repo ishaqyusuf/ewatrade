@@ -29,9 +29,9 @@ export function FilterPills<Id extends string>({
             aria-pressed={active}
             onClick={() => onChange(option.id)}
             className={cn(
-              "h-11 shrink-0 rounded-full border px-4 text-sm transition-colors",
+              "h-11 shrink-0 rounded-[var(--ui-radius-control)] border px-4 text-sm font-medium transition-colors",
               active
-                ? "border-foreground bg-foreground font-medium text-background"
+                ? "border-primary bg-info text-info-foreground"
                 : "border-border bg-card text-foreground hover:bg-[var(--hover)]",
             )}
           >
