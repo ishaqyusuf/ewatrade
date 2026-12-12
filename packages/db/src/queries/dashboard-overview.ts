@@ -3,7 +3,8 @@ import type { DbClient } from "./types"
 
 type OverviewInput = {
   createdByUserId?: string
-  paymentCurrency?: string
+  currencyCode: string
+  showPayments?: boolean
   monthStart: Date
   storeId: string
   tenantId: string
@@ -12,9 +13,9 @@ type OverviewInput = {
 
 export type DashboardOverviewMetrics = {
   payments: { receivedMinor: number; dueMinor: number } | null
-  salesTodayMinor: number
+  salesTodayMinor: number | null
   ordersToday: number
-  salesThisMonthMinor: number
+  salesThisMonthMinor: number | null
   ordersThisMonth: number
   salesSeries: Array<{
     createdAt: Date
@@ -39,7 +40,7 @@ export async function getDashboardOverviewMetrics(
       : Prisma.sql`AND o."createdByUserId" = ${input.createdByUserId}`
   // Only owner views request payments. Limit the legacy paid-order fallback
   // to today's sales, and cap payments per order so credits cannot hide debt.
-  const payments = input.paymentCurrency
+  const payments = input.showPayments
     ? Prisma.sql`
       SUM(GREATEST(0, o."totalMinor")) FILTER (
         WHERE o."createdAt" >= ${input.todayStart} AND o.status <> 'REFUNDED'
@@ -53,9 +54,8 @@ export async function getDashboardOverviewMetrics(
         ELSE GREATEST(0, o."totalMinor" - GREATEST(0, o."amountPaidMinor")) END)
         FILTER (WHERE o."createdAt" >= ${input.todayStart} AND o.status <> 'REFUNDED') AS due,`
     : Prisma.empty
-  const paymentTotals = input.paymentCurrency
+  const paymentTotals = input.showPayments
     ? Prisma.sql`
-      COALESCE(BOOL_AND(currency = ${input.paymentCurrency}) FILTER (WHERE slot >= 0), true) AS "sameCurrency",
       COALESCE(SUM(payable - due), 0)::bigint AS "receivedMinor",
       COALESCE(SUM(due), 0)::bigint AS "dueMinor",`
     : Prisma.empty
@@ -64,7 +64,8 @@ export async function getDashboardOverviewMetrics(
   // Keep timestamp math in UTC (the database stores UTC without a zone).
   const [summary] = await db.$queryRaw<
     Array<{
-      sameCurrency?: boolean
+      sameCurrency: boolean
+      sameMonthCurrency: boolean
       receivedMinor: bigint
       dueMinor: bigint
       salesTodayMinor: bigint
@@ -80,6 +81,7 @@ export async function getDashboardOverviewMetrics(
           (o."createdAt" - (${input.todayStart}::timestamptz AT TIME ZONE 'UTC'))) / 900)::int)
         END AS slot,
         ${payments}
+        BOOL_AND(o."currencyCode" = ${input.currencyCode}) FILTER (WHERE o."createdAt" >= ${input.monthStart}) AS month_matches,
         SUM(o."totalMinor") AS amount, COUNT(*) AS orders,
         SUM(o."totalMinor") FILTER (WHERE o."createdAt" >= ${input.monthStart}) AS month_amount,
         COUNT(*) FILTER (WHERE o."createdAt" >= ${input.monthStart}) AS month_count,
@@ -93,6 +95,8 @@ export async function getDashboardOverviewMetrics(
     )
     SELECT
       ${paymentTotals}
+      COALESCE(BOOL_AND(currency = ${input.currencyCode}) FILTER (WHERE slot >= 0), true) AS "sameCurrency",
+      COALESCE(BOOL_AND(month_matches), true) AS "sameMonthCurrency",
       COALESCE(SUM(amount) FILTER (WHERE slot >= 0), 0)::bigint AS "salesTodayMinor",
       COALESCE(SUM(orders) FILTER (WHERE slot >= 0), 0)::bigint AS "ordersToday",
       COALESCE(SUM(month_amount), 0)::bigint AS "salesThisMonthMinor",
@@ -103,15 +107,20 @@ export async function getDashboardOverviewMetrics(
   `)
   if (!summary) throw new Error("Overview numbers are unavailable.")
   return {
-    payments: summary.sameCurrency
-      ? {
-          receivedMinor: Number(summary.receivedMinor),
-          dueMinor: Number(summary.dueMinor),
-        }
+    payments:
+      input.showPayments && summary.sameCurrency
+        ? {
+            receivedMinor: Number(summary.receivedMinor),
+            dueMinor: Number(summary.dueMinor),
+          }
+        : null,
+    salesTodayMinor: summary.sameCurrency
+      ? Number(summary.salesTodayMinor)
       : null,
-    salesTodayMinor: Number(summary.salesTodayMinor),
     ordersToday: Number(summary.ordersToday),
-    salesThisMonthMinor: Number(summary.salesThisMonthMinor),
+    salesThisMonthMinor: summary.sameMonthCurrency
+      ? Number(summary.salesThisMonthMinor)
+      : null,
     ordersThisMonth: Number(summary.ordersThisMonth),
     salesSeries: (summary.salesSeries ?? []).map(
       ([slot, amount, currencyCode, count]) => ({

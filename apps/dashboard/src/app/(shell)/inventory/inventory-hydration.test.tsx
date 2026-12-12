@@ -384,3 +384,20 @@ test("Inventory admission refusal starts no prefetch on any of the three routes"
     await expect(owner.route()).rejects.toThrow("redirect:/")
   expect(reads).toEqual([])
 })
+
+test("an Overview alert narrows saved all-store inventory to the authorized active store", async () => {
+  inventoryScope = "all"
+  browser(
+    await serverSnapshot(() =>
+      InventoryRoutePage({
+        searchParams: Promise.resolve({ inventoryScope: "active" }),
+      }),
+    ),
+  )
+  expect(reads).toEqual([
+    { path: "inventory.balanceReport", input: { storeId: "store-a" } },
+  ])
+  await mount(owners[0].table("store-a"))
+  expect(renderedRowsText()).toBe("store-a:balance")
+  expect(reads).toHaveLength(1)
+})

@@ -15,7 +15,9 @@ export const metadata: Metadata = {
   title: "Inventory | EwaTrade",
 }
 
-export default async function InventoryRoutePage() {
+export default async function InventoryRoutePage({
+  searchParams,
+}: { searchParams?: Promise<{ inventoryScope?: string | string[] }> } = {}) {
   const session = await getServerSession()
 
   if (!session) {
@@ -40,6 +42,10 @@ export default async function InventoryRoutePage() {
     redirect("/setup")
   }
 
+  // Overview links stay on the current authorized store without changing preferences.
+  const allStores =
+    ctx.inventoryScope === "all" &&
+    (await searchParams)?.inventoryScope !== "active"
   const identity = { userId: session.user.id, tenantId: ctx.tenant.id }
   const [initialSettings, initialViewSettings] = await Promise.all([
     getInitialTableSettings("inventory", identity),
@@ -49,7 +55,7 @@ export default async function InventoryRoutePage() {
   void Promise.allSettled([
     prefetch(
       trpc.inventory.balanceReport.queryOptions({
-        storeId: ctx.inventoryScope === "all" ? undefined : store.id,
+        storeId: allStores ? undefined : store.id,
       }),
     ),
   ])
@@ -62,7 +68,7 @@ export default async function InventoryRoutePage() {
         <InventoryPage
           {...inventoryPageAccess(ctx)}
           store={store}
-          allStores={ctx.inventoryScope === "all"}
+          allStores={allStores}
           initialSettings={initialSettings}
           initialViewSettings={initialViewSettings}
         />

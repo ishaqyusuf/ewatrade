@@ -215,12 +215,13 @@ function item(index: number): Row {
       stockBalanceSources: [
         {
           id: "balance-first",
+          custodyType: "STORE",
           storeId: "store",
           kind: "SHARED_POOL",
           inventoryUnitId: "unit",
           inventoryUnit: { name: "Bag" },
           variantId: "variant",
-          variant: { name: "Standard" },
+          variant: { name: "Standard", status: "ACTIVE" },
           onHandQuantity: "2.50",
           reservedQuantity: "0",
           revision: 1,
@@ -315,7 +316,13 @@ test("actual directory query returns display summaries without editor graphs", a
     },
     product: {
       usage: "BOTH",
-      stockBalances: [{ onHandQuantity: "2.50", inventoryUnitName: "Bag" }],
+      stockBalances: [
+        {
+          onHandQuantity: "2.50",
+          inventoryUnitName: "Bag",
+          availableQuantity: null,
+        },
+      ],
     },
     photos: [{ assetId: "photo", storeId: "store" }],
     illustrations: [{ illustrationId: "drawing", storeId: "store" }],
@@ -454,4 +461,31 @@ test("directory read failures propagate instead of becoming an empty successful 
   await expect(listCatalogDirectoryPage(db, input)).rejects.toThrow(
     "inert read failure",
   )
+})
+
+test("directory availability uses only one active store balance, net of reservations", async () => {
+  const h = harness(1)
+  const row = h.rows[0]
+  if (
+    !row ||
+    !Array.isArray(row.variants) ||
+    !object(row.product) ||
+    !Array.isArray(row.product.stockBalanceSources)
+  )
+    throw Error("Missing item")
+  row.variants = row.variants.filter((v) => v.isDefault)
+  const balances = row.product.stockBalanceSources
+  const first = balances[0]
+  if (!first) throw Error("Missing balance")
+  first.reservedQuantity = "0.75"
+  balances.unshift(
+    { ...first, storeId: "other", onHandQuantity: "100" },
+    { ...first, custodyType: "STAFF", onHandQuantity: "200" },
+  )
+  const read = async () =>
+    (await listCatalogDirectoryPage(h.db, { ...input, storeIds: undefined }))
+      .items[0]?.product?.stockBalances[0]?.availableQuantity
+  expect(await read()).toBe("1.75")
+  balances.push({ ...first, inventoryUnitId: "another-unit" })
+  expect(await read()).toBeNull()
 })

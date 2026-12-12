@@ -30,8 +30,8 @@ export function getCatalogPrice(item: CatalogRow) {
 
 export function getCatalogStock(item: CatalogRow) {
   const balance = item.product?.stockBalances[0]
-  return balance
-    ? `${balance.onHandQuantity} ${balance.inventoryUnitName}`
+  return balance?.availableQuantity != null
+    ? `${balance.availableQuantity} ${balance.inventoryUnitName}`
     : "—"
 }
 

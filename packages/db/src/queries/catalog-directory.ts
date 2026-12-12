@@ -1,3 +1,4 @@
+import { subtractExactDecimals } from "@ewatrade/utils/exact-decimal"
 import { rankBySearch } from "@ewatrade/utils/search-rank"
 import type { Prisma, PrismaClient } from "../../generated/prisma/client"
 import { CatalogRecordStatus } from "../../generated/prisma/enums"
@@ -51,13 +52,22 @@ export function catalogDirectorySelect(
         id: true,
         usage: true,
         stockBalanceSources: {
-          where: input.storeIds
-            ? { storeId: { in: input.storeIds } }
-            : undefined,
-          orderBy: { createdAt: "asc" },
-          take: 1,
+          where: {
+            storeId: {
+              in:
+                !input.storeIds || input.storeIds.includes(input.storeId)
+                  ? [input.storeId]
+                  : [],
+            },
+            custodyType: "STORE",
+            variant: { is: { status: "ACTIVE" } },
+          },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          // A second balance means the unit or variant is ambiguous.
+          take: 2,
           select: {
             onHandQuantity: true,
+            reservedQuantity: true,
             inventoryUnit: { select: { name: true } },
           },
         },
@@ -109,10 +119,20 @@ export function serializeCatalogDirectoryItem(item: DirectoryRecord) {
       ? {
           id: item.product.id,
           usage: item.product.usage,
-          stockBalances: item.product.stockBalanceSources.map((balance) => ({
-            onHandQuantity: balance.onHandQuantity.toString(),
-            inventoryUnitName: balance.inventoryUnit.name,
-          })),
+          stockBalances: item.product.stockBalanceSources
+            .slice(0, 1)
+            .map((balance) => ({
+              onHandQuantity: balance.onHandQuantity.toString(),
+              availableQuantity:
+                item.product?.stockBalanceSources.length === 1 &&
+                item._count.variants === 1
+                  ? subtractExactDecimals(
+                      balance.onHandQuantity.toString(),
+                      balance.reservedQuantity.toString(),
+                    )
+                  : null,
+              inventoryUnitName: balance.inventoryUnit.name,
+            })),
         }
       : null,
     illustrations: item.illustrations,

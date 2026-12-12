@@ -20,7 +20,7 @@ export async function OverviewLowStock(scope: {
           Low stock
         </h2>
         <Link
-          href="/inventory"
+          href="/inventory?inventoryScope=active"
           prefetch={false}
           className="inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[var(--link)] hover:underline"
         >
@@ -41,7 +41,7 @@ export async function OverviewLowStock(scope: {
             <Link
               className="inline-flex min-h-9 items-center gap-2 hover:underline"
               prefetch={false}
-              href="/inventory?inventoryFilter=out"
+              href="/inventory?inventoryFilter=out&inventoryScope=active"
             >
               <span className="size-2 rounded-full bg-destructive" />
               {stock.outCount} out of stock
@@ -49,7 +49,7 @@ export async function OverviewLowStock(scope: {
             <Link
               className="inline-flex min-h-9 items-center gap-2 hover:underline"
               prefetch={false}
-              href="/inventory?inventoryFilter=low"
+              href="/inventory?inventoryFilter=low&inventoryScope=active"
             >
               <span className="size-2 rounded-full bg-amber-500" />
               {stock.lowCount} running low
@@ -60,7 +60,7 @@ export async function OverviewLowStock(scope: {
               <li key={item.id}>
                 <Link
                   prefetch={false}
-                  href={`/inventory?inventoryQuery=${encodeURIComponent(item.name)}&inventoryFilter=${item.out ? "out" : "low"}`}
+                  href={`/inventory?inventoryQuery=${encodeURIComponent(item.name)}&inventoryFilter=${item.out ? "out" : "low"}&inventoryScope=active`}
                   className="flex min-h-14 items-center justify-between gap-3 py-2 text-sm hover:text-[var(--link)]"
                 >
                   <span className="font-semibold">

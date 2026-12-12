@@ -22,7 +22,7 @@ import {
   UnfoldMoreIcon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { usePathname } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 
 type Props = {
   ctx: TenantContext
@@ -50,8 +50,14 @@ export function WorkspaceDropdown({
   const { error, isSwitching, switchStore, switchTenant, switchAllStores } =
     useWorkspaceSwitch(ctx)
   const pathname = usePathname()
+  const searchParams = useSearchParams()
   const allStores =
-    ctx.inventoryScope === "all" && pathname.startsWith("/inventory")
+    ctx.inventoryScope === "all" &&
+    pathname.startsWith("/inventory") &&
+    !(
+      pathname === "/inventory" &&
+      searchParams.get("inventoryScope") === "active"
+    )
   const storeName = allStores
     ? "All stores"
     : (ctx.activeStore?.name ?? ctx.tenant.slug)

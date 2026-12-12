@@ -27,11 +27,11 @@ async function SalesCurve({
 }: {
   scope: Scope
   todayStart: Date
-  total: number
+  total: number | null
   count: number
   series: DashboardOverviewMetrics["salesSeries"]
 }) {
-  if (count < 2 || total <= 0) return null
+  if (total === null || count < 2 || total <= 0) return null
   // Small days can show exact order times. Busy days use only the bounded
   // aggregate and must reconcile every order, even zero-value ones.
   const busy = count > 5
@@ -138,7 +138,8 @@ export async function OverviewMetrics(scope: Scope) {
     createdByUserId,
     storeId,
     tenantId,
-    paymentCurrency: scope.showPayments ? currencyCode : undefined,
+    currencyCode,
+    showPayments: scope.showPayments,
     ...periods,
   })
   // A cashier or operator scoped to their own sales sees only their numbers.
@@ -150,7 +151,13 @@ export async function OverviewMetrics(scope: Scope) {
           {own ? "Your sales today" : "Sales today"}
         </dt>
         <dd className="mt-1 text-[38px] leading-tight font-bold tracking-[-0.055em] sm:text-[46px]">
-          {money(summary.salesTodayMinor, currencyCode)}
+          {summary.salesTodayMinor === null ? (
+            <span className="block text-sm tracking-normal">
+              View currencies in Sales
+            </span>
+          ) : (
+            money(summary.salesTodayMinor, currencyCode)
+          )}
         </dd>
         <dt className="sr-only">
           {own ? "Your orders today" : "Orders today"}
@@ -207,7 +214,13 @@ export async function OverviewMetrics(scope: Scope) {
             {own ? "Your sales this month" : "Sales this month"}
           </dt>
           <dd className="mt-1 text-xl font-bold tracking-tight">
-            {money(summary.salesThisMonthMinor, currencyCode)}
+            {summary.salesThisMonthMinor === null ? (
+              <span className="block text-sm tracking-normal">
+                View currencies in Sales
+              </span>
+            ) : (
+              money(summary.salesThisMonthMinor, currencyCode)
+            )}
           </dd>
         </div>
         <div>

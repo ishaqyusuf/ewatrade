@@ -9,6 +9,7 @@ import type { DbClient } from "./types"
 
 type OverviewInput = Parameters<typeof getDashboardOverviewMetrics>[1]
 const input: OverviewInput = {
+  currencyCode: "NGN",
   createdByUserId: undefined,
   monthStart: new Date("2026-10-01T00:00:00Z"),
   storeId: "store-a",
@@ -239,6 +240,7 @@ test("a failed or absent current projection propagates instead of reusing number
 test("each call reads a current snapshot without a retained summary", async () => {
   const { db, calls } = reader()
   const before = await getDashboardOverviewMetrics(db, input)
+  if (before.salesTodayMinor === null) throw Error("Expected a single currency")
   const where = '"tenantId"=$1 AND "storeId"=$2 AND "totalMinor"=100'
   try {
     await memory.query(
@@ -290,15 +292,28 @@ test("payments apply per order today, including legacy paid orders, and never co
     INSERT INTO "CommercialOrderPayment" VALUES ('reversed','tenant-a'),('legacy','tenant-b');
   `)
   const { db, calls } = reader()
-  const params = { ...input, storeId: "money", paymentCurrency: "NGN" }
+  const params = { ...input, storeId: "money", showPayments: true }
   const read = (createdByUserId?: string) =>
     getDashboardOverviewMetrics(db, { ...params, createdByUserId })
-  expect((await read("a")).payments).toEqual({
+  const own = await read("a")
+  expect(own.salesTodayMinor).toBe(900)
+  expect(own.salesThisMonthMinor).toBeNull()
+  expect(own.payments).toEqual({
     receivedMinor: 625,
     dueMinor: 225,
   })
-  expect((await read("b")).payments).toBeNull()
-  expect((await read()).payments).toBeNull()
+  expect(await read("b")).toMatchObject({
+    payments: null,
+    salesTodayMinor: null,
+    salesThisMonthMinor: null,
+    ordersToday: 1,
+  })
+  expect(await read()).toMatchObject({
+    payments: null,
+    salesTodayMinor: null,
+    salesThisMonthMinor: null,
+    ordersToday: 6,
+  })
   expect((await read("missing")).payments).toEqual({
     receivedMinor: 0,
     dueMinor: 0,

@@ -169,7 +169,7 @@ function CatalogGrid({ rows, storeId, openDetail }: CollectionProps) {
                     {getCatalogPrice(item)}
                   </span>
                   <span className="truncate text-muted-foreground">
-                    {stock === "—" ? "No stock" : `Stock ${stock}`}
+                    {stock === "—" ? null : `Available ${stock}`}
                   </span>
                 </div>
               </div>
