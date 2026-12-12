@@ -35,7 +35,7 @@ export function CustomerOpenOrders({
   )
     return null
   return (
-    <View className="gap-1 rounded-[20px] bg-card px-3.5 py-3 shadow-sm">
+    <View className="gap-1 border-b border-border py-3">
       <Text className="text-sm font-extrabold text-foreground">
         Open orders to collect or fulfil
       </Text>

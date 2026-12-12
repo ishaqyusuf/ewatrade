@@ -219,7 +219,7 @@ export function StockIntakeReview({ model }: { model: StockIntakeModel }) {
                   <Chip key={label} label={label} />
                 ))}
               </View>
-              <View className="rounded-[20px] bg-background px-3.5 py-1">
+              <View className="border-t border-border py-1">
                 <LedgerRow
                   delta={
                     ledger.difference

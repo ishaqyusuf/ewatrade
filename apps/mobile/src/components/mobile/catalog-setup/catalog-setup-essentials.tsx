@@ -118,9 +118,7 @@ export function CatalogSetupEssentials({
   )
   return (
     <>
-      <View className="gap-3 rounded-[20px] bg-card p-3.5 shadow-sm">
-        {fields}
-      </View>
+      <View className="gap-3 py-1">{fields}</View>
       {!focused &&
       kind === "product" &&
       !showAdvanced &&
@@ -161,7 +159,7 @@ export function CatalogSetupEssentials({
 
       {!focused && kind === "product" ? (
         <View className="mt-1 border-t border-border pt-4">
-          <Text className="text-lg font-extrabold text-foreground">
+          <Text className="text-xl font-bold tracking-tight text-foreground">
             Optional item details
           </Text>
           <Text className="mb-1 text-xs [-rn-line-height:22] text-muted-foreground">

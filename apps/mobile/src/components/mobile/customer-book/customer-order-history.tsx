@@ -54,37 +54,33 @@ export function CustomerOrderHistory({
       className="gap-3"
       onLayout={(event) => onLayout(event.nativeEvent.layout.y)}
     >
-      {/* Green Till: shadow outside, rounded clip inside so a pressed row's
-          ripple reaches the card edges without spilling past the corners. */}
-      <View className="rounded-[20px] bg-card shadow-sm">
-        <View className="overflow-hidden rounded-[20px] px-3.5">
-          {visible.map((row, index) => (
-            <Fragment
-              key={
-                row.kind === "pending"
-                  ? `pending:${row.order.clientCommandId}`
-                  : `synced:${row.order.id}`
-              }
-            >
-              {index ? <View className="h-px bg-border" /> : null}
-              {row.kind === "pending" ? (
-                <ClassicCustomerPendingRow order={row.order} />
-              ) : (
-                <ClassicCustomerOrderRow
-                  order={row.order}
-                  onPress={() => onOpenOrder(row.order.id)}
-                />
-              )}
-            </Fragment>
-          ))}
-          {!rows.length ? (
-            <EmptyState
-              icon="ReceiptText"
-              message="No orders are loaded for this customer."
-              title="No loaded orders"
-            />
-          ) : null}
-        </View>
+      <View>
+        {visible.map((row, index) => (
+          <Fragment
+            key={
+              row.kind === "pending"
+                ? `pending:${row.order.clientCommandId}`
+                : `synced:${row.order.id}`
+            }
+          >
+            {index ? <View className="h-px bg-border" /> : null}
+            {row.kind === "pending" ? (
+              <ClassicCustomerPendingRow order={row.order} />
+            ) : (
+              <ClassicCustomerOrderRow
+                order={row.order}
+                onPress={() => onOpenOrder(row.order.id)}
+              />
+            )}
+          </Fragment>
+        ))}
+        {!rows.length ? (
+          <EmptyState
+            icon="ReceiptText"
+            message="No orders are loaded for this customer."
+            title="No loaded orders"
+          />
+        ) : null}
       </View>
       {rows.length > PAGE_SIZE ? (
         <View className="gap-3">

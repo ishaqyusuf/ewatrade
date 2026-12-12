@@ -22,8 +22,8 @@ export function ConversionRow({
       disabled={disabled}
       onPress={onPress}
       className={cn(
-        "my-1 min-h-16 rounded-2xl border p-4",
-        selected ? "border-primary bg-primary/5" : "border-border bg-card",
+        "min-h-16 border-b py-3",
+        selected ? "border-primary bg-accent" : "border-border",
         disabled && "opacity-50",
       )}
     >
@@ -45,8 +45,8 @@ export function ConversionSummary({
   projection,
 }: ConversionSummaryProps) {
   return (
-    <View className="gap-3 rounded-2xl border border-border bg-card p-4">
-      <Text className="text-base font-extrabold text-foreground">
+    <View className="gap-3 border-t border-border py-4">
+      <Text className="text-lg font-bold tracking-tight text-foreground">
         Reviewed conversion
       </Text>
       <Text className="font-bold text-foreground">

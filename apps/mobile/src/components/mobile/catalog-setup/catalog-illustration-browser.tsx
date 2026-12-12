@@ -121,7 +121,7 @@ export function CatalogIllustrationBrowser({
         <Pressable
           accessibilityLabel="Close illustrations"
           accessibilityRole="button"
-          className="size-11 items-center justify-center rounded-full bg-card shadow-sm active:bg-accent"
+          className="size-11 items-center justify-center rounded-full bg-muted active:bg-accent"
           haptic
           onPress={onClose}
         >
@@ -155,7 +155,7 @@ export function CatalogIllustrationBrowser({
         keyboardShouldPersistTaps="handled"
       >
         {searching ? null : (
-          <View className="flex-row rounded-[13px] border border-border bg-muted p-[3px]">
+          <View className="flex-row border-b border-border">
             {(
               [
                 ["recommended", "Recommended"],
@@ -167,8 +167,8 @@ export function CatalogIllustrationBrowser({
                 accessibilityRole="button"
                 accessibilityState={{ selected: tab === value }}
                 className={cn(
-                  "min-h-9 flex-1 items-center justify-center rounded-[10px]",
-                  tab === value ? "bg-card shadow-sm" : "bg-transparent",
+                  "min-h-11 flex-1 items-center justify-center border-b-[3px]",
+                  tab === value ? "border-primary" : "border-transparent",
                 )}
                 haptic
                 onPress={() => setTab(value)}
@@ -176,7 +176,7 @@ export function CatalogIllustrationBrowser({
                 <Text
                   className={cn(
                     "text-xs font-bold",
-                    tab === value ? "text-foreground" : "text-muted-foreground",
+                    tab === value ? "text-primary" : "text-muted-foreground",
                   )}
                 >
                   {label}
@@ -235,7 +235,7 @@ export function CatalogIllustrationBrowser({
               >
                 <View
                   className={cn(
-                    "aspect-square items-center justify-center rounded-[14px] border-2 shadow-sm",
+                    "aspect-square items-center justify-center rounded-[14px] border-2",
                     on
                       ? "border-primary bg-accent"
                       : "border-transparent bg-card",

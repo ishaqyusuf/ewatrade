@@ -13,7 +13,7 @@ export function CatalogSetupUnits({ model }: { model: CatalogSetupModel }) {
   return <ClassicSellingUnits model={model} />
 }
 
-/** Sell another way list (01 Live Card): one card of units, dashed add row. */
+/** Selling units and their relationship to the main unit. */
 function ClassicSellingUnits({ model }: { model: CatalogSetupModel }) {
   const { colorScheme } = useColorScheme()
   const palette = GREEN_TILL_THEME[colorScheme]
@@ -32,7 +32,7 @@ function ClassicSellingUnits({ model }: { model: CatalogSetupModel }) {
         choose goes in Customer choices.
       </Text>
       {additionalUnits.length ? (
-        <View className="rounded-[20px] bg-card px-3.5 shadow-sm">
+        <View className="border-t border-border">
           {additionalUnits.map((unit, index) => {
             const parent =
               additionalUnits.find((entry) => entry.id === unit.referenceUnitId)
@@ -74,7 +74,7 @@ function ClassicSellingUnits({ model }: { model: CatalogSetupModel }) {
                   />
                 </View>
                 <View className="min-w-0 flex-1">
-                  <Text className="text-sm font-bold text-foreground">
+                  <Text className="text-base font-semibold text-foreground">
                     {unit.name}
                   </Text>
                   <Text className="text-xs text-muted-foreground">
@@ -110,7 +110,7 @@ function ClassicSellingUnits({ model }: { model: CatalogSetupModel }) {
           })}
         </View>
       ) : (
-        <View className="rounded-[18px] bg-card px-4 py-3.5 shadow-sm">
+        <View className="border-t border-border py-3.5">
           <Text className="text-xs text-muted-foreground">
             {`No other way yet. Customers buy by the ${main.toLowerCase()}.`}
           </Text>

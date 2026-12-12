@@ -1,4 +1,5 @@
 import { ActionButton } from "@/components/mobile/action-button"
+import { RecordSummary } from "@/components/mobile/appearances/classic/catalog-summary"
 import { StockRow as Row } from "@/components/mobile/appearances/classic/stock-intake"
 import { MobileWorkflowChrome } from "@/components/mobile/appearances/workflow-chrome"
 import { BottomSearchFooter } from "@/components/mobile/bottom-search-footer"
@@ -15,7 +16,7 @@ import { useAuthContext } from "@/hooks/use-auth"
 import { useBottomSearchScroll } from "@/hooks/use-bottom-search-scroll"
 import { useColorScheme } from "@/hooks/use-color"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
-import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
+import { LAGOON } from "@/lib/brand-theme"
 import { isSalesRepRole } from "@/lib/mobile-roles"
 import {
   exitOutcome,
@@ -35,7 +36,6 @@ import {
 } from "react-native"
 import { FlatList } from "react-native-css/components/FlatList"
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller"
-import { HeroCard } from "../green-till/hero-card"
 import { StockBalanceChooser } from "./stock-balance-chooser"
 import { StockIntakeFields } from "./stock-intake-fields"
 import {
@@ -227,7 +227,7 @@ export function StockIntakeContent(props: StockIntakeProps) {
                       accessibilityLabel="Operation"
                       accessibilityRole="radiogroup"
                       className={cn(
-                        "flex-row gap-0.5 rounded-[13px] bg-muted p-[3px]",
+                        "flex-row gap-0.5 border-b border-border",
                         largeText && "flex-wrap",
                       )}
                     >
@@ -244,10 +244,10 @@ export function StockIntakeContent(props: StockIntakeProps) {
                               disabled: model.locked,
                             }}
                             className={cn(
-                              "min-h-[38px] items-center justify-center rounded-[10px] px-1",
+                              "min-h-11 items-center justify-center border-b-[3px] px-1",
                               // Two per row at large text so labels never truncate.
                               largeText ? "w-[49%]" : "flex-1",
-                              on && "bg-card shadow-sm",
+                              on ? "border-primary" : "border-transparent",
                             )}
                             disabled={model.locked}
                             haptic="selection"
@@ -257,9 +257,7 @@ export function StockIntakeContent(props: StockIntakeProps) {
                             <Text
                               className={cn(
                                 "text-xs font-extrabold",
-                                on
-                                  ? "text-foreground"
-                                  : "text-muted-foreground",
+                                on ? "text-primary" : "text-muted-foreground",
                               )}
                               numberOfLines={largeText ? undefined : 1}
                             >
@@ -382,10 +380,10 @@ function ClassicStockHero({
   selected: StockBalance | null | undefined
 }) {
   const { colorScheme } = useColorScheme()
-  const palette = GREEN_TILL_THEME[colorScheme]
+  const palette = LAGOON[colorScheme]
   if (resolution === "invalid")
     return (
-      <HeroCard
+      <RecordSummary
         label="Record stock"
         pill={{ label: "Not opened", tone: "draft" }}
         title="This stock link is incomplete"
@@ -395,7 +393,7 @@ function ClassicStockHero({
     )
   if (resolution === "scope_changed")
     return (
-      <HeroCard
+      <RecordSummary
         label="Record stock"
         pill={{ label: "Other Store", tone: "draft" }}
         title="Opened for another Store"
@@ -409,7 +407,7 @@ function ClassicStockHero({
     )
   if (catalogEntry && resolution === "empty")
     return (
-      <HeroCard
+      <RecordSummary
         label="Record stock"
         pill={{ label: "Online", tone: "synced" }}
         title="No stock balance for this item"
@@ -423,7 +421,7 @@ function ClassicStockHero({
     )
   if (noBalances)
     return (
-      <HeroCard
+      <RecordSummary
         label="No balances yet"
         pill={{
           label: offline ? "Saved copy" : "Online",
@@ -436,7 +434,7 @@ function ClassicStockHero({
     )
   if (!selected)
     return (
-      <HeroCard
+      <RecordSummary
         label="Record stock"
         pill={{
           label: offline ? "Saved copy" : "Draft",
@@ -463,12 +461,12 @@ function ClassicStockHero({
             </SkeletonGroup>
           </View>
         ) : null}
-      </HeroCard>
+      </RecordSummary>
     )
   const verb =
     STOCK_MODES.find((mode) => mode.key === modeKey)?.label ?? "Record"
   return (
-    <HeroCard
+    <RecordSummary
       top={
         <NativeView
           style={{ alignItems: "flex-start", flexDirection: "row", gap: 12 }}
@@ -476,10 +474,10 @@ function ClassicStockHero({
           <NativeText
             accessibilityRole="header"
             style={{
-              color: palette.heroForeground,
+              color: palette.ink,
               flex: 1,
               fontSize: 24,
-              fontWeight: "800",
+              fontWeight: "700",
               lineHeight: 30,
             }}
           >
@@ -500,24 +498,20 @@ function ClassicStockHero({
             <NativeView
               style={{
                 alignItems: "center",
-                backgroundColor: palette.heroLine,
+                backgroundColor: palette.wash,
                 borderRadius: 999,
                 flexDirection: "row",
                 gap: 6,
-                minHeight: 36,
+                minHeight: 44,
                 paddingHorizontal: 12,
               }}
             >
-              <Icon
-                className="size-[14px]"
-                color={palette.heroForeground}
-                name="Search"
-              />
+              <Icon className="size-[14px]" color={palette.ink} name="Search" />
               <NativeText
                 style={{
-                  color: palette.heroForeground,
+                  color: palette.ink,
                   fontSize: 16,
-                  fontWeight: "800",
+                  fontWeight: "700",
                 }}
               >
                 Change
@@ -531,6 +525,7 @@ function ClassicStockHero({
           accessibilityLabel={`${selected.onHandQuantity} to ${after ?? "not set"} ${selected.inventoryUnitName}`}
           style={{
             alignItems: "baseline",
+            flexWrap: "wrap",
             flexDirection: "row",
             gap: 10,
             marginTop: 8,
@@ -538,10 +533,10 @@ function ClassicStockHero({
         >
           <NativeText
             style={{
-              color: palette.heroMuted,
+              color: palette.muted,
               fontSize: 24,
               fontVariant: ["tabular-nums"],
-              fontWeight: "800",
+              fontWeight: "700",
             }}
           >
             {selected.onHandQuantity}
@@ -549,16 +544,16 @@ function ClassicStockHero({
           <NativeView style={{ alignSelf: "center" }}>
             <Icon
               className="size-[20px]"
-              color={palette.gold}
+              color={palette.blue}
               name="ArrowRight"
             />
           </NativeView>
           <NativeText
             style={{
-              color: palette.heroForeground,
+              color: palette.ink,
               fontSize: 36,
               fontVariant: ["tabular-nums"],
-              fontWeight: "800",
+              fontWeight: "700",
               letterSpacing: -1.2,
             }}
           >
@@ -566,7 +561,7 @@ function ClassicStockHero({
           </NativeText>
           <NativeText
             style={{
-              color: palette.heroMuted,
+              color: palette.muted,
               fontSize: 16,
               fontWeight: "700",
             }}

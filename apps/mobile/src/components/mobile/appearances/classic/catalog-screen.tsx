@@ -1,4 +1,5 @@
 import { ActionButton } from "@/components/mobile/action-button"
+import { RecordSummary } from "@/components/mobile/appearances/classic/catalog-summary"
 import {
   CATALOG_AVATAR_TINT,
   CatalogAvatar,
@@ -11,12 +12,7 @@ import type {
   CatalogRow,
 } from "@/components/mobile/catalog/catalog-presentation"
 import { catalogAvatarTint } from "@/components/mobile/catalog/catalog-shelf-model"
-import { HeroCard } from "@/components/mobile/green-till/hero-card"
-import {
-  GhostPreview,
-  RowDivider,
-  StatusPill,
-} from "@/components/mobile/green-till/kit"
+import { StatusPill } from "@/components/mobile/green-till/kit"
 import { SELECTION_LONG_PRESS_MS } from "@/components/mobile/list-selection/use-list-selection"
 import { Icon } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
@@ -81,7 +77,7 @@ export function ClassicCatalogMasthead({
       <View className="min-w-0 flex-1 gap-1">
         <Text
           accessibilityRole="header"
-          className="text-[23px] font-extrabold tracking-tight text-foreground"
+          className="text-[26px] font-bold tracking-tight text-foreground"
         >
           {firstItem ? "Catalog" : title}
         </Text>
@@ -96,7 +92,7 @@ export function ClassicCatalogMasthead({
           accessibilityLabel={selecting ? "Cancel selection" : "Select items"}
           accessibilityRole="button"
           className={cn(
-            "min-h-11 flex-row items-center gap-1.5 rounded-full bg-card px-4 shadow-sm",
+            "min-h-11 flex-row items-center gap-1.5 rounded-full bg-muted px-4",
             selectionDisabled && "opacity-50",
             // The selection top bar covers the header while selecting.
             selecting && "opacity-0",
@@ -110,7 +106,7 @@ export function ClassicCatalogMasthead({
             className="size-[16px] text-foreground"
             name={selecting ? "X" : "CheckSquare"}
           />
-          <Text className="text-sm font-bold text-foreground">
+          <Text className="text-base font-semibold text-foreground">
             {selecting ? "Cancel" : "Select"}
           </Text>
         </Pressable>
@@ -155,35 +151,16 @@ export function ClassicCatalogChoices({
 export function ClassicCatalogFirstItemGate(props: CatalogChoiceProps) {
   return (
     <View className="mx-[18px] gap-4">
-      <HeroCard
+      <RecordSummary
         label="Start with one item"
         title="What do you sell?"
         sub="Set a name and price now. You can add the other type any time."
       >
-        <View className="mt-4 gap-3.5">
-          <ActionButton
-            disabled={props.disabled}
-            icon="Package"
-            onPress={props.onAddProduct}
-            tone="cream"
-          >
-            Add an item
-          </ActionButton>
-          <ActionButton
-            disabled={props.disabled}
-            icon="Wrench"
-            onPress={props.onAddService}
-            tone="cream"
-          >
-            Add a service
-          </ActionButton>
-        </View>
-      </HeroCard>
-      <GhostPreview
-        icon="Package"
-        variant="rows"
-        message="Search, types and stock show here after your first item."
-      />
+        <ClassicCatalogChoices {...props} />
+        <Text className="mt-2 border-t border-border pt-4 text-sm text-muted-foreground">
+          Search, types and stock show here after your first item.
+        </Text>
+      </RecordSummary>
     </View>
   )
 }
@@ -200,7 +177,6 @@ export function ClassicCatalogRow({
   onLongPress,
   selecting,
   selected,
-  index = 0,
   last = false,
 }: {
   item: CatalogRow
@@ -215,13 +191,7 @@ export function ClassicCatalogRow({
   const largeText = useLargeTextLayout()
   const tint = catalogAvatarTint(item.name, item.kind)
   return (
-    <View
-      className={cn(
-        "mx-[18px] overflow-hidden bg-card px-3.5",
-        index === 0 && "rounded-t-[20px]",
-        last && "rounded-b-[20px]",
-      )}
-    >
+    <View className="px-[18px]">
       <Pressable
         accessibilityLabel={`${selecting ? "Select" : "Open"} ${item.name}, ${item.priceLabel}, ${item.hiddenFromSale ? "hidden from sale" : item.availabilityLabel}`}
         accessibilityRole={selecting ? "checkbox" : "button"}
@@ -237,7 +207,7 @@ export function ClassicCatalogRow({
         delayLongPress={SELECTION_LONG_PRESS_MS}
         onLongPress={onLongPress}
         className={cn(
-          "-mx-3.5 min-h-[62px] flex-row gap-3 px-3.5 py-3 active:opacity-80",
+          "min-h-[63px] flex-row gap-[13px] py-[11px] active:opacity-80",
           // Stacked name, price and pill run tall at large text; the avatar
           // stays beside the name instead of floating mid-row.
           largeText ? "items-start" : "items-center",
@@ -245,7 +215,12 @@ export function ClassicCatalogRow({
         haptic
         onPress={onPress}
       >
-        {!last ? <RowDivider /> : null}
+        {!last ? (
+          <View
+            pointerEvents="none"
+            className="absolute bottom-0 left-14 right-0 h-px bg-border"
+          />
+        ) : null}
         <View
           className={cn(
             "size-[42px] items-center justify-center overflow-hidden rounded-[13px]",
@@ -277,7 +252,7 @@ export function ClassicCatalogRow({
           <View className="min-w-0 flex-1 gap-1">
             <Text
               numberOfLines={largeText ? undefined : 1}
-              className="text-sm font-bold text-foreground"
+              className="text-base font-semibold text-foreground"
             >
               {item.name}
             </Text>
@@ -293,7 +268,7 @@ export function ClassicCatalogRow({
               largeText ? "items-start" : "max-w-[44%] items-end",
             )}
           >
-            <Text className="text-sm font-bold tabular-nums text-foreground">
+            <Text className="text-base font-semibold tracking-tight tabular-nums text-foreground">
               {item.problem === "no_price" ? "—" : item.priceLabel}
             </Text>
             {item.hiddenFromSale ? (
@@ -342,7 +317,7 @@ export function ClassicCatalogFilter({
       className={cn(
         "min-h-9 flex-row items-center justify-center gap-[5px] rounded-[10px] px-2 py-1",
         largeText ? "min-h-11 grow px-3" : "min-w-0 flex-1",
-        active ? "bg-card shadow-sm" : "bg-transparent",
+        active ? "bg-background" : "bg-transparent",
       )}
       haptic
       onPress={onPress}
@@ -351,7 +326,7 @@ export function ClassicCatalogFilter({
       <Text
         className={cn(
           "text-xs font-bold",
-          active ? "text-foreground" : "text-muted-foreground",
+          active ? "text-primary" : "text-muted-foreground",
         )}
       >
         {label}
@@ -370,7 +345,7 @@ export function CatalogShelfSkeleton() {
     <View
       accessibilityLabel="Loading catalog items"
       accessibilityRole="progressbar"
-      className="mx-[18px] gap-3.5 rounded-[20px] bg-card p-3.5"
+      className="mx-[18px] gap-3"
     >
       {["a", "b", "c", "d"].map((key) => (
         <View key={key} className="flex-row gap-3 py-3">

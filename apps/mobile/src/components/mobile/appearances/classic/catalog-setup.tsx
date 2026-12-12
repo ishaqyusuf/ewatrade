@@ -1,12 +1,13 @@
+import { RecordSummary } from "@/components/mobile/appearances/classic/catalog-summary"
 import type { CatalogItemKind } from "@/components/mobile/catalog-setup/catalog-setup-model"
 import { FormField } from "@/components/mobile/form-field"
-import { HeroCard } from "@/components/mobile/green-till/hero-card"
 import { MoneyField } from "@/components/mobile/money-field"
 import { Icon, type IconKeys } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { useColorScheme } from "@/hooks/use-color"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
+import { LAGOON } from "@/lib/brand-theme"
 import { GREEN_TILL_THEME, type GreenTillTint } from "@/lib/green-till-theme"
 import { cn } from "@/lib/utils"
 import { getCurrencySymbol } from "@ewatrade/utils"
@@ -14,7 +15,7 @@ import type { CatalogFormGuidance } from "@ewatrade/utils/business-catalog-guida
 import type { ReactNode } from "react"
 import { Text as NativeText, View } from "react-native"
 
-/** Green Till kind card: tinted icon, title, one line, optional recommendation. */
+/** Item type row: tinted icon, title, one line, optional recommendation. */
 export function KindChoice({
   description,
   icon,
@@ -37,7 +38,7 @@ export function KindChoice({
       accessibilityHint={description}
       accessibilityLabel={`Create ${label}`}
       accessibilityRole="button"
-      className="min-h-[76px] flex-row items-center gap-3 rounded-[18px] bg-card p-3.5 shadow-sm active:opacity-80"
+      className="min-h-[76px] flex-row items-center gap-3 border-b border-border py-3 active:opacity-80"
       haptic
       onPress={onPress}
       transition
@@ -109,13 +110,13 @@ export function OptionalDetailAction({
         className={
           largeTextLayout
             ? "mt-1 h-10 w-10 items-center justify-center rounded-2xl bg-muted"
-            : "h-10 w-10 items-center justify-center rounded-2xl bg-muted"
+            : "h-6 w-6 items-center justify-center"
         }
       >
         <Icon className="size-sm text-primary" name={icon} />
       </View>
       <View className="min-w-0 flex-1 gap-0.5">
-        <Text className="text-sm font-bold text-foreground">{label}</Text>
+        <Text className="text-base font-semibold text-foreground">{label}</Text>
         <Text
           className={
             largeTextLayout
@@ -169,13 +170,13 @@ export function ServiceDetailAction({
         className={
           largeTextLayout
             ? "mt-1 h-10 w-10 items-center justify-center rounded-2xl bg-muted"
-            : "h-10 w-10 items-center justify-center rounded-2xl bg-muted"
+            : "h-6 w-6 items-center justify-center"
         }
       >
         <Icon className="size-sm text-primary" name={icon} />
       </View>
       <View className="min-w-0 flex-1 gap-0.5">
-        <Text className="text-sm font-bold text-foreground">{label}</Text>
+        <Text className="text-base font-semibold text-foreground">{label}</Text>
         <Text className="text-xs [-rn-line-height:22] text-muted-foreground">
           {description}
         </Text>
@@ -236,7 +237,7 @@ export function ServiceAuthorizationOption({
         }
       />
       <View className="min-w-0 flex-1 gap-0.5">
-        <Text className="text-sm font-bold text-foreground">{label}</Text>
+        <Text className="text-base font-semibold text-foreground">{label}</Text>
         <Text className="text-xs [-rn-line-height:22] text-muted-foreground">
           {description}
         </Text>
@@ -271,13 +272,13 @@ export function ServiceWorkTrackingSwitch({
         className={
           largeTextLayout
             ? "mt-1 h-10 w-10 items-center justify-center rounded-2xl bg-muted"
-            : "h-10 w-10 items-center justify-center rounded-2xl bg-muted"
+            : "h-6 w-6 items-center justify-center"
         }
       >
         <Icon className="size-sm text-primary" name="Briefcase" />
       </View>
       <View className="min-w-0 flex-1 gap-0.5">
-        <Text className="text-sm font-bold text-foreground">
+        <Text className="text-base font-semibold text-foreground">
           Create tracked work
         </Text>
         <Text className="text-xs [-rn-line-height:22] text-muted-foreground">
@@ -313,7 +314,7 @@ export function ServiceChoicesSectionHeader({
       }
     >
       <View className={largeTextLayout ? "gap-1" : "min-w-0 flex-1 gap-1"}>
-        <Text className="text-lg font-extrabold text-foreground">
+        <Text className="text-xl font-bold tracking-tight text-foreground">
           Service choices
         </Text>
         <Text className="text-xs text-muted-foreground">{helperText}</Text>
@@ -625,7 +626,7 @@ function UnitChips({
   )
 }
 
-/** 01 Live Card: the item as customers will see it, updating as you type. */
+/** Customer-facing name and price update as the user types. */
 export function CatalogLivePreview({
   currencyCode,
   kind,
@@ -649,7 +650,7 @@ export function CatalogLivePreview({
   unitName: string
 }) {
   const { colorScheme } = useColorScheme()
-  const palette = GREEN_TILL_THEME[colorScheme]
+  const palette = LAGOON[colorScheme]
   const trimmedName = name.trim()
   const amount = Number(price.replace(/,/g, ""))
   const priceLine = returnable
@@ -660,7 +661,7 @@ export function CatalogLivePreview({
         ? `${getCurrencySymbol(currencyCode)}${amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}${kind === "product" && unitName.trim() ? ` per ${unitName.trim().toLowerCase()}` : ""}`
         : "Set a price"
   return (
-    <HeroCard
+    <RecordSummary
       label={label}
       pill={{ label: pill, tone: "draft" }}
       testID="catalog-live-preview"
@@ -673,7 +674,7 @@ export function CatalogLivePreview({
         <View
           style={{
             alignItems: "center",
-            backgroundColor: palette.heroChip,
+            backgroundColor: palette.mist,
             borderRadius: 14,
             height: 52,
             justifyContent: "center",
@@ -682,7 +683,7 @@ export function CatalogLivePreview({
         >
           <Icon
             className="size-[22px]"
-            color={palette.heroForeground}
+            color={palette.ink}
             name={kind === "service" ? "Wrench" : "Camera"}
           />
         </View>
@@ -690,9 +691,9 @@ export function CatalogLivePreview({
           <NativeText
             numberOfLines={2}
             style={{
-              color: palette.heroForeground,
+              color: palette.ink,
               fontSize: 20,
-              fontWeight: "800",
+              fontWeight: "700",
               letterSpacing: -0.4,
               lineHeight: 25,
               opacity: trimmedName ? 1 : 0.6,
@@ -702,7 +703,7 @@ export function CatalogLivePreview({
           </NativeText>
           <NativeText
             style={{
-              color: palette.heroMuted,
+              color: palette.muted,
               fontSize: 16,
               fontVariant: ["tabular-nums"],
               fontWeight: "700",
@@ -713,7 +714,7 @@ export function CatalogLivePreview({
           </NativeText>
         </View>
       </View>
-    </HeroCard>
+    </RecordSummary>
   )
 }
 
@@ -741,7 +742,7 @@ export function ProductOptionsSectionHeader({
           largeTextLayout && hasOptions ? "gap-1" : "min-w-0 flex-1 gap-1"
         }
       >
-        <Text className="text-lg font-extrabold text-foreground">
+        <Text className="text-xl font-bold tracking-tight text-foreground">
           Item options
         </Text>
         <Text
@@ -801,7 +802,7 @@ export function ProductFirstOptionAction({
           className={
             largeTextLayout
               ? "mt-1 h-10 w-10 items-center justify-center rounded-2xl bg-muted"
-              : "h-10 w-10 items-center justify-center rounded-2xl bg-muted"
+              : "h-6 w-6 items-center justify-center"
           }
         >
           <Icon className="size-sm text-primary" name="Plus" />
@@ -860,7 +861,7 @@ export function ProductFirstOptionValueAction({
           className={
             largeTextLayout
               ? "mt-1 h-10 w-10 items-center justify-center rounded-2xl bg-muted"
-              : "h-10 w-10 items-center justify-center rounded-2xl bg-muted"
+              : "h-6 w-6 items-center justify-center"
           }
         >
           <Icon className="size-sm text-primary" name="Plus" />

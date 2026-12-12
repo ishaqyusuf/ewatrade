@@ -1,7 +1,9 @@
+import { RecordSummary } from "@/components/mobile/appearances/classic/catalog-summary"
 import { Icon, type IconKeys } from "@/components/ui/icon"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useColorScheme } from "@/hooks/use-color"
+import { LAGOON } from "@/lib/brand-theme"
 import { GREEN_TILL_THEME, type GreenTillTint } from "@/lib/green-till-theme"
 import { formatMinorMoney } from "@ewatrade/utils"
 import { Fragment } from "react"
@@ -13,7 +15,6 @@ import {
   customerValueLabel,
 } from "../../commerce/commerce-model"
 import type { CustomerProfileProps } from "../../customer-book/customer-book-view"
-import { HeroCard } from "../../green-till/hero-card"
 import { RecordRow, StatusPill } from "../../green-till/kit"
 import {
   ledgerItemsLabel,
@@ -50,7 +51,7 @@ export function ClassicCustomerProfile({
   historyComplete,
 }: CustomerProfileProps) {
   const { colorScheme } = useColorScheme()
-  const palette = GREEN_TILL_THEME[colorScheme]
+  const palette = LAGOON[colorScheme]
   const count = customerOrderCount(customer)
   const queued = customer.pendingOrders.length
   const last = lastOrderDate(customer)
@@ -60,7 +61,7 @@ export function ClassicCustomerProfile({
       <NativeView
         style={{
           alignItems: "center",
-          backgroundColor: palette.heroLine,
+          backgroundColor: palette.mist,
           borderRadius: 28,
           height: 56,
           justifyContent: "center",
@@ -70,9 +71,9 @@ export function ClassicCustomerProfile({
         <NativeText
           maxFontSizeMultiplier={1.3}
           style={{
-            color: palette.heroForeground,
-            fontSize: 18,
-            fontWeight: "800",
+            color: palette.blue,
+            fontSize: 20,
+            fontWeight: "700",
           }}
         >
           {customer.initials}
@@ -83,16 +84,16 @@ export function ClassicCustomerProfile({
           accessibilityRole="header"
           numberOfLines={2}
           style={{
-            color: palette.heroForeground,
-            fontSize: 18,
-            fontWeight: "800",
+            color: palette.ink,
+            fontSize: 20,
+            fontWeight: "700",
           }}
         >
           {customer.name}
         </NativeText>
         <NativeText
           numberOfLines={1}
-          style={{ color: palette.heroMuted, fontSize: 16 }}
+          style={{ color: palette.muted, fontSize: 16 }}
         >
           {customer.phone ?? customer.email ?? "No contact details"}
         </NativeText>
@@ -101,14 +102,14 @@ export function ClassicCustomerProfile({
   )
   if (!count)
     return (
-      <HeroCard
+      <RecordSummary
         top={top}
         title="No orders yet"
         sub={`Saved ${since === "Today" ? "today" : `in ${since}`}. The first sale starts their history.`}
       />
     )
   return (
-    <HeroCard
+    <RecordSummary
       top={top}
       label={
         customer.orders.length
@@ -174,7 +175,7 @@ function DetailRow({
       </NativeView>
       <View className="min-w-0 flex-1">
         <Text className="text-xs font-bold text-muted-foreground">{label}</Text>
-        <Text className="text-sm font-bold text-foreground">{value}</Text>
+        <Text className="text-base font-semibold text-foreground">{value}</Text>
       </View>
     </View>
   )
@@ -202,7 +203,7 @@ export function ClassicCustomerInformation({ customer }: CustomerProfileProps) {
     },
   ]
   return (
-    <View className="rounded-[20px] bg-card px-3.5 shadow-sm">
+    <View className="border-t border-border">
       {rows.map((row, index) => (
         <Fragment key={row.label}>
           {index ? <View className="h-px bg-border" /> : null}

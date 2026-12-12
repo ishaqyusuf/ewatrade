@@ -18,11 +18,7 @@ import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
 import { GREEN_TILL_THEME, type GreenTillTint } from "@/lib/green-till-theme"
 import { cn } from "@/lib/utils"
 import { Text as NativeText } from "react-native"
-import {
-  RowDivider,
-  StatusPill,
-  type StatusPillTone,
-} from "../../green-till/kit"
+import { StatusPill, type StatusPillTone } from "../../green-till/kit"
 import { overdueWork } from "../../service-jobs/service-work-summary"
 
 export function ServiceHeader({
@@ -99,7 +95,6 @@ export function workQueueStatus(
 export function ServiceJobRow({
   job,
   onPress,
-  first = true,
   last = true,
 }: ServiceJobRowProps) {
   const { colorScheme } = useColorScheme()
@@ -114,17 +109,11 @@ export function ServiceJobRow({
   const tint = late ? "rose" : status.tint
   const services = job.lines.map((line) => line.catalogItemName).join(", ")
   return (
-    <View
-      className={cn(
-        "overflow-hidden bg-card",
-        first && "rounded-t-[20px]",
-        last && "rounded-b-[20px]",
-      )}
-    >
+    <View>
       <Pressable
         accessibilityLabel={`${name}, ${services}, ${job.orderNumber}, ${status.label}${due ? `, due ${due}` : ""}${late ? ", overdue" : ""}`}
         accessibilityRole="button"
-        className="min-h-[62px] flex-row items-center gap-3 px-3.5 py-3 active:opacity-80"
+        className="min-h-[63px] flex-row items-center gap-[13px] py-[11px] active:opacity-80"
         haptic
         onPress={onPress}
       >
@@ -151,7 +140,7 @@ export function ServiceJobRow({
         </View>
         <View className="min-w-0 flex-1">
           <Text
-            className="text-sm font-bold [-rn-line-height:22] text-foreground"
+            className="text-base font-semibold [-rn-line-height:22] text-foreground"
             numberOfLines={large ? undefined : 1}
           >
             {name}
@@ -178,7 +167,7 @@ export function ServiceJobRow({
           <StatusPill label={status.label} tone={status.tone} />
         </View>
       </Pressable>
-      {last ? null : <RowDivider />}
+      {last ? null : <View className="h-px bg-border" />}
     </View>
   )
 }

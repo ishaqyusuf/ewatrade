@@ -31,7 +31,7 @@ export function ProductUsageEditor({
   return (
     <View>
       <SectionHeader title="Usage" />
-      <View className="gap-3 rounded-[20px] bg-card p-3.5 shadow-sm">
+      <View className="gap-3 py-1">
         <ProductUsagePicker
           disabled={mutation.isPending}
           onChange={(next) => {

@@ -212,7 +212,7 @@ export function ClassicSellingUnitFields({
           )
         })}
       </View>
-      <View className="gap-3 rounded-[20px] bg-card p-3.5 shadow-sm">
+      <View className="gap-3 py-1">
         <FormField
           autoCapitalize="words"
           label="Unit name"
@@ -267,10 +267,10 @@ export function ClassicSellingUnitFields({
           variant="green-gate"
         />
       </View>
-      <Text className="mt-2 text-base font-extrabold text-foreground">
+      <Text className="mt-2 text-lg font-bold tracking-tight text-foreground">
         Stock
       </Text>
-      <View className="rounded-[20px] bg-card px-3.5 shadow-sm">
+      <View className="border-t border-border">
         {(
           [
             [
@@ -325,7 +325,7 @@ export function ClassicSellingUnitFields({
                 ) : null}
               </View>
               <View className="min-w-0 flex-1">
-                <Text className="text-sm font-bold text-foreground">
+                <Text className="text-base font-semibold text-foreground">
                   {label}
                 </Text>
                 <Text className="text-xs text-muted-foreground">

@@ -46,7 +46,7 @@ export function ServiceJobsChrome(props: WorkflowModalChromeProps) {
             <Pressable
               accessibilityLabel="Job history"
               accessibilityRole="button"
-              className="size-11 items-center justify-center rounded-full bg-card shadow-sm active:bg-accent"
+              className="size-11 items-center justify-center rounded-full bg-muted active:bg-accent"
               haptic
               onPress={header.onHistory}
             >

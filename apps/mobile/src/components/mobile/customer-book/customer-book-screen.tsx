@@ -287,20 +287,8 @@ export function CustomerBookContent(
             )
           }
           ListHeaderComponent={
-            <View className="gap-4 pb-3">
+            <View className="gap-3 pb-1">
               {feedback}
-              <SearchFold folded={searchFold.folded}>
-                <ClassicCustomerBookHeader
-                  loadedCount={customers.length}
-                  pendingCount={filterCounts.pending}
-                  noOrdersCount={filterCounts.none}
-                  hasMore={hasMoreCustomers}
-                  isLoading={isLoading}
-                  hasError={hasError}
-                  isOffline={isOffline}
-                  search={search}
-                />
-              </SearchFold>
               {isOffline ? null : <ReturnablesEntryRow />}
               {isOffline ? (
                 <StatusBanner
@@ -329,7 +317,7 @@ export function CustomerBookContent(
                 />
               ) : null}
               {presentation.showFilters ? (
-                <View className="flex-row flex-wrap gap-2">
+                <View className="flex-row flex-wrap gap-x-5 border-b border-border">
                   {CLASSIC_FILTERS.map((value) => (
                     <ClassicCustomerBookFilter
                       active={filter === value}
@@ -341,6 +329,18 @@ export function CustomerBookContent(
                   ))}
                 </View>
               ) : null}
+              <SearchFold folded={searchFold.folded}>
+                <ClassicCustomerBookHeader
+                  loadedCount={customers.length}
+                  pendingCount={filterCounts.pending}
+                  noOrdersCount={filterCounts.none}
+                  hasMore={hasMoreCustomers}
+                  isLoading={isLoading}
+                  hasError={hasError}
+                  isOffline={isOffline}
+                  search={search}
+                />
+              </SearchFold>
             </View>
           }
           renderItem={({ item, index }) => (

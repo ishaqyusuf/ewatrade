@@ -1,7 +1,7 @@
 import { ActionButton } from "@/components/mobile/action-button"
 import * as Classic from "@/components/mobile/appearances/classic/catalog-setup"
+import { RecordSummary } from "@/components/mobile/appearances/classic/catalog-summary"
 import { BottomSearchFooter } from "@/components/mobile/bottom-search-footer"
-import { HeroCard } from "@/components/mobile/green-till/hero-card"
 import { KeyboardInlineComposer } from "@/components/mobile/keyboard-inline-composer"
 import { QaQuickFillButton } from "@/components/mobile/qa-quick-fill-button"
 import { RetainedEditorStack } from "@/components/mobile/retained-editor-stack"
@@ -195,7 +195,7 @@ export function CatalogSetupView({ model }: { model: CatalogSetupModel }) {
       >
         <View className="flex-1 px-[18px] pt-2">
           <View className="pb-3.5">
-            <HeroCard
+            <RecordSummary
               label={`New item${businessName ? ` · ${businessName}` : ""}`}
               sub="Pick one. You can add details later."
               title="What are you adding?"
@@ -342,7 +342,7 @@ export function CatalogSetupView({ model }: { model: CatalogSetupModel }) {
         >
           <View
             pointerEvents={model.locked ? "none" : "auto"}
-            className="gap-5 px-4 pt-4 pb-[var(--setup-main-bottom)]"
+            className="gap-5 px-[22px] pt-4 pb-[var(--setup-main-bottom)]"
           >
             {model.storesLoading ? (
               <StatusBanner
@@ -423,7 +423,7 @@ export function CatalogSetupView({ model }: { model: CatalogSetupModel }) {
             <View className="-mb-2 flex-row items-end justify-between gap-3 px-1">
               <Text
                 accessibilityRole="header"
-                className="min-w-0 shrink text-base font-extrabold [-rn-line-height:22] text-foreground"
+                className="min-w-0 shrink text-xl font-bold tracking-tight text-foreground"
               >
                 {kind === "product" ? "Item" : "Service"}
               </Text>

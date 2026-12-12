@@ -14,7 +14,6 @@ import type {
   CustomerBookHeaderProps,
   CustomerBookRowProps,
 } from "../../customer-book/customer-book-view"
-import { HeroCard } from "../../green-till/hero-card"
 import { RecordRow, StatusPill } from "../../green-till/kit"
 
 /** "Today 10:42", "Yesterday", "Mon" within a week, else "6 Oct". */
@@ -55,35 +54,34 @@ export function ClassicCustomerBookHeader({
     .filter(Boolean)
     .join(" · ")
   return (
-    <HeroCard
-      label="Customer book"
-      amount={
-        isLoading
-          ? undefined
-          : hasError && !loadedCount
-            ? "—"
-            : `${loadedCount}${hasMore ? "+" : ""} ${loadedCount === 1 ? "customer" : "customers"}`
-      }
-      sub={
-        isLoading
-          ? undefined
-          : isOffline
+    <View className="gap-1">
+      <View className="min-h-10 flex-row flex-wrap items-center justify-between gap-2">
+        <Text
+          accessibilityRole="header"
+          className="text-xl font-bold tracking-tight text-foreground"
+        >
+          Customer book
+        </Text>
+        {isLoading ? (
+          <Skeleton className="h-5 w-24" />
+        ) : (
+          <Text className="text-sm tabular-nums text-muted-foreground">
+            {hasError && !loadedCount
+              ? "—"
+              : `${loadedCount}${hasMore ? "+" : ""} ${loadedCount === 1 ? "customer" : "customers"}`}
+          </Text>
+        )}
+      </View>
+      {!isLoading ? (
+        <Text className="text-xs text-muted-foreground">
+          {isOffline
             ? `Saved copy on this device · ${summary}`
             : hasError
               ? "Some customers could not be loaded"
-              : summary
-      }
-      pill={{
-        label: isOffline ? "Saved copy" : "Synced",
-        tone: isOffline ? "offline" : "synced",
-      }}
-    >
-      {isLoading ? (
-        <View className="py-3">
-          <Skeleton className="h-10 w-40" />
-        </View>
+              : summary}
+        </Text>
       ) : null}
-    </HeroCard>
+    </View>
   )
 }
 
@@ -115,40 +113,32 @@ export function ClassicCustomerBookRow({
         : "Orders waiting to sync"
       : `${plural(count, historyComplete ? "order" : "loaded order", historyComplete ? "orders" : "loaded orders")}${last ? ` · last ${customerLastSeen(last)}` : ""}`
   return (
-    <View
-      className={cn(
-        "overflow-hidden bg-card px-3.5",
-        position.first && "rounded-t-[20px]",
-        position.last && "mb-1 rounded-b-[20px]",
-      )}
-    >
-      <View className={position.last ? undefined : "border-b border-border"}>
-        <RecordRow
-          stackDetails
-          avatar={{
-            initials: customer.initials,
-            tint: catalogAvatarTint(customer.name, "product"),
-          }}
-          title={customer.name}
-          meta={[
-            customer.phone ?? customer.email ?? "No contact details",
-            activity,
-          ]}
-          amount={
-            customer.orders.length
-              ? customerValueLabel(customer).replace(/\.00$/, "")
-              : "—"
-          }
-          onPress={onPress}
-          status={
-            queued ? (
-              <StatusPill label={`${queued} waiting`} tone="muted" />
-            ) : !count ? (
-              <StatusPill label="New" tone="ok" />
-            ) : undefined
-          }
-        />
-      </View>
+    <View className={position.last ? undefined : "border-b border-border"}>
+      <RecordRow
+        stackDetails
+        avatar={{
+          initials: customer.initials,
+          tint: catalogAvatarTint(customer.name, "product"),
+        }}
+        title={customer.name}
+        meta={[
+          customer.phone ?? customer.email ?? "No contact details",
+          activity,
+        ]}
+        amount={
+          customer.orders.length
+            ? customerValueLabel(customer).replace(/\.00$/, "")
+            : "—"
+        }
+        onPress={onPress}
+        status={
+          queued ? (
+            <StatusPill label={`${queued} waiting`} tone="muted" />
+          ) : !count ? (
+            <StatusPill label="New" tone="ok" />
+          ) : undefined
+        }
+      />
     </View>
   )
 }
@@ -167,8 +157,8 @@ export function ClassicCustomerBookFilter({
       accessibilityState={{ selected: active }}
       className={cn(
         // 44dp: the control minimum (min-h-9 drew 31dp on Android).
-        "min-h-[44px] flex-row items-center gap-1.5 rounded-full px-[13px] py-1.5",
-        active ? "bg-foreground" : "bg-card shadow-sm",
+        "min-h-[44px] flex-row items-center gap-1.5 border-b-[3px] py-1.5",
+        active ? "border-primary" : "border-transparent",
       )}
       haptic
       onPress={onPress}
@@ -176,8 +166,8 @@ export function ClassicCustomerBookFilter({
     >
       <Text
         className={cn(
-          "text-xs font-bold",
-          active ? "text-background" : "text-foreground",
+          "text-sm font-semibold",
+          active ? "text-primary" : "text-muted-foreground",
         )}
       >
         {label}
@@ -186,7 +176,7 @@ export function ClassicCustomerBookFilter({
         <Text
           className={cn(
             "text-xs font-extrabold tabular-nums",
-            active ? "text-background opacity-70" : "text-muted-foreground",
+            active ? "text-primary" : "text-muted-foreground",
           )}
         >
           {count}

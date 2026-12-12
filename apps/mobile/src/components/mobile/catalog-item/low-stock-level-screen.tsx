@@ -42,7 +42,7 @@ export function LowStockLevelScreen({
       contentContainerClassName="gap-4 px-[18px] pb-12"
       keyboardShouldPersistTaps="handled"
     >
-      <View className="gap-3 rounded-[20px] bg-card p-4 shadow-sm">
+      <View className="gap-3 py-2">
         <FormField
           autoFocus
           keyboardType="decimal-pad"

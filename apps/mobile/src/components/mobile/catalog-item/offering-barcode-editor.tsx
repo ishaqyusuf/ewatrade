@@ -30,19 +30,19 @@ export function ProductBarcodes({
   return (
     <View>
       <SectionHeader title="Barcodes" />
-      <View className="overflow-hidden rounded-[20px] bg-card shadow-sm">
+      <View className="border-t border-border">
         {options.map((option, index) => (
           <Pressable
             key={option.offeringId}
             accessibilityHint="Scan or type this option's barcode"
             accessibilityLabel={`${option.name}, ${option.barcode ? `barcode ${option.barcode}` : "no barcode"}`}
             accessibilityRole="button"
-            className="relative flex-row items-center gap-3 px-3.5 py-3"
+            className="relative flex-row items-center gap-3 py-3"
             haptic
             onPress={() => setEditing(option)}
           >
             <View className="min-w-0 flex-1">
-              <Text className="text-sm font-bold text-foreground">
+              <Text className="text-base font-semibold text-foreground">
                 {showVariant
                   ? `${option.variantName} · ${option.name}`
                   : option.name}

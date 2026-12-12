@@ -31,7 +31,7 @@ export function CatalogSetupService({
     <>
       {kind === "service" && trackServiceWork ? (
         <View className="mt-1 border-t border-border pt-4">
-          <Text className="text-lg font-extrabold text-foreground">
+          <Text className="text-xl font-bold tracking-tight text-foreground">
             Work handoff
           </Text>
           <Text className="mb-1 text-xs text-muted-foreground">
@@ -80,7 +80,7 @@ export function CatalogSetupService({
       kind === "service" &&
       (!showDescription || !showAdvanced || !trackServiceWork) ? (
         <View className="mt-1 border-t border-border pt-4">
-          <Text className="text-lg font-extrabold text-foreground">
+          <Text className="text-xl font-bold tracking-tight text-foreground">
             Service details
           </Text>
           <Text className="mb-1 text-xs text-muted-foreground">

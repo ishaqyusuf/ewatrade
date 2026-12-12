@@ -6,8 +6,6 @@ import { StatusBanner } from "@/components/mobile/status-banner"
 import { Icon, type IconKeys } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
-import { useColorScheme, useColors } from "@/hooks/use-color"
-import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
 import { getCatalogIllustrations } from "@ewatrade/utils/catalog-illustrations"
 import { Image } from "expo-image"
 import { useState } from "react"
@@ -117,7 +115,7 @@ const DETAIL_GROUPS: Array<{ key: DetailGroup; title: string }> = [
   { key: "details", title: "Details" },
 ]
 
-/** Optional details in two cards: how it sells, then record details. */
+/** Optional details in two sections: how it sells, then record details. */
 function ClassicDetailRows({
   model,
   open,
@@ -298,7 +296,7 @@ function ClassicDetailRows({
           <View className="mb-2.5 flex-row items-baseline justify-between px-1">
             <Text
               accessibilityRole="header"
-              className="text-base font-extrabold [-rn-line-height:22] text-foreground"
+              className="text-xl font-bold tracking-tight text-foreground"
             >
               {group.title}
             </Text>
@@ -308,20 +306,16 @@ function ClassicDetailRows({
               </Text>
             ) : null}
           </View>
-          {/* Shadow outside, rounded clip inside: each row's feedback spans
-              the card edge to edge without spilling past the corners. */}
-          <View className="rounded-[20px] bg-card shadow-sm">
-            <View className="overflow-hidden rounded-[20px]">
-              {group.rows.map(({ key, group: _group, ...row }, index) => (
-                <ClassicDetailRow
-                  key={key}
-                  border={index > 0}
-                  disabled={model.locked}
-                  {...row}
-                  onPress={() => open(key)}
-                />
-              ))}
-            </View>
+          <View>
+            {group.rows.map(({ key, group: _group, ...row }, index) => (
+              <ClassicDetailRow
+                key={key}
+                border={index > 0}
+                disabled={model.locked}
+                {...row}
+                onPress={() => open(key)}
+              />
+            ))}
           </View>
         </View>
       ))}
@@ -351,26 +345,22 @@ function ClassicDetailRow({
       accessibilityHint={value}
       accessibilityLabel={label}
       accessibilityRole="button"
-      className="min-h-[62px] flex-row items-center gap-3 px-3.5 py-3"
+      className="min-h-[63px] flex-row items-center gap-[13px] py-[11px]"
       disabled={disabled}
       haptic
       onPress={onPress}
     >
       {border ? <RowDivider position="top" /> : null}
-      <View
-        className={
-          set
-            ? "size-9 items-center justify-center rounded-[11px] bg-primary/15"
-            : "size-9 items-center justify-center rounded-[11px] bg-muted"
-        }
-      >
+      <View className="size-6 items-center justify-center">
         <Icon
-          className={"size-[17px] text-primary"}
+          className={
+            set ? "size-5 text-primary" : "size-5 text-muted-foreground"
+          }
           name={set ? "Check" : icon}
         />
       </View>
       <View className="min-w-0 flex-1">
-        <Text className="text-sm font-bold text-foreground">{label}</Text>
+        <Text className="text-base font-semibold text-foreground">{label}</Text>
         <Text
           numberOfLines={1}
           className={

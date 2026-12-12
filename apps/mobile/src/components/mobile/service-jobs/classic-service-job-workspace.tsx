@@ -1,9 +1,11 @@
+import { RecordSummary } from "@/components/mobile/appearances/classic/catalog-summary"
 import { Icon, type IconKeys } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useAttachmentEntitlement } from "@/hooks/use-attachment-entitlement"
 import { useColorScheme, useColors } from "@/hooks/use-color"
+import { LAGOON } from "@/lib/brand-theme"
 import { GREEN_TILL_THEME, type GreenTillTint } from "@/lib/green-till-theme"
 import { trackMobileActivity } from "@/runtime/analytics-runtime"
 import { formatMinorMoney } from "@ewatrade/utils"
@@ -13,7 +15,6 @@ import { Text as NativeText } from "react-native"
 import { ActionButton } from "../action-button"
 import { workDueLabel } from "../appearances/classic/service-jobs"
 import { AttachmentLockSheet } from "../attachment-lock-sheet"
-import { HeroCard } from "../green-till/hero-card"
 import { StatusBanner } from "../status-banner"
 import { useSetServiceChromeHeader } from "./service-chrome-context"
 import { textLabel } from "./service-jobs-model"
@@ -50,7 +51,7 @@ export function ClassicServiceJobWorkspace({
 }) {
   const { colorScheme } = useColorScheme()
   const colors = useColors()
-  const palette = GREEN_TILL_THEME[colorScheme]
+  const palette = LAGOON[colorScheme]
   const job = model.selectedJob
   const setHeader = useSetServiceChromeHeader()
   const router = useRouter()
@@ -104,7 +105,7 @@ export function ClassicServiceJobWorkspace({
     : false
   return (
     <View className="gap-4">
-      <HeroCard
+      <RecordSummary
         label={job.customerName || "Walk-in customer"}
         pill={{
           label:
@@ -142,12 +143,12 @@ export function ClassicServiceJobWorkspace({
           <View className="mt-1.5 flex-row items-center gap-1.5">
             <Icon
               className="size-[14px]"
-              color={late ? palette.heroDown : palette.heroMuted}
+              color={late ? palette.due : palette.muted}
               name="Clock"
             />
             <NativeText
               style={{
-                color: late ? palette.heroDown : palette.heroMuted,
+                color: late ? palette.due : palette.muted,
                 fontSize: 16,
                 fontWeight: late ? "700" : "400",
               }}
@@ -159,28 +160,40 @@ export function ClassicServiceJobWorkspace({
         {cancelled ? null : (
           <View
             accessibilityLabel={`Progress: ${TRACK[step - 1]}`}
-            className="mt-4 flex-row gap-1.5"
+            className="mt-4"
           >
+            <Text
+              accessibilityRole="header"
+              className="pb-2 text-xl font-bold tracking-tight text-foreground"
+            >
+              Progress
+            </Text>
             {TRACK.map((label, index) => (
-              <View key={label} className="flex-1 gap-1.5">
-                <View
-                  style={{
-                    backgroundColor:
-                      index < step ? palette.gold : palette.heroLine,
-                    borderRadius: 2,
-                    height: 4,
-                  }}
-                />
-                <NativeText
-                  style={{
-                    color:
-                      index < step ? palette.heroForeground : palette.heroMuted,
-                    fontSize: 16,
-                    fontWeight: "700",
-                  }}
+              <View
+                key={label}
+                className="min-h-[52px] flex-row items-center gap-3 border-b border-border py-3"
+              >
+                {index < step ? (
+                  <Icon
+                    className="size-5 text-primary"
+                    name={
+                      index === step - 1 && !handedOff
+                        ? "Clock"
+                        : "CheckCircle2"
+                    }
+                  />
+                ) : (
+                  <View className="size-5 rounded-full border border-muted-foreground" />
+                )}
+                <Text
+                  className={
+                    index < step
+                      ? "flex-1 font-semibold text-foreground"
+                      : "flex-1 text-muted-foreground"
+                  }
                 >
                   {label}
-                </NativeText>
+                </Text>
               </View>
             ))}
           </View>
@@ -188,7 +201,6 @@ export function ClassicServiceJobWorkspace({
         {ready || (job.balanceDueMinor > 0 && !handedOff) ? (
           <View className="mt-4 gap-2">
             <ActionButton
-              tone="cream"
               icon={ready ? "Wallet" : "CreditCard"}
               disabled={!canAct}
               onPress={() =>
@@ -203,7 +215,7 @@ export function ClassicServiceJobWorkspace({
             </ActionButton>
             {ready && job.deliveryApplies ? (
               <ActionButton
-                tone="cream"
+                tone="soft"
                 icon="Truck"
                 disabled={!canAct}
                 onPress={() =>
@@ -215,9 +227,9 @@ export function ClassicServiceJobWorkspace({
             ) : null}
           </View>
         ) : null}
-      </HeroCard>
+      </RecordSummary>
       {job.refundableMinor > 0 ? (
-        <InfoCard
+        <JobDetailRow
           icon="Wallet"
           tint="amber"
           title={`${money(job.refundableMinor)} to give back`}
@@ -233,7 +245,7 @@ export function ClassicServiceJobWorkspace({
         />
       ) : null}
       {job.balanceDueMinor > 0 && job.currencyCode === "NGN" ? (
-        <InfoCard
+        <JobDetailRow
           icon="Link"
           tint="amber"
           title="Payment link"
@@ -259,7 +271,7 @@ export function ClassicServiceJobWorkspace({
         />
       ) : null}
       {cancelled ? null : (
-        <InfoCard
+        <JobDetailRow
           icon="UserPlus"
           tint="lilac"
           title={
@@ -286,7 +298,7 @@ export function ClassicServiceJobWorkspace({
         onPageChange={onPageChange}
       />
       {model.canManage ? (
-        <InfoCard
+        <JobDetailRow
           icon="MessageCircle"
           tint="sky"
           title="Customer update"
@@ -319,7 +331,7 @@ export function ClassicServiceJobWorkspace({
           ) : null}
         </View>
         {job.notes.length || job.evidence.length ? (
-          <View className="gap-2.5 rounded-[20px] bg-card p-3 shadow-sm">
+          <View className="gap-2.5 border-t border-border pt-3">
             {job.notes.slice(-2).map((entry) => (
               <View key={entry.id} className="rounded-xl bg-muted px-3 py-2.5">
                 <Text className="text-xs text-foreground">{entry.body}</Text>
@@ -455,7 +467,7 @@ function TintTile({ icon, tint }: { icon: IconKeys; tint: GreenTillTint }) {
   )
 }
 
-function InfoCard({
+function JobDetailRow({
   icon,
   tint,
   title,
@@ -473,10 +485,10 @@ function InfoCard({
   onAction: () => void
 }) {
   return (
-    <View className="min-h-[62px] flex-row items-center gap-3 rounded-[20px] bg-card px-3.5 py-3 shadow-sm">
+    <View className="min-h-[62px] flex-row items-center gap-3 border-b border-border py-3">
       <TintTile icon={icon} tint={tint} />
       <View className="min-w-0 flex-1">
-        <Text className="text-sm font-bold text-foreground">{title}</Text>
+        <Text className="text-base font-semibold text-foreground">{title}</Text>
         <Text className="text-xs text-muted-foreground">{detail}</Text>
       </View>
       {actionLabel ? (
@@ -520,13 +532,7 @@ function RecordTile({
   onPress: () => void
 }) {
   return (
-    <View
-      className={
-        disabled
-          ? "flex-1 rounded-[18px] bg-card opacity-50 shadow-sm"
-          : "flex-1 rounded-[18px] bg-card shadow-sm"
-      }
-    >
+    <View className={disabled ? "flex-1 opacity-50" : "flex-1"}>
       <Pressable
         accessibilityHint={
           locked ? "Explains why this isn't on the Free plan" : undefined
@@ -538,7 +544,7 @@ function RecordTile({
         }
         accessibilityRole="button"
         accessibilityState={{ disabled }}
-        className="items-center gap-1.5 rounded-[18px] py-3.5"
+        className="items-center gap-1.5 py-3.5 active:bg-muted"
         disabled={disabled}
         haptic
         onPress={onPress}

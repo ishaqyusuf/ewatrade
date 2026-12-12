@@ -1,3 +1,4 @@
+import { RecordSummary } from "@/components/mobile/appearances/classic/catalog-summary"
 import { ServiceJobRow as Row } from "@/components/mobile/appearances/classic/service-jobs"
 import { EmptyState } from "@/components/mobile/empty-state"
 import { QueryRefreshControl } from "@/components/mobile/query-refresh-control"
@@ -18,7 +19,6 @@ import {
 } from "react-native"
 import { FlatList } from "react-native-css/components/FlatList"
 import { ClassicCustomerBookFilter } from "../appearances/classic/customer-book-screen"
-import { HeroCard } from "../green-till/hero-card"
 import { SearchFold } from "../search-fold"
 import { ServiceAction as ActionButton } from "./service-action"
 import { overdueWork, workMatches } from "./service-work-summary"
@@ -133,7 +133,7 @@ export function ServiceJobsQueue({
         <View className="gap-5 pb-5">
           {feedback}
           <SearchFold folded={heroFolded}>
-            <HeroCard
+            <RecordSummary
               label="Service work"
               title={
                 jobsQuery.isPending
@@ -162,11 +162,11 @@ export function ServiceJobsQueue({
                   <Skeleton height={40} />
                 </View>
               ) : null}
-            </HeroCard>
+            </RecordSummary>
           </SearchFold>
           {jobs.length ? (
             <ScrollView
-              contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}
+              contentContainerStyle={{ gap: 22, paddingHorizontal: 18 }}
               horizontal
               keyboardShouldPersistTaps="handled"
               showsHorizontalScrollIndicator={false}

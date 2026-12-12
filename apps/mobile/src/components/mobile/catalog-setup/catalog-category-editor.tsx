@@ -63,7 +63,7 @@ export function ClassicCategoryEditor({
   return (
     <View className="gap-3">
       {suggestions.length > 0 && !searching ? (
-        <View className="rounded-[18px] bg-card px-3.5">
+        <View className="border-t border-border">
           {suggestions.map((suggestion, index) => (
             <Pressable
               key={suggestion.key}
@@ -87,7 +87,7 @@ export function ClassicCategoryEditor({
                 <Text className="text-xs font-bold text-primary">
                   {index === 0 ? "Best match" : "Also suggested"}
                 </Text>
-                <Text className="text-sm font-bold text-foreground">
+                <Text className="text-base font-semibold text-foreground">
                   {suggestion.category.split(" / ").join(" › ")}
                 </Text>
               </View>
@@ -99,7 +99,7 @@ export function ClassicCategoryEditor({
         </View>
       ) : null}
       <SearchFold folded={searchFocused || searching}>
-        <View className="gap-2 rounded-[18px] bg-card p-3.5">
+        <View className="gap-2 border-t border-border pt-3">
           <Text className="text-base font-bold text-foreground">
             Selected category
           </Text>
@@ -160,7 +160,7 @@ export function ClassicCategoryEditor({
           </Pressable>
         </View>
       ) : null}
-      <View className="rounded-[18px] bg-card px-3.5">
+      <View className="border-t border-border">
         {rows.map((entry) => (
           <View
             key={entry.categoryKey}
@@ -177,7 +177,7 @@ export function ClassicCategoryEditor({
               className="min-h-11 flex-1 flex-row items-center gap-2"
               onPress={() => model.setCategory(entry.label)}
             >
-              <Text className="flex-1 text-sm font-bold text-foreground">
+              <Text className="flex-1 text-base font-semibold text-foreground">
                 {searching ? entry.label.split(" / ").join(" › ") : entry.name}
               </Text>
               {model.category === entry.label ? (

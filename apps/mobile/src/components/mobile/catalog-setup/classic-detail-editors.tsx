@@ -56,7 +56,9 @@ function Lead({ children }: { children: string }) {
 function Section({ title, trailing }: { title: string; trailing?: string }) {
   return (
     <View className="mt-2 flex-row items-baseline justify-between">
-      <Text className="text-base font-extrabold text-foreground">{title}</Text>
+      <Text className="text-lg font-bold tracking-tight text-foreground">
+        {title}
+      </Text>
       {trailing ? (
         <Text className="text-xs font-bold text-muted-foreground">
           {trailing}
@@ -66,17 +68,12 @@ function Section({ title, trailing }: { title: string; trailing?: string }) {
   )
 }
 
-function Card({
+function EditorSection({
   children,
   rows = false,
 }: { children: ReactNode; rows?: boolean }) {
   return (
-    <View
-      className={cn(
-        "rounded-[20px] bg-card shadow-sm",
-        rows ? "px-3.5" : "gap-3 p-3.5",
-      )}
-    >
+    <View className={rows ? "border-t border-border" : "gap-4 py-2"}>
       {children}
     </View>
   )
@@ -262,7 +259,7 @@ export function ClassicOpeningStock({ model }: { model: CatalogSetupModel }) {
             </NativeText>
           </View>
           <Section title="Per choice" trailing={unit} />
-          <Card rows>
+          <EditorSection rows>
             {choices.map((choice, index) => (
               <Row key={choice.key} first={index === 0}>
                 <Text
@@ -282,7 +279,7 @@ export function ClassicOpeningStock({ model }: { model: CatalogSetupModel }) {
                 />
               </Row>
             ))}
-          </Card>
+          </EditorSection>
         </>
       ) : (
         <View
@@ -449,7 +446,7 @@ export function ClassicCodes({ model }: { model: CatalogSetupModel }) {
         }Both are optional.`}
       </Lead>
       {scannedNote}
-      <Card>
+      <EditorSection>
         <View className="flex-row items-baseline gap-2">
           <Text
             numberOfLines={1}
@@ -509,11 +506,11 @@ export function ClassicCodes({ model }: { model: CatalogSetupModel }) {
           placeholder="Scan or type"
           value={current.barcode}
         />
-      </Card>
+      </EditorSection>
       {model.showAdvanced ? (
         <>
           <Section title="Per choice" trailing="Tap to edit" />
-          <Card rows>
+          <EditorSection rows>
             {choices.map((choice, index) => {
               const on = choice.key === selected.key
               const codes = draft(choice.key)
@@ -551,7 +548,7 @@ export function ClassicCodes({ model }: { model: CatalogSetupModel }) {
                 </Pressable>
               )
             })}
-          </Card>
+          </EditorSection>
         </>
       ) : null}
       <StatusBanner
@@ -589,7 +586,7 @@ export function ClassicPricing({ model }: { model: CatalogSetupModel }) {
       {model.stores.length ? (
         <>
           <Section title="Sold in" />
-          <Card rows>
+          <EditorSection rows>
             {model.stores.map((store, index) => {
               const on = soldIn(store.id)
               return (
@@ -629,7 +626,7 @@ export function ClassicPricing({ model }: { model: CatalogSetupModel }) {
                 </Row>
               )
             })}
-          </Card>
+          </EditorSection>
         </>
       ) : null}
       <Section
@@ -638,7 +635,7 @@ export function ClassicPricing({ model }: { model: CatalogSetupModel }) {
           choices.length > 1 ? `${choices.length} choices` : "One price"
         }
       />
-      <Card rows>
+      <EditorSection rows>
         {model.showAdvanced ? (
           choices.map((choice, index) => (
             <Row key={choice.key} first={index === 0}>
@@ -673,11 +670,11 @@ export function ClassicPricing({ model }: { model: CatalogSetupModel }) {
             />
           </Row>
         )}
-      </Card>
+      </EditorSection>
       {model.additionalUnits.length ? (
         <Pressable
           accessibilityRole="button"
-          className="min-h-[52px] flex-row items-center gap-3 rounded-[18px] bg-card px-3.5 shadow-sm active:opacity-80"
+          className="min-h-[52px] flex-row items-center gap-3 border-b border-border active:opacity-80"
           haptic
           onPress={() => setAdvanced((current) => !current)}
           transition
@@ -718,7 +715,7 @@ export function ClassicDescription({ model }: { model: CatalogSetupModel }) {
   return (
     <View className="gap-3.5">
       <Lead>What customers will receive. Keep it short and specific.</Lead>
-      <Card>
+      <EditorSection>
         <FormField
           label="Description"
           maxLength={2000}
@@ -732,7 +729,7 @@ export function ClassicDescription({ model }: { model: CatalogSetupModel }) {
         <Text className="text-right text-xs tabular-nums text-muted-foreground">
           {`${model.description.length} / 2000`}
         </Text>
-      </Card>
+      </EditorSection>
       <Section title="Add a detail" />
       <View className="flex-row flex-wrap gap-1.5">
         {DESCRIPTION_DETAILS.map((detail) => (

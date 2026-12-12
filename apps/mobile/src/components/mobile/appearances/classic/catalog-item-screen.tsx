@@ -49,7 +49,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "expo-router"
 import { StatusBar } from "expo-status-bar"
 import { useState } from "react"
-import { Text as NativeText, ScrollView, Share } from "react-native"
+import { ScrollView, Share } from "react-native"
 
 type OfferingEntry = ReturnType<typeof catalogItemOfferings>[number]
 type StockBalance = NonNullable<
@@ -59,11 +59,11 @@ type StockBalance = NonNullable<
 const overviewContent = "gap-4 px-[18px] pb-12"
 const itemIdentityRow = "flex-row items-center gap-3"
 const itemIdentityDetails = "min-w-0 flex-1 gap-1"
-const priceCard = "rounded-[20px] bg-card shadow-sm"
-const priceHeader = "h-[34px] flex-row items-center gap-2 bg-muted px-3.5"
+const priceTable = "border-b border-border"
+const priceHeader =
+  "min-h-10 flex-row items-center gap-2 border-b border-border py-2"
 const stockColumn = "w-16"
 const priceColumn = "w-[84px]"
-const aboutCard = "rounded-[20px] bg-card px-3.5 shadow-sm"
 const aboutRow = "flex-row items-center gap-3 py-3"
 
 function CatalogItemHeader({
@@ -78,7 +78,7 @@ function CatalogItemHeader({
       <Pressable
         accessibilityLabel="Back to catalog"
         accessibilityRole="button"
-        className="size-11 items-center justify-center rounded-full bg-card shadow-sm"
+        className="size-11 items-center justify-center rounded-full bg-muted"
         haptic
         onPress={onBack}
       >
@@ -250,7 +250,7 @@ export function ClassicCatalogItemOverview({
         <View className={itemIdentityDetails}>
           <Text
             accessibilityRole="header"
-            className="text-[21px] font-extrabold leading-[25px] tracking-tight text-foreground"
+            className="text-[26px] font-bold leading-[32px] tracking-tight text-foreground"
           >
             {item.name}
           </Text>
@@ -402,35 +402,33 @@ export function ClassicCatalogItemOverview({
               ))}
             </ScrollView>
           ) : null}
-          <View className={priceCard}>
-            <View className="overflow-hidden rounded-[20px]">
-              {largeText ? null : (
-                <View className={priceHeader}>
-                  <TableHead className="flex-1">Option</TableHead>
-                  <TableHead className={cn(stockColumn, "text-right")}>
-                    {product ? "Stock" : "Work"}
-                  </TableHead>
-                  <TableHead className={cn(priceColumn, "text-right")}>
-                    Price
-                  </TableHead>
-                </View>
-              )}
-              {rows.map((entry, index) => (
-                <PriceRow
-                  key={entry.offering.id}
-                  entry={entry}
-                  first={index === 0}
-                  largeText={largeText}
-                  product={product}
-                  stock={product ? stockFor(entry) : undefined}
-                  onPress={
-                    isSellable(entry) && onCreateSelectedOrder
-                      ? () => onCreateSelectedOrder(entry.offering.id)
-                      : undefined
-                  }
-                />
-              ))}
-            </View>
+          <View className={priceTable}>
+            {largeText ? null : (
+              <View className={priceHeader}>
+                <TableHead className="flex-1">Option</TableHead>
+                <TableHead className={cn(stockColumn, "text-right")}>
+                  {product ? "Stock" : "Work"}
+                </TableHead>
+                <TableHead className={cn(priceColumn, "text-right")}>
+                  Price
+                </TableHead>
+              </View>
+            )}
+            {rows.map((entry, index) => (
+              <PriceRow
+                key={entry.offering.id}
+                entry={entry}
+                first={index === 0}
+                largeText={largeText}
+                product={product}
+                stock={product ? stockFor(entry) : undefined}
+                onPress={
+                  isSellable(entry) && onCreateSelectedOrder
+                    ? () => onCreateSelectedOrder(entry.offering.id)
+                    : undefined
+                }
+              />
+            ))}
           </View>
         </View>
       ) : null}
@@ -442,7 +440,7 @@ export function ClassicCatalogItemOverview({
       ) : null}
       <View>
         <SectionHeader title="About" />
-        <View className={aboutCard}>
+        <View>
           {item.description ? (
             <Text className="py-3 text-xs [-rn-line-height:22] text-muted-foreground">
               {item.description}
@@ -657,7 +655,10 @@ function PriceRow({
 }
 
 function priceRowClassName(largeText: boolean) {
-  return cn("min-h-14 gap-2 px-3.5 py-2", !largeText && "flex-row items-center")
+  return cn(
+    "min-h-[63px] gap-2 py-[11px]",
+    !largeText && "flex-row items-center",
+  )
 }
 
 function FilterChip({
@@ -679,8 +680,8 @@ function FilterChip({
       accessibilityRole="button"
       accessibilityState={{ selected }}
       className={cn(
-        "min-h-[34px] flex-row items-center gap-1.5 rounded-full border px-3.5",
-        selected ? "border-foreground bg-foreground" : "border-border bg-card",
+        "min-h-11 flex-row items-center gap-1.5 border-b-[3px] px-2",
+        selected ? "border-primary" : "border-transparent",
       )}
       haptic
       onPress={onPress}
@@ -688,7 +689,7 @@ function FilterChip({
       <Text
         className={cn(
           "text-xs font-bold",
-          selected ? "text-background" : "text-muted-foreground",
+          selected ? "text-primary" : "text-muted-foreground",
         )}
       >
         {label}
@@ -696,7 +697,7 @@ function FilterChip({
       <Text
         className={cn(
           "text-xs font-bold opacity-70 tabular-nums",
-          selected ? "text-background" : "text-muted-foreground",
+          selected ? "text-primary" : "text-muted-foreground",
         )}
       >
         {count}
@@ -706,43 +707,12 @@ function FilterChip({
 }
 
 function KindPill({ service }: { service: boolean }) {
-  const { colorScheme } = useColorScheme()
-  const palette = GREEN_TILL_THEME[colorScheme]
-  const fg = service ? palette.lilacForeground : palette.skyForeground
   return (
-    <View
-      style={{
-        alignItems: "center",
-        backgroundColor: service ? palette.lilac : palette.sky,
-        borderRadius: 999,
-        flexDirection: "row",
-        gap: 4,
-        minHeight: 26,
-        paddingVertical: 2,
-        justifyContent: "center",
-        marginTop: 3,
-        paddingHorizontal: 8,
-      }}
-    >
-      <Icon
-        className="size-[11px]"
-        color={fg}
-        name={service ? "Wrench" : "Package"}
-      />
-      <NativeText
-        maxFontSizeMultiplier={1.4}
-        style={{
-          color: fg,
-          fontSize: 16,
-          fontWeight: "700",
-          includeFontPadding: false,
-          lineHeight: 22,
-          textAlignVertical: "center",
-        }}
-      >
-        {service ? "Service" : "Goods"}
-      </NativeText>
-    </View>
+    <StatusPill
+      icon={service ? "Wrench" : "Package"}
+      label={service ? "Service" : "Goods"}
+      tone="muted"
+    />
   )
 }
 
@@ -782,7 +752,7 @@ function AboutRow({
         />
       </View>
       <View className="min-w-0 flex-1">
-        <Text className="text-sm font-bold text-foreground">{title}</Text>
+        <Text className="text-base font-semibold text-foreground">{title}</Text>
         <Text className="text-xs text-muted-foreground">{sub}</Text>
       </View>
     </View>
@@ -853,37 +823,35 @@ function CatalogItemOverviewSkeleton({ onBack }: { onBack: () => void }) {
               ),
             )}
           </View>
-          <View className={priceCard}>
-            <View className="overflow-hidden rounded-[20px]">
-              {largeText ? null : (
-                <View className={priceHeader}>
-                  <TableHead className="flex-1">Option</TableHead>
-                  <View className={cn("items-end", stockColumn)}>
-                    <Skeleton height={9} width={42} />
-                  </View>
-                  <TableHead className={cn(priceColumn, "text-right")}>
-                    Price
-                  </TableHead>
+          <View className={priceTable}>
+            {largeText ? null : (
+              <View className={priceHeader}>
+                <TableHead className="flex-1">Option</TableHead>
+                <View className={cn("items-end", stockColumn)}>
+                  <Skeleton height={9} width={42} />
                 </View>
-              )}
-              <View className={priceRowClassName(largeText)}>
-                <View className={cn("min-w-0 gap-2", !largeText && "flex-1")}>
-                  <Skeleton height={10} width="42%" />
-                  <Skeleton height={10} width="65%" />
-                </View>
-                {largeText ? (
-                  <View className="flex-row items-center justify-between gap-3">
-                    {priceValues}
-                  </View>
-                ) : (
-                  priceValues
-                )}
+                <TableHead className={cn(priceColumn, "text-right")}>
+                  Price
+                </TableHead>
               </View>
+            )}
+            <View className={priceRowClassName(largeText)}>
+              <View className={cn("min-w-0 gap-2", !largeText && "flex-1")}>
+                <Skeleton height={10} width="42%" />
+                <Skeleton height={10} width="65%" />
+              </View>
+              {largeText ? (
+                <View className="flex-row items-center justify-between gap-3">
+                  {priceValues}
+                </View>
+              ) : (
+                priceValues
+              )}
             </View>
           </View>
           <View>
             <SectionHeader title="About" />
-            <View className={aboutCard}>
+            <View>
               <View className={aboutRow}>
                 <Skeleton height={36} radius={11} width={36} />
                 <View className="h-[42px] min-w-0 flex-1 justify-center gap-2">

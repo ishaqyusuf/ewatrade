@@ -155,8 +155,8 @@ export function CatalogItemStorefrontCard({
   return (
     <View testID="catalog-item-online-store">
       <SectionHeader title="Online store" />
-      <View className="overflow-hidden rounded-[20px] bg-card shadow-sm">
-        <View className="px-3.5">
+      <View className="border-t border-border">
+        <View>
           <ToggleRow
             disabled={disabled || !listed}
             onValueChange={(next) =>
@@ -173,8 +173,8 @@ export function CatalogItemStorefrontCard({
             value={listed && !(values?.hiddenOnStorefront ?? false)}
           />
         </View>
-        <View className="h-px bg-border mx-3.5" />
-        <View className="px-3.5">
+        <View className="h-px bg-border" />
+        <View>
           <ToggleRow
             disabled={busy || !offerings.length || item.status !== "active"}
             onValueChange={(next) => void setListed(next)}
@@ -187,8 +187,8 @@ export function CatalogItemStorefrontCard({
             value={listed}
           />
         </View>
-        <View className="h-px bg-border mx-3.5" />
-        <View className="px-3.5">
+        <View className="h-px bg-border" />
+        <View>
           <ToggleRow
             disabled={disabled}
             onValueChange={(next) =>
@@ -201,8 +201,8 @@ export function CatalogItemStorefrontCard({
             value={values?.unavailable ?? false}
           />
         </View>
-        <View className="h-px bg-border mx-3.5" />
-        <View className="px-3.5">
+        <View className="h-px bg-border" />
+        <View>
           <ToggleRow
             disabled={disabled || !values?.unavailable}
             onValueChange={(next) => void savePolicy({ allowBookAhead: next })}
@@ -217,8 +217,8 @@ export function CatalogItemStorefrontCard({
         </View>
         {product ? (
           <>
-            <View className="h-px bg-border mx-3.5" />
-            <View className="px-3.5" testID="catalog-item-business-page">
+            <View className="h-px bg-border" />
+            <View testID="catalog-item-business-page">
               <ToggleRow
                 disabled={disabled}
                 onValueChange={(next) =>
@@ -239,7 +239,7 @@ export function CatalogItemStorefrontCard({
           <Pressable
             accessibilityLabel={`Low stock alert at ${level ?? "not set"}`}
             accessibilityRole="button"
-            className="relative min-h-[56px] flex-row items-center gap-3 px-3.5 py-3"
+            className="relative min-h-[56px] flex-row items-center gap-3 py-3"
             haptic
             onPress={() =>
               router.push({

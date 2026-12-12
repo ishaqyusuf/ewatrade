@@ -16,7 +16,9 @@ export function StockSection({
 }: StockSectionProps) {
   return (
     <View className="gap-3">
-      <Text className="text-base font-extrabold text-foreground">{title}</Text>
+      <Text className="text-lg font-bold tracking-tight text-foreground">
+        {title}
+      </Text>
       {description ? (
         <Text className="text-sm text-muted-foreground [-rn-line-height:22]">
           {description}
@@ -66,7 +68,7 @@ export function StockRow({ quantityLabel, ...props }: StockRowProps) {
       accessibilityRole="radio"
       accessibilityLabel={`${props.title}, ${props.subtitle}, ${quantityLabel}`}
       accessibilityState={{ checked: props.selected, disabled: props.disabled }}
-      className="border-border"
+      className="min-h-[63px] py-[11px]"
       stockTone="muted"
       stockLabel={quantityLabel}
     />

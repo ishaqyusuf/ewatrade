@@ -48,7 +48,7 @@ export function StartingBalanceField({
               className={
                 selected
                   ? "min-h-11 justify-center rounded-xl border-[1.5px] border-primary bg-accent px-3.5"
-                  : "min-h-11 justify-center rounded-xl border-[1.5px] border-transparent bg-card px-3.5 shadow-sm"
+                  : "min-h-11 justify-center rounded-xl border-[1.5px] border-transparent bg-muted px-3.5"
               }
               disabled={disabled}
               haptic

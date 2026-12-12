@@ -279,10 +279,7 @@ export function ClassicProductChoices({
         Sizes or grades customers pick. Each one has its own price.
       </Text>
       {optionGroups.map((group, index) => (
-        <View
-          key={group.id}
-          className="gap-2 rounded-[20px] bg-card p-3.5 shadow-sm"
-        >
+        <View key={group.id} className="gap-2 border-t border-border pt-4">
           <View className="flex-row items-center justify-between gap-2">
             <Text className="min-w-0 flex-1 text-xs font-bold text-muted-foreground">
               {group.name || `Option ${index + 1}`}
@@ -346,7 +343,7 @@ export function ClassicProductChoices({
               {`${enabledCount} on`}
             </Text>
           </View>
-          <View className="rounded-[20px] bg-card px-3.5 shadow-sm">
+          <View className="border-t border-border">
             {combinations.map((combination, index) => {
               const entry = draft(combination.key)
               return (
@@ -432,7 +429,7 @@ export function ClassicProductChoices({
       ) : optionGroups.length > 1 ? (
         <Pressable
           accessibilityRole="button"
-          className="min-h-[58px] flex-row items-center gap-3 rounded-[20px] bg-card px-3.5 py-3 shadow-sm active:opacity-80"
+          className="min-h-[58px] flex-row items-center gap-3 border-b border-border py-3 active:opacity-80"
           haptic
           onPress={onOpenPricing}
           transition

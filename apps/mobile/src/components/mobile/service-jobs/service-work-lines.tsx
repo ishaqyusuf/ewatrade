@@ -81,10 +81,7 @@ export function ServiceWorkLines({
         ) : null}
         <View className="gap-2">
           {lines.map((line) => (
-            <View
-              key={line.id}
-              className="gap-3 rounded-[20px] bg-card p-3.5 shadow-sm"
-            >
+            <View key={line.id} className="gap-3 border-t border-border pt-4">
               <View className="flex-row flex-wrap items-start justify-between gap-3">
                 <View className="min-w-0 flex-1 gap-1">
                   <Text className={`${ink} font-bold`}>

@@ -135,7 +135,7 @@ export function StockIntakeFields({ model }: { model: StockIntakeModel }) {
             : "Select a balance before entering its quantity."
         }
       >
-        <View className="gap-2 rounded-[20px] bg-card p-4 shadow-sm">
+        <View className="gap-2 py-2">
           <ExactQuantityStepper
             label={
               draft.mode === "count"
