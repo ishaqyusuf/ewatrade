@@ -1,5 +1,31 @@
 # Catalog design review · 12 December 2026
 
+## Refined 01 · Shopfront v3
+
+The owner favored 01 and requested another design pass. Review
+[Shopfront v3](https://workshop.localhost/ewatrade/storefront/template-library/directions/catalog-v4-design-01?rev=4128ca3d-9852-4d22-bfbe-9890515b0db5&screen=index.html)
+or [compare all three in Catalog v5](https://workshop.localhost/ewatrade/storefront/template-library/directions/catalog-v4?rev=395363b3-c7f7-44f5-8a46-234a38271b02&screen=screen.html).
+02 and 03 retain their earlier designs. Approval of 01 v3 for implementation
+remains open. No selection, runtime, merchant or deployment change.
+
+Codex took over after the Opus 5.5 high-effort run stopped before writing
+because its subscription was unavailable. Workshop source is under
+`work/ewatrade/storefront/template-library/catalog-atelier/shopfront-refinement`.
+The cover retains the room photograph with a shorter crop, swipe navigation
+and clearer text contrast. The product sheet calculates the selected quantity
+and price. A persistent bag shows the running subtotal. Single-product shops
+can add directly from the cover. Shops without photos use a price list.
+
+Chromium checked 13 local sample states at 320px with no page overflow or
+broken images. Verified the saved desktop and 390 × 844 previews. The first
+two prices end at 762px in the phone view. Two bowls and one linen set
+totalled ₦69,000. Additional checks covered simulated swipe events, filters,
+search, removal, keyboard dismissal, mock requests, theme and size controls,
+reset, switching designs and the archived three-way comparison. No real
+checkout, messaging, account or provider actions were exercised.
+
+## Earlier comparison · Catalog v4
+
 Start the seven-template refresh with Catalog. The owner wants an international
 visual standard with realistic merchandise and local details where appropriate.
 Forma is a fictional Lagos homeware shop. All three designs use the same naira
