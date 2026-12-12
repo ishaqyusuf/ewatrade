@@ -52,6 +52,10 @@ export function DashboardHeader({ commandPaths, ctx, navItems, user }: Props) {
       </h1>
       <DashboardCommandSearch commandPaths={commandPaths} navItems={navItems} />
       <div className="flex shrink-0 items-center gap-1 md:gap-1.5">
+        <div
+          id="phone-page-actions"
+          className="flex items-center gap-1 sm:hidden empty:hidden"
+        />
         <button
           type="button"
           aria-label="Toggle light or dark theme"
@@ -77,7 +81,8 @@ export function DashboardHeader({ commandPaths, ctx, navItems, user }: Props) {
             viewerMembershipId={ctx.membership.id}
           />
         ) : null}
-        <div className="md:hidden">
+        {/* The mobile menu also contains account actions on compact phones. */}
+        <div className="max-[360px]:hidden md:hidden">
           <UserMenu
             placement="header"
             roleLabel={roleLabel}

@@ -338,10 +338,11 @@ export const tenantRouter = createTRPCRouter({
       })
     }
 
-    return getWorkspaceFeatureAvailability(ctx.db, {
+    const features = await getWorkspaceFeatureAvailability(ctx.db, {
       storeId: store.id,
       tenantId: ctx.tenantContext.tenant.id,
     })
+    return { ...features, timezone: ctx.tenantContext.tenant.timezone }
   }),
 
   stores: protectedProcedure.query(async ({ ctx }) => {

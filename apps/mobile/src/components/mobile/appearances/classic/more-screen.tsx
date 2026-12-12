@@ -30,8 +30,6 @@ export function ClassicMoreFrame({ children, onScroll }: MoreFrameProps) {
     <VariableContextProvider
       value={{
         "--more-safe-top": insets.top,
-        "--more-list-top": insets.top + 20,
-        "--more-list-bottom": Math.max(insets.bottom + 116, 152),
       }}
     >
       <View className="flex-1 bg-background">
@@ -43,8 +41,12 @@ export function ClassicMoreFrame({ children, onScroll }: MoreFrameProps) {
         <ScrollView
           {...edgeFeedback}
           className="flex-1"
-          contentContainerClassName="gap-3 pt-[var(--more-list-top)] pb-[var(--more-list-bottom)]"
-          contentContainerStyle={{ paddingHorizontal: gutter }}
+          contentContainerStyle={{
+            gap: 12,
+            paddingTop: insets.top + 20,
+            paddingBottom: Math.max(insets.bottom + 116, 152),
+            paddingHorizontal: gutter,
+          }}
           onScroll={withFloatingScroll(onScroll)}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}

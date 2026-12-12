@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test"
-import * as actualUi from "@ewatrade/ui"
-import * as actualIcons from "@hugeicons/core-free-icons"
 import {
   canvasManifest,
   defaultComposition,
 } from "@ewatrade/storefront-templates"
+import * as actualUi from "@ewatrade/ui"
 import { minorToMajorInput } from "@ewatrade/utils/currency"
+import * as actualIcons from "@hugeicons/core-free-icons"
 import { DOMImplementation } from "@xmldom/xmldom"
 import dynamic from "next/dist/shared/lib/app-dynamic"
 import * as nuqs from "nuqs"
@@ -28,6 +28,11 @@ const document = new DOMImplementation().createDocument(
   null,
 )
 const window = {
+  matchMedia: () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }),
   document,
   HTMLIFrameElement: class {},
   HTMLElement: document.documentElement.constructor,

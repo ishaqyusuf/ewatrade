@@ -74,6 +74,5 @@ export function OverviewFab({
       },
     })
   if (actions.length === 0) return null
-  // Listed top-down: the first action sits furthest from the button.
-  return <PageFabMenu label="Add" actions={actions.reverse()} />
+  return <PageFabMenu label="Add" actions={actions} />
 }

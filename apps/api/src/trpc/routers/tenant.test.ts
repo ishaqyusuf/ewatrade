@@ -232,3 +232,34 @@ test("declared teen Account can resolve its Store context", async () => {
   expect(result.tenant.id).toBe("teen-business")
   expect(result.activeStore?.id).toBe("store-1")
 })
+
+test("feature discovery returns the admitted business time zone in one scoped read", async () => {
+  const queries: unknown[][] = []
+  const caller = createCallerFactory(tenantRouter)({
+    db: {
+      $queryRaw: async (sql: { values: unknown[] }) => {
+        queries.push(sql.values)
+        return [{ hasProductItems: true, hasOrders: true }]
+      },
+    },
+    tenantContext: {
+      tenant: {
+        id: "tenant-west",
+        slug: "shop-west",
+        timezone: "America/Los_Angeles",
+      },
+      membership: { role: "OWNER", id: "member", tenantId: "tenant-west" },
+      activeStore: { id: "store-west" },
+    },
+    requestHeaders: new Headers(),
+    session: { session: { id: "session" }, user: { id: "owner" } },
+  } as never)
+  expect(await caller.featureAvailability()).toMatchObject({
+    timezone: "America/Los_Angeles",
+    storeId: "store-west",
+    hasOrders: true,
+  })
+  expect(queries).toHaveLength(1)
+  expect(queries[0]).toContain("store-west")
+  expect(queries[0]).toContain("tenant-west")
+})

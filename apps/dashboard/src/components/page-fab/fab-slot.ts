@@ -4,8 +4,7 @@ import { useEffect, useSyncExternalStore } from "react"
 
 /**
  * Page FABs and the shell's assistant launcher share the small-screen
- * bottom-right corner. A page FAB takes the corner; the launcher either
- * stacks above it or, for a menu that already offers chat, steps aside.
+ * header. A menu that offers chat replaces the dedicated launcher.
  */
 export type PageFabSlotMode = "stack" | "replace"
 
