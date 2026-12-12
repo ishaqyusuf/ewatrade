@@ -87,8 +87,8 @@ function VirtualRowInner<TData>({
       className={cn(
         "group absolute left-0 top-0 flex w-full min-w-full items-center border-0",
         onRowOpen && "cursor-pointer",
-        isSelected && "bg-muted/60",
-        "hover:bg-muted/40",
+        isSelected && "bg-accent/60",
+        "hover:bg-[var(--hover)]",
         isExporting && "opacity-60",
         className,
       )}

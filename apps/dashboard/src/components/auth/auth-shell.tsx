@@ -3,8 +3,7 @@ import type { ReactNode } from "react"
 
 /**
  * The one public shell for pages outside the dashboard frame (sign in,
- * password recovery, staff invitations, access notices). Midnight Paper:
- * canvas background, logo top left, one card with the page's only <h1>.
+ * password recovery, staff invitations, access notices). Lagoon artwork stays outside the form.
  */
 export function AuthShell({
   title,
@@ -21,27 +20,21 @@ export function AuthShell({
   footer?: ReactNode
   /** "wide" (32rem) fits a record review such as an assistant draft. */
   width?: "narrow" | "wide"
-  /** No card surface: for content that brings its own card. */
+  /** Let content with its own surface control the inset. */
   plain?: boolean
   children?: ReactNode
 }) {
   return (
-    <div className="flex min-h-svh flex-col bg-[var(--canvas)] text-foreground">
-      <header className="flex h-16 shrink-0 items-center px-4 md:px-6">
+    <div className="access-screen flex min-h-svh flex-col bg-background text-foreground">
+      <header className="flex h-20 shrink-0 items-center px-5 md:px-10">
         <PublicBrand href={brandHref} />
       </header>
-      <main className="flex flex-1 justify-center px-4 pb-12 pt-4 sm:items-center sm:pb-24 sm:pt-0">
+      <main className="flex flex-1 justify-center px-5 pb-12 pt-6 sm:items-center sm:pb-24 sm:pt-0">
         <div
           className={`w-full ${width === "wide" ? "max-w-[32rem]" : "max-w-[26rem]"}`}
         >
-          <section
-            className={
-              plain
-                ? ""
-                : "rounded-[var(--ui-radius-surface)] border border-border bg-card p-6 sm:p-8"
-            }
-          >
-            <h1 className="text-[1.75rem] leading-tight">{title}</h1>
+          <section className={plain ? "" : "sm:px-3"}>
+            <h1 className="text-[2rem] leading-tight">{title}</h1>
             {description ? (
               <div className="mt-2 text-muted-foreground">{description}</div>
             ) : null}
@@ -90,7 +83,7 @@ export function PublicBrand({
   )
 }
 
-/** Inline text link in the Midnight Paper link colour. */
+/** Inline text link in the dashboard link colour. */
 export function AuthLink({
   href,
   children,

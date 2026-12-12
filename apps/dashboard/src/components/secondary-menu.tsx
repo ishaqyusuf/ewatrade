@@ -1,7 +1,7 @@
 "use client"
 
+import { IntentLink } from "@/components/dashboard/intent-link"
 import { cn } from "@/utils"
-import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef } from "react"
 
@@ -44,18 +44,17 @@ export function SecondaryMenu({
           const active = pathname === item.path
           return (
             <li key={item.path} className="shrink-0">
-              <Link
+              <IntentLink
                 href={item.path}
-                prefetch
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative inline-flex min-h-11 items-center text-sm text-muted-foreground transition-colors hover:text-foreground",
                   active &&
-                    "font-medium text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-foreground",
+                    "font-semibold text-primary after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary",
                 )}
               >
                 {item.label}
-              </Link>
+              </IntentLink>
             </li>
           )
         })}

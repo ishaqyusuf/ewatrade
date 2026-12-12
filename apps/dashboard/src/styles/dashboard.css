@@ -1,17 +1,9 @@
-/*
- * Midnight Paper (ADR-0060, Workshop dashboard/side-nav v2 direction 01,
- * revision 8f7b030a). Wash canvas, white cards, ink text, ink primary button,
- * indigo accent for links, focus and the active nav row. Contrast numbers are
- * in the ADR; --input is the 3:1 control border.
- *
- * --text-* override Tailwind's type scale for the dashboard only (14px is the
- * smallest size). --ui-* feed control, badge, table, menu and sheet sizes in
- * packages/ui, which fall back to their old sizes in other apps.
- */
+/* Lagoon 01. Tokens are local to the dashboard document, including portals.
+   Tenant storefront themes and physical print output own their own palettes. */
 .ewatrade-dashboard {
-  --font-sans: var(--font-inter);
-  --font-display: var(--font-cal-sans);
-  --font-serif: var(--font-inter);
+  --font-sans: var(--font-dm-sans);
+  --font-display: var(--font-dm-sans);
+  --font-serif: var(--font-dm-sans);
 
   --text-xs: 0.875rem;
   --text-xs--line-height: 1.45;
@@ -22,7 +14,7 @@
   --text-lg: 1.125rem;
   --text-lg--line-height: 1.45;
 
-  --ui-control-h: 2.75rem;
+  --ui-control-h: 2.625rem;
   --ui-control-h-sm: 2.25rem;
   --ui-control-h-xs: 2rem;
   --ui-control-h-lg: 3rem;
@@ -33,13 +25,13 @@
   --ui-control-fill: var(--background);
   --ui-field-border: var(--input);
   --ui-chip-fill: var(--muted);
-  /* ⌘K group headings (Commands, Pages): Inter at the smallest size. */
+  /* ⌘K group headings (Commands, Pages): DM Sans at the smallest size. */
   --ui-group-heading-font: var(--font-sans);
   --ui-group-heading-size: var(--text-xs);
   /* Calendar weekday and week-number labels. */
   --ui-calendar-label-size: var(--text-xs);
   --ui-radius-control: 10px;
-  --ui-radius-surface: 14px;
+  --ui-radius-surface: 12px;
   --ui-radius-item: 8px;
   --ui-badge-h: 1.75rem;
   --ui-badge-px: 0.625rem;
@@ -50,59 +42,59 @@
 
   /* Shell sizes. --sidebar-width is set on the shell from the pin state. */
   --rail-width: 70px;
-  --sidebar-open-width: 256px;
-  --header-height: 64px;
+  --sidebar-open-width: 236px;
+  --header-height: 72px;
 
-  --canvas: #f5f6f8;
-  --background: #ffffff;
-  --foreground: #151b28;
-  --card: #ffffff;
-  --card-foreground: #151b28;
-  --popover: #ffffff;
-  --popover-foreground: #151b28;
-  --primary: #151b28;
-  --primary-foreground: #ffffff;
-  --secondary: #eef0f3;
-  --secondary-foreground: #151b28;
-  --muted: #eef0f3;
-  --muted-foreground: #545c69;
-  --accent: #eef0f3;
-  --accent-foreground: #151b28;
-  --destructive: #b3261e;
-  --destructive-foreground: #ffffff;
-  --border: #dfe3e8;
-  --input: #8a919d;
-  --ring: #2747b4;
-  --link: #2747b4;
-  --hover: #151b280b;
+  --canvas: #fffefa;
+  --background: #fffefa;
+  --foreground: #151b3a;
+  --card: #fffefa;
+  --card-foreground: #151b3a;
+  --popover: #fffefa;
+  --popover-foreground: #151b3a;
+  --primary: #3448d7;
+  --primary-foreground: #fffefa;
+  --secondary: #f4f5fb;
+  --secondary-foreground: #151b3a;
+  --muted: #f4f5fb;
+  --muted-foreground: #606780;
+  --accent: #e2e6ff;
+  --accent-foreground: #151b3a;
+  --destructive: #b23826;
+  --destructive-foreground: #fffefa;
+  --border: #e3e4ec;
+  --input: #868ca1;
+  --ring: #3045cd;
+  --link: #3045cd;
+  --hover: #f1f3fc;
   /* Solid status pairs: bg-{tone}, text-{tone}-foreground, border-{tone}-border. */
   --success: #e7f4ec;
-  --success-foreground: #166a3d;
+  --success-foreground: #147254;
   --success-border: #bfe0cb;
   --warning: #fdf1de;
-  --warning-foreground: #8a4600;
+  --warning-foreground: #995410;
   --warning-border: #f1d4a6;
-  --info: #eef1fb;
-  --info-foreground: #2747b4;
+  --info: #f1f3fc;
+  --info-foreground: #3045cd;
   --info-border: #c9d3f3;
   --danger: #fcebea;
-  --danger-foreground: #b3261e;
+  --danger-foreground: #b23826;
   --danger-border: #f2c4c0;
-  --neutral: #eef0f3;
-  --neutral-foreground: #454d5a;
+  --neutral: #f1f3fc;
+  --neutral-foreground: #606780;
   --highlight: #f1edfc;
   --highlight-foreground: #5b3cb0;
   --highlight-border: #d8cdf5;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #3d4553;
-  --sidebar-primary: #2747b4;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eef1fb;
-  --sidebar-accent-foreground: #2747b4;
-  --sidebar-border: #dfe3e8;
-  --sidebar-ring: #2747b4;
-  --avatar: #e4e8f2;
-  --avatar-foreground: #1d2a4d;
+  --sidebar: #f4f5fb;
+  --sidebar-foreground: #3b4262;
+  --sidebar-primary: #3045cd;
+  --sidebar-primary-foreground: #fffefa;
+  --sidebar-accent: #e2e6ff;
+  --sidebar-accent-foreground: #3045cd;
+  --sidebar-border: #e3e4ec;
+  --sidebar-ring: #3045cd;
+  --avatar: #e2e6ff;
+  --avatar-foreground: #151b3a;
   --badge-dot: #d4351c;
   /* Report charts. Checked with the dataviz palette validator on this surface:
      Products/Services pass the categorical checks; steps pass the ordinal ones. */
@@ -115,55 +107,55 @@
 }
 
 .ewatrade-dashboard.dark {
-  --canvas: #10141c;
-  --background: #181d27;
-  --foreground: #eff1f5;
-  --card: #181d27;
-  --card-foreground: #eff1f5;
-  --popover: #1c2230;
-  --popover-foreground: #eff1f5;
-  --primary: #eff1f5;
-  --primary-foreground: #10141c;
-  --secondary: #242a35;
-  --secondary-foreground: #eff1f5;
-  --muted: #242a35;
-  --muted-foreground: #b0b8c7;
-  --accent: #242a35;
-  --accent-foreground: #eff1f5;
-  --destructive: #ffaba3;
-  --destructive-foreground: #10141c;
-  --border: #2d3340;
-  --input: #6e7787;
-  --ring: #a7bbff;
-  --link: #a7bbff;
-  --hover: #ffffff10;
+  --canvas: #12152c;
+  --background: #12152c;
+  --foreground: #f8f6ff;
+  --card: #12152c;
+  --card-foreground: #f8f6ff;
+  --popover: #12152c;
+  --popover-foreground: #f8f6ff;
+  --primary: #afbaff;
+  --primary-foreground: #12152c;
+  --secondary: #191e39;
+  --secondary-foreground: #f8f6ff;
+  --muted: #191e39;
+  --muted-foreground: #afb7d3;
+  --accent: #303963;
+  --accent-foreground: #f8f6ff;
+  --destructive: #ff9d8d;
+  --destructive-foreground: #12152c;
+  --border: #343957;
+  --input: #727b9d;
+  --ring: #afbaff;
+  --link: #afbaff;
+  --hover: #222849;
   --success: #16291f;
-  --success-foreground: #7fdca8;
+  --success-foreground: #7cdeae;
   --success-border: #2a4d39;
   --warning: #2c2213;
-  --warning-foreground: #f5c26b;
+  --warning-foreground: #ffc27c;
   --warning-border: #574320;
-  --info: #1e2640;
-  --info-foreground: #b8c7ff;
+  --info: #222849;
+  --info-foreground: #afbaff;
   --info-border: #33406b;
   --danger: #321b1b;
-  --danger-foreground: #ffaba3;
+  --danger-foreground: #ff9d8d;
   --danger-border: #5c2f2f;
-  --neutral: #242a35;
-  --neutral-foreground: #c3cad6;
+  --neutral: #222849;
+  --neutral-foreground: #afb7d3;
   --highlight: #261f3d;
   --highlight-foreground: #d4c2ff;
   --highlight-border: #463a6b;
-  --sidebar: #141923;
-  --sidebar-foreground: #c3cad6;
-  --sidebar-primary: #c4d1ff;
-  --sidebar-primary-foreground: #10141c;
-  --sidebar-accent: #232b3d;
-  --sidebar-accent-foreground: #c4d1ff;
-  --sidebar-border: #2d3340;
-  --sidebar-ring: #a7bbff;
-  --avatar: #2b3446;
-  --avatar-foreground: #e3e8f5;
+  --sidebar: #191e39;
+  --sidebar-foreground: #dbe0fc;
+  --sidebar-primary: #afbaff;
+  --sidebar-primary-foreground: #12152c;
+  --sidebar-accent: #303963;
+  --sidebar-accent-foreground: #afbaff;
+  --sidebar-border: #343957;
+  --sidebar-ring: #afbaff;
+  --avatar: #303963;
+  --avatar-foreground: #f8f6ff;
   --badge-dot: #ff8a80;
   --report-product: #00a370;
   --report-service: #3987e5;
@@ -177,11 +169,12 @@
   background: var(--canvas);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
-  font-size: var(--text-base);
-  line-height: var(--text-base--line-height);
+  font-size: var(--text-sm);
+  font-weight: 490;
+  letter-spacing: -0.012em;
+  line-height: 1.45;
 }
 
-/* Titles use Cal Sans, as on the marketing site. Amounts stay Inter. */
 .ewatrade-dashboard h1,
 .ewatrade-dashboard h2,
 .ewatrade-dashboard [data-slot="card-title"],
@@ -189,10 +182,8 @@
 .ewatrade-dashboard [data-slot="dialog-title"],
 .ewatrade-dashboard [data-slot="alert-dialog-title"] {
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  font-weight: 600;
-  letter-spacing: -0.005em;
-  /* Cal Sans sets a narrow word space. */
-  word-spacing: 0.08em;
+  font-weight: 710;
+  letter-spacing: -0.032em;
 }
 
 /* One clear keyboard focus ring everywhere (beats outline-none utilities). */
@@ -231,7 +222,7 @@
   display: none;
 }
 
-/* Catalog follows the dashboard theme (Midnight Paper); no own accent since 14 Nov 2026. */
+/* Catalog sheets share the page surface, including when portalled. */
 .ewatrade-dashboard .catalog-theme {
   color: var(--foreground);
 }
@@ -405,5 +396,53 @@
     translate: none;
     transform: none;
     padding: 20px 16px;
+  }
+}
+
+/* Preserve virtual row measurements. Only the column rules and hover ink
+   change, including the frozen columns on horizontally scrolled lists. */
+.directory-ledger :is(thead, tbody, th, td) {
+  border-inline: 0;
+}
+.directory-ledger :is(thead, tbody) {
+  border-top: 0;
+}
+.directory-ledger th {
+  font-size: var(--text-xs);
+  font-weight: 570;
+}
+.directory-ledger tbody:not(.block) td {
+  padding-block: 0.875rem;
+}
+.directory-ledger tr:hover {
+  background-color: var(--hover);
+}
+
+.ewatrade-dashboard [data-slot="button"] {
+  font-weight: 620;
+  letter-spacing: -0.012em;
+}
+.ewatrade-dashboard :is([data-slot="sheet-title"], [data-slot="dialog-title"]) {
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+/* The art is decorative. Short viewports keep the form and scroll naturally. */
+@media (width >= 64rem) {
+  .access-screen {
+    position: relative;
+    padding-right: 44%;
+  }
+  .access-screen::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 56%;
+    background: var(--sidebar) url("./horizon-day.webp") 55% bottom / auto 66%
+      no-repeat;
+    mask-image: linear-gradient(transparent 32%, #000 63%);
+    pointer-events: none;
+  }
+  .dark .access-screen::after {
+    background-image: url("./horizon-night.webp");
   }
 }

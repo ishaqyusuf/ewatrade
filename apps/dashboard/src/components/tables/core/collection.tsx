@@ -93,7 +93,12 @@ export function DirectoryCollection({
       {children}
     </ul>
   ) : (
-    <ItemGroup aria-label={`${label} list`}>{children}</ItemGroup>
+    <ItemGroup
+      className="gap-0 divide-y divide-border"
+      aria-label={`${label} list`}
+    >
+      {children}
+    </ItemGroup>
   )
 }
 
@@ -210,13 +215,19 @@ export function DirectoryRecord<TData>({
     )
 
   return (
-    <Item render={<li />} variant="outline" data-state={selected}>
+    <Item
+      render={<li />}
+      className="rounded-none border-0 px-0 data-[state=selected]:bg-accent"
+      data-state={selected}
+    >
       <ItemMedia>{checkbox}</ItemMedia>
       {media ? <ItemMedia>{media}</ItemMedia> : null}
       <ItemContent className="min-w-0 basis-48">
         <ItemTitle className="max-w-full break-words">{heading}</ItemTitle>
         {description ? (
-          <ItemDescription className="break-all">{description}</ItemDescription>
+          <ItemDescription className="break-words">
+            {description}
+          </ItemDescription>
         ) : null}
         {badgeRow}
       </ItemContent>

@@ -1,5 +1,6 @@
 "use client"
 
+import { IntentLink } from "@/components/dashboard/intent-link"
 import type { DashboardNavItem } from "@/lib/navigation"
 import { cn } from "@/utils"
 import {
@@ -19,7 +20,6 @@ import {
   WhatsappIcon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 const GROUPS = ["Business", "Selling", "Customers", "Team", "Pharmacy"] as const
@@ -64,14 +64,14 @@ export function SettingsNavigation({ items }: { items: DashboardNavItem[] }) {
               <h2 className="px-1 text-sm font-semibold text-muted-foreground">
                 {group}
               </h2>
-              <ul className="divide-y divide-border overflow-hidden rounded-[10px] border border-border bg-card">
+              <ul className="divide-y divide-border border-y border-border">
                 {items
                   .filter((item) => item.href !== "/settings")
                   .map((item) => (
                     <li key={item.href}>
-                      <Link
+                      <IntentLink
                         href={item.href}
-                        className="flex min-h-14 items-center gap-3 px-4 py-3 active:bg-[var(--hover)]"
+                        className="flex min-h-14 items-center gap-3 px-1 py-3 active:bg-[var(--hover)]"
                       >
                         <HugeiconsIcon
                           icon={ICONS[item.href] ?? Settings02Icon}
@@ -84,7 +84,7 @@ export function SettingsNavigation({ items }: { items: DashboardNavItem[] }) {
                           icon={ArrowRight01Icon}
                           className="size-4 shrink-0 text-muted-foreground"
                         />
-                      </Link>
+                      </IntentLink>
                     </li>
                   ))}
               </ul>
@@ -92,13 +92,13 @@ export function SettingsNavigation({ items }: { items: DashboardNavItem[] }) {
           ))}
         </nav>
       ) : (
-        <Link
+        <IntentLink
           href="/settings"
           className="-ml-2 inline-flex min-h-11 items-center gap-1.5 self-start justify-self-start rounded-md px-2 font-medium text-muted-foreground hover:text-foreground md:hidden"
         >
           <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4" />
           All settings
-        </Link>
+        </IntentLink>
       )}
       <nav
         aria-label="Settings"
@@ -112,14 +112,13 @@ export function SettingsNavigation({ items }: { items: DashboardNavItem[] }) {
             {items.map((item) => {
               const active = pathname === item.href
               return (
-                <Link
+                <IntentLink
                   key={item.href}
                   href={item.href}
-                  prefetch
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex min-h-11 items-center gap-2.5 rounded-md px-2.5 text-muted-foreground transition-colors hover:bg-[var(--hover)] hover:text-foreground",
-                    active && "bg-accent font-semibold text-foreground",
+                    active && "bg-accent font-semibold text-primary",
                   )}
                 >
                   <HugeiconsIcon
@@ -127,7 +126,7 @@ export function SettingsNavigation({ items }: { items: DashboardNavItem[] }) {
                     className="size-4 shrink-0"
                   />
                   <span className="min-w-0">{item.label}</span>
-                </Link>
+                </IntentLink>
               )
             })}
           </div>

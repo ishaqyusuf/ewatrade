@@ -79,7 +79,7 @@ export const ACTIONS_FULL_WIDTH_HEADER_CLASS =
   "group/header relative flex h-full items-center justify-center border-t border-border bg-background px-4"
 
 export const ACTIONS_STICKY_HEADER_CLASS =
-  "group/header relative flex h-full items-center justify-center border-l border-t border-border bg-background px-4 md:sticky md:right-0"
+  "group/header relative flex h-full items-center justify-center border-l border-t border-border bg-background px-2 md:sticky md:right-0"
 
 export const ACTIONS_FULL_WIDTH_CELL_CLASS =
   "bg-background group-hover:bg-muted/50"

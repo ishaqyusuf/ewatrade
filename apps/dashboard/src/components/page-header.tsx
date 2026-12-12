@@ -18,7 +18,7 @@ export function PageHeader({
   title: string
 }) {
   return (
-    <header className="grid min-w-0 gap-4">
+    <header className="grid min-w-0 gap-5">
       <div className="empty:hidden">
         <PageTitleHeading
           title={title}
@@ -29,7 +29,7 @@ export function PageHeader({
           }
         />
         {description ? (
-          <p className="mt-1 text-sm text-muted-foreground first:mt-0">
+          <p className="mt-1 max-w-prose text-sm leading-relaxed text-muted-foreground first:mt-0">
             {description}
           </p>
         ) : null}

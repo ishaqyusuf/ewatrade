@@ -28,8 +28,9 @@ export function useTableSettings({
     normalizeTableSettings(initialSettings, columnIds, fixedColumnIds),
   )
   const [persistenceError, setPersistenceError] = useState<string | null>(null)
-  const mounted = useRef(false)
-  const [retry, setRetry] = useState(0)
+  // Effect replay, server hydration and business switches are reads. Only a
+  // column control can schedule a scoped settings write.
+  const edited = useRef(false)
   const idsKey = JSON.stringify(columnIds)
   const fixedKey = JSON.stringify(fixedColumnIds)
   const scope = initialSettings?.scope
@@ -39,7 +40,7 @@ export function useTableSettings({
   useEffect(() => {
     if (previousOwner.current !== owner) {
       previousOwner.current = owner
-      mounted.current = false
+      edited.current = false
       setSettings(
         normalizeTableSettings(
           initialSettings,
@@ -52,11 +53,7 @@ export function useTableSettings({
   }, [owner, initialSettings, idsKey, fixedKey])
 
   useEffect(() => {
-    if (!mounted.current && retry === 0) {
-      mounted.current = true
-      return
-    }
-    if (!scope) return
+    if (!edited.current || !scope) return
     let active = true
     const timer = setTimeout(async () => {
       const value = normalizeTableSettings(
@@ -74,7 +71,9 @@ export function useTableSettings({
             order: value.order,
           },
         })
-        if (active) setPersistenceError(result.error)
+        if (!active) return
+        if (!result.error) edited.current = false
+        setPersistenceError(result.error)
       } catch {
         if (active)
           setPersistenceError(
@@ -86,13 +85,14 @@ export function useTableSettings({
       active = false
       clearTimeout(timer)
     }
-  }, [settings, scope, tableId, idsKey, fixedKey, retry])
+  }, [settings, scope, tableId, idsKey, fixedKey])
 
   const update = useCallback(
     <K extends "columns" | "sizing" | "order">(
       key: K,
       next: React.SetStateAction<TableSettings[K]>,
     ) => {
+      edited.current = true
       setSettings((current) =>
         normalizeTableSettings(
           {
@@ -124,6 +124,6 @@ export function useTableSettings({
       [update],
     ),
     persistenceError,
-    retryPersistence: () => setRetry((value) => value + 1),
+    retryPersistence: () => setSettings((current) => ({ ...current })),
   }
 }

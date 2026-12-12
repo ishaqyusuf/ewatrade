@@ -24,7 +24,7 @@ export function SimpleDirectoryTable<TData>({
   onRowOpen?: (row: Row<TData>) => void
 }) {
   return (
-    <div className="overflow-x-auto border border-border">
+    <div className="directory-ledger overflow-x-auto">
       <Table aria-label={label} style={{ minWidth }}>
         <TableHeader>
           {table.getHeaderGroups().map((group) => (
