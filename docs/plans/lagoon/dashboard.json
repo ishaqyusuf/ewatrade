@@ -1,0 +1,609 @@
+{
+  "revision": "24653012-e7ce-4a66-9df9-1f4f024357fa",
+  "workshopCommit": "a725465",
+  "files": {
+    "DESIGN.md": "12122afd01a4c475164921769cdbcf5106e40077019469c8b53d97acb6bf3094",
+    "PRODUCT.md": "ebb4767e2d2d8ac084aeaf6cdbcbab88e785c6ea7057adba710c1eed4116b2ef",
+    "build.py": "9181d521ebee0f038f353d183b4e9afb301e4fcb663cfca0d0de340e18abe1d0",
+    "manifest.json": "2833924d0e712543fac0195fe3db56d1d259af4ff8010c7149c3c5965dfdeba9",
+    "src/OFL.txt": "7ec15e79c59bc14b86436a17e5eb7926b46cbcaeb08e1a7e6c110b415e6eb2a2",
+    "src/Phosphor.txt": "b5b1f1da112d18ea2147decfd48ddc1bf2b5aeb6c265381579340e95b15a2bb2",
+    "src/app.js": "3c95ad805441160573a1d0bd30805055402fa794211b608d7305201a4fdb2508",
+    "src/dm.ttf": "8cd08d97e89c24d0aa92edd2f0f4c8ee6195eee9b7c9f154865a58b02f0c1c0d",
+    "src/icons.js": "2f798a08340434d353172b04fc776d47b7cf1bc8d33fb2dbdc52e0b9d04a2774",
+    "src/index.html": "1c741a7f062c6d9735def8cf4dcea6df56084fe39994a6fc365ca26c0b107f6a",
+    "src/shop.js": "b8e9660411e9e2a214e2d04aa256f18ba72053b48667898e0660ecf6021d9de0",
+    "src/studies.css": "6d34acbb0ac565d34a72a00bcfc7f571ed0aba2c8f3dbd1742a8d76a3760d399",
+    "src/studies.js": "88011c7be1a196fa31197bc7534abb6742fe083df3288efc2eb20c17614e5831",
+    "src/studio.css": "4716b51538b449e9184756f1eb1c8ae8f2a24830f4cfb7ac9fd2c53aac54cccd",
+    "src/studio.js": "caf034a49b08c6b6cb370947b6cc6326ea90ac67bc4f57cdc2deb033ef9a1d04",
+    "src/style.css": "7de4a5abd9c6382b9a029722a4bacd8666131b5ddc53f393db27139e7174d9bc",
+    "src/wordmark.svg": "1db5aecb7bf137e631ee567a92e887e9f9fac9e9c8e6f4c403969fb82cf2cec7"
+  },
+  "routes": {
+    "/": {
+      "source": "apps/dashboard/src/app/(shell)/page.tsx",
+      "title": "Overview",
+      "kind": "report",
+      "studyFields": [],
+      "guidedExample": "Reconcile orders, receipts and the work queue"
+    },
+    "/access-unavailable": {
+      "source": "apps/dashboard/src/app/access-unavailable/page.tsx",
+      "title": "No store access",
+      "kind": "auth",
+      "studyFields": []
+    },
+    "/account/assistant-data": {
+      "source": "apps/dashboard/src/app/account/assistant-data/page.tsx",
+      "title": "Your assistant data",
+      "kind": "detail",
+      "studyFields": []
+    },
+    "/account/telegram": {
+      "source": "apps/dashboard/src/app/account/telegram/page.tsx",
+      "title": "Telegram assistant",
+      "kind": "detail",
+      "studyFields": []
+    },
+    "/account/whatsapp": {
+      "source": "apps/dashboard/src/app/account/whatsapp/page.tsx",
+      "title": "WhatsApp assistant",
+      "kind": "detail",
+      "studyFields": []
+    },
+    "/activity": {
+      "source": "apps/dashboard/src/app/(shell)/activity/page.tsx",
+      "title": "Activity",
+      "kind": "list",
+      "studyFields": ["Store", "Person", "From", "Through"]
+    },
+    "/analytics": {
+      "source": "apps/dashboard/src/app/(shell)/analytics/page.tsx",
+      "title": "Sales reports",
+      "kind": "report",
+      "studyFields": ["Store", "From", "Through", "Section"]
+    },
+    "/assistant": {
+      "source": "apps/dashboard/src/app/(shell)/assistant/page.tsx",
+      "title": "Assistant",
+      "kind": "chat",
+      "studyFields": ["Message"],
+      "guidedExample": "Ask, follow up, edit a draft and review a sale"
+    },
+    "/assistant-review": {
+      "source": "apps/dashboard/src/app/assistant-review/page.tsx",
+      "title": "Review your draft",
+      "kind": "detail",
+      "studyFields": ["Quantity", "Payment method"]
+    },
+    "/assistant/c/[id]": {
+      "source": "apps/dashboard/src/app/(shell)/assistant/c/[id]/page.tsx",
+      "title": "Unpaid orders today",
+      "kind": "chat",
+      "studyFields": ["Message"]
+    },
+    "/catalog": {
+      "source": "apps/dashboard/src/app/(shell)/catalog/page.tsx",
+      "title": "Catalog",
+      "kind": "list",
+      "studyFields": [
+        "Item name",
+        "Type",
+        "Selling unit",
+        "Selling price",
+        "Track stock"
+      ],
+      "guidedExample": "Create goods or services, inspect, edit and archive"
+    },
+    "/conversations": {
+      "source": "apps/dashboard/src/app/(shell)/conversations/page.tsx",
+      "title": "Conversations",
+      "kind": "list",
+      "studyFields": ["Show"]
+    },
+    "/customer-ledger": {
+      "source": "apps/dashboard/src/app/(shell)/customer-ledger/page.tsx",
+      "title": "Customer balances",
+      "kind": "list",
+      "studyFields": ["Show", "Sort", "Customer"]
+    },
+    "/customers": {
+      "source": "apps/dashboard/src/app/(shell)/customers/page.tsx",
+      "title": "Customers",
+      "kind": "list",
+      "studyFields": ["Customer name", "Email", "Phone"],
+      "guidedExample": "Add, find and inspect a customer with an opening balance"
+    },
+    "/customers/[customerId]/statement": {
+      "source": "apps/dashboard/src/app/(shell)/customers/[customerId]/statement/page.tsx",
+      "title": "Amaka Eze",
+      "kind": "detail",
+      "studyFields": [
+        "Amount received",
+        "Payment method",
+        "Received into",
+        "Reference",
+        "Note"
+      ]
+    },
+    "/customers/returnables": {
+      "source": "apps/dashboard/src/app/(shell)/customers/returnables/page.tsx",
+      "title": "Returnables",
+      "kind": "list",
+      "studyFields": ["Customer", "Container", "What happened", "How many"]
+    },
+    "/email-preferences": {
+      "source": "apps/dashboard/src/app/email-preferences/page.tsx",
+      "title": "Email preferences",
+      "kind": "form",
+      "studyFields": ["Product tips", "Plans and offers", "Monthly report"]
+    },
+    "/finance": {
+      "source": "apps/dashboard/src/app/(shell)/finance/page.tsx",
+      "title": "Finance",
+      "kind": "report",
+      "studyFields": ["Book", "Through"]
+    },
+    "/finance/accounts": {
+      "source": "apps/dashboard/src/app/(shell)/finance/accounts/page.tsx",
+      "title": "Money accounts",
+      "kind": "list",
+      "studyFields": ["From", "Into", "Amount", "Date", "Description"]
+    },
+    "/finance/bank": {
+      "source": "apps/dashboard/src/app/(shell)/finance/bank/page.tsx",
+      "title": "Bank statements",
+      "kind": "list",
+      "studyFields": [
+        "Statement file",
+        "Account",
+        "From",
+        "Through",
+        "Opening balance",
+        "Closing balance",
+        "Amounts in"
+      ]
+    },
+    "/finance/payments": {
+      "source": "apps/dashboard/src/app/(shell)/finance/payments/page.tsx",
+      "title": "Payments to check",
+      "kind": "list",
+      "studyFields": [
+        "Order",
+        "Receiving account",
+        "Reference",
+        "Amount received",
+        "Decision"
+      ]
+    },
+    "/finance/refunds": {
+      "source": "apps/dashboard/src/app/(shell)/finance/refunds/page.tsx",
+      "title": "Refund requests",
+      "kind": "list",
+      "studyFields": ["Request", "Decision", "Internal note"]
+    },
+    "/finance/reports": {
+      "source": "apps/dashboard/src/app/(shell)/finance/reports/page.tsx",
+      "title": "Financial reports",
+      "kind": "report",
+      "studyFields": ["From", "Through", "Report"]
+    },
+    "/finance/spending": {
+      "source": "apps/dashboard/src/app/(shell)/finance/spending/page.tsx",
+      "title": "Spending",
+      "kind": "list",
+      "studyFields": [
+        "Expense",
+        "Account",
+        "Payment amount",
+        "Payment date",
+        "Reference"
+      ]
+    },
+    "/finance/suppliers": {
+      "source": "apps/dashboard/src/app/(shell)/finance/suppliers/page.tsx",
+      "title": "Suppliers",
+      "kind": "list",
+      "studyFields": [
+        "Supplier",
+        "Purchase",
+        "Account",
+        "Amount",
+        "Date paid",
+        "Reference"
+      ]
+    },
+    "/forgot-password": {
+      "source": "apps/dashboard/src/app/forgot-password/page.tsx",
+      "title": "Reset your password",
+      "kind": "auth",
+      "studyFields": ["Email"]
+    },
+    "/inventory": {
+      "source": "apps/dashboard/src/app/(shell)/inventory/page.tsx",
+      "title": "Stock balances",
+      "kind": "list",
+      "studyFields": [
+        "Item",
+        "Location",
+        "Quantity",
+        "Delivery reference",
+        "Supplier"
+      ],
+      "guidedExample": "Receive stock and inspect low items"
+    },
+    "/inventory/operations": {
+      "source": "apps/dashboard/src/app/(shell)/inventory/operations/page.tsx",
+      "title": "Stock history",
+      "kind": "list",
+      "studyFields": ["Store", "Item", "Reference"]
+    },
+    "/inventory/shipments": {
+      "source": "apps/dashboard/src/app/(shell)/inventory/shipments/page.tsx",
+      "title": "Shipments",
+      "kind": "list",
+      "studyFields": ["Shipment", "Item", "Arrived now", "Supplier reference"]
+    },
+    "/inventory/shipments/preorders": {
+      "source": "apps/dashboard/src/app/(shell)/inventory/shipments/preorders/page.tsx",
+      "title": "Preorders",
+      "kind": "detail",
+      "studyFields": [
+        "Booking",
+        "Received into",
+        "Amount received",
+        "Date in bank",
+        "Bank reference"
+      ]
+    },
+    "/inventory/transfers": {
+      "source": "apps/dashboard/src/app/(shell)/inventory/transfers/page.tsx",
+      "title": "Stock transfers",
+      "kind": "list",
+      "studyFields": ["Transfer", "Item", "Received now", "Receipt note"]
+    },
+    "/login": {
+      "source": "apps/dashboard/src/app/login/page.tsx",
+      "title": "Sign in",
+      "kind": "auth",
+      "studyFields": ["Email", "Password"]
+    },
+    "/open/assistant-payout/[draftId]": {
+      "source": "apps/dashboard/src/app/open/assistant-payout/[draftId]/page.tsx",
+      "title": "Finish your payout draft",
+      "kind": "preview",
+      "studyFields": []
+    },
+    "/open/assistant-response/[messageId]": {
+      "source": "apps/dashboard/src/app/open/assistant-response/[messageId]/page.tsx",
+      "title": "This reply is for another business",
+      "kind": "preview",
+      "studyFields": []
+    },
+    "/p/[code]": {
+      "source": "apps/dashboard/src/app/p/[code]/page.tsx",
+      "title": "Pay by bank transfer",
+      "kind": "preview",
+      "studyFields": ["Your name", "Amount you sent"]
+    },
+    "/pay/[token]": {
+      "source": "apps/dashboard/src/app/pay/[token]/page.tsx",
+      "title": "Pay by bank transfer",
+      "kind": "preview",
+      "studyFields": ["Your name", "Amount you sent"]
+    },
+    "/platform/qa-maintenance": {
+      "source": "apps/dashboard/src/app/(shell)/platform/qa-maintenance/page.tsx",
+      "title": "QA maintenance",
+      "kind": "detail",
+      "studyFields": []
+    },
+    "/prescriptions": {
+      "source": "apps/dashboard/src/app/(shell)/prescriptions/page.tsx",
+      "title": "Prescription requests",
+      "kind": "list",
+      "studyFields": ["Status", "Assignee", "Source", "From"]
+    },
+    "/prescriptions/reports": {
+      "source": "apps/dashboard/src/app/(shell)/prescriptions/reports/page.tsx",
+      "title": "Prescription reports",
+      "kind": "report",
+      "studyFields": ["Store", "From", "Through", "View"]
+    },
+    "/products": {
+      "source": "apps/dashboard/src/app/(shell)/products/page.tsx",
+      "title": "Catalog",
+      "kind": "list",
+      "studyFields": ["View"]
+    },
+    "/r/[handle]": {
+      "source": "apps/dashboard/src/app/r/[handle]/page.tsx",
+      "title": "Review your draft",
+      "kind": "detail",
+      "studyFields": ["Quantity", "Payment method"]
+    },
+    "/receipt-approval/[id]": {
+      "source": "apps/dashboard/src/app/receipt-approval/[id]/page.tsx",
+      "title": "Receipt approval",
+      "kind": "detail",
+      "studyFields": ["Amount received", "Receiving account"]
+    },
+    "/reset-password": {
+      "source": "apps/dashboard/src/app/reset-password/page.tsx",
+      "title": "New password",
+      "kind": "auth",
+      "studyFields": ["New password", "Type it again"]
+    },
+    "/reviews": {
+      "source": "apps/dashboard/src/app/(shell)/reviews/page.tsx",
+      "title": "Product reviews",
+      "kind": "list",
+      "studyFields": ["Review", "Public reply"]
+    },
+    "/sales": {
+      "source": "apps/dashboard/src/app/(shell)/sales/page.tsx",
+      "title": "Orders",
+      "kind": "list",
+      "studyFields": ["Customer", "Item", "Quantity", "Payment"],
+      "guidedExample": "Filter orders and review a payment"
+    },
+    "/sales/orders/[orderId]": {
+      "source": "apps/dashboard/src/app/(shell)/sales/orders/[orderId]/page.tsx",
+      "title": "Order #1088",
+      "kind": "detail",
+      "studyFields": [
+        "Receipt format",
+        "Show customer name",
+        "Show payment breakdown"
+      ]
+    },
+    "/service-commerce/reports": {
+      "source": "apps/dashboard/src/app/(shell)/service-commerce/reports/page.tsx",
+      "title": "Requests and quotes",
+      "kind": "report",
+      "studyFields": ["Store", "From", "Through", "Source"]
+    },
+    "/services": {
+      "source": "apps/dashboard/src/app/(shell)/services/page.tsx",
+      "title": "Service work",
+      "kind": "list",
+      "studyFields": ["Job", "Assignee", "Next status", "Note"]
+    },
+    "/services/requests": {
+      "source": "apps/dashboard/src/app/(shell)/services/requests/page.tsx",
+      "title": "Service requests",
+      "kind": "list",
+      "studyFields": ["Request", "Quantity", "Price each", "Customer note"]
+    },
+    "/settings": {
+      "source": "apps/dashboard/src/app/(shell)/settings/page.tsx",
+      "title": "General",
+      "kind": "detail",
+      "studyFields": []
+    },
+    "/settings/billing": {
+      "source": "apps/dashboard/src/app/(shell)/settings/billing/page.tsx",
+      "title": "Plan and billing",
+      "kind": "detail",
+      "studyFields": ["Compare with"]
+    },
+    "/settings/channels": {
+      "source": "apps/dashboard/src/app/(shell)/settings/channels/page.tsx",
+      "title": "Customer channels",
+      "kind": "form",
+      "studyFields": [
+        "Store",
+        "How customers reach you",
+        "Store time zone",
+        "Opens",
+        "Closes",
+        "Quotes need approval",
+        "Internal change reason"
+      ]
+    },
+    "/settings/compliance": {
+      "source": "apps/dashboard/src/app/(shell)/settings/compliance/page.tsx",
+      "title": "Pharmacy compliance",
+      "kind": "detail",
+      "studyFields": []
+    },
+    "/settings/domains": {
+      "source": "apps/dashboard/src/app/(shell)/settings/domains/page.tsx",
+      "title": "Domains",
+      "kind": "list",
+      "studyFields": ["Action", "Domain"]
+    },
+    "/settings/logo": {
+      "source": "apps/dashboard/src/app/(shell)/settings/logo/page.tsx",
+      "title": "Business logo",
+      "kind": "preview",
+      "studyFields": ["Source", "Style", "What should it show?", "Colours"]
+    },
+    "/settings/notifications": {
+      "source": "apps/dashboard/src/app/(shell)/settings/notifications/page.tsx",
+      "title": "Notifications",
+      "kind": "form",
+      "studyFields": [
+        "Alert",
+        "Recipient",
+        "In-app alert",
+        "Email",
+        "Product tips",
+        "Monthly report"
+      ]
+    },
+    "/settings/prescriptions": {
+      "source": "apps/dashboard/src/app/(shell)/settings/prescriptions/page.tsx",
+      "title": "Prescription settings moved",
+      "kind": "detail",
+      "studyFields": []
+    },
+    "/settings/receipts": {
+      "source": "apps/dashboard/src/app/(shell)/settings/receipts/page.tsx",
+      "title": "Receipts",
+      "kind": "form",
+      "studyFields": [
+        "Store",
+        "Use the business receipt",
+        "Show customer name",
+        "Show payment details",
+        "Thank-you note"
+      ]
+    },
+    "/settings/returns": {
+      "source": "apps/dashboard/src/app/(shell)/settings/returns/page.tsx",
+      "title": "Returns and refunds",
+      "kind": "form",
+      "studyFields": [
+        "Store",
+        "Who can take a return",
+        "Who can give money back"
+      ]
+    },
+    "/settings/service-commerce": {
+      "source": "apps/dashboard/src/app/(shell)/settings/service-commerce/page.tsx",
+      "title": "Bookings and quotes",
+      "kind": "form",
+      "studyFields": [
+        "Store",
+        "Customer requests",
+        "Quotes",
+        "Bookings",
+        "Services in quotes",
+        "Online payment",
+        "Pickup",
+        "Delivery"
+      ]
+    },
+    "/settings/stores": {
+      "source": "apps/dashboard/src/app/(shell)/settings/stores/page.tsx",
+      "title": "Stores",
+      "kind": "list",
+      "studyFields": ["Store name"]
+    },
+    "/settings/whatsapp-messages": {
+      "source": "apps/dashboard/src/app/(shell)/settings/whatsapp-messages/page.tsx",
+      "title": "WhatsApp messages",
+      "kind": "form",
+      "studyFields": ["Applies to", "Event", "Message"]
+    },
+    "/setup": {
+      "source": "apps/dashboard/src/app/setup/page.tsx",
+      "title": "Set up your business",
+      "kind": "form",
+      "studyFields": [
+        "Business name",
+        "Business type",
+        "Store name",
+        "Store email",
+        "Currency",
+        "Store handle"
+      ]
+    },
+    "/setup/domain": {
+      "source": "apps/dashboard/src/app/setup/domain/page.tsx",
+      "title": "Finish domain setup",
+      "kind": "form",
+      "studyFields": [
+        "First name",
+        "Last name",
+        "Business name (optional)",
+        "Email",
+        "Phone",
+        "Street address",
+        "City",
+        "State",
+        "Postal code",
+        "Country",
+        "I agree to the domain registration terms"
+      ]
+    },
+    "/signup": {
+      "source": "apps/dashboard/src/app/signup/page.tsx",
+      "title": "Create your store",
+      "kind": "auth",
+      "studyFields": [
+        "Business name",
+        "Store link",
+        "Your name",
+        "Sign in with",
+        "Email",
+        "Your age",
+        "I agree to the Terms and Privacy Notice"
+      ]
+    },
+    "/signup/chat": {
+      "source": "apps/dashboard/src/app/signup/chat/page.tsx",
+      "title": "Start your business",
+      "kind": "auth",
+      "studyFields": [
+        "Business name",
+        "Your name",
+        "Email",
+        "Store link",
+        "Your age"
+      ]
+    },
+    "/staff": {
+      "source": "apps/dashboard/src/app/(shell)/staff/page.tsx",
+      "title": "Staff",
+      "kind": "list",
+      "studyFields": ["Name", "Email", "Starting store", "Role"]
+    },
+    "/staff-onboarding": {
+      "source": "apps/dashboard/src/app/staff-onboarding/page.tsx",
+      "title": "Join Orí Botanics",
+      "kind": "auth",
+      "studyFields": [
+        "Your name",
+        "Your age",
+        "Code from your email",
+        "Password",
+        "Type it again",
+        "I agree to the Terms and Privacy Notice"
+      ]
+    },
+    "/storefront": {
+      "source": "apps/dashboard/src/app/(shell)/storefront/page.tsx",
+      "title": "Online store",
+      "kind": "list",
+      "studyFields": ["Store"]
+    },
+    "/storefront-preview": {
+      "source": "apps/dashboard/src/app/storefront-preview/page.tsx",
+      "title": "Orí Botanics",
+      "kind": "preview",
+      "studyFields": []
+    },
+    "/storefront/studio": {
+      "source": "apps/dashboard/src/app/(studio)/storefront/studio/page.tsx",
+      "title": "Storefront Studio",
+      "kind": "preview",
+      "studyFields": [
+        "Store",
+        "Page",
+        "Preview width",
+        "Welcome heading",
+        "Shop button"
+      ]
+    },
+    "/storefront/updates/[tenantId]/[templateKey]/[version]": {
+      "source": "apps/dashboard/src/app/(studio)/storefront/updates/[tenantId]/[templateKey]/[version]/page.tsx",
+      "title": "Design update",
+      "kind": "detail",
+      "studyFields": []
+    },
+    "/website-requests": {
+      "source": "apps/dashboard/src/app/(shell)/website-requests/page.tsx",
+      "title": "Website requests",
+      "kind": "list",
+      "studyFields": [
+        "Request",
+        "Handover",
+        "Delivery location",
+        "Delivery fee"
+      ]
+    }
+  }
+}

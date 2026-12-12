@@ -46,11 +46,15 @@
   "files": {
     "OFL.txt": "9af36190332437f5ecd09974de43c1f7c77a310a996cdd8ceb25628b458840e1",
     "Phosphor.txt": "ddbe6082ec3cf979db47e5af549d2849c5d6182b3e005ef91ce1dbb9eb122f11",
-    "app.js": "8b311416ef2cedd6c87fb3e697d917598561e787ab14a911b3d4884282f3b340",
+    "app.js": "0c387448a4c02cddad0124d4e4ed8cd4b873e1f93846693490b620e8ff9db837",
     "art.js": "6a691eac8f1a1b11f76be81a1de8f5fce271b47de342216f57b8be4d45d17493",
     "data.js": "8a63aebadabe0c8ae90c7d89156640362f83473f1490b36e7b17ddc0c47511a4",
+    "depth.css": "7b787fdbe3dec6d661f0df23987f8b6ab6c18537b9846e5126013c86798b3508",
+    "depth.js": "4496ba8f96fc3f420bb26ad1dfe4b68f22a8a45c8be44fefc187a74843e2b2f8",
     "dm.ttf": "8cd08d97e89c24d0aa92edd2f0f4c8ee6195eee9b7c9f154865a58b02f0c1c0d",
-    "flows.js": "7a6b81789e813b7270d500e6627463b1742a61478a4f6671b92bc328b856af3e",
+    "feedback.css": "c7cffd53a63533e1861aeccf84ecb288eea5cdde27626e274895458eab9e6186",
+    "feedback.js": "a924f518835923a3bcfa7fac99946211f5264069fece876971fb6555def36e91",
+    "flows.js": "e8199ad3ea58ca8bcb12c67e5fa79778156917728dedef7001fdc4085794ef64",
     "gallery/android/01.png": "da5512d164ab579017488585ff546f4067d09f4469e327754a53731ea1e31a7c",
     "gallery/android/02.png": "08aad7716a0feb4822ba4218144aaec928dbeabc726d3c65ea7782a996629789",
     "gallery/android/03.png": "ebb319765db1c594f4ae92f24585617e798c5a93952fd67d1c077138e48b9d15",
@@ -79,12 +83,12 @@
     "gallery/medium/06.png": "6a5853876a97108676ce1d149c8f7d7cb126e1db0caa52aa52959f4618eabd5a",
     "gallery/receipt.json": "f5a362a476bb74693badee6ba0d9e1f1f5603659cf579862f070ce84f18d504e",
     "icons.js": "2f798a08340434d353172b04fc776d47b7cf1bc8d33fb2dbdc52e0b9d04a2774",
-    "index.html": "038412f67f0c336715f93ed9c6cd0b5f6da8f28e6ed1765f91a655c35308b9b9",
+    "index.html": "732cd69ff14a4ba28f5d1c774e59b652bc685d38421a83735adf04ae76a43cd9",
     "job.js": "531ef13e9f3fdb7d422e486e60e8a989d17679d38c2d9b9716597cc892690bc3",
     "lagoon-day.png": "991b709d930c848ae79d386a3dd7ffede4692f727ffce5a158ce86a29bb71607",
     "lagoon-night.png": "07973583b35fdac86c928044207e595cea2ee4468d740ef149c39e393cea5d05",
     "lagoon.css": "d73811ae6972e6d285f522b1a54c63cb9ffc6230769857815cbf13c689f3194e",
-    "library.js": "0f7bf594dd5dc1e509fba33ac88aef45af986d1cd9b4db2b378907f9c64f27c7",
+    "library.js": "c1c46d58fde7493efb68c4b6ce554169c99c736fd03f7a52c0a276186a15b38c",
     "patterns.css": "981449733fca604b6c1dd6d186492db1dbf3c93899f2000448e25704d0968e47",
     "shared/config-panel.js": "8ad9175cf03cf303a6b2a0b4aafd050f68ab73f125b4307bd9d383f8d215315e",
     "shared/workshop-config.css": "7a644e9bdb53a04d2d0134abb09b05bcd45ce047dacbc8287eb46bc9e4b8e62f",
@@ -241,7 +245,7 @@
         "Confirm",
         "Success"
       ],
-      "fieldKinds": ["money", "number", "text"]
+      "fieldKinds": ["money", "multiline", "number", "text", "toggle"]
     },
     "L009": {
       "id": "catalog-item-images",

@@ -11,7 +11,10 @@ ROOT = HERE.parents[2]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("reference", nargs="?", help="L number or exact inventory id")
 parser.add_argument("--bundle", type=Path, help="Also verify the archived direction's source folder")
+parser.add_argument("--dashboard", type=Path, help="Dashboard study including manifest.json")
+parser.add_argument("--marketing", type=Path, help="Marketing study including manifest.json")
 args = parser.parse_args()
+dashboard = json.loads((HERE / "dashboard.json").read_text())
 contract = json.loads((HERE / "mobile.json").read_text())
 tokens = json.loads((HERE / "tokens.json").read_text())
 surfaces = contract["surfaces"]
@@ -44,15 +47,46 @@ for pattern, roles in contract["patterns"].items():
             issues.append(f"Unmapped {pattern} role {role}")
 if set(tokens["light"]) != set(tokens["dark"]):
     issues.append("Theme roles differ")
-if args.bundle:
-    for name, digest in contract["files"].items():
-        path = args.bundle / name
-        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
-            issues.append(f"Unreviewed or missing design asset {name}")
+app = ROOT / "apps/dashboard/src/app"
+sources = {str(path.relative_to(ROOT)) for path in app.rglob("page.tsx")}
+for route, record in dashboard["routes"].items():
+    source = record["source"]
+    if source not in sources:
+        issues.append(f"Missing dashboard source {source}")
+        continue
+    sources.remove(source)
+    parts = (ROOT / source).parent.relative_to(app).parts
+    if route != "/" + "/".join(part for part in parts if not part.startswith("(")):
+        issues.append(f"Changed dashboard route {route}")
+for source in sorted(sources):
+    issues.append(f"Unmapped dashboard source {source}")
+
+
+def check_assets(folder, expected):
+    if not folder:
+        return
+    actual = {}
+    for path in folder.rglob("*"):
+        relative = path.relative_to(folder)
+        if path.is_file() and not any(part.startswith(".") for part in relative.parts):
+            actual[str(relative)] = hashlib.sha256(path.read_bytes()).hexdigest()
+    for name in sorted(actual.keys() | expected.keys()):
+        if actual.get(name) != expected.get(name):
+            issues.append(f"Changed, extra or missing design asset {folder / name}")
+
+
+check_assets(args.bundle, contract["files"])
+check_assets(args.dashboard, dashboard["files"])
+check_assets(args.marketing, {
+    name: digest for digest, name in (
+        line.split("  ", 1) for line in (HERE / "marketing.sha256").read_text().splitlines()
+    )
+})
 if issues:
     sys.exit("\n".join(issues))
 print(f"Matched {len(index)} source entries, {len(surfaces)} references and "
-      f"{sum(len(s.get('cases', [])) for s in surfaces.values())} named cases.")
+      f"{sum(len(s.get('cases', [])) for s in surfaces.values())} named cases. "
+      f"Matched {len(dashboard['routes'])} dashboard pages.")
 if args.reference:
     key = index.get(args.reference, args.reference)
     if key not in surfaces:

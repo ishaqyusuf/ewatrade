@@ -78,9 +78,26 @@ shared states are visual stress tests, never a new authorization policy.
 Keep all real controller branches, including ones outside the sample state list.
 Do not copy the whole-naira or offline checkout restrictions from the core demo.
 
+## Interaction review before a batch
+
+* In **Design system → Motion & feedback** inspect entry, sheet dismissal,
+  first use, loading, retry and success. The 14 pt leading strip and 72 pt
+  back or 64 pt downward thresholds describe the browser preview. Preserve
+  platform navigation, screen reader alternatives and unsaved draft checks.
+  Use the existing pressable for optional feedback. Give one selection tick,
+  one success cue after confirmation or one error on failed submission.
+  Skip passive changes and disabled controls. Never block on haptics.
+* In the core examples add goods and a service, find a customer by contact,
+  try a duplicate, then take an Assistant sale draft to checkout. Confirm the
+  screen, values and return destination at each step. Check the actual
+  controller for missing variations, server errors and permission branches.
+* For each replacement list the old fields, conditions, actions, nested
+  overlays and exit paths alongside the proposed reference. Mark anything
+  missing for design review. Mapped entries alone cannot clear this check.
+
 ## Evidence and store handoff
 
-The archived sandbox passed 3,245 standard layout renders at 390 × 844 and
+The local preview passed 3,245 standard layout renders at 390 × 844 and
 729 default and named renders at 320 × 568 with 200% text. The sweep checks
 render errors, undefined content and horizontal overflow. It includes aliases
 and shared states. Sample interactions covered partial payment, switching cases,
@@ -93,3 +110,15 @@ in Workshop. Keep the existing listings. Replace proof captures with actual
 signed device captures, recheck headline claims, locale, entitlements, crop
 edges and hash receipt before upload. Follow the existing
 [listing process](../../releases/store-listing-artwork/README.md).
+
+## Visual checks
+
+Unpack visual-references.zip. From the project root run
+`node docs/plans/lagoon/compare.cjs path/to/mobile path/to/candidate/mobile`
+with matching filenames. The script uses pngjs (tested on 5.0.0). It compares
+decoded pixels, reports missing captures, size changes and the bounds of any
+difference, and leaves both sets untouched. Keep a fixed device, scale, data
+and motion setting. Review native font and inset differences by eye.
+The 18 mobile captures are browser samples. Add matched native captures of
+every affected state before signing off a batch. Never overwrite a reference
+to resolve a failed comparison.
