@@ -1,0 +1,32 @@
+# Catalog design review · 12 December 2026
+
+Start the seven-template refresh with Catalog. The owner wants an international
+visual standard with realistic merchandise and local details where appropriate.
+Forma is a fictional Lagos homeware shop. All three designs use the same naira
+prices and bundled Commerce Studio photographs, with attribution in the assets.
+
+[Compare the three phone layouts](https://workshop.localhost/ewatrade/storefront/template-library/directions/catalog-v4?rev=fd67a2bd-3072-49df-83e3-9c08c9425e23&screen=screen.html)
+or [change the shop, theme and viewport](https://workshop.localhost/ewatrade/storefront/template-library/directions/catalog-v4?rev=fd67a2bd-3072-49df-83e3-9c08c9425e23&screen=index.html).
+The comparison is Catalog v4 in Workshop. The product pin remains `catalog-v4@2.0.0`.
+
+| Exact Workshop revision | Focus |
+| --- | --- |
+| [01 Shopfront v2](https://workshop.localhost/ewatrade/storefront/template-library/directions/catalog-v4-design-01?rev=5dfac286-0b99-470d-bbd4-5e7ebdccdcd8&screen=index.html) | Recommended. Show the room before the collection. |
+| [02 Market Board v2](https://workshop.localhost/ewatrade/storefront/template-library/directions/catalog-v4-design-02?rev=6c4ba06d-fb2b-4ab8-8496-6f988b6f4b17&screen=index.html) | Show prices and quick add immediately. |
+| [03 Quiet Ledger v2](https://workshop.localhost/ewatrade/storefront/template-library/directions/catalog-v4-design-03?rev=61e92a1e-1102-4cf5-a968-850f43d600f6&screen=index.html) | Feature a single object above a compact index. |
+
+Codex authored these after the Claude Opus 5.5 high-effort run stopped before
+writing due to subscription availability. Workshop source lives under
+`work/ewatrade/storefront/template-library/catalog-atelier`. The study continues
+Shopfront v1 and reuses the store-shape study's catalog facts and fixtures.
+Preserve earlier implementation receipts and shared customer flows.
+
+Chromium checks covered desktop and phone, including 12 store states at 320px
+per design, search, filters, bag totals, simulated requests and About navigation.
+Verified the archived comparison, three numbered revisions, item-to-bag actions,
+size, direction, state, theme, panel collapse/reopen and reset. The shared viewer
+may retain the earlier screen label until refresh. Use the exact links above.
+
+Owner choice pending. Record the accepted numbered revision before changing the
+product. These are local design previews. Real checkout, messaging, customer
+accounts and review submission remain outside this design check. No deployment.
