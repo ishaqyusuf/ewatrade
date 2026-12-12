@@ -88,7 +88,7 @@ function Pricing({ startHref, signupEnabled }: StoryProps) {
           const cta = getMarketingPlanCta(plan.id, signupEnabled)
           return (
             <details key={plan.id} open={plan.id === "free"}>
-              <summary>
+              <summary {...marketingAttrs("compare", "pricing")}>
                 {plan.name}
                 <span>
                   ₦{plan.price.toLocaleString("en-NG")}
@@ -129,7 +129,7 @@ function Pricing({ startHref, signupEnabled }: StoryProps) {
   )
 }
 
-export function Story(props: StoryProps) {
+export function Story(props: StoryProps & { children?: React.ReactNode }) {
   return (
     <>
       <BusinessChat marks={marks}>
@@ -172,6 +172,7 @@ export function Story(props: StoryProps) {
           </div>
         </dl>
       </BusinessChat>
+      {props.children}
       <Walkthrough id="tour">
         One order.
         <br />
@@ -192,7 +193,7 @@ export function Story(props: StoryProps) {
         <div id="faq">
           {faq.map(([question, answer]) => (
             <details key={question}>
-              <summary>
+              <summary {...marketingAttrs("faq", "faq")}>
                 {question}
                 <Icon name="plus" size={21} />
               </summary>

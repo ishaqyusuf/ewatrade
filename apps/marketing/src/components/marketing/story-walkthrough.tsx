@@ -1,5 +1,6 @@
 "use client"
 import { Icon } from "@/components/marketing/icon"
+import { marketingAttrs } from "@/lib/marketing-interactions"
 import Image from "next/image"
 import { useState } from "react"
 
@@ -63,6 +64,10 @@ export function Walkthrough({
             <button
               type="button"
               key={title}
+              {...marketingAttrs(
+                index < active ? "previous_step" : "next_step",
+                "timeline",
+              )}
               aria-pressed={index === active}
               onClick={() => setActive(index)}
             >

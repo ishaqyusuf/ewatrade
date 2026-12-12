@@ -183,7 +183,7 @@ function Landing({
           <Icon name="arrow-right" size={21} />
         </a>
         <a href={dedicated ? "/#tour" : "#tour"} className="alt">
-          Follow a sale <Icon name="arrow-up" size={21} />
+          Follow a sale <Icon name="arrow-right" size={21} />
         </a>
       </div>
     </>

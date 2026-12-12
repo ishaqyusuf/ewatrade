@@ -1,0 +1,666 @@
+@font-face {
+  font-family: LagoonSans;
+  font-weight: 100 1000;
+  src: url("/lagoon/dm.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: LagoonSerif;
+  font-weight: 100 900;
+  font-style: italic;
+  src: url("/lagoon/fraunces.woff2") format("woff2");
+  font-display: swap;
+}
+.lagoon * {
+  box-sizing: border-box;
+}
+.lagoon {
+  margin: 0;
+  --ink: #131938;
+  --blue: #3044d2;
+  --paper: #fffefb;
+  --line: #dcdde4;
+  --mute: #535874;
+  --tint: #eef0ff;
+  --btn: #3044d2;
+  --sun: #ffd19d;
+  background: var(--paper);
+  color: var(--ink);
+  font: 480 17px / 1.5 LagoonSans, sans-serif;
+  letter-spacing: -.015em;
+}
+.lagoon.dark {
+  --ink: #f5f3ff;
+  --blue: #b8bfff;
+  --paper: #10132b;
+  --line: #393c54;
+  --mute: #c6c8df;
+  --tint: #1b2143;
+  --btn: #4559ed;
+}
+.lagoon ::selection {
+  color: #101228;
+  background: #ffd4a3;
+}
+.lagoon a,
+.lagoon button,
+.lagoon summary {
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color .18s, transform .18s;
+  background: none;
+  border: none;
+  font: inherit;
+  padding: 0;
+}
+.lagoon button:active,
+.lagoon .cta:hover {
+  transform: translateY(-2px);
+}
+.lagoon a:focus-visible,
+.lagoon button:focus-visible,
+.lagoon input:focus-visible,
+.lagoon summary:focus-visible {
+  outline: 3px solid #fa703f;
+  outline-offset: 5px;
+}
+.lagoon svg,
+.lagoon i {
+  display: inline-flex;
+  flex: none;
+}
+.lagoon button,
+.lagoon .alt,
+.lagoon .cta,
+.lagoon .buttons,
+.lagoon .line,
+.lagoon .rule,
+.lagoon .end,
+.lagoon .foot,
+.lagoon header,
+.lagoon nav,
+.lagoon summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lagoon h1,
+.lagoon h2,
+.lagoon h3,
+.lagoon p {
+  margin: 0;
+}
+.lagoon .wrap {
+  width: min(1216px, 88vw);
+  margin: auto;
+}
+.lagoon .front {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(#f7f8ff, #f6f5ff 55%, #fde4cb);
+}
+.lagoon.dark .front {
+  background: linear-gradient(#0f1630, #101732 65%, #514981);
+}
+.lagoon #lagoon {
+  inset: auto 0 0;
+  position: absolute;
+  z-index: -1;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.lagoon #lagoon canvas {
+  width: max(100%, 1020px);
+  height: auto;
+  display: block;
+  mask-image: linear-gradient(transparent, #000 52%);
+  flex: none;
+}
+.lagoon header {
+  height: 94px;
+  justify-content: space-between;
+  position: relative;
+  z-index: 3;
+}
+.lagoon .logo img {
+  width: 163px;
+  display: block;
+  filter: brightness(0) saturate(100%) invert(11%) sepia(18%) saturate(2115%)
+    hue-rotate(193deg);
+}
+.lagoon.dark .logo img,
+.lagoon footer .logo img {
+  filter: none;
+}
+.lagoon nav,
+.lagoon .buttons,
+.lagoon .alt,
+.lagoon .foot {
+  font-size: 16px;
+  letter-spacing: -.02em;
+  font-weight: 610;
+}
+.lagoon nav {
+  gap: clamp(16px, 2.4vw, 36px);
+}
+.lagoon nav a:hover,
+.lagoon .alt:hover,
+.lagoon .signin:hover {
+  color: var(--blue);
+}
+.lagoon .buttons {
+  gap: 24px;
+}
+.lagoon #menu {
+  display: none;
+}
+.lagoon #theme {
+  min-height: 44px;
+}
+.lagoon .cta {
+  border-radius: 14px;
+  color: white;
+  background: var(--btn);
+  font-weight: 670;
+  padding: 0 24px;
+  min-height: 52px;
+  justify-content: center;
+}
+.lagoon header .cta {
+  min-height: 46px;
+  padding-inline: 21px;
+}
+.lagoon .front main {
+  display: grid;
+  grid-template-columns: 56% 44%;
+  padding: clamp(54px, 6vw, 99px) 0 clamp(220px, 18vw, 375px);
+  align-items: center;
+}
+.lagoon h1,
+.lagoon h2 {
+  font-size: clamp(56px, 6.55vw, 95px);
+  letter-spacing: -.04em;
+  line-height: 1.02;
+  font-weight: 650;
+  font-optical-sizing: none;
+}
+.lagoon em {
+  font: 430 italic 1em / 1.07 LagoonSerif, serif;
+  letter-spacing: -.04em;
+  color: var(--blue);
+}
+.lagoon .pitch > p {
+  max-width: 500px;
+  margin: 27px 0 30px;
+  line-height: 1.46;
+  font-size: clamp(18px, 1.52vw, 22px);
+  letter-spacing: -.018em;
+}
+.lagoon .pitch small {
+  display: block;
+  font-size: 14px;
+  margin-top: 18px;
+}
+.lagoon .pitch .cta {
+  min-height: 58px;
+  padding: 0 26px;
+  font-size: 18px;
+  gap: 22px;
+}
+.lagoon .alt {
+  gap: 7px;
+}
+.lagoon .slip {
+  justify-self: center;
+  width: clamp(328px, 27vw, 404px);
+  filter: drop-shadow(4px 19px 18px #2920442a);
+  transform: rotate(4deg);
+  position: relative;
+}
+.lagoon .receipt {
+  background: #fffefa;
+  color: #171b33;
+  text-align: center;
+  padding: 34px 9% 38px;
+  font-size: clamp(15px, 1.2vw, 18px);
+  mask:
+    linear-gradient(black, black) center / calc(100% + 2px) calc(100% - 14px) no-repeat, conic-gradient(
+      from -45deg at 50% 100%,
+      black 90deg,
+      transparent 0
+    ) bottom / 15px 8px repeat-x, conic-gradient(
+      from 135deg at 50% 0,
+      black 90deg,
+      transparent 0
+    ) top / 15px 8px repeat-x;
+}
+.lagoon .receipt h2,
+.lagoon h3 {
+  font-size: 1.6em;
+  line-height: 1.25;
+  letter-spacing: -.035em;
+}
+.lagoon #seal {
+  color: #344ae2;
+}
+.lagoon .muted {
+  color: #62677b;
+  font-size: .86em;
+}
+.lagoon .rule,
+.lagoon .line,
+.lagoon .end {
+  justify-content: space-between;
+}
+.lagoon .rule {
+  padding: 15px 0;
+  margin: 19px 0 13px;
+  border-block: 1px dashed #bbbccc;
+  font-size: .92em;
+  font-variant-numeric: tabular-nums;
+}
+.lagoon .line {
+  margin: 10px 0;
+}
+.lagoon .sum {
+  font-size: 1.37em;
+  font-weight: 680;
+}
+.lagoon .end {
+  margin-top: 25px;
+}
+.lagoon .stamp {
+  font-size: 1.35em;
+  border: 2px solid currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+  color: #18694b;
+  font-weight: 800;
+  letter-spacing: .11em;
+  line-height: 1;
+  transform: rotate(-12deg);
+  padding: 5px 11px;
+}
+.lagoon .split,
+.lagoon .info {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 9%;
+  padding-block: 115px;
+}
+.lagoon h2 {
+  font-size: clamp(46px, 4.2vw, 67px);
+}
+.lagoon .split p,
+.lagoon .info p {
+  margin: 22px 0;
+  color: var(--mute);
+  max-width: 485px;
+  font-size: 18px;
+}
+.lagoon #steps,
+.lagoon #jobs,
+.lagoon #prompts {
+  margin-top: 44px;
+}
+.lagoon #steps button,
+.lagoon #jobs button,
+.lagoon #prompts button,
+.lagoon summary {
+  display: block;
+  text-align: left;
+  width: 100%;
+  font-weight: 610;
+  font-size: clamp(18px, 1.45vw, 23px);
+  border-top: 1px solid var(--line);
+  padding: 21px 0;
+}
+.lagoon .split button span,
+.lagoon #prompts button,
+.lagoon summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lagoon .split button small {
+  display: none;
+  font-size: 17px;
+  margin-top: 12px;
+  font-weight: 460;
+  line-height: 1.55;
+  color: var(--mute);
+  max-width: 425px;
+}
+.lagoon .split button[aria-pressed="true"],
+.lagoon .split button:hover,
+.lagoon summary:hover {
+  color: var(--blue);
+}
+.lagoon .split button[aria-pressed="true"] small {
+  display: block;
+}
+.lagoon .split button[aria-pressed="true"] span svg,
+.lagoon details[open] summary svg {
+  transform: rotate(90deg);
+}
+.lagoon .product {
+  min-height: 610px;
+  background: var(--tint);
+  display: grid;
+  place-items: center;
+  padding: 36px 0;
+  border-radius: 16px;
+}
+.lagoon .product img {
+  display: block;
+  width: min(274px, 82%);
+  box-shadow: 0 0 0 5px #16172b, 0 16px 32px #16172b32;
+  border-radius: 30px;
+}
+.lagoon #business {
+  background: var(--tint);
+}
+.lagoon .dialogue {
+  padding: 38px 0 38px 8%;
+  min-width: 0;
+}
+.lagoon .dialogue h3 {
+  font-size: 19px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.lagoon .ask {
+  margin: 42px 0 45px auto;
+  border-radius: 25px 25px 2px 25px;
+  background: var(--btn);
+  color: white;
+  padding: 14px 20px;
+  width: max-content;
+  max-width: 100%;
+}
+.lagoon #chat > b {
+  font-size: 42px;
+  line-height: 1;
+  letter-spacing: -.04em;
+  font-weight: 640;
+}
+.lagoon #chat p {
+  margin: 6px 0 22px;
+}
+.lagoon #chat .line {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  gap: 22px;
+}
+.lagoon .dialogue small {
+  display: block;
+  margin-top: 20px;
+  color: var(--mute);
+}
+.lagoon .info {
+  border-top: 1px solid var(--line);
+  align-items: start;
+  gap: 7%;
+}
+.lagoon summary {
+  list-style: none;
+}
+.lagoon summary::-webkit-details-marker {
+  display: none;
+}
+.lagoon summary span {
+  margin-left: auto;
+  font-weight: 500;
+  font-size: 17px;
+}
+.lagoon details[open] summary svg {
+  transform: rotate(45deg);
+}
+.lagoon details p,
+.lagoon details strong {
+  font-size: 16px !important;
+}
+.lagoon details[open] {
+  padding-bottom: 21px;
+}
+.lagoon details .alt {
+  color: var(--blue);
+}
+.lagoon footer {
+  background: #151c50;
+  color: white;
+  padding: 78px 0 44px;
+}
+.lagoon footer em {
+  color: var(--sun);
+}
+.lagoon footer .cta {
+  margin: 34px 0 74px;
+  background: white;
+  color: #182050;
+}
+.lagoon .foot {
+  gap: 26px;
+  flex-wrap: wrap;
+  border-top: 1px solid #ffffff59;
+  padding-top: 32px;
+}
+.lagoon .foot .logo {
+  margin-right: auto;
+}
+.lagoon #close {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+}
+@media (max-width: 1060px) {
+  .lagoon .wrap {
+    width: 91vw;
+  }
+  .lagoon nav {
+    font-size: 14px;
+  }
+  .lagoon .logo img {
+    width: 138px;
+  }
+  .lagoon .buttons {
+    gap: 16px;
+  }
+  .lagoon .front main {
+    grid-template-columns: 55% 45%;
+  }
+  .lagoon .pitch p {
+    max-width: 95%;
+  }
+}
+@media (max-width: 900px) {
+  .lagoon nav {
+    display: none;
+  }
+  .lagoon nav.opened {
+    position: absolute;
+    top: 85%;
+    right: 0;
+    display: grid;
+    gap: 0;
+    background: var(--paper);
+    padding: 13px 26px;
+    border-radius: 14px;
+    box-shadow: 0 13px 35px #00000020;
+  }
+  .lagoon nav a {
+    font-size: 17px;
+    padding: 12px 0;
+  }
+  .lagoon #menu {
+    display: flex;
+    min-height: 44px;
+  }
+  .lagoon .pitch h1 {
+    font-size: 6.35vw;
+  }
+  .lagoon .slip {
+    width: 300px;
+  }
+  .lagoon .split,
+  .lagoon .info {
+    gap: 6%;
+    padding-block: 70px;
+  }
+}
+@media (max-width: 730px) {
+  .lagoon header {
+    height: 72px;
+  }
+  .lagoon .wrap {
+    width: 89vw;
+  }
+  .lagoon .logo img {
+    width: 126px;
+  }
+  .lagoon header .signin {
+    display: none;
+  }
+  .lagoon header .cta {
+    min-height: 40px;
+    padding-inline: 14px;
+    font-size: 14px;
+  }
+  .lagoon .buttons {
+    gap: 14px;
+  }
+  .lagoon .front main,
+  .lagoon .split,
+  .lagoon .info {
+    display: block;
+  }
+  .lagoon .front main {
+    padding: 50px 0 134px;
+  }
+  .lagoon .pitch h1 {
+    font-size: clamp(36px, 10.65vw, 70px);
+  }
+  .lagoon .pitch p {
+    font-size: 18px;
+    margin: 20px 0 24px;
+  }
+  .lagoon .pitch .cta {
+    font-size: 16px;
+    min-height: 50px;
+    gap: 10px;
+    padding-inline: 16px;
+  }
+  .lagoon .pitch .buttons {
+    gap: 22px;
+  }
+  .lagoon .pitch small {
+    margin-top: 12px;
+  }
+  .lagoon .slip {
+    margin: 50px auto 0;
+    width: min(80vw, 328px);
+    transform: rotate(3deg);
+  }
+  .lagoon .receipt {
+    padding: 24px 7% 30px;
+    font-size: 14px;
+  }
+  .lagoon .receipt .rule {
+    margin: 12px 0 8px;
+    padding: 9px 0;
+  }
+  .lagoon .receipt .end {
+    margin-top: 16px;
+  }
+  .lagoon .stamp {
+    font-size: 17px;
+  }
+  .lagoon #seal svg {
+    width: 32px;
+    height: 32px;
+  }
+  .lagoon #lagoon canvas {
+    width: 900px;
+    transform: translateX(3%);
+  }
+  .lagoon .product {
+    min-height: 0;
+    margin-top: 32px;
+  }
+  .lagoon h2 {
+    font-size: clamp(36px, 9vw, 51px);
+  }
+  .lagoon #steps,
+  .lagoon #jobs,
+  .lagoon #prompts {
+    margin-top: 24px;
+  }
+  .lagoon .dialogue {
+    padding: 44px 0 0;
+  }
+  .lagoon .foot {
+    gap: 19px;
+    font-size: 14px;
+  }
+  .lagoon .foot .logo {
+    width: 100%;
+  }
+  .lagoon .info > div:last-child {
+    margin-top: 30px;
+  }
+  .lagoon .info,
+  .lagoon .split {
+    padding-block: 56px;
+  }
+}
+@media (max-width: 380px) {
+  .lagoon header .cta {
+    display: none;
+  }
+  .lagoon .pitch .buttons {
+    gap: 12px;
+  }
+  .lagoon .alt {
+    font-size: 14px;
+  }
+  .lagoon .pitch .cta {
+    font-size: 15px;
+  }
+  .lagoon .pitch > p {
+    font-size: 16px;
+  }
+  .lagoon .receipt {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lagoon * {
+    transition: none !important;
+  }
+}
+
+.lagoon nav .compact,
+.lagoon nav .tiny {
+  display: none;
+}
+.lagoon .alt i {
+  transform: rotate(180deg);
+}
+@media (max-width: 730px) {
+  .lagoon nav .compact {
+    display: flex;
+    min-height: 44px;
+  }
+}
+@media (max-width: 380px) {
+  .lagoon nav .tiny {
+    display: flex;
+    min-height: 44px;
+  }
+}

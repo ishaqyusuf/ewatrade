@@ -1,4 +1,5 @@
 import { Icon } from "@/components/marketing/icon"
+import { marketingAttrs } from "@/lib/marketing-interactions"
 import { type CSSProperties, useId, useRef, useState } from "react"
 
 const products = [
@@ -311,6 +312,11 @@ export function StorePreview({
                       <button
                         type="button"
                         data-bag="less"
+                        {...marketingAttrs(
+                          "quantity_decrease",
+                          "features",
+                          "storefront",
+                        )}
                         aria-label="Remove one"
                         disabled={qty <= 1}
                         onClick={() => setQty(qty - 1)}
@@ -321,6 +327,11 @@ export function StorePreview({
                       <button
                         type="button"
                         data-bag="more"
+                        {...marketingAttrs(
+                          "quantity_increase",
+                          "features",
+                          "storefront",
+                        )}
                         aria-label="Add one"
                         disabled={qty >= product.stock}
                         onClick={() => setQty(qty + 1)}

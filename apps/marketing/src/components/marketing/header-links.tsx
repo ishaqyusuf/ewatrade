@@ -1,3 +1,4 @@
+import { marketingAttrs } from "@/lib/marketing-interactions"
 import Image from "next/image"
 
 export type NavigationProps = {
@@ -29,15 +30,33 @@ export function SectionLinks({
   footer?: boolean
 }) {
   const prefix = home ? "" : "/"
+  const nav = marketingAttrs("navigation", footer ? "footer" : "header")
   return (
     <>
-      {domainSearchEnabled && <a href={`${prefix}#domains`}>Domains</a>}
-      <a href={`${prefix}#store`}>Online store</a>
-      <a href={`${prefix}#business`}>WhatsApp &amp; Telegram</a>
-      <a href={`${prefix}#tour`}>How it works</a>
-      {footer && <a href={`${prefix}#control`}>Account controls</a>}
-      <a href={`${prefix}#plans`}>Pricing</a>
+      {domainSearchEnabled && (
+        <a {...nav} href={`${prefix}#domains`}>
+          Domains
+        </a>
+      )}
+      <a {...nav} href={`${prefix}#store`}>
+        Online store
+      </a>
+      <a {...nav} href={`${prefix}#business`}>
+        WhatsApp &amp; Telegram
+      </a>
+      <a {...nav} href={`${prefix}#tour`}>
+        How it works
+      </a>
+      {footer && (
+        <a {...nav} href={`${prefix}#control`}>
+          Account controls
+        </a>
+      )}
+      <a {...nav} href={`${prefix}#plans`}>
+        Pricing
+      </a>
       <a
+        {...nav}
         href={`${prefix}#questions`}
         className={footer ? undefined : "compact"}
       >

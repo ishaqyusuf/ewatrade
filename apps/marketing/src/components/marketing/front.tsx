@@ -19,7 +19,7 @@ export function Front({ children, aside, ...navigation }: FrontProps) {
     <div className="front" id="top">
       <div id="lagoon" aria-hidden="true" />
       <Header {...navigation} home />
-      <main className="wrap">
+      <main className="wrap" id="main">
         <div className="pitch">
           <h1>
             From first sale

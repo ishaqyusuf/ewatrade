@@ -1363,14 +1363,24 @@ const WEB_FORM_SOURCE_COVERAGE: readonly SourceCoverage[] = [
     source: "apps/marketing/src/app/delete-account/page.test.tsx",
   },
   {
-    reason: "Marketing demo chat; not a submitted form.",
-    source:
-      "apps/marketing/src/components/marketing/experiences/launch-v4/assistant-panel.tsx",
+    reason:
+      "Public availability lookup. Business names are visitor-supplied and excluded from analytics.",
+    source: "apps/marketing/src/components/domains/domain-landing.tsx",
   },
   {
-    reason: "Marketing demo chat; not a submitted form.",
+    formIds: ["dashboard.domain.purchase.search"],
     source:
-      "apps/marketing/src/components/marketing/experiences/launch-v4/chat-demo.tsx",
+      "apps/dashboard/src/components/domain-intent/domain-search-panel.tsx",
+  },
+  {
+    formIds: ["dashboard.domain.purchase.owner"],
+    source: "apps/dashboard/src/components/domain-intent/domain-payment.tsx",
+  },
+  {
+    reason:
+      "Public Assistant conversation. The sign-up form belongs to the dashboard.",
+    source:
+      "apps/marketing/src/components/marketing/assistant/assistant-panel.tsx",
   },
   {
     reason: "Signup assistant chat; free text is the tester's own prompt.",

@@ -1,0 +1,136 @@
+.lagoon .public-page {
+  padding-block: clamp(46px, 6vw, 96px) clamp(90px, 12vw, 180px);
+  min-height: 65vh;
+  overflow-wrap: anywhere;
+}
+.lagoon .public-heading {
+  font-size: 15px;
+  font-weight: 610;
+  color: var(--mute);
+  margin-bottom: 26px;
+}
+.lagoon .public-heading span {
+  padding-inline: 10px;
+  color: var(--line);
+}
+.lagoon .public-page a:hover {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.lagoon .public-page h1 {
+  max-width: 17ch;
+  font-size: clamp(43px, 6.1vw, 89px);
+  text-wrap: balance;
+}
+.lagoon .public-lede {
+  margin-top: 25px;
+  max-width: 58ch;
+  color: var(--mute);
+  font-size: clamp(17px, 1.55vw, 22px);
+}
+.lagoon .publication-note {
+  border-inline-start: 3px solid var(--sun);
+  padding-left: 16px;
+  margin-top: 16px;
+  font-size: 16px;
+}
+.lagoon .public-content {
+  border-top: 1px solid var(--line);
+  margin-top: clamp(38px, 5vw, 76px);
+  padding-top: 40px;
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) minmax(0, 2fr);
+  gap: 6vw;
+  align-items: start;
+}
+.lagoon .public-content aside {
+  position: sticky;
+  top: 32px;
+  font-weight: 630;
+}
+.lagoon .public-content aside a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 10px;
+}
+.lagoon .public-content [aria-current],
+.lagoon .public-content .support-email,
+.lagoon .public-copy a {
+  color: var(--blue);
+}
+.lagoon .public-copy {
+  max-width: 68ch;
+  line-height: 1.7;
+  color: var(--mute);
+  font-size: 18px;
+}
+.lagoon .public-copy section + section {
+  margin-top: 36px;
+  padding-top: 36px;
+  border-top: 1px solid var(--line);
+}
+.lagoon .public-copy h2 {
+  font-size: clamp(23px, 2.1vw, 34px);
+  line-height: 1.2;
+  color: var(--ink);
+  margin-bottom: 14px;
+  letter-spacing: -.03em;
+}
+.lagoon .public-copy a {
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.lagoon .public-copy input {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 12px 16px;
+  border-radius: 12px;
+  max-width: 100%;
+  width: 100%;
+}
+.lagoon .public-copy button {
+  min-height: 48px;
+  background: var(--btn);
+  color: white;
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-weight: 650;
+}
+.lagoon .public-copy button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.lagoon .public-copy .text-muted-foreground {
+  color: var(--mute);
+}
+@media (max-width: 730px) {
+  .lagoon .public-content {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    padding-top: 22px;
+  }
+  .lagoon .public-content aside {
+    position: static;
+  }
+  .lagoon .public-content nav {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 20px;
+    font-size: 15px;
+  }
+  .lagoon .public-copy {
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 731px) {
+  .lagoon .public-content nav {
+    display: block;
+  }
+}

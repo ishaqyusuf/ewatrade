@@ -18,8 +18,9 @@ export function localTestObjectRoot(
   environment: Readonly<Record<string, string | undefined>> = process.env,
   rootDir?: string,
 ) {
+  // Local test objects live outside the app. Never trace them into web bundles.
   return resolve(
-    rootDir ??
+    /* turbopackIgnore: true */ rootDir ??
       environment.LOCAL_PRIVATE_OBJECTS_DIR ??
       join(
         process.platform === "win32" ? tmpdir() : "/tmp",
@@ -72,8 +73,10 @@ export function createLocalTestPrivateObjectPort<ContentType extends string>(
       let bytes: Uint8Array
       let contentType: string
       try {
-        bytes = new Uint8Array(await readFile(file))
-        contentType = (await readFile(`${file}.type`, "utf8")).trim()
+        bytes = new Uint8Array(await readFile(/* turbopackIgnore: true */ file))
+        contentType = (
+          await readFile(/* turbopackIgnore: true */ `${file}.type`, "utf8")
+        ).trim()
       } catch {
         return null
       }

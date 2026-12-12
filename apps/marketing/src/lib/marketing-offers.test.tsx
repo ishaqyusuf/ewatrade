@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { getDashboardRouteUrl } from "@ewatrade/onboarding/lib/signup-navigation"
 import { renderToStaticMarkup } from "react-dom/server"
-import { PricingV15 } from "../components/marketing/experiences/launch-v4/pricing-v15"
+import { Story } from "../components/marketing/story"
 import { getMarketingPlanCta } from "./marketing-offers"
 
 test("paid pricing controls open dashboard billing instead of contacting sales", async () => {
@@ -15,7 +15,11 @@ test("paid pricing controls open dashboard billing instead of contacting sales",
         })
       },
     })
-    .transform(new Response(renderToStaticMarkup(<PricingV15 signupEnabled />)))
+    .transform(
+      new Response(
+        renderToStaticMarkup(<Story signupEnabled startHref="/signup" />),
+      ),
+    )
     .text()
   for (const plan of ["starter", "growth", "pro"] as const) {
     expect(controls.find((control) => control.plan === plan)?.href).toBe(

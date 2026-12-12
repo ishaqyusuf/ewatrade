@@ -1,5 +1,6 @@
 "use client"
 import { Icon } from "@/components/marketing/icon"
+import { marketingAttrs } from "@/lib/marketing-interactions"
 import { useEffect, useRef, useState } from "react"
 
 const questions = [
@@ -132,6 +133,7 @@ function SampleSale() {
               <button
                 type="button"
                 data-chat="confirm"
+                {...marketingAttrs("confirm_sample", "assistant")}
                 onClick={() => setStage("confirm")}
               >
                 Confirm
@@ -139,6 +141,7 @@ function SampleSale() {
               <button
                 type="button"
                 data-chat="change"
+                {...marketingAttrs("review", "assistant")}
                 onClick={() => setStage("change")}
               >
                 Edit
@@ -146,6 +149,7 @@ function SampleSale() {
               <button
                 type="button"
                 data-chat="cancel"
+                {...marketingAttrs("cancel_review", "assistant")}
                 onClick={() => setStage("cancel")}
               >
                 Cancel
@@ -240,6 +244,7 @@ export function BusinessChat({
                   type="button"
                   key={key}
                   data-channel={key}
+                  {...marketingAttrs("conversation", "assistant")}
                   aria-pressed={channel === key}
                   onClick={() => setChannel(key)}
                 >

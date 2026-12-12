@@ -2,6 +2,7 @@
 
 import { Icon } from "@/components/marketing/icon"
 import { useLagoonTheme } from "@/components/marketing/theme"
+import { marketingAttrs } from "@/lib/marketing-interactions"
 import { useEffect, useRef, useState } from "react"
 import { Logo, type NavigationProps, SectionLinks } from "./header-links"
 import "./header-links.css"
@@ -60,7 +61,11 @@ export function Header({
       <Logo home={home} />
       <nav id="links" aria-label="Main" className={open ? "opened" : undefined}>
         <SectionLinks home={home} domainSearchEnabled={domainSearchEnabled} />
-        <a className="compact" href={loginHref}>
+        <a
+          className="compact"
+          href={loginHref}
+          {...marketingAttrs("login", "header")}
+        >
           Sign in
         </a>
       </nav>
@@ -68,20 +73,33 @@ export function Header({
         <button
           type="button"
           id="theme"
+          {...marketingAttrs("theme", "header")}
           aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
           onClick={toggle}
         >
           <Icon name={dark ? "sun" : "moon"} size={21} />
         </button>
-        <a className="signin" href={loginHref}>
+        <a
+          className="signin"
+          href={loginHref}
+          {...marketingAttrs("login", "header")}
+        >
           Sign in
         </a>
-        <a className="cta" href={startHref}>
-          Start free
+        <a
+          className="cta"
+          href={startHref}
+          {...marketingAttrs(
+            startHref === "/contact" ? "contact" : "signup",
+            "header",
+          )}
+        >
+          {startHref === "/contact" ? "Talk to us" : "Start free"}
         </a>
         <button
           type="button"
           id="menu"
+          {...marketingAttrs(open ? "menu_close" : "menu_open", "header")}
           ref={menu}
           aria-controls="links"
           aria-expanded={open}
