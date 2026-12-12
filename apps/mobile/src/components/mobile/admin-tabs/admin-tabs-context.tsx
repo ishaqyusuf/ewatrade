@@ -13,6 +13,7 @@ import {
 type AdminTabsContextValue = {
   availability: MobileWorkspaceFeatureAvailability
   availabilityResolved: boolean
+  availabilityPending: boolean
   isDockHidden: boolean
   isOffline: boolean
   openCreate: () => void

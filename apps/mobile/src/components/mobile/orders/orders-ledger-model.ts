@@ -1,4 +1,5 @@
 import { isCommerceOrderCreditedUnpaid } from "@/components/mobile/commerce/commerce-model"
+import { calendarZone, dateKeyFormatter } from "@/lib/business-calendar"
 import { formatMinorMoney } from "@ewatrade/utils"
 
 type LedgerOrder = {
@@ -31,16 +32,23 @@ export function ledgerMoney(
   ).replace(/\.00$/, "")
 }
 /** "Today", "Yesterday", "Tomorrow", else "8 Oct 2026". */
-export function ledgerDayLabel(date: Date | string, now = new Date()) {
-  const day = new Date(date)
-  day.setHours(0, 0, 0, 0)
-  const today = new Date(now)
-  today.setHours(0, 0, 0, 0)
+export function ledgerDayLabel(
+  date: Date | string,
+  now = new Date(),
+  key = dateKeyFormatter(calendarZone()),
+) {
+  return labelForKey(key(date), key(now))
+}
+
+function labelForKey(value: string, current: string) {
+  const day = new Date(value)
+  const today = new Date(current)
   const days = Math.round((today.getTime() - day.getTime()) / 86_400_000)
   if (days === 0) return "Today"
   if (days === 1) return "Yesterday"
   if (days === -1) return "Tomorrow"
   return new Intl.DateTimeFormat(undefined, {
+    timeZone: "UTC",
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -48,15 +56,17 @@ export function ledgerDayLabel(date: Date | string, now = new Date()) {
 }
 
 /** Where each order sits in its day's card, so rows can round the ends. */
-export function ledgerDayPositions(orders: readonly LedgerOrder[]) {
+export function ledgerDayPositions(
+  orders: readonly LedgerOrder[],
+  dateKey = dateKeyFormatter(calendarZone()),
+) {
   const positions = new Map<string, { first: boolean; last: boolean }>()
+  const keys = orders.map((order) => dateKey(order.createdAt))
   orders.forEach((order, index) => {
-    const key = new Date(order.createdAt).toDateString()
-    const previous = orders[index - 1]
-    const next = orders[index + 1]
+    const key = keys[index]
     positions.set(order.id, {
-      first: !previous || new Date(previous.createdAt).toDateString() !== key,
-      last: !next || new Date(next.createdAt).toDateString() !== key,
+      first: keys[index - 1] !== key,
+      last: keys[index + 1] !== key,
     })
   })
   return positions
@@ -91,10 +101,14 @@ export function ledgerFulfillmentLine(status: string) {
   return lines[status] ?? null
 }
 
-export function ledgerDayHeaders(orders: readonly LedgerOrder[]) {
+export function ledgerDayHeaders(
+  orders: readonly LedgerOrder[],
+  dateKey = dateKeyFormatter(calendarZone()),
+  today = dateKey(new Date()),
+) {
   const days = new Map<string, LedgerOrder[]>()
   for (const order of orders) {
-    const key = new Date(order.createdAt).toDateString()
+    const key = dateKey(order.createdAt)
     const group = days.get(key) ?? []
     group.push(order)
     days.set(key, group)
@@ -107,7 +121,7 @@ export function ledgerDayHeaders(orders: readonly LedgerOrder[]) {
     const first = group[0]
     if (!first) continue
     headers.set(first.id, {
-      label: ledgerDayLabel(first.createdAt),
+      label: labelForKey(dateKey(first.createdAt), today),
       total: ledgerMoney(group),
       count: group.length,
     })

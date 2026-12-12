@@ -40,6 +40,7 @@ export type OrdersSummaryProps = {
 }
 
 export type OrdersRowProps = {
+  timeZone?: string
   selecting?: boolean
   selected?: boolean
   disabled?: boolean

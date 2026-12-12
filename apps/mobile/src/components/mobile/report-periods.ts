@@ -1,4 +1,6 @@
+import { calendarZone, dateKeyFormatter } from "@/lib/business-calendar"
 import { formatMinorMoney } from "@ewatrade/utils"
+import { businessDayStart, shiftDayKey } from "@ewatrade/utils/business-day"
 import { SALE_STATUSES } from "./dashboard/green-till-home-model"
 import { orderTotalsMoney, sumOrderTotals } from "./orders/orders-ledger-model"
 import { exactPaymentTotals } from "./payment-display"
@@ -36,39 +38,41 @@ const MONTHS = [
 ] as const
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const
 
-/**
- * Local-day window for a period, ending at the start of tomorrow: today, the
- * week from Monday, or the month from the 1st. All time has no window.
- */
+function periodStart(period: ReportPeriod, day: string) {
+  if (period === "month") return `${day.slice(0, 8)}01`
+  if (period === "week")
+    return shiftDayKey(day, -((new Date(day).getUTCDay() + 6) % 7))
+  return day
+}
+
 export function reportPeriodWindow(
   period: ReportPeriod,
   now = new Date(),
+  timeZone = calendarZone(),
 ): { after: Date; before: Date } | null {
   if (period === "all") return null
-  const year = now.getFullYear()
-  const month = now.getMonth()
-  const day = now.getDate()
-  const before = new Date(year, month, day + 1)
-  const after =
-    period === "today"
-      ? new Date(year, month, day)
-      : period === "week"
-        ? new Date(year, month, day - ((now.getDay() + 6) % 7))
-        : new Date(year, month, 1)
-  return { after, before }
+  const day = dateKeyFormatter(timeZone)(now)
+  return {
+    after: businessDayStart(periodStart(period, day), timeZone),
+    before: businessDayStart(shiftDayKey(day, 1), timeZone),
+  }
 }
 
-/** "Thu 15 Oct", "12 – 15 Oct" or "28 Sep – 1 Oct"; null for all time. */
-export function reportPeriodRange(period: ReportPeriod, now = new Date()) {
-  const window = reportPeriodWindow(period, now)
-  if (!window) return null
-  const first = window.after
-  const last = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+/** Format the same calendar dates used in the period query. */
+export function reportPeriodRange(
+  period: ReportPeriod,
+  now = new Date(),
+  timeZone = calendarZone(),
+) {
+  if (period === "all") return null
+  const day = dateKeyFormatter(timeZone)(now)
+  const first = new Date(periodStart(period, day))
+  const last = new Date(day)
   if (first.getTime() === last.getTime())
-    return `${WEEKDAYS[last.getDay()]} ${last.getDate()} ${MONTHS[last.getMonth()]}`
-  return first.getMonth() === last.getMonth()
-    ? `${first.getDate()} – ${last.getDate()} ${MONTHS[last.getMonth()]}`
-    : `${first.getDate()} ${MONTHS[first.getMonth()]} – ${last.getDate()} ${MONTHS[last.getMonth()]}`
+    return `${WEEKDAYS[last.getUTCDay()]} ${last.getUTCDate()} ${MONTHS[last.getUTCMonth()]}`
+  return first.getUTCMonth() === last.getUTCMonth()
+    ? `${first.getUTCDate()} – ${last.getUTCDate()} ${MONTHS[last.getUTCMonth()]}`
+    : `${first.getUTCDate()} ${MONTHS[first.getUTCMonth()]} – ${last.getUTCDate()} ${MONTHS[last.getUTCMonth()]}`
 }
 
 type OrderGroups = Parameters<typeof sumOrderTotals>[0]

@@ -1,24 +1,22 @@
+import {
+  calendarWindow,
+  calendarZone,
+  dateKeyFormatter,
+} from "@/lib/business-calendar"
 import type { GreenTillTint } from "@/lib/green-till-theme"
 import { formatMinorMoney } from "@ewatrade/utils"
+import { businessDayStart, shiftDayKey } from "@ewatrade/utils/business-day"
 import type { StatusPillTone } from "../green-till/kit"
 
-/** Local midnight for the day of `date`. */
-export function startOfLocalDay(date: Date) {
-  const day = new Date(date)
-  day.setHours(0, 0, 0, 0)
-  return day
-}
-
-/** Today's and yesterday's windows as [start, end) pairs in local time. */
-export function salesWindows(now: Date) {
-  const today = startOfLocalDay(now)
-  const yesterday = new Date(today)
-  yesterday.setDate(today.getDate() - 1)
-  const tomorrow = new Date(today)
-  tomorrow.setDate(today.getDate() + 1)
+export function salesWindows(now: Date, timeZone = calendarZone()) {
+  const day = dateKeyFormatter(timeZone)(now)
+  const today = calendarWindow(day, timeZone)
   return {
-    today: { createdAfter: today, createdBefore: tomorrow },
-    yesterday: { createdAfter: yesterday, createdBefore: today },
+    today,
+    yesterday: {
+      createdAfter: businessDayStart(shiftDayKey(day, -1), timeZone),
+      createdBefore: today.createdAfter,
+    },
   }
 }
 
@@ -43,7 +41,14 @@ export function salesDelta(todayMinor: number, yesterdayMinor: number) {
   }
 }
 
-export function timeLabel(date: Date | string) {
+export function timeLabel(date: Date | string, timeZone?: string) {
+  if (timeZone)
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date(date))
   const value = new Date(date)
   return `${String(value.getHours()).padStart(2, "0")}:${String(value.getMinutes()).padStart(2, "0")}`
 }

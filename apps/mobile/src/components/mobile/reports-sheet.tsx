@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useAuthContext } from "@/hooks/use-auth"
+import { useBusinessDay } from "@/hooks/use-business-day"
 import { useColors } from "@/hooks/use-color"
 import { useOperationalModeStore } from "@/store/operationalModeStore"
 import { useTRPC } from "@/trpc/client"
@@ -109,7 +110,20 @@ function OperationalReportsContent({
   // Period figures are exact server totals: Orders made in the period and
   // payments recorded in it.
   const [period, setPeriod] = useState<ReportPeriod>("week")
-  const periodWindow = useMemo(() => reportPeriodWindow(period), [period])
+  const availability = useQuery(
+    trpc.tenant.featureAvailability.queryOptions(undefined, {
+      enabled: !offline,
+      retry: false,
+      staleTime: 60_000,
+    }),
+  )
+  const { window, timeZone } = useBusinessDay(availability.data?.timezone)
+  const periodWindow = useMemo(
+    () => reportPeriodWindow(period, window.createdAfter, timeZone),
+    [period, window, timeZone],
+  )
+  const periodEnabled =
+    !offline && (period === "all" || !availability.isPending)
   const periodOrders = useQuery(
     trpc.orders.listTotals.queryOptions(
       periodWindow
@@ -118,7 +132,7 @@ function OperationalReportsContent({
             createdBefore: periodWindow.before,
           }
         : {},
-      { retry: false, enabled: !offline },
+      { retry: false, enabled: periodEnabled },
     ),
   )
   const periodPayments = useQuery(
@@ -129,7 +143,7 @@ function OperationalReportsContent({
             recordedBefore: periodWindow.before,
           }
         : {},
-      { retry: false, enabled: !offline },
+      { retry: false, enabled: periodEnabled },
     ),
   )
   const reportQueries = [
@@ -262,7 +276,9 @@ function OperationalReportsContent({
           label={`Sales · ${periodWords}`}
           amount={periodOrders.data ? figures.sales : "—"}
           pill={{
-            label: reportPeriodRange(period) ?? "Store snapshot",
+            label:
+              reportPeriodRange(period, window.createdAfter, timeZone) ??
+              "Store snapshot",
             tone: "synced",
           }}
           sub={

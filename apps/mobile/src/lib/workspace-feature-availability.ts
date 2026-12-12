@@ -3,8 +3,11 @@ import type { RetailOpsBusiness } from "@/store/businessStore"
 import type { RouterOutputs } from "@ewatrade/api/trpc/routers/_app"
 import { businessCountryCode } from "./business-country"
 
-export type MobileWorkspaceFeatureAvailability =
-  RouterOutputs["tenant"]["featureAvailability"]
+// Cached responses from before business calendar support lack timezone.
+export type MobileWorkspaceFeatureAvailability = Omit<
+  RouterOutputs["tenant"]["featureAvailability"],
+  "timezone"
+> & { timezone?: string }
 
 export type MobileProvisionalFeaturePresence = {
   catalogItems: unknown[]

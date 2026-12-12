@@ -21,9 +21,11 @@ import { RevealItem, useFirstReveal } from "@/components/ui/motion"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useAuthContext } from "@/hooks/use-auth"
+import { useBusinessDay } from "@/hooks/use-business-day"
 import { useOrderVisibility } from "@/hooks/use-order-visibility"
 import { useScrollEdgeFeedback } from "@/hooks/use-scroll-edge-feedback"
 import { useScrollToTop } from "@/hooks/use-scroll-to-top"
+import { calendarWindow, orderFilterStart } from "@/lib/business-calendar"
 import {
   LIST_PAGE_SIZE,
   shouldFetchNextListPage,
@@ -49,6 +51,7 @@ import {
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { SALE_STATUSES } from "../dashboard/green-till-home-model"
+import { getListCreateFabBottom } from "../list-create-fab-model"
 import {
   ORDER_PAYMENT_FILTERS,
   type OrderPaymentFilter,
@@ -87,15 +90,6 @@ const OPEN_STATUSES = [
   "OUT_FOR_DELIVERY",
 ] as const
 
-function createdAfterForDateFilter(filter: DateFilter) {
-  if (filter === "all") return undefined
-  const start = new Date()
-  start.setHours(0, 0, 0, 0)
-  if (filter === "7_days") start.setDate(start.getDate() - 6)
-  if (filter === "30_days") start.setDate(start.getDate() - 29)
-  return start
-}
-
 function statusesForOrderFilter(filter: OrderFilter) {
   if (filter === "open") return [...OPEN_STATUSES]
   if (filter === "completed") return ["COMPLETED" as const]
@@ -117,6 +111,7 @@ export function OrdersScreen() {
   const {
     availability,
     availabilityResolved,
+    availabilityPending,
     isDockHidden,
     isOffline,
     provisionalOrders,
@@ -130,6 +125,9 @@ export function OrdersScreen() {
   const [dateFilter, setDateFilter] = useState<DateFilter>(
     fromAssistant ? "all" : "30_days",
   )
+  const { day, dayKey, timeZone } = useBusinessDay(availability.timezone)
+  const readsEnabled =
+    !isOffline && (dateFilter === "all" || !availabilityPending)
   const [filter, setFilter] = useState<OrderFilter>("all")
   const [paymentFilter, setPaymentFilter] = useState<OrderPaymentFilter>(
     fromAssistant ? "owing" : "any",
@@ -154,6 +152,8 @@ export function OrdersScreen() {
     auth.profile?.businessId,
     auth.profile?.storeId,
     dateFilter,
+    day,
+    timeZone,
     filter,
     paymentFilter,
     query,
@@ -163,8 +163,8 @@ export function OrdersScreen() {
   const [showCanvasStatusBar, setShowCanvasStatusBar] = useState(false)
   const deferredQuery = useDeferredValue(query)
   const createdAfter = useMemo(
-    () => createdAfterForDateFilter(dateFilter),
-    [dateFilter],
+    () => orderFilterStart(dateFilter, day, timeZone),
+    [dateFilter, day, timeZone],
   )
   const statuses = useMemo(() => statusesForOrderFilter(filter), [filter])
   const paymentStatuses = ORDER_PAYMENT_FILTERS[paymentFilter]
@@ -174,7 +174,7 @@ export function OrdersScreen() {
   const totalsQuery = useQuery(
     trpc.orders.listTotals.queryOptions(
       { createdAfter, mine, query: deferredQuery || undefined },
-      { enabled: !isOffline, retry: false },
+      { enabled: readsEnabled, retry: false },
     ),
   )
   // `payments` is required: "Any payment" passes undefined and must not fall
@@ -210,7 +210,7 @@ export function OrdersScreen() {
         statuses,
       },
       {
-        enabled: !isOffline,
+        enabled: readsEnabled,
         getNextPageParam: (lastPage) => lastPage.nextCursor,
         retry: false,
       },
@@ -225,7 +225,7 @@ export function OrdersScreen() {
         statuses,
       },
       {
-        enabled: !isOffline,
+        enabled: readsEnabled,
         getNextPageParam: (lastPage) => lastPage.nextCursor,
         retry: false,
       },
@@ -253,12 +253,12 @@ export function OrdersScreen() {
     )
   }, [loadedOrders, isOffline, paymentStatuses, query])
   const dayHeaders = useMemo(
-    () => ledgerDayHeaders(visibleOrders),
-    [visibleOrders],
+    () => ledgerDayHeaders(visibleOrders, dayKey, day),
+    [visibleOrders, dayKey, day],
   )
   const dayPositions = useMemo(
-    () => ledgerDayPositions(visibleOrders),
-    [visibleOrders],
+    () => ledgerDayPositions(visibleOrders, dayKey),
+    [visibleOrders, dayKey],
   )
   const lastDayId = [...dayHeaders.keys()].at(-1)
   // The last day may continue on the next page: ask for its exact total.
@@ -266,16 +266,16 @@ export function OrdersScreen() {
     (order) => order.id === lastDayId,
   )?.createdAt
   const lastDayWindow = useMemo(() => {
-    if (!lastDayAt || isOffline) return null
-    const start = new Date(lastDayAt)
-    start.setHours(0, 0, 0, 0)
-    const end = new Date(start)
-    end.setDate(end.getDate() + 1)
+    if (!lastDayAt || !readsEnabled) return null
+    const { createdAfter: start, createdBefore: end } = calendarWindow(
+      dayKey(lastDayAt),
+      timeZone,
+    )
     return {
       createdAfter: createdAfter && createdAfter > start ? createdAfter : start,
       createdBefore: end,
     }
-  }, [createdAfter, isOffline, lastDayAt])
+  }, [createdAfter, readsEnabled, lastDayAt, dayKey, timeZone])
   const lastDayTotals = useQuery(
     trpc.orders.listTotals.queryOptions(
       {
@@ -373,11 +373,28 @@ export function OrdersScreen() {
     ],
   )
 
+  const searchVisible =
+    showSearch && !showFirstOrderGate && !selection.selecting
+  // End the scroll viewport above the shared FAB so even a middle row
+  // never lands under its touch target while the list is stationary.
+  const controlsHeight = searchVisible
+    ? getListCreateFabBottom({
+        bottomInset: insets.bottom,
+        dockHidden: isDockHidden,
+        sitsAboveDock: true,
+      }) + 64
+    : 0
+
   return (
     <ClassicOrdersScreen showCanvasStatusBar={showCanvasStatusBar}>
       <FlatList
         {...edgeFeedback}
-        contentContainerClassName="grow px-[var(--orders-list-side)] pt-[var(--orders-list-top)] pb-[var(--orders-list-bottom)]"
+        style={{ marginBottom: controlsHeight }}
+        contentContainerClassName={
+          searchVisible
+            ? "grow px-[var(--orders-list-side)] pt-[var(--orders-list-top)] pb-2"
+            : "grow px-[var(--orders-list-side)] pt-[var(--orders-list-top)] pb-[var(--orders-list-bottom)]"
+        }
         data={visibleOrders}
         keyExtractor={(order) => order.id}
         keyboardDismissMode="interactive"
@@ -604,6 +621,7 @@ export function OrdersScreen() {
               ) : null}
               <ClassicOrdersRow
                 index={index}
+                timeZone={timeZone}
                 position={dayPositions.get(item.id)}
                 selecting={selection.selecting}
                 selected={selection.isSelected(item.id)}
@@ -688,7 +706,7 @@ export function OrdersScreen() {
         </>
       ) : null}
       <BulkFulfilSheet fulfil={bulkFulfil} />
-      {showSearch && !showFirstOrderGate && !selection.selecting ? (
+      {searchVisible ? (
         <TabSearchBubble
           accessibilityLabel="Search orders"
           dockHidden={isDockHidden}

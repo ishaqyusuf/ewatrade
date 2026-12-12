@@ -79,6 +79,7 @@ export default function AdminTabsLayout() {
     () => ({
       availability,
       availabilityResolved: availabilityQuery.isSuccess,
+      availabilityPending: availabilityQuery.isPending,
       isDockHidden,
       isOffline,
       openCreate: createModal.present,
@@ -93,6 +94,7 @@ export default function AdminTabsLayout() {
     [
       availability,
       availabilityQuery.isSuccess,
+      availabilityQuery.isPending,
       commands,
       createModal.present,
       isDockHidden,

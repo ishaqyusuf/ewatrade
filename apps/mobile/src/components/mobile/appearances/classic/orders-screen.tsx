@@ -363,6 +363,7 @@ export function ClassicOrdersFilterRow<T extends string>({
 }
 
 export function ClassicOrdersRow({
+  timeZone,
   order,
   onPress,
   onLongPress,
@@ -458,7 +459,7 @@ export function ClassicOrdersRow({
               {order.customerName || "Walk-in customer"}
             </Text>
             <Text numberOfLines={1} className="text-sm text-muted-foreground">
-              {`${new Date(order.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} · ${order.orderNumber} · ${ledgerItemsLabel(order)}`}
+              {`${new Date(order.createdAt).toLocaleTimeString([], { timeZone, hour: "numeric", minute: "2-digit" })} · ${order.orderNumber} · ${ledgerItemsLabel(order)}`}
             </Text>
             {fulfilment ? (
               <View className="flex-row items-center gap-1">

@@ -28,6 +28,7 @@ import { Modal, useModal } from "@/components/ui/modal"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { useAuthContext } from "@/hooks/use-auth"
+import { useBusinessDay } from "@/hooks/use-business-day"
 import { hasStoredCustomerShellAccess } from "@/lib/customer-conversation-store"
 import { setLastMobileShell } from "@/lib/customer-shell-preference"
 import {
@@ -54,6 +55,7 @@ import {
 import { useOperationalModeStore } from "@/store/operationalModeStore"
 import { getDataCacheGeneration, useTRPC } from "@/trpc/client"
 import { formatMinorMoney } from "@ewatrade/utils"
+import { businessDayStart, shiftDayKey } from "@ewatrade/utils/business-day"
 import { useQuery } from "@tanstack/react-query"
 import { useFocusEffect, useRouter } from "expo-router"
 import { useCallback, useMemo, useRef, useState } from "react"
@@ -142,10 +144,15 @@ export function OperationsDashboardSurface({
   )
   // Green Till Home: today's sales, yesterday for the change, and what needs
   // attention. Windows are fixed per day so query keys stay stable.
-  const dayKey = new Date().toDateString()
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute once per day
-  const windows = useMemo(() => salesWindows(new Date()), [dayKey])
-  const salesQueryEnabled = isClassicOwner && !isOffline
+  const { day, timeZone, window } = useBusinessDay(
+    featureAvailabilityQuery.data?.timezone,
+  )
+  const windows = useMemo(
+    () => salesWindows(window.createdAfter, timeZone),
+    [window, timeZone],
+  )
+  const ownerOnline = isClassicOwner && !isOffline
+  const salesQueryEnabled = ownerOnline && !featureAvailabilityQuery.isPending
   const todaySales = useQuery(
     trpc.orders.reportSummary.queryOptions(
       { ...windows.today, statuses: [...SALE_STATUSES] },
@@ -162,9 +169,7 @@ export function OperationsDashboardSurface({
   const recentUnpaid = useQuery(
     trpc.orders.reportSummary.queryOptions(
       {
-        createdAfter: new Date(
-          windows.today.createdAfter.getTime() - 30 * 24 * 60 * 60_000,
-        ),
+        createdAfter: businessDayStart(shiftDayKey(day, -30), timeZone),
         statuses: [...SALE_STATUSES],
       },
       { enabled: salesQueryEnabled, retry: false },
@@ -177,14 +182,14 @@ export function OperationsDashboardSurface({
   const toDeliver = useQuery(
     trpc.orders.listRows.queryOptions(
       { limit: 50, statuses: ["READY_FOR_PICKUP", "OUT_FOR_DELIVERY"] },
-      { enabled: salesQueryEnabled, retry: false },
+      { enabled: ownerOnline, retry: false },
     ),
   )
   // Owners and Admins decide staff return/refund requests (in-app only).
   const changeApprovals = useQuery(
     trpc.orders.pendingChangeApprovals.queryOptions(undefined, {
       enabled:
-        salesQueryEnabled &&
+        ownerOnline &&
         ["OWNER", "ADMIN"].includes(normalizeMobileRole(profile?.role)),
       refetchInterval: 60_000,
       retry: false,
@@ -194,14 +199,15 @@ export function OperationsDashboardSurface({
   const receiptApprovals = useQuery(
     trpc.assistant.receiptApprovals.queryOptions(undefined, {
       enabled:
-        salesQueryEnabled &&
+        ownerOnline &&
         ["OWNER", "ADMIN"].includes(normalizeMobileRole(profile?.role)),
       refetchInterval: 60_000,
       retry: false,
     }),
   )
   const receiptApprovalCount = receiptApprovals.data?.length ?? 0
-  const repSalesQueryEnabled = isAttendant && !isOffline
+  const repSalesQueryEnabled =
+    isAttendant && !isOffline && !featureAvailabilityQuery.isPending
   const repTodaySales = useQuery(
     trpc.orders.reportSummary.queryOptions(
       { ...windows.today, mine: true, statuses: [...SALE_STATUSES] },
@@ -263,7 +269,7 @@ export function OperationsDashboardSurface({
               `${line.quantity} × ${line.snapshot?.catalogItemName ?? "Item"}`,
           )
           .join(", "),
-        timeLabel(order.createdAt),
+        timeLabel(order.createdAt, timeZone),
       ]
         .filter(Boolean)
         .join(" · "),
@@ -722,7 +728,7 @@ export function OperationsDashboardSurface({
                     scopeKey: salesScope(false, todaySales.data.currencyCode),
                   },
                   asOf: isOffline
-                    ? timeLabel(new Date(todaySales.dataUpdatedAt))
+                    ? timeLabel(new Date(todaySales.dataUpdatedAt), timeZone)
                     : undefined,
                   delta:
                     yesterdaySales.data && "paidMinor" in todaySales.data
