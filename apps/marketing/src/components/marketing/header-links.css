@@ -1,0 +1,10 @@
+.lagoon .logo img {
+  height: auto;
+}
+.lagoon footer a.cta {
+  width: fit-content;
+}
+.lagoon nav.opened a.compact:last-child {
+  border-top: 1px solid var(--line);
+  color: var(--blue);
+}

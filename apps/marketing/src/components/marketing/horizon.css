@@ -1,0 +1,18 @@
+/* Static renders of Lagoon 01 horizon.js avoid canvas readback on page load. */
+.lagoon #lagoon::before {
+  content: "";
+  flex: none;
+  width: max(100%, 1020px);
+  aspect-ratio: 3;
+  background: url("./horizon-day.webp") center / cover;
+  mask-image: linear-gradient(transparent, #000 52%);
+}
+.lagoon.dark #lagoon::before {
+  background-image: url("./horizon-night.webp");
+}
+@media (max-width: 730px) {
+  .lagoon #lagoon::before {
+    width: 900px;
+    transform: translateX(3%);
+  }
+}
