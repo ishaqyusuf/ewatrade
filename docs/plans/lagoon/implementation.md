@@ -50,3 +50,62 @@ theme uses Lagoon. Bundled fonts and horizon art avoid an opening network call.
   mounted sale editors, large text, palette, actions and catalog. This sample
   cannot certify every mapped state or platform. Signed store captures, device
   compatibility, provider acceptance and release checks remain separate.
+
+## Dashboard
+
+The selected [owner workspace](https://workshop.localhost/ewatrade/dashboard/web-app/overview/lagoon/directions/01)
+replaces the dashboard theme and shell. The account, store selector, pinned
+navigation, search, command menu, notification counts and quick actions keep
+their permission gates. Dashboard typography and colors also apply to login,
+signup, setup, Settings and business management. Customer storefront templates
+and the document and receipt formats have their own design authorities.
+
+- Desktop opens with the full 236px rail. A saved collapse wins. Tablet uses
+  the existing rail and phones keep the menu sheet. Secondary navigation and
+  Settings use the shared intent link, which warms on focus, touch or hover.
+  Table settings only save after editing, with the existing 300 ms debounce,
+  retry and server-side user and tenant scope check. A read-only visit sends
+  no preference action, including during development effect replay.
+- Catalog opens an anchored Goods or Service menu on desktop and the native
+  sheet on narrow screens. The full editors retain units, variants, stock,
+  categories, photos, pricing and job options where applicable. Stock correction
+  remains an inventory action. Add customer stays accessible independently of
+  the balance filter. Assistant preserves threads, uploads and explicit reviews.
+- Signup and store setup use the current Free storefront allowance. The setup
+  draft retains its existing internal plan identifiers. A plan choice alone
+  cannot buy a subscription or activate paid features.
+- Owner Overview streams the ledger, tasks and totals separately. Existing
+  Order status is shown directly. The sample payment balance breakdown and low
+  stock list would require additional authorized data. Find payment details
+  in Sales and stock levels in Inventory. The chart omits data that cannot
+  reconcile, mixed currency, empty days and single time points.
+- Up to five sales can use the detail ledger cached within the request.
+  Busier days use quarter-hour totals in the same SQL statement as the summary.
+  Earlier days share one group. At most 100 samples cover a 25-hour business
+  day. Existing tenant, store, creator, date and status predicates still apply.
+  No new endpoint, cache, job, polling or index. No account or customer fields
+  go into the series.
+
+### Local evidence on 12 December
+
+- Marketing and dashboard builds passed locally with TypeScript. Eligible
+  public marketing pages prerendered with QA disabled. The final Settings link
+  and setup copy were checked in the running app after the dashboard build.
+- Scoped source smoke passed for marketing (342), mobile (233) and dashboard
+  (342). These sets overlap. Unrelated chat coordination and attachment files
+  were excluded. Focused editor, permissions, stream and SQL tests supplement
+  the smoke. The local web QA flow loaded an existing catalog, checked a draft
+  amount and cancelled. The local QA label needed its store qualifier and the
+  item had to be one visible in the current list. No fixture or submitted sale.
+- On a disposable 45,000-order PGlite sample, six warm EXPLAIN ANALYZE runs per
+  case gave median execution times of 2.49 → 3.81 ms for the owner and
+  0.75 → 1.26 ms for a scoped cashier. Both plans used the existing composite
+  tenant/store/creator/time index with bitmap heap access. Matched totals
+  were unchanged. The extra grouping buys a bounded chart without a second
+  round trip. These local timings exclude network and live database load.
+- Native app visual review used a QA iPhone simulator. Metro also bundled for
+  Android. Signed iOS and Android device review, final listing captures, live
+  provider checks, CI gates and a matching Preview receipt are separate from
+  implementation. Do not promote a local receipt. Use the CI/CD thread for
+  a single coordinated release request once ready. Roll back through the
+  previously accepted artifacts if needed.
