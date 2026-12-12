@@ -3,10 +3,9 @@ import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { useColors } from "@/hooks/use-color"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
-import { MOBILE_OPERATIONAL_BOTTOM_TAB_TOKENS } from "@/lib/design-foundation"
 import { DISPLAY_TEXT_FONT_SCALE_CAP } from "@/lib/mobile-accessibility-layout"
 import { cn } from "@/lib/utils"
-import { Text as RNText, View as RNView } from "react-native"
+import { View as RNView } from "react-native"
 import type {
   MobileBottomTab,
   MobileBottomTabsProps,
@@ -61,7 +60,7 @@ export function MobileBottomTabItem({
       }}
       allowOverflow={Boolean(tab.render) || (isOperationalDetail && isAction)}
       className={cn(
-        "min-h-11 min-w-11 items-center justify-center active:opacity-85",
+        "min-h-12 min-w-12 items-center justify-center active:opacity-85",
         // A full-width nav slot is wide, so a pill radius curves into its
         // label and clips descenders at large text ("Catalog").
         isOperationalNavigation ? "w-full rounded-2xl" : "rounded-full",
@@ -87,47 +86,27 @@ export function MobileBottomTabItem({
         <RNView
           style={{
             alignItems: "center",
-            height: 44,
+            backgroundColor: colors.primary,
+            borderRadius: 26,
+            height: 52,
             justifyContent: "center",
-            overflow: "visible",
             opacity: tab.disabled ? 0.45 : 1,
-            position: "relative",
-            width: 44,
+            width: 52,
           }}
           testID="operational-bottom-tab-action"
         >
-          <RNView
-            style={{
-              alignItems: "center",
-              backgroundColor:
-                MOBILE_OPERATIONAL_BOTTOM_TAB_TOKENS.centerSurface,
-              borderColor: MOBILE_OPERATIONAL_BOTTOM_TAB_TOKENS.centerAccent,
-              borderRadius: 26,
-              borderWidth: 2,
-              elevation: 6,
-              height: 52,
-              justifyContent: "center",
-              position: "absolute",
-              shadowColor: MOBILE_OPERATIONAL_BOTTOM_TAB_TOKENS.centerAccent,
-              shadowOffset: { height: 2, width: 0 },
-              shadowOpacity: 0.22,
-              shadowRadius: 8,
-              top: -4,
-              width: 52,
-            }}
-          >
-            <Icon
-              className="size-[22px]"
-              color={MOBILE_OPERATIONAL_BOTTOM_TAB_TOKENS.centerForeground}
-              name={tab.icon}
-            />
-          </RNView>
+          <Icon
+            className="size-[28px]"
+            color={colors.primaryForeground}
+            name={tab.icon}
+            strokeWidth={1.6}
+          />
         </RNView>
       ) : isOperationalDetail ? (
         <RNView
           style={{
             alignItems: "center",
-            gap: 4,
+            gap: 5,
             justifyContent: "center",
             minHeight: largeTextLayout ? 60 : 44,
             minWidth: 44,
@@ -136,20 +115,18 @@ export function MobileBottomTabItem({
           testID={`operational-bottom-tab-${tab.label.toLowerCase().replaceAll(" ", "-")}`}
         >
           {/* Fill mode: the active tab's icon turns solid; idle tabs stay outlines. */}
-          {isActive && hasFilledTabIcon(tab.icon) ? (
+          {(isActive || tab.icon === "Warehouse" || tab.icon === "more") &&
+          hasFilledTabIcon(tab.icon) ? (
             <FilledTabIcon
-              color={MOBILE_OPERATIONAL_BOTTOM_TAB_TOKENS.activeForeground}
-              cutoutColor={MOBILE_OPERATIONAL_BOTTOM_TAB_TOKENS.surface}
+              active={isActive}
+              color={isActive ? colors.primary : colors.mutedForeground}
+              cutoutColor={colors.background}
               name={tab.icon}
             />
           ) : (
             <Icon
-              className="size-[20px]"
-              color={
-                isActive
-                  ? MOBILE_OPERATIONAL_BOTTOM_TAB_TOKENS.activeForeground
-                  : MOBILE_OPERATIONAL_BOTTOM_TAB_TOKENS.inactiveForeground
-              }
+              className="size-[25px]"
+              color={isActive ? colors.primary : colors.mutedForeground}
               name={tab.icon}
             />
           )}
@@ -157,7 +134,7 @@ export function MobileBottomTabItem({
               at the display cap overflows into its neighbours and two lines
               push the icon out of the dock. Large text keeps one line just
               above normal size, shrinking a little for a long label. */}
-          <RNText
+          <Text
             adjustsFontSizeToFit
             maxFontSizeMultiplier={
               largeTextLayout
@@ -167,19 +144,17 @@ export function MobileBottomTabItem({
             minimumFontScale={largeTextLayout ? 0.85 : 0.9}
             numberOfLines={1}
             style={{
-              color: isActive
-                ? MOBILE_OPERATIONAL_BOTTOM_TAB_TOKENS.activeForeground
-                : MOBILE_OPERATIONAL_BOTTOM_TAB_TOKENS.inactiveForeground,
-              fontSize: 16,
+              color: isActive ? colors.primary : colors.mutedForeground,
+              fontSize: 12,
               fontWeight: "600",
-              lineHeight: 22,
+              lineHeight: 15,
               textAlign: "center",
               textAlignVertical: "center",
               width: "100%",
             }}
           >
             {tab.label}
-          </RNText>
+          </Text>
         </RNView>
       ) : (
         <RNView

@@ -12,9 +12,8 @@ import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
 import { MOBILE_ACCOUNT_AVATAR_TOKENS } from "@/lib/design-foundation"
 import { COMPACT_CONTROL_FONT_SCALE_CAP } from "@/lib/mobile-accessibility-layout"
 import { cn } from "@/lib/utils"
-import { Text as NativeText } from "react-native"
 
-/** Green Till Home header: avatar, greeting over the business switcher, tools. */
+/** Workspace identity, account and live tools. */
 export function ClassicCounterHeader(props: DashboardHeroProps) {
   const largeText = useLargeTextLayout()
   const initial =
@@ -28,20 +27,54 @@ export function ClassicCounterHeader(props: DashboardHeroProps) {
     ]
   const alertCount = props.alertCount ?? 0
   const tools = (
-    <View className="flex-row gap-2">
+    <View className="flex-row">
+      {props.hideSearch ? null : (
+        <Pressable
+          accessibilityLabel={
+            props.onSearchPress
+              ? "Open global search"
+              : "Search unavailable offline"
+          }
+          accessibilityRole="button"
+          disabled={!props.onSearchPress}
+          className={cn(
+            "size-12 items-center justify-center rounded-full active:bg-accent",
+            !props.onSearchPress && "opacity-50",
+          )}
+          haptic={!!props.onSearchPress}
+          onPress={props.onSearchPress}
+        >
+          <Icon className="size-[22px] text-foreground" name="Search" />
+        </Pressable>
+      )}
+      <Pressable
+        accessibilityLabel={
+          props.hasNotification
+            ? "Open sync status, items need attention"
+            : "Open sync status"
+        }
+        accessibilityRole="button"
+        className="relative size-12 items-center justify-center rounded-full active:bg-accent"
+        haptic
+        onPress={props.onNotificationPress}
+      >
+        <Icon className="size-[22px] text-foreground" name="RefreshCw" />
+        {props.hasNotification ? (
+          <View className="absolute right-[8px] top-[7px] size-2 rounded-full border-2 border-card bg-gold" />
+        ) : null}
+      </Pressable>
       {props.onAlertsPress ? (
         <Pressable
           accessibilityLabel={
             alertCount > 0 ? `Open alerts, ${alertCount} new` : "Open alerts"
           }
           accessibilityRole="button"
-          className="relative size-[38px] items-center justify-center rounded-full bg-card shadow-sm"
+          className="relative size-12 items-center justify-center rounded-full"
           haptic
-          hitSlop={4}
           onPress={props.onAlertsPress}
           testID="home-business-alerts"
         >
-          <Icon className="size-[19px] text-foreground" name="Bell" />
+          <Icon className="size-[22px] text-foreground" name="Bell" />
           {alertCount > 0 ? (
             <View className="absolute right-[2px] top-[2px] h-[16px] min-w-[16px] items-center justify-center rounded-full bg-destructive px-[3px]">
               <Text
@@ -54,47 +87,10 @@ export function ClassicCounterHeader(props: DashboardHeroProps) {
           ) : null}
         </Pressable>
       ) : null}
-      {props.hideSearch ? null : (
-        <Pressable
-          accessibilityLabel={
-            props.onSearchPress
-              ? "Open global search"
-              : "Search unavailable offline"
-          }
-          accessibilityRole="button"
-          disabled={!props.onSearchPress}
-          className={cn(
-            "size-[38px] items-center justify-center rounded-full bg-card shadow-sm active:bg-accent",
-            !props.onSearchPress && "opacity-50",
-          )}
-          haptic={!!props.onSearchPress}
-          hitSlop={4}
-          onPress={props.onSearchPress}
-        >
-          <Icon className="size-[19px] text-foreground" name="Search" />
-        </Pressable>
-      )}
-      <Pressable
-        accessibilityLabel={
-          props.hasNotification
-            ? "Open sync status, items need attention"
-            : "Open sync status"
-        }
-        accessibilityRole="button"
-        className="relative size-[38px] items-center justify-center rounded-full bg-card shadow-sm active:bg-accent"
-        haptic
-        hitSlop={4}
-        onPress={props.onNotificationPress}
-      >
-        <Icon className="size-[19px] text-foreground" name="RefreshCw" />
-        {props.hasNotification ? (
-          <View className="absolute right-[8px] top-[7px] size-2 rounded-full border-2 border-card bg-gold" />
-        ) : null}
-      </Pressable>
     </View>
   )
   return (
-    <View className="mb-1 mt-1.5 gap-3">
+    <View className="gap-2">
       <View className="flex-row items-center gap-2.5">
         <Pressable
           accessibilityLabel={`${props.greetingName} account and business settings`}
@@ -105,58 +101,62 @@ export function ClassicCounterHeader(props: DashboardHeroProps) {
             backgroundColor: avatarColor,
             borderRadius: 20,
             flexShrink: 0,
-            height: 40,
+            height: 32,
             justifyContent: "center",
-            width: 40,
+            width: 32,
           }}
           haptic={!!props.onProfilePress}
-          hitSlop={4}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 4 }}
           onPress={props.onProfilePress}
         >
-          <NativeText
-            style={{
-              color: MOBILE_ACCOUNT_AVATAR_TOKENS.foreground,
-              fontSize: 16,
-              fontWeight: "800",
-            }}
-            maxFontSizeMultiplier={COMPACT_CONTROL_FONT_SCALE_CAP}
-          >
-            {initial}
-          </NativeText>
+          <BusinessLogoMark
+            path={props.businessLogoPath}
+            size={32}
+            radius={16}
+            fallback={
+              <Text
+                style={{
+                  color: MOBILE_ACCOUNT_AVATAR_TOKENS.foreground,
+                  fontSize: 14,
+                  fontWeight: "800",
+                }}
+                maxFontSizeMultiplier={COMPACT_CONTROL_FONT_SCALE_CAP}
+              >
+                {initial}
+              </Text>
+            }
+          />
         </Pressable>
         <View className="min-w-0 flex-1">
-          <Text className="text-xs font-semibold text-muted-foreground">
-            {homeGreeting(new Date().getHours())}, {props.greetingName}
-          </Text>
           <Pressable
             accessibilityLabel={`Switch Business, ${props.businessName}`}
+            accessibilityHint={props.roleLabel}
             accessibilityRole="button"
-            className="min-h-7 flex-row items-center gap-1 active:opacity-70"
+            className="min-h-12 justify-center active:opacity-70"
             haptic
-            hitSlop={6}
             onPress={props.onBusinessPress}
           >
-            <BusinessLogoMark
-              path={props.businessLogoPath}
-              size={22}
-              radius={6}
-            />
-            <Text
-              className="min-w-0 shrink text-[17px] font-extrabold tracking-tight text-foreground"
-              numberOfLines={largeText ? undefined : 1}
-            >
-              {props.businessName}
+            <Text className="text-sm leading-5 text-foreground">
+              {homeGreeting(new Date().getHours())}, {props.greetingName}
             </Text>
-            {props.roleLabel ? (
-              <Text className="shrink-0 text-xs font-semibold text-muted-foreground">
-                · {props.roleLabel}
+            <View className="flex-row flex-wrap items-center gap-1">
+              <Text
+                className="min-w-0 shrink text-[18px] font-extrabold tracking-tight text-foreground"
+                numberOfLines={largeText ? undefined : 2}
+              >
+                {props.businessName}
               </Text>
-            ) : (
-              <Icon
-                className="size-[15px] text-muted-foreground"
-                name="ChevronDown"
-              />
-            )}
+              {props.roleLabel ? (
+                <Text className="shrink-0 text-xs font-semibold text-muted-foreground">
+                  · {props.roleLabel}
+                </Text>
+              ) : (
+                <Icon
+                  className="size-[15px] text-muted-foreground"
+                  name="ChevronDown"
+                />
+              )}
+            </View>
           </Pressable>
         </View>
         {largeText ? null : tools}

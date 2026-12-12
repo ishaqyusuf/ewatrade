@@ -16,20 +16,35 @@ import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
 import { cn } from "@/lib/utils"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { LagoonHomeArt, useHomeGutter } from "./lagoon-home-art"
 
 export function ClassicDashboardScreen({
   children,
   hero,
   ...props
 }: DashboardScreenProps) {
+  const insets = useSafeAreaInsets()
+  const gutter = useHomeGutter()
   return (
     <MobileAppShell
       {...props}
       keyboardBottomOffset={12}
       showHeader={false}
-      translucentStatusBar
+      statusBarColor="transparent"
+      contentStyle={{ paddingHorizontal: gutter, paddingTop: 0, gap: 0 }}
     >
-      {hero}
+      <View
+        style={{
+          marginHorizontal: -gutter,
+          paddingHorizontal: gutter,
+          paddingTop: Math.max(48, insets.top),
+          paddingBottom: 4,
+        }}
+      >
+        <LagoonHomeArt header />
+        {hero}
+      </View>
       {children}
     </MobileAppShell>
   )

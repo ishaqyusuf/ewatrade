@@ -1,13 +1,13 @@
-import { useColorScheme, useColors } from "@/hooks/use-color"
-import { MOBILE_OPERATIONAL_BOTTOM_TAB_TOKENS } from "@/lib/design-foundation"
+import { useColors } from "@/hooks/use-color"
 import {
   DOCK_HIDDEN_SCALE,
   DOCK_OPACITY_INPUT,
   DOCK_OPACITY_OUTPUT,
   animateDock,
 } from "@/lib/dock-motion"
+import { useFloatingScrollFade } from "@/lib/floating-scroll-fade"
 import { useEffect } from "react"
-import { View as RNView } from "react-native"
+import { Platform, View as RNView } from "react-native"
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -38,10 +38,11 @@ export function MobileBottomTabs({
   variant = "default",
 }: MobileBottomTabsProps) {
   const colors = useColors()
-  const { colorScheme } = useColorScheme()
+
   const insets = useSafeAreaInsets()
   const isReference = variant === "reference"
   const isOperationalDetail = variant === "operational-detail"
+  const scrollFade = useFloatingScrollFade(floating)
   const reduceMotion = useReducedMotion()
   const safeBottom = safeArea ? insets.bottom : 0
   const shouldHide = hideOnScroll && isHidden
@@ -84,9 +85,8 @@ export function MobileBottomTabs({
     tab,
   }))
 
-  // Operational dock: the active tab is marked by its filled icon alone
-  // (workshop 28, pick 02); there is no highlight behind it.
-  const rowPadding = isOperationalDetail ? 10 : 12
+  const rowPadding = isOperationalDetail ? 8 : 12
+  const raised = floating && !isOperationalDetail
 
   return (
     <Animated.View
@@ -96,73 +96,45 @@ export function MobileBottomTabs({
       style={[
         floating
           ? {
-              bottom: isOperationalDetail
-                ? Math.max(safeBottom - 4, 12)
-                : Math.max(safeBottom - 12, 6),
-              left: isOperationalDetail ? 24 : 20,
+              bottom: isOperationalDetail ? 0 : Math.max(safeBottom - 12, 6),
+              left: isOperationalDetail ? 0 : 20,
               overflow: "visible",
               position: "absolute",
-              right: isOperationalDetail ? 24 : 20,
+              right: isOperationalDetail ? 0 : 20,
             }
           : { overflow: "visible", width: "100%" },
         animatedStyle,
       ]}
     >
-      <RNView
-        style={{
-          backgroundColor: isOperationalDetail
-            ? MOBILE_OPERATIONAL_BOTTOM_TAB_TOKENS.surface
-            : colors.card,
-          borderColor:
-            isOperationalDetail && colorScheme === "dark"
-              ? MOBILE_OPERATIONAL_BOTTOM_TAB_TOKENS.darkBorder
-              : colors.border,
-          borderRadius: isOperationalDetail ? 36 : floating ? 999 : 0,
-          borderTopWidth:
-            isOperationalDetail && colorScheme === "dark"
-              ? 1
-              : floating || isReference
+      <Animated.View
+        style={[
+          {
+            backgroundColor: colors.background,
+            borderColor: colors.border,
+            borderRadius: raised ? 999 : 0,
+            borderTopWidth: raised || isReference ? 0 : 1,
+            elevation: raised ? (isReference ? 10 : 8) : 0,
+            paddingBottom: isOperationalDetail
+              ? Platform.OS === "ios"
+                ? Math.max(0, safeBottom - 16)
+                : safeBottom
+              : raised
                 ? 0
-                : 1,
-          borderWidth:
-            isOperationalDetail && colorScheme === "dark" ? 1 : undefined,
-          elevation: floating
-            ? isOperationalDetail
-              ? 12
-              : isReference
-                ? 10
-                : 8
-            : 0,
-          paddingBottom: floating ? 0 : Math.max(safeBottom, 8),
-          overflow: "visible",
-          shadowColor: isOperationalDetail
-            ? MOBILE_OPERATIONAL_BOTTOM_TAB_TOKENS.shadow
-            : colors.foreground,
-          shadowOffset: {
-            height: floating ? (isOperationalDetail ? 6 : 7) : 0,
-            width: 0,
+                : Math.max(safeBottom, 8),
+            overflow: "visible",
+            shadowColor: colors.foreground,
+            shadowOffset: { height: raised ? 7 : 0, width: 0 },
+            shadowOpacity: raised ? (isReference ? 0.14 : 0.08) : 0,
+            shadowRadius: raised ? (isReference ? 16 : 12) : 0,
           },
-          shadowOpacity: floating
-            ? isOperationalDetail
-              ? 0.28
-              : isReference
-                ? 0.14
-                : 0.08
-            : 0,
-          shadowRadius: floating
-            ? isOperationalDetail
-              ? 16
-              : isReference
-                ? 16
-                : 12
-            : 0,
-        }}
+          scrollFade,
+        ]}
       >
         <RNView
           style={{
             alignItems: "center",
             flexDirection: "row",
-            height: isOperationalDetail ? 72 : 56,
+            height: isOperationalDetail ? 70 : 56,
             overflow: "visible",
             paddingHorizontal: rowPadding,
             paddingVertical: isOperationalDetail ? 0 : 6,
@@ -200,7 +172,7 @@ export function MobileBottomTabs({
             </RNView>
           ))}
         </RNView>
-      </RNView>
+      </Animated.View>
     </Animated.View>
   )
 }

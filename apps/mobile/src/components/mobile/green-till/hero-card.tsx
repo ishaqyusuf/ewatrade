@@ -1,13 +1,13 @@
 import { ActionButton } from "@/components/mobile/action-button"
-import { BrandMark } from "@/components/mobile/brand"
 import type { IconKeys } from "@/components/ui/icon"
 import { Icon } from "@/components/ui/icon"
+import { Text as NativeText } from "@/components/ui/text"
 import { useColorScheme } from "@/hooks/use-color"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
+import { LAGOON } from "@/lib/brand-theme"
 import { GREEN_TILL_THEME } from "@/lib/green-till-theme"
-import { type ReactNode, useId, useState } from "react"
-import { Text as NativeText, StyleSheet, View } from "react-native"
-import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg"
+import { type ReactNode, useState } from "react"
+import { StyleSheet, View } from "react-native"
 
 export type HeroStat = {
   label: string
@@ -54,7 +54,7 @@ export type HeroCardProps = {
   testID?: string
 }
 
-/** The Green Till hero: gradient surface, brand watermark, one answer. */
+/** Inverse surface for existing workflows with light-on-dark custom content. */
 export function HeroCard({
   amount,
   amountAccessibilityLabel,
@@ -77,53 +77,13 @@ export function HeroCard({
   const { colorScheme } = useColorScheme()
   const palette = GREEN_TILL_THEME[colorScheme]
   const largeText = useLargeTextLayout()
-  const gradientId = `hero-${useId().replace(/:/g, "")}`
-  // Size the gradient from the measured card: a percentage-sized Svg keeps its
-  // first height when the card grows (seen with a CTA on Android).
-  const [size, setSize] = useState({ height: 0, width: 0 })
   const fg = palette.heroForeground
   const muted = palette.heroMuted
-
   return (
     <View
-      onLayout={(event) => {
-        const { height, width } = event.nativeEvent.layout
-        setSize((current) =>
-          current.height === height && current.width === width
-            ? current
-            : { height, width },
-        )
-      }}
-      // Solid base under the measured gradient, so a card that grows (large
-      // text, a late CTA) never shows a gap before the gradient re-measures.
-      style={[
-        styles.card,
-        { backgroundColor: palette.heroTo, shadowColor: palette.heroTo },
-      ]}
+      style={[styles.card, { backgroundColor: palette.heroTo }]}
       testID={testID}
     >
-      <View style={[StyleSheet.absoluteFill, styles.clip]}>
-        <Svg height={size.height} width={size.width}>
-          <Defs>
-            <RadialGradient
-              cx="100%"
-              cy="0%"
-              id={gradientId}
-              rx="130%"
-              ry="140%"
-            >
-              <Stop offset="0" stopColor={palette.heroHighlight} />
-              <Stop offset="0.4" stopColor={palette.heroFrom} />
-              <Stop offset="1" stopColor={palette.heroTo} />
-            </RadialGradient>
-          </Defs>
-          <Rect fill={`url(#${gradientId})`} height="100%" width="100%" />
-        </Svg>
-        <View pointerEvents="none" style={styles.watermark}>
-          <BrandMark color={palette.heroWatermark} size={170} />
-        </View>
-      </View>
-
       {top ? <View style={styles.top}>{top}</View> : null}
       {label || pill || labelAction ? (
         <View style={styles.row}>
@@ -271,7 +231,7 @@ export function HeroCard({
                 numberOfLines={largeText ? undefined : 1}
                 style={[
                   styles.statValue,
-                  { color: stat.accent ? palette.gold : fg },
+                  { color: stat.accent ? LAGOON.dark.blue : fg },
                 ]}
               >
                 {stat.value}
@@ -330,25 +290,21 @@ function HeroSyncPill({
 
 const styles = StyleSheet.create({
   amount: {
-    fontSize: 36,
+    fontSize: 40,
     fontVariant: ["tabular-nums"],
-    fontWeight: "800",
-    letterSpacing: -1.2,
-    lineHeight: 42,
+    fontWeight: "700",
+    letterSpacing: -1.8,
+    lineHeight: 46,
     marginBottom: 2,
     marginTop: 6,
   },
   card: {
-    borderRadius: 26,
-    elevation: 8,
+    borderRadius: 18,
     paddingBottom: 16,
     paddingHorizontal: 18,
     paddingTop: 18,
-    shadowOffset: { height: 14, width: 0 },
-    shadowOpacity: 0.35,
-    shadowRadius: 18,
   },
-  clip: { borderRadius: 26, overflow: "hidden" },
+
   top: { marginBottom: 16 },
   cta: { marginTop: 14 },
   done: {
@@ -418,13 +374,12 @@ const styles = StyleSheet.create({
   sub: { flexShrink: 1, fontSize: 16, lineHeight: 22 },
   title: {
     fontSize: 22,
-    fontWeight: "800",
+    fontWeight: "700",
     letterSpacing: -0.5,
     lineHeight: 27,
     marginBottom: 4,
     marginTop: 8,
   },
-  watermark: { bottom: -30, position: "absolute", right: -22 },
 })
 
 /** Paid share of an order, sized in pixels from the measured track. */

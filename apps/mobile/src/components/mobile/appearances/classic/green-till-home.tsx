@@ -1,3 +1,4 @@
+import { ActionButton } from "@/components/mobile/action-button"
 import { HomeAskBar } from "@/components/mobile/assistant/home-ask-bar"
 import {
   CATALOG_AVATAR_TINT,
@@ -13,37 +14,36 @@ import {
 } from "@/components/mobile/dashboard/green-till-home-model"
 import {
   HeroCard,
-  type HeroCardProps,
+  type HeroPill,
   type HeroStat,
 } from "@/components/mobile/green-till/hero-card"
 import {
   type AttentionItem,
-  AttentionRail,
   GhostPreview,
-  ListCard,
   NudgeCard,
   QuickActionRow,
-  RecordRow,
   SectionHeader,
   type SetupStep,
   SetupSteps,
-  StatusPill,
   type StatusPillTone,
 } from "@/components/mobile/green-till/kit"
 import { SetupAssistantEntry } from "@/components/mobile/setup-assistant/setup-assistant-entry"
 import { OwnerSignupHomeCards } from "@/components/mobile/sign-up/owner-signup-home-cards"
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { OnlineStoreHomeCard } from "@/components/mobile/storefront/online-store-home-card"
-import type { IconKeys } from "@/components/ui/icon"
+import { Icon, type IconKeys } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
+import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
 import { useSalesValueMotion } from "@/hooks/use-sales-value-motion"
 import type { GreenTillTint } from "@/lib/green-till-theme"
 import { cn } from "@/lib/utils"
 import { useIsFocused } from "@react-navigation/native"
-import type { ReactNode } from "react"
+import { type ReactNode, useState } from "react"
 import { ScrollView } from "react-native"
+import { LagoonHomeArt, SALES_HEIGHT, useHomeGutter } from "./lagoon-home-art"
+import { AttentionLedger, OrderLedger } from "./lagoon-ledger"
 
 export type HomeRecentOrder = {
   amount: string
@@ -113,7 +113,7 @@ export type GreenTillOwnerHomeProps = {
   }
 }
 
-/** Green Till Home (01) for owners and managers. */
+/** Lagoon Home for owners and managers. */
 type ConfirmedSales = Extract<HomeSales, { amount: string }>
 
 /**
@@ -123,23 +123,134 @@ type ConfirmedSales = Extract<HomeSales, { amount: string }>
  */
 function SalesHeroCard({
   sales,
-  ...props
-}: { sales: ConfirmedSales } & Omit<
-  HeroCardProps,
-  "amount" | "amountAccessibilityLabel"
->) {
-  // Home rebuilt under a success screen stays still until it's visible.
+  label,
+  pill,
+  testID,
+  onPress,
+  hidden,
+  onToggle,
+  unit,
+}: {
+  sales: ConfirmedSales
+  label: string
+  pill: HeroPill
+  testID: string
+  onPress: () => void
+  hidden: boolean
+  onToggle: () => void
+  unit: "order" | "sale"
+}) {
   const shown = useSalesValueMotion(sales.value, useIsFocused())
+  const large = useLargeTextLayout()
+  const gutter = useHomeGutter()
   const amount =
     sales.value && shown !== undefined
       ? homeMoney(shown, sales.value.currencyCode)
       : sales.amount
+  const unpaid = sales.stats.find((stat) => stat.label === "Unpaid")
+  const count = sales.orderCount
+  const summary = [
+    sales.status === "cached" ? "Cached figures" : null,
+    sales.asOf ? `as of ${sales.asOf}` : null,
+    `${count} ${unit}${count === 1 ? "" : "s"}${sales.partial ? " (partial)" : ""}`,
+    unpaid && !hidden ? `${unpaid.value} due` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ")
   return (
-    <HeroCard
-      {...props}
-      amount={amount}
-      amountAccessibilityLabel={sales.amount}
-    />
+    <View
+      testID={testID}
+      style={{
+        marginHorizontal: -gutter,
+        paddingHorizontal: gutter,
+        minHeight: SALES_HEIGHT,
+        paddingBottom: 114,
+      }}
+    >
+      <LagoonHomeArt />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={hidden ? "Show sales" : "Hide sales"}
+        haptic
+        onPress={onToggle}
+        className="min-h-12 flex-row items-center gap-2 self-start -mt-2"
+      >
+        <Text className="text-base font-medium">{label}</Text>
+        <Icon
+          name={hidden ? "EyeOff" : "Eye"}
+          className="size-[19px] text-foreground"
+        />
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={[
+          label,
+          hidden ? "Hidden" : sales.amount,
+          summary,
+        ].join(", ")}
+        haptic
+        onPress={onPress}
+        className="items-start gap-1"
+      >
+        <Text
+          accessibilityRole="header"
+          accessibilityLabel={hidden ? "Hidden" : sales.amount}
+          adjustsFontSizeToFit={!large}
+          numberOfLines={large ? undefined : 1}
+          className="max-w-full text-[48px] font-bold leading-[52px] tracking-[-2.64px] tabular-nums"
+        >
+          {hidden ? "••••" : amount}
+        </Text>
+        <View className="flex-row items-center gap-1">
+          <Text className="shrink text-[15px] font-medium leading-5">
+            {summary}
+          </Text>
+          <Icon className="size-[15px] text-foreground" name="ChevronRight" />
+        </View>
+      </Pressable>
+      {pill.tone !== "synced" ? (
+        <Text className="text-sm font-semibold">{pill.label}</Text>
+      ) : null}
+    </View>
+  )
+}
+
+function SalesDetails({
+  sales,
+  hidden,
+  pill,
+}: { sales: ConfirmedSales; hidden: boolean; pill: HeroPill }) {
+  const large = useLargeTextLayout()
+  return (
+    <View className="mt-5 border-y border-border py-3 gap-3">
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
+        <Text className="text-base font-semibold">{pill.label}</Text>
+        {sales.status === "ready" && sales.delta && !hidden ? (
+          <Text className="text-sm text-muted-foreground">
+            {sales.delta.direction === "up" ? "↑" : "↓"} {sales.delta.value} vs
+            yesterday
+          </Text>
+        ) : null}
+      </View>
+      {sales.stats.length ? (
+        <View className={large ? "gap-3" : "flex-row gap-2"}>
+          {sales.stats.map((stat) => (
+            <View key={stat.label} className={large ? "" : "flex-1"}>
+              <Text className="text-sm text-muted-foreground">
+                {stat.label}
+              </Text>
+              <Text
+                className="text-base font-semibold tabular-nums"
+                adjustsFontSizeToFit={!large}
+                numberOfLines={large ? undefined : 1}
+              >
+                {hidden ? "••••" : stat.value}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </View>
   )
 }
 
@@ -167,7 +278,6 @@ export function GreenTillOwnerHome(props: GreenTillOwnerHomeProps) {
     )
   return (
     <View>
-      <OnlineStoreHomeCard placement="top" />
       <EverydayHome {...props} />
       <OnlineStoreHomeCard placement="bottom" />
       <OwnerSignupHomeCards />
@@ -177,6 +287,7 @@ export function GreenTillOwnerHome(props: GreenTillOwnerHomeProps) {
 
 function EverydayHome(props: GreenTillOwnerHomeProps) {
   const { sales } = props
+  const [hidden, setHidden] = useState(false)
   const syncPill = props.isOffline
     ? { label: "Offline", tone: "offline" as const }
     : props.pendingCommandCount > 0
@@ -196,23 +307,17 @@ function EverydayHome(props: GreenTillOwnerHomeProps) {
       ) : (
         <SalesHeroCard
           sales={sales}
-          delta={
-            sales.status === "ready" ? (sales.delta ?? undefined) : undefined
-          }
-          label={`Today’s sales${sales.asOf ? ` · as of ${sales.asOf}` : ""}`}
+          label="Today’s sales"
+          unit="order"
           pill={syncPill}
-          stats={sales.stats}
-          sub={
-            sales.status === "cached"
-              ? `Cached figures · ${sales.orderCount} ${sales.orderCount === 1 ? "order" : "orders"}`
-              : `${sales.delta ? "vs yesterday · " : ""}${sales.orderCount} ${sales.orderCount === 1 ? "order" : "orders"}${sales.partial ? " (partial)" : ""}`
-          }
           testID="home-sales-hero"
+          onPress={props.onOrders}
+          hidden={hidden}
+          onToggle={() => setHidden((value) => !value)}
         />
       )}
 
-      <HomeAskBar questions={props.askQuestions} />
-
+      <OnlineStoreHomeCard placement="top" />
       {props.isOffline || props.pendingCommandCount > 0 ? (
         <StatusBanner
           className="mt-3"
@@ -229,6 +334,26 @@ function EverydayHome(props: GreenTillOwnerHomeProps) {
         />
       ) : null}
 
+      {props.attention.length > 0 && !props.isOffline ? (
+        <AttentionLedger items={props.attention} hidden={hidden} />
+      ) : null}
+
+      {props.isOffline ? null : props.paymentNotifications}
+
+      <SectionHeader
+        actionLabel="See all"
+        onAction={props.onOrders}
+        title="Recent orders"
+      />
+      <RecentOrdersCard
+        hidden={hidden}
+        orders={props.recentOrders}
+        state={props.recentState}
+      />
+
+      {"amount" in sales ? (
+        <SalesDetails sales={sales} hidden={hidden} pill={syncPill} />
+      ) : null}
       <QuickActionRow
         actions={[
           {
@@ -244,29 +369,7 @@ function EverydayHome(props: GreenTillOwnerHomeProps) {
         ]}
       />
 
-      {props.attention.length > 0 && !props.isOffline ? (
-        <>
-          <SectionHeader
-            title="Needs attention"
-            trailing={
-              <Text className="text-xs font-bold text-muted-foreground">
-                {props.attention.length}
-              </Text>
-            }
-          />
-          <AttentionRail items={props.attention} />
-        </>
-      ) : null}
-
-      {props.isOffline ? null : props.paymentNotifications}
-
-      <SectionHeader
-        actionLabel="See all"
-        onAction={props.onOrders}
-        title="Recent orders"
-      />
-      <RecentOrdersCard orders={props.recentOrders} state={props.recentState} />
-
+      <HomeAskBar questions={props.askQuestions} />
       {props.team ? (
         <View>
           <NudgeCard
@@ -300,9 +403,11 @@ function EverydayHome(props: GreenTillOwnerHomeProps) {
 }
 
 function RecentOrdersCard({
+  hidden,
   orders,
   state,
 }: {
+  hidden: boolean
   orders: HomeRecentOrder[]
   state: GreenTillOwnerHomeProps["recentState"]
 }) {
@@ -323,28 +428,7 @@ function RecentOrdersCard({
         tone="muted"
       />
     )
-  return (
-    <ListCard>
-      {orders.map((order) => (
-        <RecordRow
-          accessibilityLabel={`${order.customer}, ${order.meta}, ${order.amount}, ${order.pill.label}`}
-          amount={order.amount}
-          avatar={order.avatar}
-          key={order.id}
-          meta={order.meta}
-          onPress={order.onPress}
-          status={
-            <StatusPill
-              icon={order.pill.icon}
-              label={order.pill.label}
-              tone={order.pill.tone}
-            />
-          }
-          title={order.customer}
-        />
-      ))}
-    </ListCard>
-  )
+  return <OrderLedger orders={orders} hidden={hidden} />
 }
 
 function SetupHome(props: GreenTillOwnerHomeProps) {
@@ -551,9 +635,10 @@ export type GreenTillRepHomeProps = {
   sales: HomeSales
 }
 
-/** Green Till Home (01) for sales reps: their own sales today. */
+/** Lagoon Home for sales reps: their own sales today. */
 export function GreenTillRepHome(props: GreenTillRepHomeProps) {
   const { sales } = props
+  const [hidden, setHidden] = useState(false)
   const pill = props.isOffline
     ? { label: "Offline", tone: "offline" as const }
     : props.pendingCommandCount > 0
@@ -593,20 +678,28 @@ export function GreenTillRepHome(props: GreenTillRepHomeProps) {
           title="—"
         />
       ) : (
-        <SalesHeroCard
-          sales={sales}
-          cta={{
-            icon: "Plus",
-            label: "Start a sale",
-            onPress: props.onNewSale,
-            testID: "rep-start-sale",
-          }}
-          label={`Your sales today${sales.asOf ? ` · as of ${sales.asOf}` : ""}`}
-          pill={pill}
-          stats={sales.stats}
-          sub={`${sales.orderCount} ${sales.orderCount === 1 ? "sale" : "sales"}`}
-          testID="rep-sales-hero"
-        />
+        <>
+          <SalesHeroCard
+            sales={sales}
+            label="Your sales today"
+            unit="sale"
+            pill={pill}
+            testID="rep-sales-hero"
+            onPress={props.onSales}
+            hidden={hidden}
+            onToggle={() => setHidden((value) => !value)}
+          />
+          <View className="mt-4">
+            <ActionButton
+              icon="Plus"
+              onPress={props.onNewSale}
+              testID="rep-start-sale"
+            >
+              Start a sale
+            </ActionButton>
+          </View>
+          <SalesDetails sales={sales} hidden={hidden} pill={pill} />
+        </>
       )}
       <HomeAskBar questions={props.askQuestions} />
       {props.isOffline || props.pendingCommandCount > 0 ? (
@@ -636,7 +729,11 @@ export function GreenTillRepHome(props: GreenTillRepHomeProps) {
         onAction={props.onSales}
         title="Your sales"
       />
-      <RecentOrdersCard orders={props.recentOrders} state={props.recentState} />
+      <RecentOrdersCard
+        hidden={hidden}
+        orders={props.recentOrders}
+        state={props.recentState}
+      />
     </View>
   )
 }

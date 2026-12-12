@@ -1,26 +1,28 @@
-import type {
-  MoreFrameProps,
-  MoreHeaderProps,
+import {
+  type MoreFrameProps,
+  type MoreHeaderProps,
+  businessInitials,
 } from "@/components/mobile/more/more-presentation"
 import { StatusBadge } from "@/components/mobile/status-badge"
 import { Icon } from "@/components/ui/icon"
 import { Pressable } from "@/components/ui/pressable"
 import { Text } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
-import { useColorScheme, useColors } from "@/hooks/use-color"
+import { useColorScheme } from "@/hooks/use-color"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
 import { useScrollEdgeFeedback } from "@/hooks/use-scroll-edge-feedback"
 import type { AdminMoreItem } from "@/lib/admin-navigation"
+import { withFloatingScroll } from "@/lib/floating-scroll-fade"
 import { StatusBar } from "expo-status-bar"
 import { VariableContextProvider } from "nativewind"
 import type { ReactNode } from "react"
 import { ScrollView } from "react-native-css/components/ScrollView"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { ActionButton } from "../../action-button"
-import { HeroCard } from "../../green-till/hero-card"
-import { ListCard, RecordRow, SectionHeader } from "../../green-till/kit"
+import { SectionHeader } from "../../green-till/kit"
+import { useHomeGutter } from "./lagoon-home-art"
 
 export function ClassicMoreFrame({ children, onScroll }: MoreFrameProps) {
+  const gutter = useHomeGutter()
   const edgeFeedback = useScrollEdgeFeedback()
   const insets = useSafeAreaInsets()
   const { colorScheme } = useColorScheme()
@@ -41,8 +43,9 @@ export function ClassicMoreFrame({ children, onScroll }: MoreFrameProps) {
         <ScrollView
           {...edgeFeedback}
           className="flex-1"
-          contentContainerClassName="gap-4 px-[18px] pt-[var(--more-list-top)] pb-[var(--more-list-bottom)]"
-          onScroll={onScroll}
+          contentContainerClassName="gap-3 pt-[var(--more-list-top)] pb-[var(--more-list-bottom)]"
+          contentContainerStyle={{ paddingHorizontal: gutter }}
+          onScroll={withFloatingScroll(onScroll)}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
         >
@@ -59,7 +62,7 @@ export function ClassicMoreSection({
   return (
     <View>
       <SectionHeader title={title} />
-      <ListCard>{children}</ListCard>
+      {children}
     </View>
   )
 }
@@ -75,12 +78,15 @@ export function ClassicMoreHeader({
       onLayout={onLayout}
       className={
         largeTextLayout
-          ? "mb-5 items-start gap-3"
-          : "mb-5 flex-row items-start justify-between gap-4"
+          ? "items-start gap-3"
+          : "flex-row items-center justify-between gap-4"
       }
     >
       <View className={largeTextLayout ? "min-w-0" : "min-w-0 flex-1"}>
-        <Text className="text-[34px] font-extrabold tracking-tight text-foreground">
+        <Text
+          accessibilityRole="header"
+          className="text-[30px] leading-9 font-bold tracking-tight text-foreground"
+        >
           More
         </Text>
       </View>
@@ -91,7 +97,7 @@ export function ClassicMoreHeader({
             : "Open sync status"
         }
         accessibilityRole="button"
-        className="relative min-h-11 flex-row items-center gap-2 rounded-full border border-border bg-card px-4 active:bg-accent will-change-pressable"
+        className="relative min-h-12 flex-row items-center gap-2 active:bg-accent will-change-pressable"
         haptic
         onPress={onSyncPress}
       >
@@ -117,13 +123,24 @@ export function ClassicMoreWorkspace({
   roleLabel: string
 }) {
   return (
-    <HeroCard label="Current business" title={businessName} sub={roleLabel}>
-      <View className="mt-4">
-        <ActionButton tone="cream" icon="ArrowLeftRight" onPress={onPress}>
-          Switch business
-        </ActionButton>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Switch business, ${businessName}, ${roleLabel}`}
+      haptic
+      onPress={onPress}
+      className="min-h-[72px] flex-row items-center gap-3 border-b border-border py-3"
+    >
+      <View className="size-[45px] items-center justify-center rounded-full bg-accent">
+        <Text className="font-bold text-primary" maxFontSizeMultiplier={1.2}>
+          {businessInitials(businessName)}
+        </Text>
       </View>
-    </HeroCard>
+      <View className="min-w-0 flex-1">
+        <Text className="text-lg font-bold tracking-tight">{businessName}</Text>
+        <Text className="text-sm text-muted-foreground">{roleLabel}</Text>
+      </View>
+      <Icon className="size-5 text-muted-foreground" name="ChevronRight" />
+    </Pressable>
   )
 }
 
@@ -136,28 +153,47 @@ export function ClassicMoreRow({
   item: AdminMoreItem
   onPress: () => void
 }) {
-  const colors = useColors()
+  const danger = item.id === "sign-out"
+  const large = useLargeTextLayout()
   return (
-    <RecordRow
-      stackDetails
-      title={item.label}
-      meta={detail}
-      avatar={{
-        icon: item.icon,
-        tint: item.id === "sign-out" ? "rose" : "lilac",
-      }}
-      status={
-        item.disabled ? (
-          <StatusBadge label="Set up" tone="warning" />
-        ) : item.id === "sign-out" ? undefined : (
-          <Icon
-            className="size-[16px]"
-            color={colors.mutedForeground}
-            name="ChevronRight"
-          />
-        )
-      }
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!item.disabled }}
+      disabled={item.disabled}
+      haptic
       onPress={item.disabled ? undefined : onPress}
-    />
+      className="min-h-[56px] flex-row items-center gap-3 border-b border-border py-3 active:opacity-70"
+    >
+      <Icon
+        name={item.icon}
+        className={
+          danger ? "size-[22px] text-destructive" : "size-[22px] text-primary"
+        }
+      />
+      <View className="flex-1 gap-1">
+        <Text
+          className={
+            danger
+              ? "text-base font-medium text-destructive"
+              : "text-base font-medium"
+          }
+        >
+          {item.label}
+        </Text>
+        {detail ? (
+          <Text className="text-sm text-muted-foreground">{detail}</Text>
+        ) : null}
+        {item.disabled && large ? (
+          <StatusBadge label="Set up" tone="warning" />
+        ) : null}
+      </View>
+      {item.disabled ? (
+        large ? null : (
+          <StatusBadge label="Set up" tone="warning" />
+        )
+      ) : danger ? null : (
+        <Icon className="size-4 text-muted-foreground" name="ChevronRight" />
+      )}
+    </Pressable>
   )
 }
