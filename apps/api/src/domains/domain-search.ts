@@ -11,6 +11,7 @@ import {
   getDomainPricingConfig,
   normalizeDomainName,
 } from "@ewatrade/domains"
+import { domainPricing } from "./exchange-rate"
 
 export type DomainTld = "com.ng" | "com"
 export const DOMAIN_TLDS: readonly DomainTld[] = ["com.ng", "com"]
@@ -95,7 +96,7 @@ export type DomainRetail = {
 /** Retail NGN through the existing pricing config; null when unpriceable. */
 export function retailPriceForAvailability(
   availability: Pick<DomainAvailability, "registrationPrice" | "renewalPrice">,
-  env: Record<string, string | undefined> = process.env,
+  env: Record<string, string | undefined>,
 ): DomainRetail | null {
   if (availability.registrationPrice.amountMinor <= 0) return null
   try {
@@ -146,7 +147,7 @@ export type DomainSearchResponse =
 
 export function toResultView(
   availability: DomainAvailability,
-  env?: Record<string, string | undefined>,
+  env: Record<string, string | undefined>,
 ): DomainSearchResultView {
   const parsed = normalizeDomainName(availability.domain)
   const retail = availability.available
@@ -205,10 +206,12 @@ export async function findDomainSuggestions(
   if (!candidates.length) return []
   const outcome = await client.check(candidates).catch(() => null)
   if (!outcome || outcome.status !== "ok") return []
-  return candidates
+  const items = candidates
     .map((domain) => availabilityOf(outcome, domain))
     .filter((item): item is DomainAvailability => Boolean(item))
-    .map((item) => toResultView(item, env))
+  const pricing = env ?? (await domainPricing(items)).env
+  return items
+    .map((item) => toResultView(item, pricing))
     .filter((item) => item.purchasable)
     .slice(0, MAX_DOMAIN_SUGGESTIONS)
 }
@@ -229,10 +232,11 @@ export async function searchDomains(
     return { status: "offline", domain: chosen }
   }
 
-  const results = parsed.domains
+  const items = parsed.domains
     .map((domain) => availabilityOf(outcome, domain))
     .filter((item): item is DomainAvailability => Boolean(item))
-    .map((item) => toResultView(item, env))
+  const pricing = env ?? (await domainPricing(items)).env
+  const results = items.map((item) => toResultView(item, pricing))
   const chosenView = results[0] as DomainSearchResultView
   const suggestions = chosenView.purchasable
     ? []

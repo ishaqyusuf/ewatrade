@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import { domainPricing } from "./exchange-rate"
 
 import type { DomainAvailability } from "@ewatrade/domains"
 import { TRPCError } from "@trpc/server"
@@ -60,6 +61,7 @@ export type IntentCheckoutPorts = {
   reserveAttempt(expected: number): Promise<boolean>
   createQuote(input: {
     availability: DomainAvailability
+    rateExpiresAt?: number
     exchangeRate: string | null
     providerCost: { amountMinor: number; currencyCode: string }
     registration: RetailMoney
@@ -195,7 +197,10 @@ export async function startDomainIntentCheckout(
     return { domain, reason: "premium", status: "unavailable" }
   }
 
-  const retail = retailPriceForAvailability(check.availability, ports.env)
+  const pricing = ports.env
+    ? { env: ports.env, rateExpiresAt: undefined }
+    : await domainPricing([check.availability])
+  const retail = retailPriceForAvailability(check.availability, pricing.env)
   if (!retail) return { domain, reason: "unpriced", status: "unavailable" }
 
   // Reuse the open checkout: one intent never has two live payments.
@@ -240,6 +245,7 @@ export async function startDomainIntentCheckout(
 
   const quote = await ports.createQuote({
     availability: check.availability,
+    rateExpiresAt: pricing.rateExpiresAt,
     exchangeRate: retail.exchangeRate,
     providerCost: retail.providerCost,
     registration: retail.registration,

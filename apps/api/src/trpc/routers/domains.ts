@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto"
 import { resolveTxt } from "node:dns/promises"
+import { domainPricing, quoteExpiry } from "../../domains/exchange-rate"
 
 import {
   type EwaTradeRole,
@@ -17,12 +18,7 @@ import {
   listDomainConnections,
   updateDomainConnectionStatus,
 } from "@ewatrade/db/queries"
-import {
-  calculateDomainRetailPrice,
-  getDomainPricingConfig,
-  normalizeDomainName,
-  providerNameForDomain,
-} from "@ewatrade/domains"
+import { normalizeDomainName, providerNameForDomain } from "@ewatrade/domains"
 import { enqueueDomainConnectionVerification } from "@ewatrade/jobs"
 import { TRPCError } from "@trpc/server"
 
@@ -31,6 +27,7 @@ import { initializeDomainOrderCheckout } from "../../domains/checkout"
 import {
   checkSingleDomain,
   domainSearchClientFromEnv,
+  retailPriceForAvailability,
 } from "../../domains/domain-search"
 import { parseExternalDomain } from "../../domains/external-domain"
 import { saveDomainRegistrant } from "../../domains/registrant"
@@ -188,29 +185,26 @@ export const domainsRouter = createTRPCRouter({
         })
       }
 
-      const registration = calculateDomainRetailPrice(
-        availability.registrationPrice,
-        getDomainPricingConfig(availability.registrationPrice.currencyCode),
-      )
-      const renewal = availability.renewalPrice
-        ? calculateDomainRetailPrice(
-            availability.renewalPrice,
-            getDomainPricingConfig(availability.renewalPrice.currencyCode),
-          )
-        : null
-      const expiresAt = new Date()
-      expiresAt.setMinutes(expiresAt.getMinutes() + QUOTE_TTL_MINUTES)
+      const pricing = await domainPricing([availability])
+      const retail = retailPriceForAvailability(availability, pricing.env)
+      if (!retail)
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message:
+            "Pricing is temporarily unavailable for this domain. Try again later.",
+        })
+      const expiresAt = quoteExpiry(QUOTE_TTL_MINUTES, pricing.rateExpiresAt)
       const quote = await createDomainQuote(ctx.db, {
-        exchangeRate: registration.exchangeRate,
+        exchangeRate: retail.exchangeRate,
         expiresAt,
         isPremium: availability.isPremium,
         normalizedDomain: parsed.normalizedDomain,
         provider: providerName,
-        providerCostMinor: registration.providerCost.amountMinor,
-        providerCurrencyCode: registration.providerCost.currencyCode,
-        renewalPriceMinor: renewal?.retailPrice.amountMinor ?? null,
-        retailCurrencyCode: registration.retailPrice.currencyCode,
-        retailPriceMinor: registration.retailPrice.amountMinor,
+        providerCostMinor: retail.providerCost.amountMinor,
+        providerCurrencyCode: retail.providerCost.currencyCode,
+        renewalPriceMinor: retail.renewal?.amountMinor ?? null,
+        retailCurrencyCode: retail.registration.currencyCode,
+        retailPriceMinor: retail.registration.amountMinor,
         storeId: input.storeId,
         tenantId: ctx.tenantContext.tenant.id,
         tld: parsed.tld,

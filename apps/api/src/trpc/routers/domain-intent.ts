@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto"
+import { quoteExpiry } from "../../domains/exchange-rate"
 
 import {
   type EwaTradeRole,
@@ -368,8 +369,7 @@ export const domainIntentRouter = createTRPCRouter({
           }
         },
         createQuote: async (quote) => {
-          const expiresAt = new Date()
-          expiresAt.setMinutes(expiresAt.getMinutes() + QUOTE_TTL_MINUTES)
+          const expiresAt = quoteExpiry(QUOTE_TTL_MINUTES, quote.rateExpiresAt)
           return createDomainQuote(ctx.db, {
             exchangeRate: quote.exchangeRate,
             expiresAt,

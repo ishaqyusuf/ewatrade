@@ -1,5 +1,25 @@
 # Lagoon launch audit · 12 December 2026
 
+## Exchange rate follow-up · 13 December 2026
+
+The earlier USD pricing configuration is superseded. Pair Oversight 6ef7bc1
+and the EwaTrade API with a distinct server key per environment. Apply
+Oversight migration 0008 before use. Set FX_EWATRADE_READ_KEY there and the
+matching OVERSIGHT_FX_READ_KEY plus OVERSIGHT_FX_ORIGIN in the API. An owner
+enters the first rate under Office → Exchange rates. No rate seeded.
+
+One authenticated read on demand per API instance for USD pricing. Concurrent
+calls share a request. Cache valid values up to 60 seconds, failures for 15
+seconds, timeout 1.8 seconds without retries. Never use a snapshot at or past
+168 hours. A USD quote expires at the earlier of 15 minutes and that deadline.
+NGN-only costs do not require a lookup. Roll back by disabling the reader key
+and allowing local caches to expire. Retain existing quote and audit records.
+
+Local verification covered credentials, missing rates, first-write and update
+races in isolated PostgreSQL, expiry and quote caps. No hosted changes or
+real purchase. Shared running development processes need to reload their
+environment to see the local keys. No further Assistant retest requested.
+
 ## Dashboard and provider follow-up · 13 December 2026
 
 - Local QA development database. The owner renamed one existing product,
