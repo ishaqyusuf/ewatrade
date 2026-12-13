@@ -9,6 +9,7 @@ import type { SectionInstance } from "../../../storefront-contracts/src/manifest
 import { CommerceStudioSectionPreview } from "../commerce-studio/render"
 import { MarketHallDetail } from "../market-hall/render"
 import { ServiceConciergeHeader } from "../service-concierge/render"
+import { waveformPalette } from "../service-concierge/waveform"
 import { TemplateActions, TemplateHost } from "../shared/commerce"
 import { onAccentColor, readableCanvasColors } from "../shared/theme"
 import { assemblyPalette, isAssembly } from "./assembly"
@@ -46,6 +47,7 @@ export function canvasThemeStyle(
   const concierge = composition.template.key === "service-concierge"
   const shopfront = isShopfront(composition.template)
   return {
+    ...(concierge ? waveformPalette(composition.theme) : {}),
     ...(isAtelier(composition.template)
       ? atelierPalette(composition.theme)
       : {}),
@@ -72,9 +74,7 @@ export function canvasThemeStyle(
     fontFamily:
       composition.theme.font === "serif"
         ? 'Georgia, "Times New Roman", serif'
-        : concierge
-          ? '"Manrope", "Geist", system-ui, sans-serif'
-          : '"Geist", system-ui, sans-serif',
+        : '"Geist", system-ui, sans-serif',
   } as CSSProperties
 }
 
@@ -165,6 +165,11 @@ export function CanvasChrome({
         />
       ) : concierge ? (
         <ServiceConciergeHeader
+          hasServices={
+            resources.catalog.offeringCounts
+              ? resources.catalog.offeringCounts.services > 0
+              : resources.catalog.items.some((item) => item.kind === "SERVICE")
+          }
           name={resources.business.name}
           logo={resources.business.logo}
           pages={composition.pages}
@@ -215,7 +220,7 @@ export function CanvasChrome({
       {children}
       <footer className="cv-footer">
         <div className="cv-wrap">
-          {shopfront || assembly ? (
+          {shopfront || assembly || concierge ? (
             <span>© {resources.business.name}</span>
           ) : (
             <span>
@@ -354,6 +359,9 @@ export function CanvasSectionPreview({
     section.source?.templateKey,
   )
   const theme = {
+    ...(section.type === "service-concierge-collection"
+      ? waveformPalette(snapshot.composition.theme)
+      : {}),
     ...(swatchbook ? swatchbookPalette(snapshot.composition.theme) : {}),
     ...(assembly ? assemblyPalette(snapshot.composition.theme) : {}),
     ...(atelier ? atelierPalette(snapshot.composition.theme) : {}),

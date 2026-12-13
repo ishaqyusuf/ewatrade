@@ -3,6 +3,7 @@
 import { useStorefrontCatalog } from "@ewatrade/storefront-runtime/react"
 import type { ReactNode } from "react"
 import { useNavigation } from "../shared/commerce"
+import { Waveform } from "./waveform"
 
 /** About story: authored headline/story copy plus facts read from the current public catalog. */
 export function ServiceConciergeStory({
@@ -40,6 +41,7 @@ export function ServiceConciergeStory({
       <div className="sc-about-story">
         <h1>{headline}</h1>
         <p className="cv-lede">{story}</p>
+        <Waveform wide />
       </div>
       {services.length || productGroups.length || howToAsk ? (
         <dl className="sc-about-facts">

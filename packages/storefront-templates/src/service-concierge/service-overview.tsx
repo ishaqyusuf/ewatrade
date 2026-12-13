@@ -13,13 +13,17 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-  Separator,
 } from "@ewatrade/ui"
 import type { ReactNode } from "react"
-import { ServiceOptionPicker } from "../shared/service-option-picker"
+import { ShopfrontIcon } from "../canvas/shopfront-icons"
+import {
+  SERVICE_OPTION_SEARCH_THRESHOLD,
+  ServiceOptionPicker,
+} from "../shared/service-option-picker"
 import { NO_BOOKING_LINE, itemPriceLabel } from "./price"
 import { SelectionSummary } from "./selection-summary"
 import type { ConciergeCollection } from "./use-concierge"
+import { ConciergeArtwork } from "./waveform"
 
 /** The quote card beside the picker: facts, option picks, what happens next, and the actions. */
 export function ServiceOverview({
@@ -48,26 +52,44 @@ export function ServiceOverview({
   return (
     <aside className="sc-overview" aria-labelledby={`${ids}-overview`}>
       <Card>
+        <div className="sc-cover" key={service.id}>
+          <ConciergeArtwork
+            slot="feature"
+            item={service}
+            index={state.services.indexOf(service)}
+            optionPhotoUrl={
+              selected.length === 1
+                ? service.options.find((o) => o.id === selected[0])?.photoUrl
+                : undefined
+            }
+          />
+        </div>
         <CardHeader>
-          <CardTitle id={`${ids}-overview`}>{enquiryHeading}</CardTitle>
-          <CardDescription>
-            {business.name} uses this to agree the work and the final price with
-            you.
-          </CardDescription>
+          {enquiryHeading && <div className="sc-enquiry">{enquiryHeading}</div>}
+          <div className="sc-title">
+            <CardTitle id={`${ids}-overview`}>{service.name}</CardTitle>
+            <Button
+              aria-label="Service details"
+              variant="link"
+              render={
+                // biome-ignore lint/a11y/useAnchorContent: Button renders its visible children into this anchor.
+                <a href={storefrontItemHref(service.id)} />
+              }
+              onClick={(event) =>
+                handleStorefrontItemClick(event, () => setDetailId(service.id))
+              }
+            >
+              Details
+            </Button>
+          </div>
+          {service.description && (
+            <CardDescription>{service.description}</CardDescription>
+          )}
         </CardHeader>
         <CardContent className="sc-overview-body">
-          <dl className="sc-facts">
-            <div>
-              <dt>Service</dt>
-              <dd>{service.name}</dd>
-            </div>
-            {service.options.length ? null : (
-              <div>
-                <dt>Listed price</dt>
-                <dd>{itemPriceLabel(service)}</dd>
-              </div>
-            )}
-          </dl>
+          {!service.options.length && (
+            <p className="sc-price">{itemPriceLabel(service)}</p>
+          )}
           {service.options.length ? (
             <>
               <ServiceOptionPicker
@@ -77,37 +99,23 @@ export function ServiceOverview({
                 onChange={(next) => choose(service, next)}
                 disabled={action.busy}
               />
-              <SelectionSummary
-                service={service}
-                ids={selected}
-                blocked={canRequest && !!selected.length && !request}
-              />
+              {(!selected.length ||
+                service.options.length >= SERVICE_OPTION_SEARCH_THRESHOLD ||
+                (canRequest && !request)) && (
+                <SelectionSummary
+                  service={service}
+                  ids={selected}
+                  blocked={canRequest && !!selected.length && !request}
+                />
+              )}
             </>
           ) : null}
-          <Separator />
-          <section className="sc-next" aria-labelledby={`${ids}-next`}>
-            <h3 id={`${ids}-next`}>
-              {canRequest ? "After you continue" : "Before you request"}
-            </h3>
-            {canRequest ? (
-              <ol>
-                <li>
-                  The request form opens with this service and every option you
-                  chose.
-                </li>
-                <li>You add your name and contact details there.</li>
-                <li>
-                  {business.name} contacts you to agree the work and the final
-                  price.
-                </li>
-              </ol>
-            ) : (
-              <p>
-                Online quote requests are unavailable for this service. Contact{" "}
-                {business.name} to agree the work and the final price.
-              </p>
-            )}
-          </section>
+          {!canRequest && (
+            <p className="tf-help">
+              Online quote requests are unavailable for this service. Contact{" "}
+              {business.name} to confirm the price.
+            </p>
+          )}
         </CardContent>
         <CardFooter className="sc-overview-actions">
           {canRequest ? (
@@ -120,22 +128,9 @@ export function ServiceOverview({
                 void action.run(request)
               }}
             >
-              Request a quote
+              Request a quote <ShopfrontIcon name="arrow" />
             </Button>
           ) : null}
-          <Button
-            size="lg"
-            variant="outline"
-            render={
-              // biome-ignore lint/a11y/useAnchorContent: Button renders its visible children into this anchor.
-              <a href={storefrontItemHref(service.id)} />
-            }
-            onClick={(event) =>
-              handleStorefrontItemClick(event, () => setDetailId(service.id))
-            }
-          >
-            Service details
-          </Button>
           {!canRequest && enquiry ? (
             <Button
               size="lg"

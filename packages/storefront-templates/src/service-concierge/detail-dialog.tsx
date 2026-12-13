@@ -1,6 +1,5 @@
 "use client"
 
-import { StorefrontArtwork } from "@ewatrade/storefront-runtime/primitives"
 import {
   Button,
   Dialog,
@@ -16,6 +15,7 @@ import { ServiceOptionPicker } from "../shared/service-option-picker"
 import { NO_BOOKING_LINE, itemPriceLabel } from "./price"
 import { SelectionSummary } from "./selection-summary"
 import type { ConciergeCollection } from "./use-concierge"
+import { ConciergeArtwork, waveformPalette } from "./waveform"
 
 /** Item details for services and products: options, listed prices and the request/message actions. */
 export function DetailDialog({
@@ -51,10 +51,11 @@ export function DetailDialog({
       <DialogContent
         className="sc-dialog"
         style={{
+          ...waveformPalette(theme),
           fontFamily:
             theme.font === "serif"
               ? 'Georgia, "Times New Roman", serif'
-              : '"Manrope", "Geist", system-ui, sans-serif',
+              : '"Geist", system-ui, sans-serif',
         }}
       >
         <div className="sc-dialog-inner">
@@ -69,7 +70,12 @@ export function DetailDialog({
           </DialogHeader>
           {detail ? (
             <div className="sc-detail">
-              <StorefrontArtwork
+              <ConciergeArtwork
+                index={
+                  detail.kind === "SERVICE"
+                    ? state.services.indexOf(detail)
+                    : state.products.indexOf(detail) + 4
+                }
                 slot="detail"
                 item={detail}
                 optionPhotoUrl={

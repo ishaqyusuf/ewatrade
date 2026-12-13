@@ -23,8 +23,7 @@ export function ServiceConciergeCollection({
   after?: string
 }) {
   const state = useConciergeCollection(domain)
-  const { ids, catalog, business, products, service, listing, setDetailId } =
-    state
+  const { ids, catalog, products, service, listing, setDetailId } = state
   return (
     <>
       <div className="sc-concierge">
@@ -45,7 +44,7 @@ export function ServiceConciergeCollection({
       {products.length ? (
         <ProductShelf
           ids={ids}
-          businessName={business.name}
+          hasServices={!!service}
           products={products}
           onOpen={setDetailId}
         />

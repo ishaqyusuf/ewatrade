@@ -7,12 +7,14 @@ import type { StorefrontBusinessLogo } from "../../../storefront-contracts/src/r
 /** Header with the shared Button navigation from the approved Concierge preview. */
 export function ServiceConciergeHeader({
   name,
+  hasServices,
   logo,
   pages,
   current,
   onPageChange,
 }: {
   name: string
+  hasServices: boolean
   logo?: StorefrontBusinessLogo | null
   pages: { key: string }[]
   current: string
@@ -21,17 +23,44 @@ export function ServiceConciergeHeader({
   return (
     <header className="cv-header sc-header">
       <div className="cv-wrap">
-        <p className="sc-brand">
+        <Button
+          className="sc-brand"
+          variant="ghost"
+          render={
+            // biome-ignore lint/a11y/useAnchorContent: the shared Button supplies the name and mark.
+            <a
+              href="/"
+              onClick={
+                onPageChange
+                  ? (event) => {
+                      event.preventDefault()
+                      onPageChange("home")
+                    }
+                  : undefined
+              }
+            />
+          }
+        >
+          {!logo && (
+            <svg aria-hidden="true" viewBox="0 0 40 40" fill="currentColor">
+              <path
+                d="M4 14v12M14 5v30M24 9v22M34 16v8"
+                stroke="currentColor"
+                strokeWidth="7"
+                strokeLinecap="round"
+              />
+            </svg>
+          )}
           <StorefrontBrandMark name={name} logo={logo}>
             {name}
           </StorefrontBrandMark>
-        </p>
+        </Button>
         <nav aria-label="Storefront pages">
           {pages.map((entry) => (
             <Button
               key={entry.key}
               size="sm"
-              variant={current === entry.key ? "secondary" : "ghost"}
+              variant="ghost"
               aria-current={current === entry.key ? "page" : undefined}
               render={
                 // biome-ignore lint/a11y/useAnchorContent: Button renders its visible children into this anchor.
@@ -48,7 +77,11 @@ export function ServiceConciergeHeader({
                 />
               }
             >
-              {entry.key === "home" ? "Home" : "About"}
+              {entry.key === "home"
+                ? hasServices
+                  ? "Services"
+                  : "Home"
+                : "About"}
             </Button>
           ))}
         </nav>

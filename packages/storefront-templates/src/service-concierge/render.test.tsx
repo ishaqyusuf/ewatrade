@@ -81,7 +81,12 @@ test("concierge renders current service/option facts and a preview-safe scoped r
   expect(getTemplateManifest(data.composition, "new-use").key).toBe(
     "service-concierge",
   )
-  expect(html).toContain("Your enquiry")
+  expect(html).toContain("working on?")
+  expect(html).toContain(">Services</a>")
+  expect(html).toContain('class="sc-wave"')
+  expect(html).toContain('aria-label="Service details"')
+  expect(html).toContain('aria-label="Sort and filters"')
+  expect(html).not.toContain("Your enquiry")
   expect(html).toContain("Shirt cleaning")
   expect(html).toContain("₦400")
   expect(html).toContain("Request a quote")
@@ -89,23 +94,19 @@ test("concierge renders current service/option facts and a preview-safe scoped r
   expect(html).toContain("Ankara tote")
   expect(html).not.toContain("Bring with you")
   expect(html).not.toContain("Adara")
-  expect(html).toContain(
-    "The request form opens with this service and every option you chose.",
-  )
+  expect(html).not.toContain("Listed prices")
   expect(html).toContain(
     "Requesting a quote does not book a time or take a payment.",
   )
   // Short lists are a multi toggle list; the first listed option starts selected.
   expect(html).toContain('data-slot="toggle-group"')
-  // No native selects: the option picker is a toggle list, and a list this
-  // short gets no listing controls (search, filters and sort).
-  expect(html.match(/<select[^>]*>/g)).toBeNull()
+  expect(html).toContain('data-slot="select-trigger"')
   expect(html).toMatch(/aria-pressed="true"[^>]*>.*?Shirt cleaning/)
   expect(html).toContain("Price on request")
   expect(html).not.toContain("Price not listed")
   // Shared Button navigation; no header share actions.
   expect(html).toContain('aria-current="page"')
-  expect(html).toContain("Manrope")
+  expect(html).toContain("Geist")
 })
 
 test("unlisted prices, absent capability, mismatched offering and no-service states stay honest", () => {
@@ -140,7 +141,7 @@ test("concierge listing controls echo the server query, keep it on pagination an
   expect(html).toContain('aria-label="Search services"')
   expect(html).toContain('name="category" value="cat-1"')
   expect(html).toContain('value="shirt"')
-  expect(html).toMatch(/<option value="price_desc" selected="">/)
+  expect(html).toContain("Price high–low")
   expect(html).toContain(
     'href="/?category=cat-1&amp;q=shirt&amp;sort=price_desc&amp;after=s%3Anext-page"',
   )
@@ -205,6 +206,7 @@ test("five or more options use the searchable chips combobox; out of stock never
   const html = render(data)
   expect(html).toContain('data-slot="combobox-chips"')
   expect(html).toContain("Search and choose one or more of 5 options.")
+  expect(html).toContain("Listed prices")
   expect(html).toContain("Remove Option b")
   expect(html).not.toContain("Remove Option a")
   expect(html).toContain("Request a quote")
@@ -251,4 +253,38 @@ test("About reads its facts from the public catalog and renders the FAQ Accordio
   expect(html).toContain('data-slot="accordion"')
   expect(html).not.toContain("<details")
   expect(html).not.toContain("Location")
+})
+
+test("Waveform keeps authored copy, merchant media and theme overrides", () => {
+  const data = snapshot()
+  const section = data.composition.pages[0]?.sections.find(
+    (s) => s.type === "service-concierge-collection",
+  )
+  const item = data.resources.catalog.items.find((i) => i.kind === "SERVICE")
+  if (!section || !item) throw new Error("Missing concierge fixture")
+  section.settings.headline = "Book a fitting"
+  section.settings.tagline = "Choose a garment"
+  section.settings["request-heading"] = "Your alterations"
+  data.composition.theme.accent = "#733341"
+  item.photoUrl = "/qa-fixtures/photo-1.svg"
+  const html = render(data)
+  expect(html).toContain("Book a fitting")
+  expect(html).toContain("Choose a garment")
+  expect(html).toContain("Your alterations")
+  expect(html).toContain("--sc-accent:#733341")
+  expect(html).toContain("/qa-fixtures/photo-1.svg")
+  expect(html).not.toContain("working on?")
+})
+
+test("product-only listings show the shelf without a false empty state or quote", () => {
+  const data = snapshot()
+  const catalog = data.resources.catalog
+  catalog.items = catalog.items.filter((i) => i.kind === "PRODUCT")
+  const html = render(data)
+  expect(html).toContain("Ankara tote")
+  expect(html).toContain(">Home</a>")
+  expect(html).not.toContain("No services listed yet")
+  expect(html).not.toContain("Choose a service")
+  expect(html).not.toContain("Request a quote")
+  expect(html).not.toContain('role="search"')
 })

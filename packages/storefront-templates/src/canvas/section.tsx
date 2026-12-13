@@ -322,9 +322,13 @@ export function CanvasSection({
     body = (
       <ServiceConciergeCollection
         domain={domain}
-        headline={copy("headline")}
-        description={copy("tagline")}
-        enquiryHeading={copy("request-heading")}
+        headline={!editing && untouched("headline") ? null : copy("headline")}
+        description={!editing && untouched("tagline") ? null : copy("tagline")}
+        enquiryHeading={
+          !editing && untouched("request-heading")
+            ? null
+            : copy("request-heading")
+        }
         after={after}
       />
     )

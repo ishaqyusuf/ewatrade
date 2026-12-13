@@ -6,37 +6,37 @@ import {
   handleStorefrontItemClick,
   storefrontItemHref,
 } from "@ewatrade/storefront-runtime/links"
-import {
-  StorefrontArtwork,
-  availabilityLabel,
-} from "@ewatrade/storefront-runtime/primitives"
+import { availabilityLabel } from "@ewatrade/storefront-runtime/primitives"
 import {
   Item,
   ItemActions,
   ItemContent,
-  ItemDescription,
   ItemMedia,
   ItemTitle,
 } from "@ewatrade/ui"
+import { ShopfrontIcon } from "../canvas/shopfront-icons"
 import { itemPriceLabel } from "./price"
+import { ConciergeArtwork } from "./waveform"
 
 /** Products on a services-first page: a compact shelf that opens the shared detail dialog. */
 export function ProductShelf({
   ids,
-  businessName,
+  hasServices,
   products,
   onOpen,
 }: {
   ids: string
-  businessName: string
+  hasServices: boolean
   products: PublicCatalogItem[]
   onOpen: (id: string) => void
 }) {
   return (
     <section className="sc-shelf" aria-labelledby={`${ids}-shelf`}>
-      <h2 id={`${ids}-shelf`}>Also on {businessName}'s shelves</h2>
+      <h2 id={`${ids}-shelf`}>
+        {hasServices ? "Also in the shop" : "Products"}
+      </h2>
       <ul>
-        {products.map((item) => (
+        {products.map((item, index) => (
           <li key={item.id}>
             <Item
               size="sm"
@@ -50,23 +50,23 @@ export function ProductShelf({
             >
               <ItemMedia>
                 <div className="sc-art">
-                  <StorefrontArtwork item={item} slot="thumb" />
+                  <ConciergeArtwork item={item} index={index + 4} />
                 </div>
               </ItemMedia>
               <ItemContent>
                 <ItemTitle>{item.name}</ItemTitle>
-                {item.description ? (
-                  <ItemDescription>{item.description}</ItemDescription>
-                ) : null}
+                <div className="sc-shelf-price">
+                  <span className="sc-price">{itemPriceLabel(item)}</span>
+                  <StorefrontCardRating item={item} />
+                  {availabilityLabel(item.availability) ? (
+                    <span className="sc-availability">
+                      {availabilityLabel(item.availability)}
+                    </span>
+                  ) : null}
+                </div>
               </ItemContent>
-              <ItemActions className="sc-shelf-price">
-                <span className="sc-price">{itemPriceLabel(item)}</span>
-                <StorefrontCardRating item={item} />
-                {availabilityLabel(item.availability) ? (
-                  <span className="sc-availability">
-                    {availabilityLabel(item.availability)}
-                  </span>
-                ) : null}
+              <ItemActions>
+                <ShopfrontIcon name="arrow" />
               </ItemActions>
             </Item>
           </li>

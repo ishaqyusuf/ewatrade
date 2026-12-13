@@ -1,9 +1,6 @@
 "use client"
 
-import {
-  StorefrontArtwork,
-  availabilityLabel,
-} from "@ewatrade/storefront-runtime/primitives"
+import { availabilityLabel } from "@ewatrade/storefront-runtime/primitives"
 import {
   Field,
   FieldContent,
@@ -15,7 +12,7 @@ import {
 } from "@ewatrade/ui"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { CatalogListingControls } from "../shared/catalog-controls"
+import { ShopfrontListingControls } from "../canvas/shopfront-collection"
 import {
   LISTING_NO_RESULTS,
   catalogListingHasProducts,
@@ -24,6 +21,7 @@ import {
 } from "../shared/catalog-listing"
 import { itemPriceLabel } from "./price"
 import type { ConciergeCollection } from "./use-concierge"
+import { ConciergeArtwork } from "./waveform"
 
 /** The task column: headline, search, and the single-choice service list (or its empty state). */
 export function ServicePicker({
@@ -41,6 +39,7 @@ export function ServicePicker({
     ids,
     catalog,
     business,
+    products,
     services,
     service,
     setServiceId,
@@ -49,18 +48,36 @@ export function ServicePicker({
   } = state
   return (
     <div className="sc-task">
-      <h1>{headline}</h1>
-      <p className="cv-lede">{description}</p>
+      <h1>
+        {headline ??
+          (services.length ? (
+            <>
+              What are you
+              <br />
+              <em>working on?</em>
+            </>
+          ) : (
+            business.name
+          ))}
+      </h1>
+      {(description ?? services.length) ? (
+        <p className="cv-lede">
+          {description ?? "Choose a service to see options and prices."}
+        </p>
+      ) : null}
       {catalogListingShowsControls(
         catalog,
         Boolean(filtered || query.sort || after),
+        2,
       ) ? (
-        <CatalogListingControls
+        <ShopfrontListingControls
+          compact
+          key={JSON.stringify([catalog.category, catalog.subcategory, query])}
           stockFilter={catalogListingHasProducts(catalog)}
-          category={catalog.category}
-          subcategory={catalog.subcategory}
+          category={catalog.category ?? null}
+          subcategory={catalog.category ? (catalog.subcategory ?? null) : null}
           query={query}
-          label="Search services"
+          label={services.length ? "Search services" : "Search items"}
         />
       ) : null}
       {services.length ? (
@@ -70,14 +87,14 @@ export function ServicePicker({
           value={service?.id ?? ""}
           onValueChange={(value) => setServiceId(String(value))}
         >
-          {services.map((item) => (
+          {services.map((item, index) => (
             <FieldLabel key={item.id} htmlFor={`${ids}-${item.id}`}>
               <Field orientation="horizontal">
                 <div className="sc-art">
-                  <StorefrontArtwork item={item} slot="thumb" />
+                  <ConciergeArtwork item={item} index={index} />
                 </div>
                 <FieldContent>
-                  <FieldTitle>{item.name}</FieldTitle>
+                  <FieldTitle className="sc-name">{item.name}</FieldTitle>
                   {item.description ? (
                     <FieldDescription>{item.description}</FieldDescription>
                   ) : null}
@@ -95,7 +112,7 @@ export function ServicePicker({
             </FieldLabel>
           ))}
         </RadioGroup>
-      ) : filtered ? (
+      ) : products.length ? null : filtered ? (
         <div className="tf-empty">
           <h2>{LISTING_NO_RESULTS.title}</h2>
           <p>{LISTING_NO_RESULTS.description}</p>

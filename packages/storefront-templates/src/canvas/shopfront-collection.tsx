@@ -442,6 +442,7 @@ function Listing({
 /** The same GET form keeps server-side catalog filtering, pagination and Back in sync. */
 export function ShopfrontListingControls({
   sortOnly = false,
+  compact = false,
   category,
   subcategory,
   query,
@@ -449,6 +450,7 @@ export function ShopfrontListingControls({
   stockFilter,
 }: {
   sortOnly?: boolean
+  compact?: boolean
   category: string | null
   subcategory: string | null
   query: CatalogListingQuery
@@ -457,6 +459,9 @@ export function ShopfrontListingControls({
 }) {
   const page = useEditorialPage()
   const id = useId()
+  const [filtersOpen, setFiltersOpen] = useState(() =>
+    catalogListingCustomized(query),
+  )
   const form = useListingFormPruning()
   const priceSorted = catalogListingPriceSorted(query)
   // Base UI updates the named form input after the selection commits.
@@ -497,7 +502,20 @@ export function ShopfrontListingControls({
           enterKeyHint="search"
         />
       </InputGroup>
-      <div className="cv-filter">
+      {compact && (
+        <Button
+          variant="ghost"
+          size="icon"
+          type="button"
+          aria-label="Sort and filters"
+          aria-expanded={filtersOpen}
+          aria-controls={id}
+          onClick={() => setFiltersOpen(!filtersOpen)}
+        >
+          <ShopfrontIcon name="sliders" />
+        </Button>
+      )}
+      <div className="cv-filter" id={id} hidden={compact && !filtersOpen}>
         {stockFilter && !sortOnly && (
           <SelectControl
             aria-label="Availability"
