@@ -51,3 +51,6 @@ tmp/
 
 # Local review screenshots and recordings are not application assets.
 artifacts/
+
+# Local chat attachments may contain private documents.
+.codex-attachments/

@@ -40,3 +40,6 @@ packages/jobs/.trigger/
 apps/wapi/.cache/
 # Downloaded stock photos for explicitly local QA storefront visual reviews.
 apps/storefront/.qa-storefront-photos/
+
+# Local chat attachments may contain private documents.
+.codex-attachments/

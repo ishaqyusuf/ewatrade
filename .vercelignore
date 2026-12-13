@@ -29,3 +29,6 @@ apps/desktop/
 # Promoted storefront templates are committed source, not build output.
 !packages/storefront-templates/src/generated/
 **/*.tsbuildinfo
+
+# Local chat attachments may contain private documents.
+.codex-attachments/
