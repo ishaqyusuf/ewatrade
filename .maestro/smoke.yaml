@@ -101,8 +101,8 @@ name: QA catalog and sale draft
 - assertVisible: ${EXPECTED_TOTAL}
 - tapOn: Close create sale
 - assertNotVisible: Checkout
-# The current release is free. Paid activation must replace this acceptance
-# with its reviewed signed purchase/restore coverage, not silently skip it.
+# Standard Preview checks the owner's plan and purchase guard without buying.
+# Signed Play purchase and restore acceptance remains a separate release gate.
 - tapOn: More
 - scrollUntilVisible:
     element: Plan & billing
@@ -113,12 +113,39 @@ name: QA catalog and sale draft
 - assertVisible: Current plan
 - assertNotVisible: Plan unavailable
 - scrollUntilVisible:
-    element: EwaTrade is free during launch.*
+    element: Subscription settings
     direction: DOWN
     timeout: 20000
-    centerElement: true
+    centerElement: false
+- assertVisible: Upgrade to (Starter|Growth|Pro)
 - assertNotVisible: Restore purchases
-- assertNotVisible: Manage store subscriptions
+- assertNotVisible: Manage in Google Play
+- extendedWaitUntil:
+    visible: Connect to refresh billing availability[.]|Renews automatically until cancelled in store settings[.]
+    timeout: 15000
+- runFlow:
+    when:
+      visible: Connect to refresh billing availability[.]
+    commands:
+      - assertVisible:
+          text: Upgrade to (Starter|Growth|Pro)
+          enabled: false
+      # Loading, offline, and catalog errors can share the same footer.
+      - scrollUntilVisible:
+          element: The store is unavailable[.] Reconnect to load prices or restore purchases[.]
+          direction: UP
+          timeout: 20000
+          centerElement: false
+- runFlow:
+    when:
+      visible: Renews automatically until cancelled in store settings[.]
+    commands:
+      - assertVisible:
+          text: Upgrade to (Starter|Growth|Pro)
+          enabled: true
+- assertVisible: The store is unavailable[.] Reconnect to load prices or restore purchases[.]|Renews automatically until cancelled in store settings[.]
+- assertNotVisible: Subscription availability could not load.*
+- assertNotVisible: Refresh status
 - tapOn: Close plan and billing
 - runFlow: sign-out.yaml
 - tapOn: Open [0-9]+ QA businesses
