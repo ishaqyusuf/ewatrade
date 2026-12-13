@@ -1,5 +1,28 @@
 # Lagoon launch audit · 12 December 2026
 
+## Dashboard and provider follow-up · 13 December 2026
+
+- Local QA development database. The owner renamed one existing product,
+  service and customer via their editors. Each update persisted after a fresh
+  page load. Restored and reread all three names. Revision history may remain.
+  Opened and cancelled customer creation. No new records for sales or payments.
+- The scoped cashier could read assigned customers and was redirected away
+  from Catalog. Customer Add and Edit previously led to denied commands.
+  Verified both are now absent, including the create deep link. Owner kept both.
+  No permission, database query or API changes.
+- Live registrar lookup returned taken and available results. An available
+  .com.ng name had a purchase price. An available .com name had a USD quote
+  but local QA lacks DOMAIN_USD_NGN_RATE. Verified “price unavailable” instead
+  of implying the name was unavailable. No registration or checkout attempted.
+- The Assistant stream returned HTTP 200 but persisted a failed run. A minimal
+  request using the configured DeepSeek model returned 402 insufficient balance.
+  Recheck an actual answer after funding. No model or credential changes.
+- Local web smoke passed before these UI corrections, using an updated local
+  profile label and an existing visible item. Focused browser checks above
+  cover the corrections. Source smoke passed 326 dashboard checks. Additional
+  focused tests passed for customer UI, staff policy, domains and chat transport.
+  Local evidence only. Preview parity and signed billing remain outstanding.
+
 ## Local follow-up · 12 December 2026
 
 **Keep the listing in draft until release checks pass.** Google Play confirmed

@@ -1,6 +1,6 @@
 import { afterEach, expect, mock, test } from "bun:test"
-import * as actualUi from "@ewatrade/ui"
 import type { AppRouter } from "@ewatrade/api/trpc/routers/_app"
+import * as actualUi from "@ewatrade/ui"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { TRPCClientError, createTRPCClient } from "@trpc/client"
 import { observable } from "@trpc/server/observable"
@@ -256,8 +256,22 @@ afterEach(async () => {
 
 const customerOps = () => ops.filter((op) => op.path.startsWith("customers."))
 
+test("scoped staff can read contact details without an edit action", async () => {
+  await mount(
+    { customerDetail: "customer-a" },
+    <CustomerDetailsSheet canEdit={false} />,
+  )
+  await waitForContact()
+  expect(host.textContent).toContain(initial.name)
+  expect(host.textContent).not.toContain("Edit")
+  expect(customerOps().map((op) => op.path)).toEqual(["customers.summary"])
+})
+
 test("the details sheet reads only the customer summary and closes without commands", async () => {
-  await mount({ customerDetail: "customer-a" }, <CustomerDetailsSheet />)
+  await mount(
+    { customerDetail: "customer-a" },
+    <CustomerDetailsSheet canEdit />,
+  )
   await waitForContact()
   expect(customerOps()).toEqual([
     {
@@ -278,7 +292,10 @@ test("the details sheet reads only the customer summary and closes without comma
 })
 
 test("a fresh refusal erases contact details after broad customer invalidation", async () => {
-  await mount({ customerDetail: "customer-a" }, <CustomerDetailsSheet />)
+  await mount(
+    { customerDetail: "customer-a" },
+    <CustomerDetailsSheet canEdit />,
+  )
   await waitForContact()
   refuse = true
   await act(async () => {
@@ -301,7 +318,7 @@ test("saving the Customer form refreshes an open contact sheet", async () => {
       customerId: "customer-a",
     },
     <>
-      <CustomerDetailsSheet />
+      <CustomerDetailsSheet canEdit />
       <CustomerFormSheet onSaved={(result) => saved.push(result)} />
     </>,
   )

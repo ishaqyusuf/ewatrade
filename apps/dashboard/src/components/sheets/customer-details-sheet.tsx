@@ -49,7 +49,7 @@ export function customerStatementPath(customerId: string, action?: string) {
  * them, what they owe (owners and admins) and what they still hold, with the
  * next step one tap away.
  */
-export function CustomerDetailsSheet() {
+export function CustomerDetailsSheet({ canEdit }: { canEdit: boolean }) {
   const [{ customerDetail }, setParams] = useQueryStates(
     { customerDetail: parseAsString },
     { history: "push" },
@@ -75,7 +75,11 @@ export function CustomerDetailsSheet() {
           headerClassName="mx-4 border-b border-border px-0 pb-5 md:mx-7 [&_h2]:text-[26px] [&_h2]:font-bold [&_h2]:tracking-tight"
           contentClassName="px-4 pt-5 md:px-7"
           title={query.data?.name ?? "Customer"}
-          footer={query.data ? <CustomerActions customer={query.data} /> : null}
+          footer={
+            query.data && (canEdit || query.data.canSeeBalance) ? (
+              <CustomerActions customer={query.data} canEdit={canEdit} />
+            ) : null
+          }
         >
           {query.isPending ? (
             <output>Loading…</output>
@@ -193,7 +197,10 @@ function ReturnablesLine({ customerId }: { customerId: string }) {
 }
 
 /** Links carry no `customerDetail`, so leaving for them closes the sheet. */
-function CustomerActions({ customer }: { customer: Summary }) {
+function CustomerActions({
+  customer,
+  canEdit,
+}: { customer: Summary; canEdit: boolean }) {
   const view = customer.balance
     ? describeCustomerBalance(customer.balance)
     : null
@@ -222,14 +229,16 @@ function CustomerActions({ customer }: { customer: Summary }) {
           Statement
         </Button>
       ) : null}
-      <Button
-        variant="outline"
-        render={go(
-          `/customers?customerSheet=edit&customerId=${encodeURIComponent(customer.id)}`,
-        )}
-      >
-        Edit
-      </Button>
+      {canEdit ? (
+        <Button
+          variant="outline"
+          render={go(
+            `/customers?customerSheet=edit&customerId=${encodeURIComponent(customer.id)}`,
+          )}
+        >
+          Edit
+        </Button>
+      ) : null}
     </div>
   )
 }

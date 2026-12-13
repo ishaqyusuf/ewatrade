@@ -109,7 +109,7 @@ export function DomainResults({ state, dispatch, runSearch }: Search) {
                 results.length === 1
                   ? `.${available.tld} is available`
                   : unavailable
-                    ? `.${unavailable.tld} ${unavailable.available ? "unavailable" : "taken"} · .${available.tld} available`
+                    ? `.${unavailable.tld} ${priceLabel(unavailable).toLowerCase()} · .${available.tld} available`
                     : "Available · Choose an ending"
               }
             />

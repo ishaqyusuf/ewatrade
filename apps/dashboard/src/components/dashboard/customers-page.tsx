@@ -60,6 +60,7 @@ export function CustomersPage({
   initialOwed,
   initialKey,
   canSeeBalances,
+  canWriteCustomers,
   store,
 }: {
   initialPage: CustomerPage
@@ -67,6 +68,7 @@ export function CustomersPage({
   /** The search and filter the server page was read with. */
   initialKey: string
   canSeeBalances: boolean
+  canWriteCustomers: boolean
   store: { currencyCode: string; id: string; name: string }
 }) {
   const { customerQuery, setCustomerQuery, customerFilter, setCustomerFilter } =
@@ -176,7 +178,9 @@ export function CustomersPage({
             onSearch={(value) => void setCustomerQuery(value.trim())}
             filter={customerFilter}
             onFilterChange={(next) => void setCustomerFilter(next)}
-            onAddCustomer={() => void openCreate()}
+            onAddCustomer={
+              canWriteCustomers ? () => void openCreate() : undefined
+            }
           >
             {canSeeBalances || returnableItems.data?.length ? (
               <div className="flex flex-wrap items-center gap-x-10 gap-y-3 [&>a]:border-0 [&>a]:bg-transparent [&>a]:px-0">
@@ -265,20 +269,22 @@ export function CustomersPage({
                 >
                   Show all
                 </Button>
-              ) : (
+              ) : canWriteCustomers ? (
                 <Button onClick={() => void openCreate()}>Add customer</Button>
-              )}
+              ) : null}
             </div>
           )}
         </div>
       </ScrollableContent>
-      <CustomerFormSheet
-        canAddStartingBalance={canSeeBalances}
-        onSaved={({ name, created }) => {
-          setNotice(created ? `Added ${name}.` : `Saved ${name}.`)
-          void reload()
-        }}
-      />
+      {canWriteCustomers ? (
+        <CustomerFormSheet
+          canAddStartingBalance={canSeeBalances}
+          onSaved={({ name, created }) => {
+            setNotice(created ? `Added ${name}.` : `Saved ${name}.`)
+            void reload()
+          }}
+        />
+      ) : null}
     </>
   )
 }

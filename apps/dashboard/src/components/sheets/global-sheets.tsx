@@ -485,7 +485,7 @@ export function GlobalSheets({
             key={`CustomerDetailsSheet:${objectScope}`}
             active={intent.CustomerDetailsSheet}
           >
-            <CustomerDetailsSheet />
+            <CustomerDetailsSheet canEdit={!access.scopedStaff} />
           </ActivatedSheet>
           {/* WhatsApp messages; drafts reset with user, business or Store. */}
           <ActivatedSheet

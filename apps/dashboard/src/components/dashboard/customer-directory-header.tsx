@@ -26,7 +26,7 @@ export function CustomerDirectoryHeader({
   onSearch: (value: string) => void
   filter: CustomerFilter
   onFilterChange: (filter: CustomerFilter) => void
-  onAddCustomer: () => void
+  onAddCustomer?: () => void
 }) {
   return (
     <div className="grid gap-6 md:gap-8">
@@ -37,10 +37,12 @@ export function CustomerDirectoryHeader({
           value={query}
           onSearch={onSearch}
         />
-        <Button onClick={onAddCustomer} className="ml-auto h-[42px] px-4">
-          <HugeiconsIcon icon={Add01Icon} data-icon="inline-start" />
-          Add customer
-        </Button>
+        {onAddCustomer ? (
+          <Button onClick={onAddCustomer} className="ml-auto h-[42px] px-4">
+            <HugeiconsIcon icon={Add01Icon} data-icon="inline-start" />
+            Add customer
+          </Button>
+        ) : null}
       </div>
       {children}
       {canSeeBalances ? (

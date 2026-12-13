@@ -42,6 +42,10 @@ export default async function CustomersRoutePage({
       <CustomersContent
         store={store}
         role={ctx.membership.role}
+        canWriteCustomers={
+          ctx.membership.staffAccessMode !== "SCOPED" ||
+          ["OWNER", "ADMIN"].includes(ctx.membership.role)
+        }
         tenantId={ctx.tenant.id}
         userId={session.user.id}
         search={customerQuery}

@@ -15,6 +15,7 @@ export async function CustomersContent({
   tenantId,
   userId,
   role,
+  canWriteCustomers,
   search,
   filter,
 }: {
@@ -22,6 +23,7 @@ export async function CustomersContent({
   tenantId: string
   userId: string
   role: string
+  canWriteCustomers: boolean
   search: string
   filter: "all" | "owe" | "ahead"
 }) {
@@ -47,6 +49,7 @@ export async function CustomersContent({
       initialPage={page}
       initialOwed={owed}
       initialKey={`${search.trim()}:${filter}`}
+      canWriteCustomers={canWriteCustomers}
       canSeeBalances={canReviewCustomerBalances(role)}
       store={store}
     />
