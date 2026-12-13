@@ -9,6 +9,7 @@ import {
   useTrack,
 } from "@ishaqyusuf/logly-next"
 import { type ReactNode, useEffect, useMemo, useRef } from "react"
+import { watchBrowserPolicy } from "./browser-policy-refresh"
 import { createBrowserStorage } from "./browser-storage"
 import { DashboardEventsRuntime } from "./dashboard-runtime"
 import {
@@ -132,17 +133,13 @@ function MarketingAnalyticsPolicy({
         /* Unresolved policy pauses optional analytics. */
       }
     }
-    const capture = () => {
-      void refresh()
-    }
-    capture()
-    const timer = setInterval(capture, 60000)
-    window.addEventListener("focus", capture)
+    const policy = watchBrowserPolicy(refresh, () => {
+      sequence++
+      permission.current = "undecided"
+    })
     return () => {
       disposed = true
-      permission.current = "undecided"
-      clearInterval(timer)
-      window.removeEventListener("focus", capture)
+      policy.destroy()
     }
   }, [client, permission])
   return null

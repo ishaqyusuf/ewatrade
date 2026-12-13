@@ -6,6 +6,7 @@ import {
   capturedContextSchema,
   createAttributedBrowserAnalytics,
 } from "./browser-attribution"
+import { watchBrowserPolicy } from "./browser-policy-refresh"
 import { createBrowserStorage } from "./browser-storage"
 import {
   type DashboardBrowserAction,
@@ -120,26 +121,18 @@ export function DashboardEventsRuntime({
         /* Identity failure never blocks navigation or reuses stale context. */
       }
     }
-    refresh.current = (pathname) => {
-      route.current = pathname
-      void capture()
-    }
-    void capture()
-    const timer = setInterval(() => {
-      void capture()
-      void client.flush()
-    }, 60000)
-    const focus = () => {
-      void capture()
-    }
-    window.addEventListener("focus", focus)
+    const policy = watchBrowserPolicy(capture, () => {
+      sequence++
+      contextReady = false
+      currentContext = null
+    })
+    refresh.current = policy.request
     return () => {
       disposed = true
       track.current = () => {}
       canCollect.current = () => false
       refresh.current = null
-      clearInterval(timer)
-      window.removeEventListener("focus", focus)
+      policy.destroy()
       client.destroy()
     }
   }, [enabled])

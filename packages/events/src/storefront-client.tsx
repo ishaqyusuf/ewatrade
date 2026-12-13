@@ -9,6 +9,7 @@ import {
   useRef,
 } from "react"
 import { createAttributedBrowserAnalytics } from "./browser-attribution"
+import { watchBrowserPolicy } from "./browser-policy-refresh"
 import { createBrowserStorage } from "./browser-storage"
 import type { EventMetadata } from "./event-metadata"
 import { EventsContext, useEvents } from "./events-context"
@@ -134,26 +135,23 @@ export function StorefrontEventsRuntime({
       if (name && clickEvents.has(name))
         track.current(name, { category: target?.dataset.storefrontKind })
     }
-    const focus = () => {
-      void refresh()
-    }
+    const policy = watchBrowserPolicy(refresh, () => {
+      sequence++
+      ready = false
+    })
     const flush = () => {
       void client.flush()
     }
     document.addEventListener("click", click)
-    window.addEventListener("focus", focus)
     window.addEventListener("pagehide", flush)
-    const timer = setInterval(focus, 60000)
-    void refresh()
     return () => {
       disposed = true
       ready = false
       track.current = () => {}
       canCollect.current = () => false
       document.removeEventListener("click", click)
-      window.removeEventListener("focus", focus)
       window.removeEventListener("pagehide", flush)
-      clearInterval(timer)
+      policy.destroy()
       client.destroy()
       viewedItems.current.clear()
     }
