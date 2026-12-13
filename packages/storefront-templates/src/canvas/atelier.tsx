@@ -8,22 +8,10 @@ import {
 } from "@ewatrade/storefront-runtime/links"
 import { StorefrontArtwork } from "@ewatrade/storefront-runtime/primitives"
 import { useStorefrontCatalog } from "@ewatrade/storefront-runtime/react"
-import {
-  type ReactNode,
-  type RefObject,
-  createContext,
-  useContext,
-  useRef,
-  useState,
-} from "react"
+import { type ReactNode, useRef, useState } from "react"
 import type { StorefrontComposition } from "../../../storefront-contracts/src/manifest"
 import type { PublicCatalogItem } from "../../../storefront-contracts/src/resources"
-import {
-  catalogListingFiltered,
-  catalogListingQuery,
-  catalogListingShowsControls,
-} from "../shared/catalog-listing"
-import { useCommerceDetail } from "../shared/commerce-detail"
+import { useEditorialPage } from "./editorial-page"
 import { canvasVersion } from "./manifests"
 import { ShopfrontIcon } from "./shopfront-icons"
 
@@ -49,73 +37,11 @@ export function atelierPalette(theme: StorefrontComposition["theme"]) {
   }
 }
 
-// The spread and the grid must share one selection, history owner and focus return.
-const AtelierContext = createContext<{
-  detail: ReturnType<typeof useCommerceDetail>
-  search: RefObject<HTMLInputElement | null>
-  controls: boolean
-  toolsOpen: boolean
-  setToolsOpen: (open: boolean) => void
-} | null>(null)
-export function useAtelier() {
-  return useContext(AtelierContext)
-}
-
-export function AtelierPage({
-  children,
-  domain,
-  syncUrl,
-  after,
-}: { children: ReactNode; domain: string; syncUrl: boolean; after?: string }) {
-  const catalog = useStorefrontCatalog()
-  const detail = useCommerceDetail({
-    domain,
-    initial: catalog.highlightedItem,
-    history: syncUrl ? "push" : "none",
-  })
-  const query = catalogListingQuery(catalog.query)
-  const active = Boolean(catalogListingFiltered(query) || query.sort || after)
-  const controls = catalogListingShowsControls(catalog, active)
-  const [toolsOpen, setToolsOpen] = useState(active)
-  const search = useRef<HTMLInputElement>(null)
-  return (
-    <AtelierContext.Provider
-      value={{ detail, controls, search, toolsOpen, setToolsOpen }}
-    >
-      {children}
-    </AtelierContext.Provider>
-  )
-}
-
-export function AtelierSearch() {
-  const context = useAtelier()
-  if (!context?.controls) return null
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="cv-icon-button"
-      type="button"
-      aria-label="Search collection"
-      onClick={() => {
-        context.setToolsOpen(true)
-        requestAnimationFrame(() => {
-          const field = context.search.current
-          field?.focus({ preventScroll: true })
-          field?.scrollIntoView({ block: "center" })
-        })
-      }}
-    >
-      <ShopfrontIcon name="search" />
-    </Button>
-  )
-}
-
 function Plate({
   item,
   primary = false,
 }: { item: PublicCatalogItem; primary?: boolean }) {
-  const context = useAtelier()
+  const context = useEditorialPage()
   return (
     <a
       className={primary ? "at-portrait" : "at-inset"}

@@ -23,6 +23,7 @@ import {
   ServiceConciergeStory,
 } from "../service-concierge/render"
 import { CommerceCollection, TemplateActions } from "../shared/commerce"
+import { AssemblyIntro, isAssembly } from "./assembly"
 import { AtelierIntro, isAtelier } from "./atelier"
 import {
   portableFamily,
@@ -95,6 +96,7 @@ export function CanvasSection({
   const cover = storefrontDesignAsset(section.settings.cover)
   const concierge = snapshot.composition.template.key === "service-concierge"
   const swatchbook = isSwatchbook(snapshot.composition.template, source)
+  const assembly = isAssembly(snapshot.composition.template, source)
   const atelier = isAtelier(snapshot.composition.template, source)
   const shopfront = isShopfront(snapshot.composition.template, source)
   const pageSections =
@@ -148,9 +150,10 @@ export function CanvasSection({
         after={after}
       />
     )
-  } else if (atelier && kind === "intro") {
+  } else if ((atelier || assembly) && kind === "intro") {
+    const Intro = assembly ? AssemblyIntro : AtelierIntro
     body = (
-      <AtelierIntro
+      <Intro
         headline={
           editing
             ? copy("headline", business.name)
@@ -158,8 +161,7 @@ export function CanvasSection({
         }
         tagline={copy("tagline", business.description ?? "", true)}
         browse={pageSections.some(
-          (entry) =>
-            entry.visible && entry.type === "retail-editorial-collection",
+          (entry) => entry.visible && entry.type === `${source}-collection`,
         )}
         cover={untouched("cover") ? undefined : cover?.url}
       />
@@ -216,7 +218,7 @@ export function CanvasSection({
         showStory={showStory}
       />
     )
-  } else if (shopfront && kind === "contact")
+  } else if ((shopfront || assembly) && kind === "contact")
     body = (
       <ShopfrontContact
         snapshot={snapshot}
@@ -260,7 +262,7 @@ export function CanvasSection({
     return null
   else if (kind === "intro" || kind === "story")
     body = (
-      <div className={cover ? "cv-split" : ""}>
+      <div className={cover || assembly ? "cv-split" : ""}>
         <div>
           {kind === "intro" && family !== "catalog" ? (
             <p className="cv-eyebrow">{business.name}</p>
@@ -286,6 +288,8 @@ export function CanvasSection({
         </div>
         {cover ? (
           <img src={cover.url} alt="" width={1200} height={560} />
+        ) : assembly ? (
+          <div aria-hidden="true" className="as-poster as-form-3" />
         ) : null}
       </div>
     )
@@ -311,7 +315,7 @@ export function CanvasSection({
           editing={editing}
           thumbnail={thumbnail}
           phrasesOverride={categories}
-          iconPause={shopfront || swatchbook}
+          iconPause={shopfront || swatchbook || assembly}
         />
       )
   } else if (section.type === "service-concierge-collection")
@@ -365,17 +369,19 @@ export function CanvasSection({
           }
         : undefined)
     const collectionHeading =
-      live &&
-      untouched("heading") &&
-      fieldDefault("heading") === "Products & services" &&
-      counts &&
-      (counts.products === 0) !== (counts.services === 0)
-        ? counts.products
-          ? "Products"
-          : "Services"
-        : String(section.settings.heading)
+      assembly && live && untouched("heading")
+        ? "The collection"
+        : live &&
+            untouched("heading") &&
+            fieldDefault("heading") === "Products & services" &&
+            counts &&
+            (counts.products === 0) !== (counts.services === 0)
+          ? counts.products
+            ? "Products"
+            : "Services"
+          : String(section.settings.heading)
     body =
-      shopfront || atelier ? (
+      shopfront || atelier || assembly ? (
         <ShopfrontCollection
           snapshot={snapshot}
           syncUrl={syncUrl && !editing && !thumbnail}
@@ -412,7 +418,7 @@ export function CanvasSection({
     body = (
       <div className="cv-faq-layout">
         <h2>{copy("heading")}</h2>
-        {shopfront || atelier || swatchbook ? (
+        {shopfront || atelier || swatchbook || assembly ? (
           <Accordion
             multiple
             defaultValue={editing || thumbnail ? questions : []}

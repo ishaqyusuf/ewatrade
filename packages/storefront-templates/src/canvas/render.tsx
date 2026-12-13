@@ -11,9 +11,11 @@ import { MarketHallDetail } from "../market-hall/render"
 import { ServiceConciergeHeader } from "../service-concierge/render"
 import { TemplateActions, TemplateHost } from "../shared/commerce"
 import { onAccentColor, readableCanvasColors } from "../shared/theme"
-import { AtelierPage, atelierPalette, isAtelier } from "./atelier"
+import { assemblyPalette, isAssembly } from "./assembly"
+import { atelierPalette, isAtelier } from "./atelier"
 import { portableFamily, portableSection, portableSectionKind } from "./catalog"
 import type { CanvasEditing } from "./copy"
+import { EditorialPage } from "./editorial-page"
 import { CanvasSection } from "./section"
 import { ShopfrontHeader, isShopfront } from "./shopfront"
 import {
@@ -47,7 +49,12 @@ export function canvasThemeStyle(
     ...(isAtelier(composition.template)
       ? atelierPalette(composition.theme)
       : {}),
-    ...(shopfront || isAtelier(composition.template)
+    ...(isAssembly(composition.template)
+      ? assemblyPalette(composition.theme)
+      : {}),
+    ...(shopfront ||
+    isAtelier(composition.template) ||
+    isAssembly(composition.template)
       ? { "--cv-on-accent": onAccentColor(composition.theme.accent) }
       : {}),
     ...(isSwatchbook(composition.template)
@@ -128,18 +135,20 @@ export function CanvasChrome({
   const family = portableFamily(composition.template.key)
   const concierge = composition.template.key === "service-concierge"
   const shopfront = isShopfront(composition.template)
+  const assembly = isAssembly(composition.template)
   const atelier = isAtelier(composition.template)
   const swatchbook = isSwatchbook(composition.template)
   return (
     <div
-      className={`cv-site tf-store tf-${family === "desk" ? "desk" : "retail"}${shopfront || atelier ? " cv-shopfront" : ""}${atelier ? " cv-atelier" : ""}${swatchbook ? " cv-swatchbook" : ""}`}
+      className={`cv-site tf-store tf-${family === "desk" ? "desk" : "retail"}${shopfront || atelier || assembly ? " cv-shopfront" : ""}${atelier ? " cv-atelier" : ""}${assembly ? " cv-assembly" : ""}${swatchbook ? " cv-swatchbook" : ""}`}
       data-template={composition.template.key}
       data-page={current ?? undefined}
       style={canvasThemeStyle(composition)}
     >
-      {shopfront || atelier ? (
+      {shopfront || atelier || assembly ? (
         <ShopfrontHeader
           atelier={atelier}
+          assembly={assembly}
           name={resources.business.name}
           logo={resources.business.logo}
           // Published pages drop an About with nothing written; the editor
@@ -206,7 +215,7 @@ export function CanvasChrome({
       {children}
       <footer className="cv-footer">
         <div className="cv-wrap">
-          {shopfront ? (
+          {shopfront || assembly ? (
             <span>© {resources.business.name}</span>
           ) : (
             <span>
@@ -238,11 +247,13 @@ export function CanvasStorefront({
     composition.pages[0]
   if (!page) return null
   const family = portableFamily(composition.template.key)
-  const atelierListing =
-    isAtelier(composition.template) &&
+  const assembly = isAssembly(composition.template)
+  const editorialListing =
+    (assembly || isAtelier(composition.template)) &&
     page.sections.some(
       (section) =>
-        section.visible && section.type === "retail-editorial-collection",
+        section.visible &&
+        section.type === `${composition.template.key}-collection`,
     )
   const site = (
     <CanvasChrome
@@ -276,14 +287,15 @@ export function CanvasStorefront({
   )
   return (
     <TemplateHost snapshot={snapshot}>
-      {atelierListing ? (
-        <AtelierPage
+      {editorialListing ? (
+        <EditorialPage
+          minItems={assembly ? 2 : undefined}
           domain={domain}
           after={after}
           syncUrl={syncUrl && !editing && !onPageChange}
         >
           {site}
-        </AtelierPage>
+        </EditorialPage>
       ) : family === "hall" ? (
         <MarketHallDetail
           domain={domain}
@@ -333,14 +345,19 @@ export function CanvasSectionPreview({
     snapshot.composition.template,
     section.source?.templateKey,
   )
+  const assembly = isAssembly(
+    snapshot.composition.template,
+    section.source?.templateKey,
+  )
   const swatchbook = isSwatchbook(
     snapshot.composition.template,
     section.source?.templateKey,
   )
   const theme = {
     ...(swatchbook ? swatchbookPalette(snapshot.composition.theme) : {}),
+    ...(assembly ? assemblyPalette(snapshot.composition.theme) : {}),
     ...(atelier ? atelierPalette(snapshot.composition.theme) : {}),
-    ...(shopfront || atelier
+    ...(shopfront || atelier || assembly
       ? { "--cv-on-accent": onAccentColor(snapshot.composition.theme.accent) }
       : {}),
     "--cv-accent": snapshot.composition.theme.accent,
@@ -362,7 +379,7 @@ export function CanvasSectionPreview({
   return (
     <TemplateHost snapshot={minimal}>
       <div
-        className={`cv-site tf-store tf-retail${shopfront || atelier ? " cv-shopfront" : ""}${atelier ? " cv-atelier" : ""}${swatchbook ? " cv-swatchbook" : ""}`}
+        className={`cv-site tf-store tf-retail${shopfront || atelier || assembly ? " cv-shopfront" : ""}${atelier ? " cv-atelier" : ""}${assembly ? " cv-assembly" : ""}${swatchbook ? " cv-swatchbook" : ""}`}
         style={theme}
       >
         <CanvasSection

@@ -17,7 +17,8 @@ import { storeFacts } from "../shared/store-facts"
 import { useTemplateActions } from "../shared/template-actions"
 import { useNavigation } from "../shared/template-host"
 import { onAccentColor, readableCanvasColors } from "../shared/theme"
-import { AtelierSearch } from "./atelier"
+import { AssemblyMark } from "./assembly"
+import { EditorialSearch } from "./editorial-page"
 import { canvasVersion } from "./manifests"
 import { ShopfrontIcon } from "./shopfront-icons"
 
@@ -218,6 +219,7 @@ function ShareNotice({
 
 export function ShopfrontHeader({
   atelier = false,
+  assembly = false,
   name,
   logo,
   pages,
@@ -227,6 +229,7 @@ export function ShopfrontHeader({
   sticky,
 }: {
   atelier?: boolean
+  assembly?: boolean
   name: string
   logo?: StorefrontBusinessLogo | null
   /** Pages worth a link: About drops out when it has nothing written to say. */
@@ -254,7 +257,7 @@ export function ShopfrontHeader({
       className={`cv-header cv-shopfront-header${sticky ? " cv-sticky" : ""}`}
     >
       <div className="cv-wrap">
-        {(atelier || pages.length > 1) && (
+        {!assembly && (atelier || pages.length > 1) && (
           <Button
             variant="ghost"
             size="icon"
@@ -268,7 +271,12 @@ export function ShopfrontHeader({
           </Button>
         )}
         <a className="cv-brand" href="/" onClick={go("home")}>
-          <StorefrontBrandMark name={name} logo={logo} markClassName="cv-mark">
+          {assembly && !logo && <AssemblyMark />}
+          <StorefrontBrandMark
+            name={name}
+            logo={logo}
+            markClassName={assembly ? undefined : "cv-mark"}
+          >
             <strong>{name}</strong>
           </StorefrontBrandMark>
         </a>
@@ -282,7 +290,11 @@ export function ShopfrontHeader({
                 aria-current={current === entry.key ? "page" : undefined}
                 onClick={go(entry.key)}
               >
-                {entry.key === "home" ? (atelier ? "Shop" : "Home") : "About"}
+                {entry.key === "home"
+                  ? atelier || assembly
+                    ? "Shop"
+                    : "Home"
+                  : "About"}
               </a>
             ))}
             {atelier && (
@@ -311,7 +323,7 @@ export function ShopfrontHeader({
           </nav>
         ) : null}
         <div className="cv-header-actions">
-          {atelier && <AtelierSearch />}
+          {(atelier || assembly) && <EditorialSearch />}
           <Button
             variant="ghost"
             size="icon"
@@ -334,18 +346,24 @@ export function ShopfrontHeader({
               onClick={() => commerce?.setBagOpen(true)}
             >
               <ShopfrontIcon name="bag" />
-              <span className="cv-bag-count" aria-hidden="true">
-                {bag}
-              </span>
+              {assembly ? (
+                <>
+                  <span className="as-bag-label">Bag</span> ({bag})
+                </>
+              ) : (
+                <span className="cv-bag-count" aria-hidden="true">
+                  {bag}
+                </span>
+              )}
             </Button>
           ) : null}
-          {enquiryHref && !atelier ? (
+          {enquiryHref && !atelier && (!assembly || bag === null) ? (
             <WhatsAppLink
               href={enquiryHref}
               className="cv-btn cv-btn-solid cv-header-whatsapp"
               label="Enquire on WhatsApp"
             >
-              <span>Enquire on WhatsApp</span>
+              <span>{assembly ? "Contact" : "Enquire on WhatsApp"}</span>
             </WhatsAppLink>
           ) : null}
         </div>

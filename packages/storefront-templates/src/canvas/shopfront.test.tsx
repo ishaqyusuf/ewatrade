@@ -8,6 +8,7 @@ import {
 } from "../golden-fixtures"
 import { defaultComposition, getTemplateManifest } from "../registry"
 import { StorefrontTemplate } from "../render"
+import { isAssembly } from "./assembly"
 import { shopfrontFacts } from "./shopfront"
 
 function snapshot(
@@ -184,8 +185,76 @@ test("Atelier respects custom covers, hidden collections and empty stores", () =
   expect(render(value, "about")).not.toContain('class="at-spread')
 })
 
-test("other canvas templates keep their own design", () => {
-  for (const key of ["component-editorial", "service-desk"]) {
+const assembly = { key: "component-editorial", version: "2.0.0" }
+
+test("Assembly scopes the shoppable cover to its version and native sections", () => {
+  expect(isAssembly(assembly)).toBe(true)
+  expect(isAssembly({ ...assembly, version: "1.0.0" })).toBe(false)
+  expect(isAssembly(assembly, atelier.key)).toBe(false)
+  const home = render(snapshot("no-photos", assembly))
+  expect(home).toContain('class="as-piece as-form-0"')
+  expect(home).toContain('class="cv-card as-form-0"')
+  expect(home).toContain("The collection")
+  expect(home).toContain("sf-tile-initials")
+  expect(home).not.toContain("data:image/")
+  expect(home).toContain('aria-label="Next feature"')
+  expect(home).toContain('data-slot="select-trigger"')
+  expect(home).toContain('data-sort-only="true"')
+  const about = render(snapshot("no-photos", assembly), "about")
+  expect(about).not.toContain("as-scene")
+  expect(about).toContain("as-poster")
+})
+
+test("Assembly hides unnecessary controls for a single item and an empty shop", () => {
+  const single = render(snapshot("single-item", assembly))
+  expect(single).toContain('class="as-piece as-form-0"')
+  expect(single).not.toContain('aria-label="Next feature"')
+  expect(single).not.toContain('aria-label="Search collection"')
+  const value = snapshot("no-photos", assembly)
+  const catalog = value.resources.catalog
+  catalog.items = catalog.items.slice(0, 2)
+  catalog.offeringCounts = { products: 2, services: 0 }
+  const pair = render(value)
+  expect(pair).toContain('aria-label="Search collection"')
+  expect(pair).toContain('aria-label="Sort"')
+  const empty = render(snapshot("empty-catalog", assembly))
+  expect(empty).not.toContain("as-piece")
+  expect(empty).not.toContain('href="#collection"')
+  expect(empty).not.toContain('aria-label="Sort"')
+})
+
+test("Assembly preserves merchant content, stock labels and collection visibility", () => {
+  const value = snapshot("stock-and-variants", assembly)
+  const sections = value.composition.pages.find(
+    (page) => page.key === "home",
+  )?.sections
+  const intro = sections?.find(
+    (section) => section.type === "component-editorial-intro",
+  )
+  const collection = sections?.find(
+    (section) => section.type === "component-editorial-collection",
+  )
+  if (!intro || !collection) throw new Error("Missing editorial sections")
+  intro.settings.cover = "design-indigo"
+  intro.settings.headline = "Small editions"
+  collection.settings.heading = "Recent work"
+  const home = render(value)
+  expect(home).toContain("data:image/svg+xml")
+  expect(home).toContain("Small editions")
+  expect(home).toContain("Recent work")
+  expect(home).toContain("/qa-fixtures/photo-")
+  expect(home).toContain("Out of stock")
+  collection.visible = false
+  const hidden = render(value)
+  expect(hidden).toContain('class="as-cover"')
+  expect(hidden).not.toContain('href="#collection"')
+  expect(hidden).not.toContain('aria-label="Next feature"')
+  expect(hidden).not.toContain('aria-label="Search collection"')
+  expect(render(snapshot("light-brand", assembly))).not.toContain("--as-cover:")
+})
+
+test("service desks retain their own chrome", () => {
+  for (const key of ["service-concierge", "service-desk"]) {
     const html = render(snapshot("mixed-catalog", { key, version: "2.0.0" }))
     expect(html).not.toContain("cv-shopfront")
     expect(html).not.toContain("--cv-on-accent")

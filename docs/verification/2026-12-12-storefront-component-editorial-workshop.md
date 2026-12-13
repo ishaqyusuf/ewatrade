@@ -2,8 +2,9 @@
 
 [Compare all three](https://workshop.localhost/ewatrade/storefront/template-library/directions/component-editorial?rev=98374e27-48fb-4749-b17b-166c73305f3e&screen=index.html) in the Factory library.
 Component editorial v4 continues the implemented v3 Home and About screens
-(`39a759e6-c69a-428c-9c76-71d82642a2a0`). The current product is still
-`component-editorial@2.0.0`. No selection, implementation or deployment.
+(`39a759e6-c69a-428c-9c76-71d82642a2a0`). The owner chose **01 Assembly v1** for
+`component-editorial@2.0.0`. Workshop recorded selection event
+`7bf07210-0f20-46d3-831e-b7a59ec1423b` before implementation. No deployment.
 
 - [01 Assembly](https://workshop.localhost/ewatrade/storefront/template-library/directions/component-editorial-design-01?rev=95165ed6-3919-45d9-a139-e0dd4b525f86&screen=index.html) pairs a shoppable cover with a four-column collection on desktop. Recommended for showing a lead item while keeping browsing easy.
 - [02 Typecase](https://workshop.localhost/ewatrade/storefront/template-library/directions/component-editorial-design-02?rev=1400987c-ae27-469e-a934-8a19dd0c55c9&screen=index.html) gives the first screen to browsing, with a category index beside three large product tiles per row on desktop.
@@ -31,3 +32,24 @@ subscription access error before producing any design work.
   product and service, enquiry only, one product and empty catalogs.
   Checked simulated enquiry and service handoffs. Verified saved preview
   controls for direction, shop, theme, compact size, panel collapse and reset.
+
+## Product verification · 13 December 2026
+
+Assembly shares Atelier’s selection and focus handling between the cover
+and collection. The existing storefront supplies shadcn controls, listing
+URLs, item details, quantity and bag. Eight static WebP shapes derived from
+the approved Workshop solids replace initials in the cover, grid and product
+dialog. Merchant artwork takes precedence. A merchant cover adds a first slide.
+The bag badge counts distinct lines, consistent with the shared bag sheet.
+
+- Strict local Chromium checks passed for all 96 Home and About combinations
+  across 12 existing catalogs and four widths from 320 to 1280 px.
+- Verified mobile feature navigation, matching item, focus return on Escape,
+  search focus, two units at ₦4,500, ₦9,000 subtotal, decrement and removal.
+  On desktop, inspected search and sort form submissions before navigation
+  and selected size 42 at ₦13,000. No order, message or payment submitted.
+- Storefront TypeScript and Biome passed. All 193 storefront template and
+  commerce tests passed. All 343 source smoke tests passed with scope limited
+  to owned paths to exclude concurrent work. No unknown mappings.
+- Existing-data local web QA passed through draft cancellation. Runtime
+  identity was unverified. This result does not qualify for release.

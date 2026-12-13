@@ -10,6 +10,7 @@
 @import "./commerce-studio/styles.css";
 @import "./canvas/swatchbook.css";
 @import "./canvas/atelier.css";
+@import "./canvas/assembly.css";
 
 .sf-template-viewport {
   container: storefront / inline-size;

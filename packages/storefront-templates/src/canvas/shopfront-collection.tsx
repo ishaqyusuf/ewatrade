@@ -54,7 +54,9 @@ import { CommerceItemDialog } from "../shared/commerce-item-dialog"
 import { quickAddOption } from "../shared/quick-add"
 import { storeFacts } from "../shared/store-facts"
 import { CurrentLinkNav, SubcategoryNav } from "../shared/subcategory-nav"
-import { atelierPalette, isAtelier, useAtelier } from "./atelier"
+import { assemblyForm, assemblyPalette, isAssembly } from "./assembly"
+import { atelierPalette, isAtelier } from "./atelier"
+import { useEditorialPage } from "./editorial-page"
 import {
   WhatsAppLink,
   shopfrontCategoryItems,
@@ -74,11 +76,11 @@ type CollectionProps = {
   syncUrl?: boolean
 }
 
-// Atelier also opens products from the intro. Other collections own their dialog state here.
+// Editorial covers and their listings share a single item history and search field.
 export function ShopfrontCollection(props: CollectionProps) {
-  const atelier = useAtelier()
-  return atelier ? (
-    <Listing {...props} detail={atelier.detail} />
+  const page = useEditorialPage()
+  return page ? (
+    <Listing {...props} detail={page.detail} />
   ) : (
     <StandaloneCollection {...props} />
   )
@@ -103,8 +105,10 @@ function Listing({
   after,
   detail,
 }: CollectionProps & { detail: ReturnType<typeof useCommerceDetail> }) {
-  const atelier = useAtelier()
-  const editorial = isAtelier(snapshot.composition.template)
+  const page = useEditorialPage()
+  const atelier = isAtelier(snapshot.composition.template)
+  const assembly = isAssembly(snapshot.composition.template)
+  const editorial = atelier || assembly
   const catalog = useStorefrontCatalog()
   const { mode, business } = useStorefrontContext()
   const theme = useStorefrontTheme()
@@ -137,10 +141,10 @@ function Listing({
   const store = storeFacts(snapshot)
   const activeFilters = Boolean(filtered || query.sort || after)
   const controls =
-    atelier?.controls ?? catalogListingShowsControls(catalog, activeFilters)
+    page?.controls ?? catalogListingShowsControls(catalog, activeFilters)
   const [localTools, setLocalTools] = useState(activeFilters)
-  const toolsOpen = atelier?.toolsOpen ?? localTools
-  const setToolsOpen = atelier?.setToolsOpen ?? setLocalTools
+  const toolsOpen = page?.toolsOpen ?? localTools
+  const setToolsOpen = page?.setToolsOpen ?? setLocalTools
   const chips =
     showCategories &&
     catalogCategoryNavVisible(catalog.categories) &&
@@ -149,6 +153,29 @@ function Listing({
   const [list, setList] = useState<boolean | null>(null)
   const rows = list ?? (!editorial && store.photoCoverage < 0.5)
   const sold = store.allSoldOut
+  const tools = controls ? (
+    <div
+      className={assembly ? "as-tools" : undefined}
+      hidden={!assembly && !toolsOpen}
+    >
+      <ShopfrontListingControls
+        sortOnly={assembly && !toolsOpen && !activeFilters}
+        key={`${catalog.category ?? ""}|${catalog.subcategory ?? ""}|${query.q ?? ""}|${query.availability ?? ""}|${query.sort ?? ""}`}
+        category={catalog.category ?? null}
+        subcategory={catalog.category ? (catalog.subcategory ?? null) : null}
+        query={query}
+        label={
+          services === items.length && items.length
+            ? "Search services"
+            : "Search products"
+        }
+        stockFilter={
+          (!sold && catalogListingHasProducts(catalog)) ||
+          Boolean(query.availability)
+        }
+      />
+    </div>
+  ) : null
   const chatAvailable = (item: PublicCatalogItem) =>
     action.allowed({ type: "openConversation" }) ||
     action.allowed({ type: "whatsappEnquiry", itemId: item.id })
@@ -162,7 +189,7 @@ function Listing({
       <div className="cv-browse">
         <div className="cv-section-head">
           <h2>{headingContent ?? heading}</h2>
-          {count ? (
+          {count && !assembly ? (
             <span
               className="cv-count"
               aria-label={editorial ? count : undefined}
@@ -171,7 +198,7 @@ function Listing({
             </span>
           ) : null}
         </div>
-        {items.length > 0 && (
+        {!assembly && items.length > 0 && (
           <Button
             variant="ghost"
             size="icon"
@@ -183,7 +210,7 @@ function Listing({
             <ShopfrontIcon name={rows ? "grid" : "list"} />
           </Button>
         )}
-        {controls && (
+        {!assembly && controls && (
           <Button
             variant="ghost"
             type="button"
@@ -208,7 +235,7 @@ function Listing({
               aria-current={!catalog.category ? "page" : undefined}
             >
               All
-              {complete ? <span>{items.length}</span> : null}
+              {complete && !assembly ? <span>{items.length}</span> : null}
             </Link>
             {catalog.categories.map((category) => (
               <Link
@@ -218,13 +245,14 @@ function Listing({
                 aria-current={catalogRootCurrent(catalog, category.id)}
               >
                 {category.name}
-                {complete ? (
+                {complete && !assembly ? (
                   <span>{shopfrontCategoryItems(items, category).length}</span>
                 ) : null}
               </Link>
             ))}
           </CurrentLinkNav>
         ) : null}
+        {assembly && tools}
       </div>
       {subcategories.length ? (
         <SubcategoryNav
@@ -243,27 +271,7 @@ function Listing({
           ))}
         </SubcategoryNav>
       ) : null}
-      {controls ? (
-        <div hidden={!toolsOpen}>
-          <ShopfrontListingControls
-            key={`${catalog.category ?? ""}|${catalog.subcategory ?? ""}|${query.q ?? ""}|${query.availability ?? ""}|${query.sort ?? ""}`}
-            category={catalog.category ?? null}
-            subcategory={
-              catalog.category ? (catalog.subcategory ?? null) : null
-            }
-            query={query}
-            label={
-              services === items.length && items.length
-                ? "Search services"
-                : "Search products"
-            }
-            stockFilter={
-              (!sold && catalogListingHasProducts(catalog)) ||
-              Boolean(query.availability)
-            }
-          />
-        </div>
-      ) : null}
+      {!assembly && tools}
       {items.length && rows ? (
         <ul className="cv-list">
           {items.map((item) => (
@@ -278,7 +286,7 @@ function Listing({
         </ul>
       ) : items.length ? (
         <div className={`cv-grid${items.length < 3 ? " cv-grid-few" : ""}`}>
-          {items.map((item) => {
+          {items.map((item, index) => {
             const offeringId = item.options[0]?.id
             const request =
               item.kind === "SERVICE" &&
@@ -290,7 +298,7 @@ function Listing({
               })
             return (
               <article
-                className={`cv-card${sold ? " cv-card-sold" : ""}`}
+                className={`cv-card${sold ? " cv-card-sold" : ""}${assembly ? ` ${assemblyForm(index)}` : ""}`}
                 key={item.id}
               >
                 <a
@@ -305,16 +313,18 @@ function Listing({
                   <StorefrontArtwork
                     item={sold ? { ...item, availability: null } : item}
                   />
-                  {item.category ? (
+                  {item.category && !assembly ? (
                     <span className="cv-card-meta">{item.category.name}</span>
                   ) : null}
                   <h3>{item.name}</h3>
+                  {assembly && <ShopfrontIcon name="plus" />}
                   <StorefrontPrice
                     item={item}
                     chatAvailable={chatAvailable(item)}
                   />
                 </a>
-                {commerce?.ordering &&
+                {!assembly &&
+                  commerce?.ordering &&
                   !sold &&
                   item.availability !== "OUT_OF_STOCK" &&
                   !itemSoldOut(item) &&
@@ -407,18 +417,22 @@ function Listing({
       ) : null}
       <CommerceItemDialog
         quantityPicker
-        expandArtwork={editorial}
+        expandArtwork={atelier}
+        singleEnquiry={assembly}
         detail={detail}
         domain={domain}
         mode={mode}
         className={
-          editorial
-            ? "cv-shopfront cv-sf-detail cv-atelier"
-            : "cv-shopfront cv-sf-detail"
+          assembly
+            ? `cv-shopfront cv-sf-detail cv-assembly ${assemblyForm(items.findIndex((item) => item.id === detail.selected?.id))}`
+            : atelier
+              ? "cv-shopfront cv-sf-detail cv-atelier"
+              : "cv-shopfront cv-sf-detail"
         }
         style={{
           ...shopfrontThemeStyle(theme),
-          ...(editorial ? atelierPalette(theme) : {}),
+          ...(atelier ? atelierPalette(theme) : {}),
+          ...(assembly ? assemblyPalette(theme) : {}),
         }}
       />
     </section>
@@ -427,19 +441,21 @@ function Listing({
 
 /** The same GET form keeps server-side catalog filtering, pagination and Back in sync. */
 export function ShopfrontListingControls({
+  sortOnly = false,
   category,
   subcategory,
   query,
   label,
   stockFilter,
 }: {
+  sortOnly?: boolean
   category: string | null
   subcategory: string | null
   query: CatalogListingQuery
   label: string
   stockFilter: boolean
 }) {
-  const atelier = useAtelier()
+  const page = useEditorialPage()
   const id = useId()
   const form = useListingFormPruning()
   const priceSorted = catalogListingPriceSorted(query)
@@ -457,6 +473,7 @@ export function ShopfrontListingControls({
       role="search"
       aria-label={label}
       className="sf-listing-controls cv-tools"
+      data-sort-only={sortOnly || undefined}
     >
       {category ? (
         <input type="hidden" name="category" value={category} />
@@ -469,7 +486,7 @@ export function ShopfrontListingControls({
           <ShopfrontIcon name="search" />
         </InputGroupAddon>
         <InputGroupInput
-          ref={atelier?.search}
+          ref={page?.search}
           aria-label={label}
           type="search"
           name="q"
@@ -481,7 +498,7 @@ export function ShopfrontListingControls({
         />
       </InputGroup>
       <div className="cv-filter">
-        {stockFilter && (
+        {stockFilter && !sortOnly && (
           <SelectControl
             aria-label="Availability"
             name="availability"
@@ -499,7 +516,10 @@ export function ShopfrontListingControls({
           defaultValue={query.sort ?? ""}
           aria-describedby={priceSorted ? `${id}-sort-note` : undefined}
           onValueChange={submit}
-          options={[{ value: "", label: "Default order" }, ...LISTING_SORTS]}
+          options={[
+            { value: "", label: sortOnly ? "Sort by" : "Default order" },
+            ...LISTING_SORTS,
+          ]}
         />
         {priceSorted ? (
           <p className="cv-filter-note" id={`${id}-sort-note`}>
@@ -509,7 +529,7 @@ export function ShopfrontListingControls({
         <Button type="submit" className="cv-btn cv-btn-solid cv-apply">
           Apply
         </Button>
-        {category || catalogListingCustomized(query) ? (
+        {!sortOnly && (category || catalogListingCustomized(query)) ? (
           <Link
             prefetch={false}
             scroll={false}

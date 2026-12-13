@@ -8,6 +8,7 @@ import { StorefrontFeatureActions } from "@ewatrade/storefront-runtime/features/
 import { BagSheet } from "@ewatrade/storefront-runtime/features/bag"
 import { Toaster } from "@ewatrade/ui"
 import type { ReactNode } from "react"
+import { isAssembly } from "../canvas/assembly"
 import { isAtelier } from "../canvas/atelier"
 import { CanvasChrome } from "../canvas/render"
 import { isShopfront } from "../canvas/shopfront"
@@ -41,7 +42,8 @@ export function StorefrontFeatureShell({
         runningBag={
           !featurePage &&
           (isShopfront(snapshot.composition.template) ||
-            isAtelier(snapshot.composition.template))
+            isAtelier(snapshot.composition.template) ||
+            isAssembly(snapshot.composition.template))
         }
       />
     </div>

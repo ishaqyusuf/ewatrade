@@ -59,6 +59,7 @@ export function CommerceItemDialog({
   mode,
   quantityPicker,
   expandArtwork,
+  singleEnquiry,
   className,
   style,
 }: {
@@ -68,6 +69,7 @@ export function CommerceItemDialog({
   /** A template's own dialog styling; the dialog renders outside the page. */
   quantityPicker?: boolean
   expandArtwork?: boolean
+  singleEnquiry?: boolean
   className?: string
   style?: CSSProperties
 }) {
@@ -285,7 +287,9 @@ export function CommerceItemDialog({
               key={selected.id}
               domain={domain}
               item={selected}
-              selectedOptions={selectedOptions}
+              selectedOptions={
+                singleEnquiry && itemAction ? null : selectedOptions
+              }
             />
             {bagNotice.itemId === selected.id && bagNotice.message ? (
               <output>{bagNotice.message}</output>
