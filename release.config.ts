@@ -183,6 +183,8 @@ export default {
       paths: [
         "scripts/build-api-vercel.mjs",
         "scripts/api-bundle-externals.mjs",
+        // Imported by the isolated API projection checks.
+        "apps/mobile/src/components/mobile/assistant/assistant-route-conversation.ts",
       ],
       vercel: { team, projects: ["ewatrade-api"] },
       env: {

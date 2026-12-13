@@ -230,6 +230,18 @@ original cadence. Preview remains unscheduled and local scheduling opt-in.
 
 ## Release
 
+Batch nonurgent edits for the same app into one reviewed candidate before
+requesting Preview. Reuse its smoke evidence only for that exact candidate.
+Keep urgent fixes independent and keep the existing Production approval.
+
+The Git build filter compares the last successful project and branch commit
+with HEAD. It skips only reviewed sibling source and documentation changes.
+Shared packages, lockfiles, scripts, unknown inputs, missing history and
+same-commit rebuilds stay eligible. For a changed build input outside an app,
+review both `scripts/vercel-build-scope.mjs` and `release.config.ts`.
+Set `FORCE_VERCEL_BUILD=1` for a deliberate build override. An ignored build
+never counts as a successful release or smoke check.
+
 Use the existing root release command and `release.config.ts`. Older instructions
 using `release:run`, `release:status` or `release:plan` are historical and no longer
 match root scripts. Current non-deploying entrypoint: `bun run release status`.
