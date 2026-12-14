@@ -8,8 +8,16 @@ name: QA catalog and sale draft
     # An omitted map makes Maestro grant all permissions by default.
     permissions: {}
 - extendedWaitUntil:
-    visible: Sign in( to your business)?|More
+    visible: Sign in( to your business)?|More|Allow .*Trade.* to send you notifications[?]
     timeout: 60000
+- runFlow:
+    when:
+      visible: Allow .*Trade.* to send you notifications[?]
+    commands:
+      - back
+      - extendedWaitUntil:
+          visible: Sign in( to your business)?|More
+          timeout: 25000
 - runFlow: sign-out.yaml
 - assertVisible: Sign in( to your business)?
 # Saved QA configuration can hydrate between the initial condition and tap.
@@ -57,6 +65,16 @@ name: QA catalog and sale draft
     centerElement: true
 - tapOn: ${PROFILE_LABEL}
 - assertNotVisible: QA businesses
+# A new member session may ask for notifications. Back leaves consent unchanged.
+- extendedWaitUntil:
+    visible: More|Allow .*Trade.* to send you notifications[?]
+    timeout: 60000
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: Allow .*Trade.* to send you notifications[?]
+    commands:
+      - back
 # The chooser can disappear before the dock's catalog control is accessible.
 # Its label also changes from Catalog to Goods/Services after availability loads.
 # Wait for the actual route control; do not weaken the item assertion below.
