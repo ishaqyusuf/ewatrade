@@ -268,10 +268,15 @@ export function assertEquivalentComponentSource(
     )
 }
 
-// Release receipts and coordination notes must not require another native OTA.
-// Compare the entire tree, not just app files: tooling, flows, locks, config and
-// unknown paths all remain candidate changes. The provider SHA stays explicit.
-export function verifyAndroidDocumentationSource(
+// Only host-side QA inputs can change alongside documentation. The full flow
+// runs again at HEAD and records the provider commit separately from HEAD.
+const androidSmokeInputs = new Set([
+  ".maestro/smoke.yaml",
+  ".maestro/sign-out.yaml",
+  "scripts/qa-smoke.ts",
+  "scripts/qa-release.test.ts",
+])
+export function verifyAndroidRuntimeSource(
   repo: string,
   deployedSha: unknown,
   candidateSha: string,
@@ -301,11 +306,13 @@ export function verifyAndroidDocumentationSource(
   if (
     changed.some(
       (path) =>
-        path !== "AGENT_CHAT.md" && !/^docs\/(?:[^/]+\/)*[^/]+\.md$/.test(path),
+        !androidSmokeInputs.has(path) &&
+        path !== "AGENT_CHAT.md" &&
+        !/^docs\/(?:[^/]+\/)*[^/]+\.md$/.test(path),
     )
   )
     throw new Error(
-      "Android candidate differs beyond documentation; matching Preview source is required.",
+      "Android candidate differs beyond documentation and supported smoke tests; matching Preview source is required.",
     )
   return deployedSha
 }
@@ -506,7 +513,7 @@ async function androidJourney(
       throw new Error("Read-only EAS build inspection failed.")
     const build = JSON.parse(jsonLine)
     if (!value.updateGroupId)
-      runtimeSourceSha = verifyAndroidDocumentationSource(
+      runtimeSourceSha = verifyAndroidRuntimeSource(
         repo,
         build.gitCommitHash,
         sha,
@@ -537,7 +544,7 @@ async function androidJourney(
       const android = Array.isArray(updates)
         ? updates.filter((item) => item.platform === "android")
         : []
-      runtimeSourceSha = verifyAndroidDocumentationSource(
+      runtimeSourceSha = verifyAndroidRuntimeSource(
         repo,
         android.length === 1 ? android[0].gitCommitHash : undefined,
         sha,

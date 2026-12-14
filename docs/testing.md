@@ -304,8 +304,8 @@ exact total displayed by each platform (native may omit `.00`).
    The smoke uses normal visible navigation for both Dev and signed Preview;
    development-only deep links are deliberately unavailable in Preview. Its outer
    deadline is ten minutes for first-run setup on slower emulators, while each
-   assertion keeps its own timeout. Flow changes select a candidate-bound mobile
-   release; matching native fingerprints can use the existing OTA path.
+   assertion keeps its own timeout. For smoke-only changes, run the checks
+   against the existing Preview runtime before requesting a new deployment.
    Use an owner QA business with an upgrade available. The Android flow checks
    the current plan and subscription settings. It requires either renewal
    disclosure with an enabled upgrade or an explicit store disconnection with
@@ -344,15 +344,14 @@ group/project/commit. An emergency fallback or old installed update cannot pass
 as the candidate. Existing native compatibility/signing gates remain separate.
 Local smoke is useful development evidence; it never qualifies Production.
 
-Android Preview also permits a provider commit that is a known ancestor of the
-selected checkout when the **entire Git tree difference** contains only Markdown
-under `docs/` or `AGENT_CHAT.md`. The receipt records that provider commit as
-`runtimeSourceSha`; its `sha` remains the selected checkout. Any app, dependency,
-configuration, smoke-runner, Maestro or unknown-path difference is rejected.
-Build/project/channel/update identity and both visible runtime assertions remain
-required. This lets documentation receipts be committed without invalidating an
-otherwise identical Android candidate; it does not reuse an older app or bypass
-native release readiness. No worktree, branch change or candidate override is used.
+Android Preview can reuse an ancestor build or update when the full Git diff
+contains only Markdown under `docs/`, `AGENT_CHAT.md`, or the host-side checks
+`.maestro/smoke.yaml`, `.maestro/sign-out.yaml`, `scripts/qa-smoke.ts` and
+`scripts/qa-release.test.ts`. Run fresh smoke checks on the selected commit.
+The receipt retains the provider commit as `runtimeSourceSha` and the selected
+commit as `sha`. App, dependency, release configuration, executor and unknown
+paths require matching Preview source. Provider identity, both visible runtime
+assertions and native compatibility checks still apply.
 
 For an authorized local performance check, the existing web smoke can also write
 private navigation diagnostics:

@@ -15,7 +15,7 @@ import {
   parseExpoUpdateManifest,
   readSmokeConfig,
   verifyAndroidBuild,
-  verifyAndroidDocumentationSource,
+  verifyAndroidRuntimeSource,
   verifyAndroidUpdate,
 } from "./qa-smoke"
 
@@ -23,7 +23,7 @@ const sha = "a".repeat(40)
 const time = Date.parse("2026-10-26T09:00:00Z")
 const completedAt = new Date(time).toISOString()
 
-test("Android accepts only known ancestor source with documentation-only differences", () => {
+test("Android accepts only known ancestor source with documentation or approved smoke test differences", () => {
   const directory = mkdtempSync(join(tmpdir(), "qa-android-source-"))
   const run = (...args: string[]) => {
     const result = Bun.spawnSync(["git", ...args], {
@@ -57,26 +57,34 @@ test("Android accepts only known ancestor source with documentation-only differe
     run("init", "-q")
     const deployed = commit("apps/mobile/index.ts")
     expect(deployed).toMatch(/^[a-f0-9]{40}$/)
-    expect(
-      verifyAndroidDocumentationSource(directory, deployed, deployed),
-    ).toBe(deployed)
+    expect(verifyAndroidRuntimeSource(directory, deployed, deployed)).toBe(
+      deployed,
+    )
     commit("docs/verification/result.md")
     const documented = commit("AGENT_CHAT.md")
-    expect(
-      verifyAndroidDocumentationSource(directory, deployed, documented),
-    ).toBe(deployed)
+    expect(verifyAndroidRuntimeSource(directory, deployed, documented)).toBe(
+      deployed,
+    )
     expect(() =>
-      verifyAndroidDocumentationSource(directory, documented, deployed),
+      verifyAndroidRuntimeSource(directory, documented, deployed),
     ).toThrow()
     for (const unknown of [undefined, "HEAD", "bad", "f".repeat(40)])
       expect(() =>
-        verifyAndroidDocumentationSource(directory, unknown, documented),
+        verifyAndroidRuntimeSource(directory, unknown, documented),
       ).toThrow()
-    // Every non-document path is refused, including harness and dependency edits.
-    let parent = documented
+    commit(".maestro/smoke.yaml")
+    commit(".maestro/sign-out.yaml")
+    commit("scripts/qa-smoke.ts")
+    const tested = commit("scripts/qa-release.test.ts")
+    expect(verifyAndroidRuntimeSource(directory, deployed, tested)).toBe(
+      deployed,
+    )
+    let parent = tested
     for (const path of [
-      ".maestro/smoke.yaml",
-      "scripts/qa-smoke.ts",
+      ".maestro/unreviewed.yaml",
+      "scripts/qa-release.ts",
+      "scripts/qa-smoke.ts.bak",
+      "apps/mobile/src/feature.test.ts",
       "bun.lock",
       "release.config.ts",
       "apps/mobile/next.ts",
@@ -86,7 +94,10 @@ test("Android accepts only known ancestor source with documentation-only differe
     ]) {
       const changed = commit(path)
       expect(() =>
-        verifyAndroidDocumentationSource(directory, parent, changed),
+        verifyAndroidRuntimeSource(directory, parent, changed),
+      ).toThrow()
+      expect(() =>
+        verifyAndroidRuntimeSource(directory, deployed, changed),
       ).toThrow()
       parent = changed
     }
@@ -103,11 +114,7 @@ test("Android accepts only known ancestor source with documentation-only differe
       "rename source",
     )
     expect(() =>
-      verifyAndroidDocumentationSource(
-        directory,
-        parent,
-        run("rev-parse", "HEAD"),
-      ),
+      verifyAndroidRuntimeSource(directory, parent, run("rev-parse", "HEAD")),
     ).toThrow()
   } finally {
     rmSync(directory, { recursive: true, force: true })
