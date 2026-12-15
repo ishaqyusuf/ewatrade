@@ -19,6 +19,7 @@ import { ShoppingScanCodeButton } from "@/components/mobile/shopping/shopping-sc
 import { StatusBanner } from "@/components/mobile/status-banner"
 import { Text as QaPhoneText } from "@/components/ui/text"
 import { View } from "@/components/ui/view"
+import { useAppActive } from "@/hooks/use-app-active"
 import { useAuthContext } from "@/hooks/use-auth"
 import { useLargeTextLayout } from "@/hooks/use-large-text-layout"
 import { useMobileAppleAuth } from "@/hooks/use-mobile-apple-auth"
@@ -29,7 +30,7 @@ import { useTRPC } from "@/trpc/client"
 import { getCountry, toInternationalPhone } from "@ewatrade/utils/countries"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useLocalSearchParams, useRouter } from "expo-router"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Keyboard, type TextInput } from "react-native"
 import Animated, {
   Easing,
@@ -76,6 +77,11 @@ export function LoginScreen() {
   )
   const [error, setError] = useState<string | null>(null)
   const [password, setPassword] = useState("")
+  const [passwordVisible, setPasswordVisible] = useState(false)
+  const appActive = useAppActive()
+  useEffect(() => {
+    if (!appActive) setPasswordVisible(false)
+  }, [appActive])
   const passwordInput = useRef<TextInput>(null)
   const [method, setMethod] = useState<SignInMethod>(
     invitedPhone ? "whatsapp" : "email",
@@ -203,6 +209,7 @@ export function LoginScreen() {
     ) {
       Keyboard.dismiss()
     }
+    setPasswordVisible(false)
     setMethod(next)
     setError(null)
   }
@@ -221,6 +228,7 @@ export function LoginScreen() {
 
     if (usePassword) {
       if (!password) return
+      setPasswordVisible(false)
       passwordMutation.mutate({ email: normalizedEmail, password })
       return
     }
@@ -300,13 +308,18 @@ export function LoginScreen() {
                     >
                       <FormField
                         autoCapitalize="none"
+                        actionLabel={passwordVisible ? "Hide" : "Show"}
                         autoComplete="current-password"
+                        autoCorrect={false}
                         label="Password"
                         leadingIcon="Lock"
+                        onActionPress={() =>
+                          setPasswordVisible((visible) => !visible)
+                        }
                         onChangeText={setPassword}
                         placeholder="Enter your password"
                         ref={passwordInput}
-                        secureTextEntry
+                        secureTextEntry={!passwordVisible}
                         textContentType="password"
                         value={password}
                         variant="green-gate"
