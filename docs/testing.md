@@ -260,6 +260,27 @@ runtime/config checks. Production: safe health/rollout checks. Avoid replaying f
 manual acceptance in each environment. Current shared mobile release config covers
 Android only; iOS requires its explicit signed-build/acceptance path.
 
+### Preview billing configuration
+
+Keep store billing disabled by default. For Play testing, run
+`bun run api:preview:preflight` and
+`bun --env-file=/dev/null scripts/check-paired-preview-readiness.ts`.
+The enabled profile requires Preview owner billing in sandbox mode, explicit
+Production checkout and Apple review opt-outs, the six registered monthly
+mappings and the exact Preview Play package and notification identity.
+These local checks cannot certify deployed secrets or notification delivery.
+
+For settings-only changes, check `bun run release status --preview` first.
+The root runner selects changed source only. `--only` cannot force unchanged
+services to refresh. Route any required configuration refresh through CI/CD
+with explicit scope and approval. Identify the current Preview deployments,
+verify their source against the selected candidate, and retain rollback IDs.
+For unchanged services, request a Preview-only rebuild of those exact API
+and Dashboard deployments and the isolated Preview jobs configuration sync.
+Keep the candidate checks and environment isolation gates. Stop on source
+drift or unexpected targets. Verify new deployment IDs and sandbox behavior,
+then run fresh smoke checks. Never use a release mark as deployment evidence.
+
 ## One-time smoke setup
 
 The smoke runner reuses existing QA domain entry and exact account selection.
@@ -347,7 +368,9 @@ Local smoke is useful development evidence; it never qualifies Production.
 Android Preview can reuse an ancestor build or update when the full Git diff
 contains only Markdown under `docs/`, `AGENT_CHAT.md`, or the host-side checks
 `.maestro/smoke.yaml`, `.maestro/sign-out.yaml`, `scripts/qa-smoke.ts` and
-`scripts/qa-release.test.ts`. Run fresh smoke checks on the selected commit.
+`scripts/qa-release.test.ts`, plus the offline API profile check
+`scripts/check-api-preview-readiness.mjs` and its `.test.mjs` file.
+Run fresh smoke checks on the selected commit.
 The receipt retains the provider commit as `runtimeSourceSha` and the selected
 commit as `sha`. App, dependency, release configuration, executor and unknown
 paths require matching Preview source. Provider identity, both visible runtime

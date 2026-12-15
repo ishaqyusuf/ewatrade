@@ -271,6 +271,8 @@ export function assertEquivalentComponentSource(
 // Only host-side QA inputs can change alongside documentation. The full flow
 // runs again at HEAD and records the provider commit separately from HEAD.
 const androidSmokeInputs = new Set([
+  "scripts/check-api-preview-readiness.mjs",
+  "scripts/check-api-preview-readiness.test.mjs",
   ".maestro/smoke.yaml",
   ".maestro/sign-out.yaml",
   "scripts/qa-smoke.ts",

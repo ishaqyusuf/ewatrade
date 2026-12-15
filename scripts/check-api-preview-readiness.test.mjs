@@ -184,7 +184,7 @@ test("rejects enabled account-deletion processing and a wrong project link", () 
   ])
 })
 
-test("rejects enabled billing, review intake, pharmacy and deletion completion", () => {
+test("rejects unguarded billing, review intake, pharmacy and deletion completion", () => {
   const root = fixture()
   const previewPath = path.join(root, ".env.preview")
   const original = readFileSync(previewPath, "utf8")
@@ -204,17 +204,11 @@ test("rejects enabled billing, review intake, pharmacy and deletion completion",
       original,
     ),
   )
-  expect(inspectApiPreviewReadiness(root)).toEqual(
-    [
-      "ACCOUNT_PRIVACY_COMPLETION_ENABLED",
-      "STORE_BILLING_ENABLED",
-      "PLAY_REFUND_REVIEW_INTAKE_ENABLED",
-      "PLAY_REFUND_REVIEW_SUBMISSION_ENABLED",
-      "PLAY_REFUND_REVIEW_ALERTS_ENABLED",
-      "PLAY_REFUND_REVIEW_ACK_ENABLED",
-      "PRESCRIPTION_COMMERCE_LAUNCH_APPROVED",
-    ].map((key) => `${key}_NOT_DISABLED`),
-  )
+  expect(inspectApiPreviewReadiness(root)).toEqual([
+    "ACCOUNT_PRIVACY_COMPLETION_ENABLED_NOT_DISABLED",
+    "PREVIEW_BILLING_SANDBOX_INVALID",
+    ...gated.slice(1, -1).map((key) => `${key}_NOT_DISABLED`),
+  ])
 })
 
 test("requires exact HTTPS auth and CORS origins", () => {
@@ -247,5 +241,78 @@ test("rejects reuse of the production auth origin", () => {
   )
   expect(inspectApiPreviewReadiness(root)).toContain(
     "PREVIEW_AUTH_URL_MATCHES_PRODUCTION",
+  )
+})
+
+test("only the isolated owner sandbox may enable Preview billing", () => {
+  const root = fixture()
+  const file = path.join(root, ".env.preview")
+  const base = readFileSync(file, "utf8").replace(
+    "STORE_BILLING_ENABLED=false",
+    "STORE_BILLING_ENABLED=true",
+  )
+  const products = JSON.parse(
+    readFileSync(
+      new URL(
+        "../docs/billing/native-preview-subscription-products.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  )
+  const sandbox = {
+    DEV_PROFILE: "preview",
+    STORE_BILLING_ENVIRONMENT: "sandbox",
+    OWNER_BILLING_ENABLED: "true",
+    STORE_BILLING_PRODUCTION_CHECKOUT_ENABLED: "false",
+    APP_STORE_REVIEW_SANDBOX_ENABLED: "false",
+    PLAY_PACKAGE_NAME: "com.ewatrade.app",
+    PLAY_NOTIFICATION_AUDIENCE:
+      "https://preview-api.ewatrade.com/webhooks/store/google",
+    PLAY_NOTIFICATION_SERVICE_EMAIL:
+      "ewatrade-play-preview-rtdn@ewatrade-mobile-retail-ops.iam.gserviceaccount.com",
+    STORE_SUBSCRIPTION_PRODUCTS: JSON.stringify(products),
+  }
+  const inspect = (override = {}) => {
+    writeFileSync(
+      file,
+      [
+        base,
+        ...Object.entries({ ...sandbox, ...override }).map(
+          ([key, value]) => `${key}=${value}`,
+        ),
+      ].join("\n"),
+    )
+    return inspectApiPreviewReadiness(root)
+  }
+  expect(inspect()).toEqual([])
+  for (const key of Object.keys(sandbox)) {
+    expect(inspect({ [key]: "" })).toContain("PREVIEW_BILLING_SANDBOX_INVALID")
+  }
+  for (const override of [
+    { DEV_PROFILE: "production" },
+    { STORE_BILLING_ENVIRONMENT: "production" },
+    { STORE_BILLING_PRODUCTION_CHECKOUT_ENABLED: "true" },
+    { APP_STORE_REVIEW_SANDBOX_ENABLED: "true" },
+    { PLAY_REFUND_REVIEW_PRODUCTION_SUBMISSION_ENABLED: "true" },
+    {
+      PLAY_NOTIFICATION_AUDIENCE:
+        "https://api.ewatrade.com/webhooks/store/google",
+    },
+    {
+      PLAY_NOTIFICATION_SERVICE_EMAIL: "other@example.iam.gserviceaccount.com",
+    },
+    { PLAY_PACKAGE_NAME: "com.ewatrade.preview" },
+    { STORE_SUBSCRIPTION_PRODUCTS: "invalid" },
+    {
+      STORE_SUBSCRIPTION_PRODUCTS: JSON.stringify([
+        ...products.slice(1),
+        products[1],
+      ]),
+    },
+  ])
+    expect(inspect(override)).toContain("PREVIEW_BILLING_SANDBOX_INVALID")
+  expect(inspect({ PLAY_REFUND_REVIEW_INTAKE_ENABLED: "true" })).toContain(
+    "PLAY_REFUND_REVIEW_INTAKE_ENABLED_NOT_DISABLED",
   )
 })

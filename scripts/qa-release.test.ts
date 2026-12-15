@@ -72,6 +72,8 @@ test("Android accepts only known ancestor source with documentation or approved 
       expect(() =>
         verifyAndroidRuntimeSource(directory, unknown, documented),
       ).toThrow()
+    commit("scripts/check-api-preview-readiness.mjs")
+    commit("scripts/check-api-preview-readiness.test.mjs")
     commit(".maestro/smoke.yaml")
     commit(".maestro/sign-out.yaml")
     commit("scripts/qa-smoke.ts")
@@ -82,6 +84,7 @@ test("Android accepts only known ancestor source with documentation or approved 
     let parent = tested
     for (const path of [
       ".maestro/unreviewed.yaml",
+      "scripts/deploy-api-preview.mjs",
       "scripts/qa-release.ts",
       "scripts/qa-smoke.ts.bak",
       "apps/mobile/src/feature.test.ts",

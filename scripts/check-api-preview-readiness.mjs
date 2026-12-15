@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs"
 import { isIP } from "node:net"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { isDeepStrictEqual } from "node:util"
 import { databaseTargetsEqual } from "./database-profile.mjs"
 import { readEnvironmentFile } from "./environment-profile.mjs"
 
@@ -50,6 +51,46 @@ function exactHttpsOrigin(value) {
     return url.origin
   } catch {
     return null
+  }
+}
+
+// Preview normally runs without billing. Only the reviewed owner sandbox
+// may opt in. Hosted secrets and upload signing have separate Play checks.
+function isPreviewBillingSandbox(env) {
+  if (
+    env.APP_ENV !== "preview" ||
+    env.DEV_PROFILE !== "preview" ||
+    env.OWNER_BILLING_ENABLED !== "true" ||
+    env.STORE_BILLING_ENVIRONMENT !== "sandbox" ||
+    env.STORE_BILLING_PRODUCTION_CHECKOUT_ENABLED !== "false" ||
+    env.APP_STORE_REVIEW_SANDBOX_ENABLED !== "false" ||
+    env.PLAY_REFUND_REVIEW_PRODUCTION_SUBMISSION_ENABLED === "true" ||
+    env.PLAY_PACKAGE_NAME !== "com.ewatrade.app" ||
+    env.PLAY_NOTIFICATION_AUDIENCE !==
+      "https://preview-api.ewatrade.com/webhooks/store/google" ||
+    env.PLAY_NOTIFICATION_SERVICE_EMAIL !==
+      "ewatrade-play-preview-rtdn@ewatrade-mobile-retail-ops.iam.gserviceaccount.com"
+  )
+    return false
+
+  try {
+    const products = JSON.parse(env.STORE_SUBSCRIPTION_PRODUCTS)
+    const expected = ["app_store", "play_store"].flatMap((store) =>
+      ["starter", "growth", "pro"].map((planId) => ({
+        store,
+        planId,
+        productId: `com.ewatrade.owner.${planId}.monthly`,
+      })),
+    )
+    return (
+      Array.isArray(products) &&
+      expected.length === products.length &&
+      expected.every((product) =>
+        products.some((entry) => isDeepStrictEqual(entry, product)),
+      )
+    )
+  } catch {
+    return false
   }
 }
 
@@ -132,6 +173,11 @@ export function inspectApiPreviewReadiness(root = repoRoot) {
     "PLAY_REFUND_REVIEW_ACK_ENABLED",
     "PRESCRIPTION_COMMERCE_LAUNCH_APPROVED",
   ]) {
+    if (key === "STORE_BILLING_ENABLED" && preview[key] === "true") {
+      if (!isPreviewBillingSandbox(preview))
+        issues.push("PREVIEW_BILLING_SANDBOX_INVALID")
+      continue
+    }
     if (preview[key] !== "false") issues.push(`${key}_NOT_DISABLED`)
   }
 
