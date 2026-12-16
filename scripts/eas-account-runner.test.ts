@@ -32,6 +32,10 @@ for (const [
   artifactOnly,
 ] of [
   [0, "android", "build", "preview_play_test"],
+  [0, "android", "build", "preview_play_test_local"],
+  [0, "android", "build", "preview_private_local", false, true],
+  [1, "android", "build", "preview_play_test_local_output"],
+  [1, "android", "build", "preview_play_test_local_submit"],
   [1, "android", "build", "preview_play_test", false, true],
   [1, "ios", "build", "preview_play_test"],
   [1, "android", "update", "preview_play_test"],
@@ -143,6 +147,7 @@ for (const [
     const preview = mismatch?.startsWith("preview") ?? false
     const productionTestFlight =
       mismatch?.startsWith("production_testflight") ?? false
+    const local = mismatch?.endsWith("_local") ?? false
     const playTest = mismatch?.includes("play_test") ?? false
     const quickPreview = mismatch?.startsWith("preview_quick") ?? false
     await mkdir(path.join(root, "scripts"), { recursive: true })
@@ -252,7 +257,7 @@ for (const [
     const easBin = path.join(cli, "bin", "run")
     await writeFile(
       easBin,
-      `#!/usr/bin/env bun\nconst fs = require("node:fs"); const path = require("node:path"); const state = JSON.parse(fs.readFileSync(path.join(process.env.HOME, ".expo", "state.json"), "utf8")); fs.writeFileSync(process.env.EAS_TEST_CAPTURE, JSON.stringify({ home: process.env.HOME, username: state.auth.username, args: process.argv.slice(2), apiUrl: process.env.EXPO_PUBLIC_API_URL, localOnly: process.env.EXPO_PUBLIC_LOCAL_ONLY, profile: process.env.APP_ENV, playTestFlag: process.env.ANDROID_PLAY_TEST })); if (process.argv.includes("build:view")) console.log(JSON.stringify({ id: process.argv.find((arg) => /^[0-9a-f]{8}-/.test(arg)), status: "FINISHED", platform: process.env.EAS_TEST_BUILD_PLATFORM, buildProfile: process.env.EAS_TEST_BUILD_PROFILE || (process.env.IOS_TESTFLIGHT === "1" ? process.env.EAS_BUILD_PROFILE : "production"), distribution: "STORE", channel: process.env.EAS_TEST_BUILD_CHANNEL || (process.env.IOS_TESTFLIGHT === "1" ? process.env.EAS_BUILD_PROFILE : "production"), appBuildVersion: process.env.EAS_TEST_BUILD_VERSION, gitCommitHash: process.env.EAS_TEST_BUILD_COMMIT === "missing" ? undefined : process.env.EAS_TEST_BUILD_COMMIT, isForIosSimulator: false, project: { id: "532f9a55-f4f6-4d4e-b60b-ea6fa8807a3b", ownerAccount: { name: "cipron-startups" } }, artifacts: { buildUrl: "https://secret.example.test/artifact" } })); if (process.argv.includes("env:list")) console.log("EXPO_PUBLIC_API_URL=https://api.example.test\\nEXPO_PUBLIC_LEGAL_ORIGIN=https://ewatrade.com\\nEXPO_PUBLIC_LOGLY_ENABLED=false"); process.exitCode = Number(process.env.EAS_TEST_EXIT_CODE);\n`,
+      `#!/usr/bin/env bun\nconst fs = require("node:fs"); const path = require("node:path"); const state = JSON.parse(fs.readFileSync(path.join(process.env.HOME, ".expo", "state.json"), "utf8")); if (process.argv.includes("--local") && (process.env.EAS_PASSWORD || process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.EAS_LOCAL_BUILD_PLUGIN_PATH || process.env.EXPO_NO_DOTENV !== "1")) process.exit(42); fs.writeFileSync(${JSON.stringify(capturePath)}, JSON.stringify({ home: process.env.HOME, username: state.auth.username, args: process.argv.slice(2), apiUrl: process.env.EXPO_PUBLIC_API_URL, localOnly: process.env.EXPO_PUBLIC_LOCAL_ONLY, profile: process.env.APP_ENV, playTestFlag: process.env.ANDROID_PLAY_TEST })); if (process.argv.includes("build:view")) console.log(JSON.stringify({ id: process.argv.find((arg) => /^[0-9a-f]{8}-/.test(arg)), status: "FINISHED", platform: process.env.EAS_TEST_BUILD_PLATFORM, buildProfile: process.env.EAS_TEST_BUILD_PROFILE || (process.env.IOS_TESTFLIGHT === "1" ? process.env.EAS_BUILD_PROFILE : "production"), distribution: "STORE", channel: process.env.EAS_TEST_BUILD_CHANNEL || (process.env.IOS_TESTFLIGHT === "1" ? process.env.EAS_BUILD_PROFILE : "production"), appBuildVersion: process.env.EAS_TEST_BUILD_VERSION, gitCommitHash: process.env.EAS_TEST_BUILD_COMMIT === "missing" ? undefined : process.env.EAS_TEST_BUILD_COMMIT, isForIosSimulator: false, project: { id: "532f9a55-f4f6-4d4e-b60b-ea6fa8807a3b", ownerAccount: { name: "cipron-startups" } }, artifacts: { buildUrl: "https://secret.example.test/artifact" } })); if (process.argv.includes("env:list")) console.log("EXPO_PUBLIC_API_URL=https://api.example.test\\nEXPO_PUBLIC_LEGAL_ORIGIN=https://ewatrade.com\\nEXPO_PUBLIC_LOGLY_ENABLED=false"); if (process.argv.includes("--local")) fs.writeFileSync(process.argv[process.argv.indexOf("--output")+1], "fixture"); process.exitCode = Number(process.env.EAS_TEST_EXIT_CODE ?? 0);\n`,
     )
     await chmod(easBin, 0o755)
     await symlink(easBin, path.join(fakeBin, "eas"))
@@ -303,7 +308,17 @@ for (const [
         ...(mismatch === "profile_override"
           ? ["--profile", "development"]
           : []),
-        ...(mismatch === "local_override" ? ["--local"] : []),
+        ...(mismatch === "local_override" ||
+        local ||
+        mismatch?.includes("_local_")
+          ? ["--local"]
+          : []),
+        ...(mismatch === "preview_play_test_local_output"
+          ? ["--output", "wrong.aab"]
+          : []),
+        ...(mismatch === "preview_play_test_local_submit"
+          ? ["--auto-submit"]
+          : []),
         ...(mismatch?.includes("simulator") ? ["--ios-simulator"] : []),
         ...(mismatch === "preview_testflight" || productionTestFlight
           ? ["--ios-testflight"]
@@ -322,7 +337,12 @@ for (const [
         ...process.env,
         HOME: sharedHome,
         PATH: `${fakeBin}${path.delimiter}${process.env.PATH ?? ""}`,
-        EAS_TEST_CAPTURE: capturePath,
+        ...(local
+          ? {
+              GOOGLE_APPLICATION_CREDENTIALS: "fixture-private",
+              EAS_LOCAL_BUILD_PLUGIN_PATH: "unexpected",
+            }
+          : {}),
         EAS_TEST_AUTH_CAPTURE: authCapturePath,
         EAS_TEST_PREFLIGHT_CAPTURE: preflightCapturePath,
 
@@ -405,7 +425,11 @@ for (const [
     const stderrPromise = new Response(proc.stderr).text()
     const exitCode = await proc.exited
     const stderr = await stderrPromise
-    await stdoutPromise
+    const stdout = await stdoutPromise
+    if (local && expectedExitCode === 0)
+      expect(stdout).toContain(
+        "Local artifact SHA-256: f16d05ec6b29248d2c61adb1e9263f78e4f7bace1b955014a2d17872cfe4064d",
+      )
     expect(exitCode, stderr).toBe(expectedExitCode)
     if (playTest) {
       await expect(
@@ -416,6 +440,7 @@ for (const [
           platform !== "android" ||
           operation !== "build" ||
           !preview ||
+          mismatch?.includes("_local_") ||
           artifactOnly
         ) {
           for (const file of [
@@ -714,7 +739,18 @@ for (const [
                               ? "preview"
                               : "production",
                   ...(operation === "submit" ? ["--id", exactBuildId] : []),
+                  ...(local ? ["--local"] : []),
                   "--non-interactive",
+                  ...(local
+                    ? [
+                        "--output",
+                        expect.stringMatching(
+                          new RegExp(
+                            `/\\.scratch/local-android/${reviewedCommit}-[^/]+/${playTest ? "play-preview\\.aab" : "preview\\.apk"}$`,
+                          ),
+                        ),
+                      ]
+                    : []),
                 ],
     )
     if (operation === "submit") {

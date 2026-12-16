@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import {
   access,
+  lstat,
   mkdir,
   mkdtemp,
   readFile,
@@ -203,8 +204,22 @@ const expectedNativeBuildCommit =
   operation === "build" && target !== "dev"
     ? assertExpectedUpdateCommit(actionArgs, "hosted build")
     : undefined
-if (expectedNativeBuildCommit)
-  assertHostedBuildArguments(getForwardedArgs(actionArgs))
+const forwardedArgs = getForwardedArgs(actionArgs)
+const localAndroid = forwardedArgs.includes("--local")
+if (localAndroid) {
+  if (
+    !expectedNativeBuildCommit ||
+    !(androidPlayTest || artifactOnly) ||
+    forwardedArgs.length !== 2 ||
+    !forwardedArgs.includes("--non-interactive")
+  ) {
+    throw new Error(
+      "Local builds require a private Preview Android artifact and only --local --non-interactive.",
+    )
+  }
+} else if (expectedNativeBuildCommit) {
+  assertHostedBuildArguments(forwardedArgs)
+}
 const exactBuildId =
   operation === "submit" || operation === "view" || operation === "download"
     ? assertExactSubmissionBuildId(actionArgs)
@@ -389,7 +404,6 @@ if (operation === "env-sync") {
 }
 
 const account = resolveAccount(action, env, actionArgs)
-const forwardedArgs = getForwardedArgs(actionArgs)
 if (iosTestFlight && operation === "submit") {
   for (let index = 0; index < forwardedArgs.length; index++) {
     const arg = forwardedArgs[index]
@@ -502,6 +516,18 @@ try {
       reportNativeBuildPreflightFailure(error)
     }
   }
+  let output: string | undefined
+  if (localAndroid && attachmentReady) {
+    const base = path.join(REPO_DIR, ".scratch", "local-android")
+    await mkdir(base, { recursive: true, mode: 0o700 })
+    const dir = await mkdtemp(path.join(base, `${expectedNativeBuildCommit}-`))
+    output = path.join(
+      dir,
+      androidPlayTest ? "play-preview.aab" : "preview.apk",
+    )
+    forwardedArgs.push("--output", output)
+    console.log(`Private local Android destination: ${output}`)
+  }
   exitCode =
     !submissionBuildReady || !mobilePublishReady
       ? 1
@@ -569,8 +595,20 @@ try {
                             ),
                             ...forwardedArgs,
                           ],
-                          { cwd: APP_DIR, env, stdio: "inherit" },
+                          {
+                            cwd: APP_DIR,
+                            env: localAndroid ? localAndroidEnv(env) : env,
+                            stdio: "inherit",
+                          },
                         )
+  if (output && exitCode === 0) {
+    const artifact = await lstat(output)
+    if (!artifact.isFile() || !artifact.size)
+      throw new Error("Missing local Android artifact.")
+    console.log(
+      `Local artifact SHA-256: ${new Bun.CryptoHasher("sha256").update(await Bun.file(output).arrayBuffer()).digest("hex")}`,
+    )
+  }
 } finally {
   await rm(isolatedHome, { recursive: true, force: true })
 }
@@ -735,6 +773,38 @@ function assertExpectedUpdateCommit(args: string[], label = "update"): string {
     )
   }
   return values[0]?.toLowerCase() ?? ""
+}
+
+// The worker gets the isolated Expo session, toolchain and public client
+// configuration. Never inherit publisher keys, API secrets or plugin overrides.
+function localAndroidEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const keys = new Set([
+    "HOME",
+    "PATH",
+    "TMPDIR",
+    "LANG",
+    "LC_ALL",
+    "USER",
+    "SHELL",
+    "JAVA_HOME",
+    "ANDROID_HOME",
+    "ANDROID_SDK_ROOT",
+    "ANDROID_NDK_HOME",
+    "APP_VARIANT",
+    "APP_ENV",
+    "DEV_PROFILE",
+    "ANDROID_PLAY_TEST",
+    "EAS_BUILD_PROFILE",
+  ])
+  return {
+    ...Object.fromEntries(
+      Object.entries(env).filter(
+        ([key]) => keys.has(key) || key.startsWith("EXPO_PUBLIC_"),
+      ),
+    ),
+    EXPO_NO_DOTENV: "1",
+    SENTRY_DISABLE_AUTO_UPLOAD: "true",
+  }
 }
 
 function assertHostedBuildArguments(args: string[]) {
@@ -1073,6 +1143,7 @@ function getUsage(): string {
     "Usage:",
     "  bun run eas:build --preview --platform android --artifact-only --expected-commit <full-sha> (signed artifact only; no download publication)",
     "  bun run eas:build --prod --platform android --validation-only --expected-commit <full-sha> (artifact only; no store submission)",
+    "  Add --local --non-interactive only to private Preview Android --artifact-only or --android-play-test builds.",
     "  bun run eas:build --preview --platform android --android-play-test --expected-commit <full-sha> (private registered-package AAB only; no submit or OTA)",
     "  bun run eas:build --preview --platform ios --ios-testflight --expected-commit <full-sha>",
     "  bun run eas:build --prod --platform ios --ios-testflight --expected-commit <full-sha> (private TestFlight target; no OTA or public review)",

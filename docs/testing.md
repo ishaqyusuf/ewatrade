@@ -314,6 +314,23 @@ Record distinct EAS IDs, hashes, profiles, packages, signing and source evidence
 Run matching Android smoke separately. Keep licensed transactions and any
 store delivery outside this scope.
 
+### Private local Android builds
+
+With separate CI/CD approval, add `--local` to either non-interactive Android
+command above. Reconcile existing EAS builds and remote version counters first.
+Local compilation still uses Expo authentication, linked environments and
+remote versioning. Set JAVA_HOME (JDK 17) and ANDROID_HOME explicitly because
+the runner isolates HOME. Ensure the selected profile has local access to
+required build inputs. Stop if a required hosted secret cannot be resolved.
+Keep signing and provider credentials outside source control.
+
+Record the private file under `.scratch/local-android/`, SHA-256, reviewed
+commit, package, actual version code, signer and embedded Preview endpoints.
+Verify Play updates are disabled. Local artifacts have no hosted build ID.
+Keep local device evidence separate from the hosted smoke receipt. On failure
+quarantine the output and reconcile version changes before requesting a retry.
+Do not upload, publish, install over Production or initiate billing.
+
 ## One-time smoke setup
 
 The smoke runner reuses existing QA domain entry and exact account selection.
