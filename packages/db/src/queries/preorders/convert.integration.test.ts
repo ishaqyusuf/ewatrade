@@ -402,10 +402,33 @@ describeWithServiceCommerceDatabase("preorder arrival to Orders", () => {
         where: { entry: { tenantId: actor.tenantId } },
       })
 
+      const scope = { ...actor, itemId: created.id }
+      await expect(
+        convertPreorderBookings(db, {
+          ...scope,
+          bookingIds: Array(201).fill(ada.bookingId),
+        }),
+      ).rejects.toMatchObject({ code: "INVALID" })
+      await expect(
+        convertPreorderBookings(db, {
+          ...scope,
+          bookingIds: [ada.bookingId, randomUUID()],
+        }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" })
+      const outOfOrder = await convertPreorderBookings(db, {
+        ...scope,
+        bookingIds: [bisi.bookingId],
+      })
+      expect(outOfOrder.results[0]).toMatchObject({
+        outcome: "SKIPPED",
+        message: "NOT_ARRIVED",
+      })
+      expect(outOfOrder.hasMore).toBe(true)
       const first = await convertPreorderBookings(db, {
         ...actor,
         itemId: created.id,
       })
+      expect(first.hasMore).toBe(false)
       expect(first.results).toHaveLength(1)
       const converted = first.results[0]
       expect(converted).toMatchObject({

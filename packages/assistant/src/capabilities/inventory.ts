@@ -21,6 +21,97 @@ function excluded(owner: CoverageOwner, reason: string, paths: string[]) {
     procedureRules[path] = { owner, status: "excluded", reason }
 }
 
+formOnly(
+  "platform",
+  "Domain ownership, registrant details and checkout require the business owner to review the domain form.",
+  [
+    "domainIntent.claimForCurrentBusiness",
+    "domainIntent.close",
+    "domainIntent.current",
+    "domainIntent.saveRegistrant",
+    "domainIntent.startCheckout",
+    "domainIntent.versions",
+  ],
+)
+formOnly(
+  "commerce",
+  "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace.",
+  [
+    "preorders.addReview",
+    "preorders.addShipmentUpdate",
+    "preorders.approveBooking",
+    "preorders.assignReview",
+    "preorders.booking",
+    "preorders.bookings",
+    "preorders.cancelBooking",
+    "preorders.cancelItem",
+    "preorders.closeItem",
+    "preorders.conversionReview",
+    "preorders.convertBookings",
+    "preorders.createItem",
+    "preorders.dismissReview",
+    "preorders.item",
+    "preorders.items",
+    "preorders.openItem",
+    "preorders.recordRefund",
+    "preorders.recordTransfer",
+    "preorders.reviews",
+    "preorders.setShipping",
+    "preorders.shipmentUpdates",
+    "preorders.shippingSuggestion",
+    "preorders.updateItem",
+  ],
+)
+formOnly(
+  "commerce",
+  "Trip commands and reconciliation depend on the active trip and its participant context.",
+  [
+    "shopping.trips.cancel",
+    "shopping.trips.command",
+    "shopping.trips.detail",
+    "shopping.trips.finish",
+    "shopping.trips.list",
+    "shopping.trips.open",
+    "shopping.trips.reconcile",
+    "shopping.trips.reopen",
+  ],
+)
+formOnly(
+  "commerce",
+  "Product selection, prices and edits depend on the shopping catalog and its active scope.",
+  [
+    "shopping.products.catalog",
+    "shopping.products.create",
+    "shopping.products.lookup",
+    "shopping.products.priceHistory",
+    "shopping.products.recent",
+    "shopping.products.update",
+  ],
+)
+formOnly(
+  "commerce",
+  "Shopping access codes, participants, exports and settings require the dedicated shopping interface.",
+  [
+    "shopping.access",
+    "shopping.codes.current",
+    "shopping.codes.reissue",
+    "shopping.codes.revoke",
+    "shopping.export.prices",
+    "shopping.export.products",
+    "shopping.malls.create",
+    "shopping.malls.list",
+    "shopping.people.list",
+    "shopping.people.remove",
+    "shopping.photos.createIntent",
+    "shopping.prices.record",
+    "shopping.settings.get",
+    "shopping.settings.setEnabled",
+    "shopping.settings.setExperiences",
+    "shopping.shopCode.current",
+    "shopping.shopCode.reissue",
+  ],
+)
+
 excluded("assistant", "Assistant transport or a dedicated assistant flow.", [
   "assistant.*",
   "assistantChannels.*",

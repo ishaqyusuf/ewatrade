@@ -137,7 +137,7 @@ export function answerConversation(
           ? "Tell me the number of egg crates and live birds, or choose ‘I’ll count later’."
           : id === "product" && current.stage === "question"
             ? "Tell me a price and whether you sell by the piece or pack."
-            : "This is a sample conversation. Use the example choices, or start on WhatsApp to speak with your own assistant."
+            : "This is a sample conversation. Choose an example to continue."
   return {
     ...current,
     messages: [...messages, { id: messages.length, from: "it", text: answer }],
@@ -163,7 +163,7 @@ export function confirmConversation(
         text:
           current.draft.title === "Simple sale"
             ? "Sample saved. ₦7,500 is recorded; sales today are ₦192,000. Stock is unchanged."
-            : "Sample saved. Your assistant will confirm the result in WhatsApp.",
+            : "Sample saved in this demo.",
       },
     ],
   }

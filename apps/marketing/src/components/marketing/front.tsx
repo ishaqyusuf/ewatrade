@@ -28,7 +28,7 @@ export function Front({ children, aside, ...navigation }: FrontProps) {
           </h1>
           <p>
             Open an <a href="#store">online store</a>, track sales and stock,
-            and run your business from{" "}
+            and preview a sample chat for{" "}
             <a
               data-channel="wa"
               onClickCapture={() => selectChannel("wa")}

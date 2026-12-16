@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { parseExactDecimal } from "@ewatrade/utils/exact-decimal"
 import type { PrismaClient } from "../../generated/prisma/client"
 import { listCatalogItemsPage } from "./catalog"
 import { listCatalogDirectoryPage } from "./catalog-directory"
@@ -485,7 +486,7 @@ test("directory availability uses only one active store balance, net of reservat
   const read = async () =>
     (await listCatalogDirectoryPage(h.db, { ...input, storeIds: undefined }))
       .items[0]?.product?.stockBalances[0]?.availableQuantity
-  expect(await read()).toBe("1.75")
+  expect(await read()).toBe(parseExactDecimal("1.75"))
   balances.push({ ...first, inventoryUnitId: "another-unit" })
   expect(await read()).toBeNull()
 })

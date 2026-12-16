@@ -1321,7 +1321,8 @@ function ConvertSheet({
   const [error, setError] = useState<string | null>(null)
   const cur = item.currencyCode
   const rows = review.data?.bookings ?? []
-  const eligible = rows.filter((b) => b.eligible)
+  const ready = rows.filter((b) => b.eligible)
+  const eligible = ready.slice(0, 200)
   const blocked = rows.filter((b) => !b.eligible)
   async function run() {
     setError(null)
@@ -1340,7 +1341,17 @@ function ConvertSheet({
     }
   }
   let footer: ReactNode
-  if (results) footer = <Button onClick={onDone}>Done</Button>
+  if (results)
+    footer = (
+      <>
+        {eligible.length > 0 && (
+          <Button variant="outline" onClick={() => setResults(null)}>
+            Review remaining bookings
+          </Button>
+        )}
+        <Button onClick={onDone}>Done</Button>
+      </>
+    )
   else if (confirming)
     footer = (
       <>
@@ -1422,7 +1433,9 @@ function ConvertSheet({
                 ["Already converted", review.data.convertedUnits],
                 ["Received, not yet allocated", review.data.unallocatedUnits],
                 [
-                  "Ready to convert",
+                  ready.length > eligible.length
+                    ? `Next batch of ${ready.length} ready bookings`
+                    : "Ready to convert",
                   `${eligible.length} ${eligible.length === 1 ? "booking" : "bookings"}`,
                 ],
               ]}

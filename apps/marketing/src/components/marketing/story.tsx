@@ -7,11 +7,11 @@ import { Walkthrough } from "./story-walkthrough"
 const faq = [
   [
     "Do I need to buy a domain?",
-    "You can start with a free store address. If you choose a domain, you’ll see the first-year and renewal prices before you pay. You can also connect a domain you own in Settings.",
+    "No. You can start with a free store address. Check your store settings for available domain options.",
   ],
   [
-    "Can I use the Assistant on the Free plan?",
-    "Yes. You can ask the Assistant about your shop on WhatsApp and Telegram. Customer messages on WhatsApp are a separate feature on Growth and Pro.",
+    "Does the chat demo connect to my shop?",
+    "No. The WhatsApp and Telegram examples use sample data. They don’t link your account, send messages or change your shop.",
   ],
   [
     "Can I offer products and services?",
@@ -139,11 +139,11 @@ export function Story(props: StoryProps & { children?: React.ReactNode }) {
               <i>
                 <Icon name="user-circle" size={21} />
               </i>
-              Choose who has access
+              Explore a sample shop
             </dt>
             <dd>
-              Link your chat to a store. The Assistant follows your account
-              permissions. You can remove access from your account.
+              Choose a question to try the demo. You can explore sample sales
+              and stock without signing in.
             </dd>
           </div>
           <div>

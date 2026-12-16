@@ -42,7 +42,7 @@ export function SectionLinks({
         Online store
       </a>
       <a {...nav} href={`${prefix}#business`}>
-        WhatsApp &amp; Telegram
+        Chat demo
       </a>
       <a {...nav} href={`${prefix}#tour`}>
         How it works

@@ -207,40 +207,78 @@ export function listPreorderBookings(
     })
     if (!item) throw new PreorderError("NOT_FOUND", "Preorder item not found.")
     const limit = Math.min(Math.max(input.limit ?? 50, 1), 200)
-    const rows = await tx.preorderBooking.findMany({
-      where: { itemId: item.id },
-      include: preorderBookingInclude,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      // Status filters use the effective (lazily expired) status, so read all.
-      take: 2000,
-    })
-    const orders = await readPreorderOrders(
-      tx,
-      item.tenantId,
-      rows.flatMap((row) => (row.orderId ? [row.orderId] : [])),
-    )
-    let views = rows.map((row) =>
-      projectPreorderBooking(
-        row,
-        item,
-        now,
-        row.orderId ? (orders.get(row.orderId) ?? null) : null,
-      ),
-    )
-    if (input.status?.length)
-      views = views.filter((view) =>
-        (input.status as string[]).includes(view.status),
+    const scope = { tenantId: item.tenantId, itemId: item.id }
+    let anchor = input.cursor
+      ? await tx.preorderBooking.findFirst({
+          where: { ...scope, id: input.cursor },
+          select: { createdAt: true, id: true },
+        })
+      : null
+    if (input.cursor && !anchor)
+      throw new PreorderError(
+        "INVALID",
+        "This booking cursor is no longer valid. Refresh the list.",
       )
-    if (input.overdueOnly) views = views.filter((view) => view.money.overdue)
-    const start = input.cursor
-      ? views.findIndex((view) => view.id === input.cursor) + 1
-      : 0
-    const page = views.slice(start, start + limit)
-    return {
-      bookings: page,
-      nextCursor:
-        start + limit < views.length ? (page.at(-1)?.id ?? null) : null,
+    const filters: Prisma.PreorderBookingWhereInput[] = []
+    if (input.status?.length) {
+      const statuses = input.status.filter((status) => status !== "HELD")
+      const or: Prisma.PreorderBookingWhereInput[] = [
+        { status: { in: statuses } },
+      ]
+      if (input.status.includes("EXPIRED"))
+        or.push({ status: "HELD", holdExpiresAt: { lte: now } })
+      if (input.status.includes("HELD"))
+        or.push({
+          status: "HELD",
+          OR: [{ holdExpiresAt: null }, { holdExpiresAt: { gt: now } }],
+        })
+      filters.push({ OR: or })
     }
+    // Overdue depends on the plan and verified payments. Scan in bounded
+    // windows until the next matching row, even when the cursor changed status.
+    if (input.overdueOnly)
+      filters.push({
+        status: { in: ["HELD", "AWAITING_PAYMENT", "ACTIVE", "CONVERTED"] },
+      })
+    const take = input.overdueOnly ? 200 : limit + 1
+    const bookings: PreorderBookingView[] = []
+    while (bookings.length <= limit) {
+      const after: Prisma.PreorderBookingWhereInput = anchor
+        ? {
+            OR: [
+              { createdAt: { lt: anchor.createdAt } },
+              { createdAt: anchor.createdAt, id: { lt: anchor.id } },
+            ],
+          }
+        : {}
+      const rows = await tx.preorderBooking.findMany({
+        where: { ...scope, AND: filters, ...after },
+        include: preorderBookingInclude,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take,
+      })
+      const orders = await readPreorderOrders(
+        tx,
+        item.tenantId,
+        rows.flatMap((row) => (row.orderId ? [row.orderId] : [])),
+      )
+      for (const row of rows) {
+        const view = projectPreorderBooking(
+          row,
+          item,
+          now,
+          row.orderId ? (orders.get(row.orderId) ?? null) : null,
+        )
+        if (input.overdueOnly && !view.money.overdue) continue
+        if (bookings.length === limit)
+          return { bookings, nextCursor: bookings.at(-1)?.id ?? null }
+        bookings.push(view)
+      }
+      const last = rows.at(-1)
+      if (!last || rows.length < take) break
+      anchor = { createdAt: last.createdAt, id: last.id }
+    }
+    return { bookings, nextCursor: null }
   })
 }
 

@@ -1,0 +1,367 @@
+{
+  "version": 1,
+  "id": "2026-12-16-launch-readiness",
+  "tickets": ["H01", "H02"],
+  "summary": "Classify preorder, shopping and domain intent procedures. Preserve existing tenant and role checks, scope preorder reads and qualify channel previews.",
+  "capabilities": [],
+  "noAssistantImpact": "These models support dedicated interfaces only. No new assistant reads, writes, permissions or schema exposure.",
+  "procedures": [
+    {
+      "path": "domainIntent.claimForCurrentBusiness",
+      "status": "form_only",
+      "reason": "Domain ownership, registrant details and checkout require the business owner to review the domain form."
+    },
+    {
+      "path": "domainIntent.close",
+      "status": "form_only",
+      "reason": "Domain ownership, registrant details and checkout require the business owner to review the domain form."
+    },
+    {
+      "path": "domainIntent.current",
+      "status": "form_only",
+      "reason": "Domain ownership, registrant details and checkout require the business owner to review the domain form."
+    },
+    {
+      "path": "domainIntent.saveRegistrant",
+      "status": "form_only",
+      "reason": "Domain ownership, registrant details and checkout require the business owner to review the domain form."
+    },
+    {
+      "path": "domainIntent.startCheckout",
+      "status": "form_only",
+      "reason": "Domain ownership, registrant details and checkout require the business owner to review the domain form."
+    },
+    {
+      "path": "domainIntent.versions",
+      "status": "form_only",
+      "reason": "Domain ownership, registrant details and checkout require the business owner to review the domain form."
+    },
+    {
+      "path": "preorders.addReview",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.addShipmentUpdate",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.approveBooking",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.assignReview",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.booking",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.bookings",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.cancelBooking",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.cancelItem",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.closeItem",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.conversionReview",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.convertBookings",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.createItem",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.dismissReview",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.item",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.items",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.openItem",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.recordRefund",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.recordTransfer",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.reviews",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.setShipping",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.shipmentUpdates",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.shippingSuggestion",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "preorders.updateItem",
+      "status": "form_only",
+      "reason": "Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace."
+    },
+    {
+      "path": "shopping.trips.cancel",
+      "status": "form_only",
+      "reason": "Trip commands and reconciliation depend on the active trip and its participant context."
+    },
+    {
+      "path": "shopping.trips.command",
+      "status": "form_only",
+      "reason": "Trip commands and reconciliation depend on the active trip and its participant context."
+    },
+    {
+      "path": "shopping.trips.detail",
+      "status": "form_only",
+      "reason": "Trip commands and reconciliation depend on the active trip and its participant context."
+    },
+    {
+      "path": "shopping.trips.finish",
+      "status": "form_only",
+      "reason": "Trip commands and reconciliation depend on the active trip and its participant context."
+    },
+    {
+      "path": "shopping.trips.list",
+      "status": "form_only",
+      "reason": "Trip commands and reconciliation depend on the active trip and its participant context."
+    },
+    {
+      "path": "shopping.trips.open",
+      "status": "form_only",
+      "reason": "Trip commands and reconciliation depend on the active trip and its participant context."
+    },
+    {
+      "path": "shopping.trips.reconcile",
+      "status": "form_only",
+      "reason": "Trip commands and reconciliation depend on the active trip and its participant context."
+    },
+    {
+      "path": "shopping.trips.reopen",
+      "status": "form_only",
+      "reason": "Trip commands and reconciliation depend on the active trip and its participant context."
+    },
+    {
+      "path": "shopping.products.catalog",
+      "status": "form_only",
+      "reason": "Product selection, prices and edits depend on the shopping catalog and its active scope."
+    },
+    {
+      "path": "shopping.products.create",
+      "status": "form_only",
+      "reason": "Product selection, prices and edits depend on the shopping catalog and its active scope."
+    },
+    {
+      "path": "shopping.products.lookup",
+      "status": "form_only",
+      "reason": "Product selection, prices and edits depend on the shopping catalog and its active scope."
+    },
+    {
+      "path": "shopping.products.priceHistory",
+      "status": "form_only",
+      "reason": "Product selection, prices and edits depend on the shopping catalog and its active scope."
+    },
+    {
+      "path": "shopping.products.recent",
+      "status": "form_only",
+      "reason": "Product selection, prices and edits depend on the shopping catalog and its active scope."
+    },
+    {
+      "path": "shopping.products.update",
+      "status": "form_only",
+      "reason": "Product selection, prices and edits depend on the shopping catalog and its active scope."
+    },
+    {
+      "path": "shopping.access",
+      "status": "form_only",
+      "reason": "Shopping access codes, participants, exports and settings require the dedicated shopping interface."
+    },
+    {
+      "path": "shopping.codes.current",
+      "status": "form_only",
+      "reason": "Shopping access codes, participants, exports and settings require the dedicated shopping interface."
+    },
+    {
+      "path": "shopping.codes.reissue",
+      "status": "form_only",
+      "reason": "Shopping access codes, participants, exports and settings require the dedicated shopping interface."
+    },
+    {
+      "path": "shopping.codes.revoke",
+      "status": "form_only",
+      "reason": "Shopping access codes, participants, exports and settings require the dedicated shopping interface."
+    },
+    {
+      "path": "shopping.export.prices",
+      "status": "form_only",
+      "reason": "Shopping access codes, participants, exports and settings require the dedicated shopping interface."
+    },
+    {
+      "path": "shopping.export.products",
+      "status": "form_only",
+      "reason": "Shopping access codes, participants, exports and settings require the dedicated shopping interface."
+    },
+    {
+      "path": "shopping.malls.create",
+      "status": "form_only",
+      "reason": "Shopping access codes, participants, exports and settings require the dedicated shopping interface."
+    },
+    {
+      "path": "shopping.malls.list",
+      "status": "form_only",
+      "reason": "Shopping access codes, participants, exports and settings require the dedicated shopping interface."
+    },
+    {
+      "path": "shopping.people.list",
+      "status": "form_only",
+      "reason": "Shopping access codes, participants, exports and settings require the dedicated shopping interface."
+    },
+    {
+      "path": "shopping.people.remove",
+      "status": "form_only",
+      "reason": "Shopping access codes, participants, exports and settings require the dedicated shopping interface."
+    },
+    {
+      "path": "shopping.photos.createIntent",
+      "status": "form_only",
+      "reason": "Shopping access codes, participants, exports and settings require the dedicated shopping interface."
+    },
+    {
+      "path": "shopping.prices.record",
+      "status": "form_only",
+      "reason": "Shopping access codes, participants, exports and settings require the dedicated shopping interface."
+    },
+    {
+      "path": "shopping.settings.get",
+      "status": "form_only",
+      "reason": "Shopping access codes, participants, exports and settings require the dedicated shopping interface."
+    },
+    {
+      "path": "shopping.settings.setEnabled",
+      "status": "form_only",
+      "reason": "Shopping access codes, participants, exports and settings require the dedicated shopping interface."
+    },
+    {
+      "path": "shopping.settings.setExperiences",
+      "status": "form_only",
+      "reason": "Shopping access codes, participants, exports and settings require the dedicated shopping interface."
+    },
+    {
+      "path": "shopping.shopCode.current",
+      "status": "form_only",
+      "reason": "Shopping access codes, participants, exports and settings require the dedicated shopping interface."
+    },
+    {
+      "path": "shopping.shopCode.reissue",
+      "status": "form_only",
+      "reason": "Shopping access codes, participants, exports and settings require the dedicated shopping interface."
+    },
+    {
+      "path": "catalog.aiImages.suggestions",
+      "status": "form_only",
+      "reason": "Photo capture, upload, AI generation and refinement belong to the product form; model tools cannot spend generation allowance."
+    },
+    {
+      "path": "catalog.aiImages.useSuggestion",
+      "status": "form_only",
+      "reason": "Photo capture, upload, AI generation and refinement belong to the product form; model tools cannot spend generation allowance."
+    }
+  ],
+  "docs": [
+    {
+      "topic": "schema",
+      "status": "local_only",
+      "path": ".brain/database/schema.md"
+    },
+    {
+      "topic": "api",
+      "status": "local_only",
+      "path": ".brain/api/contracts.md"
+    },
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/qa/2026-12-16-play-37-gemini-review.md"
+    },
+    {
+      "topic": "permissions",
+      "status": "local_only",
+      "path": ".brain/api/permissions.md"
+    },
+    {
+      "topic": "capability",
+      "status": "updated",
+      "path": "packages/assistant/src/capabilities/COVERAGE.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "review",
+      "path": "packages/assistant/src/capabilities/inventory.ts",
+      "executed": true,
+      "result": "Reviewed 60 explicit procedure paths against the router inventory. All remain form-only with no assistant authority."
+    },
+    {
+      "kind": "test",
+      "path": "packages/db/src/queries/preorders/preorders.integration.test.ts",
+      "executed": true,
+      "result": "Passed in isolated PostgreSQL 16 using a local copy of the fixture with disposable client wiring. Checked a deep cursor past 2,000 bookings, lazy holds, role denials, shipment updates and restricted advances."
+    },
+    {
+      "kind": "test",
+      "path": "packages/db/src/queries/preorders/convert.integration.test.ts",
+      "executed": true,
+      "result": "Passed in isolated PostgreSQL 16 using a local copy of the fixture with disposable client wiring. Checked first-verified allocation, invalid selection, continuation, retry, cash and credit invariants."
+    }
+  ]
+}

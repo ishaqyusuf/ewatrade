@@ -6,10 +6,10 @@ Tickets refer to the Brain plan `.brain/plans/2026-10-09-assistant-business-oper
 
 ## Summary
 
-- Router procedures: 925 (722 merchant, 203 public/account/internal)
+- Router procedures: 1019 (782 merchant, 237 public/account/internal)
 - Merchant supported by a capability: 190
 - Merchant planned: 143
-- Merchant form-only: 275
+- Merchant form-only: 335
 - Merchant excluded: 114
 - Capabilities: 175 (90 read, 1 draft, 84 write)
 
@@ -474,14 +474,6 @@ track conversational evaluation separately from these source test links.
 | `businessLogo.generate` | mutation | Owner/Admin only | platform | form_only | The business logo is an Owner/Admin Settings → Logo form: upload or photo, budgeted AI ideas and clean-up, side-by-side previews, then an explicit Use this logo. It adds no assistant tool, provider configuration or publication authority. |
 | `businessLogo.remove` | mutation | Owner/Admin only | platform | form_only | The business logo is an Owner/Admin Settings → Logo form: upload or photo, budgeted AI ideas and clean-up, side-by-side previews, then an explicit Use this logo. It adds no assistant tool, provider configuration or publication authority. |
 | `businessLogo.state` | query | Owner/Admin only | platform | form_only | The business logo is an Owner/Admin Settings → Logo form: upload or photo, budgeted AI ideas and clean-up, side-by-side previews, then an explicit Use this logo. It adds no assistant tool, provider configuration or publication authority. |
-| `productReviews.get` | query | read | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
-| `productReviews.hide` | mutation | Owner/Admin only | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
-| `productReviews.itemSummary` | query | read | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
-| `productReviews.list` | query | read | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
-| `productReviews.overview` | query | read | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
-| `productReviews.removeReply` | mutation | Owner/Admin only | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
-| `productReviews.reply` | mutation | Owner/Admin only | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
-| `productReviews.unhide` | mutation | Owner/Admin only | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
 | `businessNotifications.archive` | mutation | read | platform | form_only | Own alert preferences and receipt state stay in the personal inbox until a dedicated confirmed assistant flow is built. |
 | `businessNotifications.listMine` | query | read | platform | planned | S05 |
 | `businessNotifications.markAllRead` | mutation | read | platform | form_only | Own alert preferences and receipt state stay in the personal inbox until a dedicated confirmed assistant flow is built. |
@@ -507,8 +499,8 @@ track conversational evaluation separately from these source test links.
 | `catalog.aiImages.start` | mutation | catalog | catalog | form_only | Photo capture, upload, AI generation and refinement belong to the product form; model tools cannot spend generation allowance. |
 | `catalog.aiImages.startBatch` | mutation | catalog | catalog | form_only | Photo capture, upload, AI generation and refinement belong to the product form; model tools cannot spend generation allowance. |
 | `catalog.aiImages.state` | query | catalog | catalog | form_only | Photo capture, upload, AI generation and refinement belong to the product form; model tools cannot spend generation allowance. |
-| `catalog.aiImages.suggestions` | query | catalog | catalog | form_only | Photo capture, upload, AI generation and refinement belong to the product form; model tools cannot spend generation allowance. |
-| `catalog.aiImages.useSuggestion` | mutation | catalog | catalog | form_only | Photo capture, upload, AI generation and refinement belong to the product form; model tools cannot spend generation allowance. |
+| `catalog.aiImages.suggestions` | query | Owner/Admin only | catalog | form_only | Photo capture, upload, AI generation and refinement belong to the product form; model tools cannot spend generation allowance. |
+| `catalog.aiImages.useSuggestion` | mutation | Owner/Admin only | catalog | form_only | Photo capture, upload, AI generation and refinement belong to the product form; model tools cannot spend generation allowance. |
 | `catalog.aiImages.versions` | query | catalog | catalog | form_only | Photo capture, upload, AI generation and refinement belong to the product form; model tools cannot spend generation allowance. |
 | `catalog.archiveItem` | mutation | catalog | catalog | form_only | Dashboard item sheet's whole-item archive (behind a confirm that names the item) and its restore; the assistant drafts unit and variant archives (catalog.archive). |
 | `catalog.archiveOffering` | mutation | catalog | catalog | supported | catalog.archive |
@@ -637,6 +629,12 @@ track conversational evaluation separately from these source test links.
 | `customers.listPage` | query | Owner/Admin only | customers | supported | customers.page, sales.order.prepare, services.job.prepare |
 | `customers.summary` | query | read | customers | form_only | Dashboard customer details sheet: contact plus the owner/admin balance in one read. The assistant reads a customer with readCustomer (customers.getById/customers.contact) and balances through customer statements. |
 | `customers.update` | mutation | Owner/Admin only | customers | supported | customers.update |
+| `domainIntent.claimForCurrentBusiness` | mutation | Owner/Admin only | platform | form_only | Domain ownership, registrant details and checkout require the business owner to review the domain form. |
+| `domainIntent.close` | mutation | Owner/Admin only | platform | form_only | Domain ownership, registrant details and checkout require the business owner to review the domain form. |
+| `domainIntent.current` | query | Owner/Admin only | platform | form_only | Domain ownership, registrant details and checkout require the business owner to review the domain form. |
+| `domainIntent.saveRegistrant` | mutation | Owner/Admin only | platform | form_only | Domain ownership, registrant details and checkout require the business owner to review the domain form. |
+| `domainIntent.startCheckout` | mutation | Owner/Admin only | platform | form_only | Domain ownership, registrant details and checkout require the business owner to review the domain form. |
+| `domainIntent.versions` | query | Owner/Admin only | platform | form_only | Domain ownership, registrant details and checkout require the business owner to review the domain form. |
 | `domains.availability` | query | Owner/Admin only | platform | form_only | Domain purchase and DNS use registrar checkout and verification. |
 | `domains.checkAvailability` | mutation | Owner/Admin only | platform | form_only | Domain purchase and DNS use registrar checkout and verification. |
 | `domains.connectExternal` | mutation | Owner/Admin only | platform | form_only | Domain purchase and DNS use registrar checkout and verification. |
@@ -831,6 +829,29 @@ track conversational evaluation separately from these source test links.
 | `orders.updateChangePolicy` | mutation | Owner/Admin only | sales | planned | G05 |
 | `orders.updateReminderSettings` | mutation | Owner/Admin only | sales | supported | settings.store.change |
 | `orders.withdrawChangeApproval` | mutation | orders | sales | planned | D03 |
+| `preorders.addReview` | mutation | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.addShipmentUpdate` | mutation | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.approveBooking` | mutation | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.assignReview` | mutation | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.booking` | query | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.bookings` | query | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.cancelBooking` | mutation | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.cancelItem` | mutation | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.closeItem` | mutation | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.conversionReview` | query | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.convertBookings` | mutation | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.createItem` | mutation | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.dismissReview` | mutation | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.item` | query | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.items` | query | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.openItem` | mutation | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.recordRefund` | mutation | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.recordTransfer` | mutation | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.reviews` | query | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.setShipping` | mutation | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.shipmentUpdates` | query | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.shippingSuggestion` | query | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
+| `preorders.updateItem` | mutation | Owner/Admin only | commerce | form_only | Preorder availability, shipment updates and payment or conversion decisions require the scoped preorder workspace. |
 | `prescriptions.activateIncident` | mutation | Owner/Admin only | commerce | form_only | Regulated pharmacy workflow with its own role gates and compliance audit. |
 | `prescriptions.approveManualDeliveryFee` | mutation | Owner/Admin only | commerce | form_only | Regulated pharmacy workflow with its own role gates and compliance audit. |
 | `prescriptions.assignDelivery` | mutation | Owner/Admin only | commerce | form_only | Regulated pharmacy workflow with its own role gates and compliance audit. |
@@ -890,6 +911,14 @@ track conversational evaluation separately from these source test links.
 | `productAssistant.start` | mutation | Owner/Admin only | assistant | excluded | Assistant transport or a dedicated assistant flow. |
 | `productAssistant.state` | query | Owner/Admin only | assistant | excluded | Assistant transport or a dedicated assistant flow. |
 | `productAssistant.updateSnapshot` | mutation | Owner/Admin only | assistant | excluded | Assistant transport or a dedicated assistant flow. |
+| `productReviews.get` | query | read | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
+| `productReviews.hide` | mutation | Owner/Admin only | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
+| `productReviews.itemSummary` | query | read | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
+| `productReviews.list` | query | read | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
+| `productReviews.overview` | query | read | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
+| `productReviews.removeReply` | mutation | Owner/Admin only | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
+| `productReviews.reply` | mutation | Owner/Admin only | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
+| `productReviews.unhide` | mutation | Owner/Admin only | platform | form_only | Product reviews are read in the Reviews pages and the catalog item; Owners and Admins reply, hide with a listed reason and show again from the review sheet. Buyers' words are never edited. No assistant tool, publication or customer contact authority. |
 | `qaAccess.fixtureContext` | query | Owner/Admin only | platform | excluded | Internal QA tooling. |
 | `qaTools.fixtureContext` | query | Owner/Admin only | platform | excluded | Internal QA tooling. |
 | `qaTools.setTestPlan` | mutation | Owner/Admin only | platform | excluded | Internal QA tooling. |
@@ -1078,6 +1107,37 @@ track conversational evaluation separately from these source test links.
 | `setupAssistant.summary` | query | Owner/Admin only | assistant | excluded | Assistant transport or a dedicated assistant flow. |
 | `setupAssistant.updateEntity` | mutation | Owner/Admin only | assistant | excluded | Assistant transport or a dedicated assistant flow. |
 | `setupAssistant.visit` | mutation | Owner/Admin only | assistant | excluded | Assistant transport or a dedicated assistant flow. |
+| `shopping.access` | query | Owner/Admin only | commerce | form_only | Shopping access codes, participants, exports and settings require the dedicated shopping interface. |
+| `shopping.codes.current` | query | Owner/Admin only | commerce | form_only | Shopping access codes, participants, exports and settings require the dedicated shopping interface. |
+| `shopping.codes.reissue` | mutation | Owner/Admin only | commerce | form_only | Shopping access codes, participants, exports and settings require the dedicated shopping interface. |
+| `shopping.codes.revoke` | mutation | Owner/Admin only | commerce | form_only | Shopping access codes, participants, exports and settings require the dedicated shopping interface. |
+| `shopping.export.prices` | query | Owner/Admin only | commerce | form_only | Shopping access codes, participants, exports and settings require the dedicated shopping interface. |
+| `shopping.export.products` | query | Owner/Admin only | commerce | form_only | Shopping access codes, participants, exports and settings require the dedicated shopping interface. |
+| `shopping.malls.create` | mutation | Owner/Admin only | commerce | form_only | Shopping access codes, participants, exports and settings require the dedicated shopping interface. |
+| `shopping.malls.list` | query | Owner/Admin only | commerce | form_only | Shopping access codes, participants, exports and settings require the dedicated shopping interface. |
+| `shopping.people.list` | query | Owner/Admin only | commerce | form_only | Shopping access codes, participants, exports and settings require the dedicated shopping interface. |
+| `shopping.people.remove` | mutation | Owner/Admin only | commerce | form_only | Shopping access codes, participants, exports and settings require the dedicated shopping interface. |
+| `shopping.photos.createIntent` | mutation | Owner/Admin only | commerce | form_only | Shopping access codes, participants, exports and settings require the dedicated shopping interface. |
+| `shopping.prices.record` | mutation | Owner/Admin only | commerce | form_only | Shopping access codes, participants, exports and settings require the dedicated shopping interface. |
+| `shopping.products.catalog` | query | Owner/Admin only | commerce | form_only | Product selection, prices and edits depend on the shopping catalog and its active scope. |
+| `shopping.products.create` | mutation | Owner/Admin only | commerce | form_only | Product selection, prices and edits depend on the shopping catalog and its active scope. |
+| `shopping.products.lookup` | query | Owner/Admin only | commerce | form_only | Product selection, prices and edits depend on the shopping catalog and its active scope. |
+| `shopping.products.priceHistory` | query | Owner/Admin only | commerce | form_only | Product selection, prices and edits depend on the shopping catalog and its active scope. |
+| `shopping.products.recent` | query | Owner/Admin only | commerce | form_only | Product selection, prices and edits depend on the shopping catalog and its active scope. |
+| `shopping.products.update` | mutation | Owner/Admin only | commerce | form_only | Product selection, prices and edits depend on the shopping catalog and its active scope. |
+| `shopping.settings.get` | query | Owner/Admin only | commerce | form_only | Shopping access codes, participants, exports and settings require the dedicated shopping interface. |
+| `shopping.settings.setEnabled` | mutation | Owner/Admin only | commerce | form_only | Shopping access codes, participants, exports and settings require the dedicated shopping interface. |
+| `shopping.settings.setExperiences` | mutation | Owner/Admin only | commerce | form_only | Shopping access codes, participants, exports and settings require the dedicated shopping interface. |
+| `shopping.shopCode.current` | query | Owner/Admin only | commerce | form_only | Shopping access codes, participants, exports and settings require the dedicated shopping interface. |
+| `shopping.shopCode.reissue` | mutation | Owner/Admin only | commerce | form_only | Shopping access codes, participants, exports and settings require the dedicated shopping interface. |
+| `shopping.trips.cancel` | mutation | Owner/Admin only | commerce | form_only | Trip commands and reconciliation depend on the active trip and its participant context. |
+| `shopping.trips.command` | mutation | Owner/Admin only | commerce | form_only | Trip commands and reconciliation depend on the active trip and its participant context. |
+| `shopping.trips.detail` | query | Owner/Admin only | commerce | form_only | Trip commands and reconciliation depend on the active trip and its participant context. |
+| `shopping.trips.finish` | mutation | Owner/Admin only | commerce | form_only | Trip commands and reconciliation depend on the active trip and its participant context. |
+| `shopping.trips.list` | query | Owner/Admin only | commerce | form_only | Trip commands and reconciliation depend on the active trip and its participant context. |
+| `shopping.trips.open` | mutation | Owner/Admin only | commerce | form_only | Trip commands and reconciliation depend on the active trip and its participant context. |
+| `shopping.trips.reconcile` | mutation | Owner/Admin only | commerce | form_only | Trip commands and reconciliation depend on the active trip and its participant context. |
+| `shopping.trips.reopen` | mutation | Owner/Admin only | commerce | form_only | Trip commands and reconciliation depend on the active trip and its participant context. |
 | `storefront.acceptDesign` | mutation | Owner/Admin only | storefront | supported | storefront.design.accept |
 | `storefront.cancelContentGeneration` | mutation | Owner/Admin only | platform | form_only | AI content drafting is an Owner/Admin Studio form workflow: inspect context/source-template guidance, explicitly generate/refine, edit/review selected fields, then apply only to the unsaved draft. It uses canonical scoped content commands and a durable budgeted job. It adds no assistant tool, publication or provider configuration authority. |
 | `storefront.cancelGeneration` | mutation | Owner/Admin only | platform | form_only | Storefront preview/edit/cancel/publish/rollback use the studio. Only the registered dashboard design read/generate/accept capabilities use shared commands and explicit confirmation. |

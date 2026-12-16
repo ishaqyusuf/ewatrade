@@ -421,11 +421,87 @@ describeWithServiceCommerceDatabase("group preorder bookings", () => {
 
       // Lazy hold expiry: after 25 hours unpaid holds lapse and places return.
       const later = new Date(now.getTime() + 25 * HOUR)
+      const scope = { ...actor, itemId: created.id }
+      const sample = await db.preorderBooking.findUniqueOrThrow({
+        where: { id: first.bookingId },
+      })
+      // Same timestamp across the page boundary. Force the original two
+      // expired holds beyond the former 2,000-row cutoff.
+      const prefix = randomUUID()
+      await db.preorderBooking.createMany({
+        data: Array.from({ length: 2001 }, (_, index) => ({
+          ...sample,
+          id: prefix + String(index).padStart(4, "0"),
+          reference: prefix + index,
+          clientRequestId: randomUUID(),
+          receiptTokenDigest: randomUUID(),
+          createdAt: new Date(now.getTime() + HOUR),
+          status: "CANCELLED" as const,
+        })),
+      })
+      const deep = await listPreorderBookings(
+        db,
+        { ...scope, cursor: `${prefix}0001`, limit: 1 },
+        later,
+      )
+      expect(deep.nextCursor).toBe(`${prefix}0000`)
+      const expired = await listPreorderBookings(
+        db,
+        { ...scope, status: ["EXPIRED"], cursor: `${prefix}0000` },
+        later,
+      )
+      expect(expired.bookings.map((row) => row.id).sort()).toEqual(
+        [first.bookingId, last.bookingId].sort(),
+      )
+      expect(expired.nextCursor).toBeNull()
+      expect(
+        (await listPreorderBookings(db, { ...scope, status: ["HELD"] }, later))
+          .bookings,
+      ).toHaveLength(0)
+      await expect(
+        listPreorderBookings(db, { ...scope, cursor: randomUUID() }, later),
+      ).rejects.toMatchObject({ code: "INVALID" })
+      await expect(
+        listPreorderBookings(
+          db,
+          { ...scope, actorUserId: randomUUID() },
+          later,
+        ),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" })
+      await db.preorderBooking.deleteMany({
+        where: {
+          tenantId: actor.tenantId,
+          itemId: created.id,
+          id: { startsWith: prefix },
+        },
+      })
+      await db.preorderShipmentUpdate.createMany({
+        data: [
+          {
+            ...actor,
+            shipmentId: f.shipment.id,
+            stage: "IN_PRODUCTION",
+            createdAt: now,
+          },
+          {
+            ...actor,
+            shipmentId: f.shipment.id,
+            stage: "SHIPPED",
+            createdAt: later,
+            estimatedArrivalAt: later,
+          },
+        ],
+      })
       const lapsed = await getStorefrontPreorderFacts(
         db,
         { host: "unused.invalid", itemId: f.item.id, scope: f.scope },
         later,
       )
+      expect(lapsed.items[0]?.progress).toEqual({
+        stage: "SHIPPED",
+        updatedAt: later.toISOString(),
+        estimatedArrivalAt: later.toISOString(),
+      })
       expect(lapsed.items[0]?.placesLeft).toBe(3)
       const fresh = await book("Femi", "08031110006", 2, later)
       expect(fresh.status).toBe("HELD")

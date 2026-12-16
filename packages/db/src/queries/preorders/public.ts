@@ -4,7 +4,11 @@ import {
   storefrontPreorderBookingSchema,
   storefrontPreorderCancelSchema,
 } from "@ewatrade/storefront-contracts/preorders"
-import { Prisma, type PrismaClient } from "../../../generated/prisma/client"
+import {
+  type PreorderShipmentStage,
+  Prisma,
+  type PrismaClient,
+} from "../../../generated/prisma/client"
 import { assertStoreConversationTextScreened } from "../store-conversation-text-safety"
 import { resolveStorefrontCustomerScope } from "../storefront-customer-scope"
 import {
@@ -70,29 +74,42 @@ function isUniqueViolation(error: unknown) {
   )
 }
 
-async function latestProgress(
+async function progressByShipment(
   db: DbClient,
   tenantId: string,
-  shipmentId: string,
+  shipmentIds: string[],
 ) {
-  const [update, shipment] = await Promise.all([
-    db.preorderShipmentUpdate.findFirst({
-      where: { tenantId, shipmentId },
-      orderBy: { createdAt: "desc" },
-      select: { stage: true, estimatedArrivalAt: true, createdAt: true },
-    }),
-    db.financeShipment.findFirst({
-      where: { id: shipmentId, tenantId },
-      select: { expectedAt: true },
-    }),
-  ])
-  return {
-    stage: update?.stage ?? null,
-    updatedAt: update?.createdAt.toISOString() ?? null,
-    /** Always an estimate. */
-    estimatedArrivalAt:
-      (update?.estimatedArrivalAt ?? shipment?.expectedAt)?.toISOString() ??
-      null,
+  const ids = [...new Set(shipmentIds)]
+  // One indexed latest-update lookup per distinct shipment, in one round trip.
+  const rows = ids.length
+    ? await db.$queryRaw<
+        Array<{
+          id: string
+          stage: PreorderShipmentStage | null
+          createdAt: Date | null
+          estimate: Date | null
+        }>
+      >(Prisma.sql`
+    SELECT s.id, u.stage, u."createdAt",
+           COALESCE(u."estimatedArrivalAt", s."expectedAt") AS estimate
+    FROM "FinanceShipment" s
+    LEFT JOIN LATERAL (
+      SELECT stage, "estimatedArrivalAt", "createdAt"
+      FROM "PreorderShipmentUpdate"
+      WHERE "tenantId" = s."tenantId" AND "shipmentId" = s.id
+      ORDER BY "createdAt" DESC, id DESC LIMIT 1
+    ) u ON TRUE
+    WHERE s."tenantId" = ${tenantId} AND s.id IN (${Prisma.join(ids)})
+  `)
+    : []
+  const byId = new Map(rows.map((row) => [row.id, row]))
+  return (shipmentId: string) => {
+    const row = byId.get(shipmentId)
+    return {
+      stage: row?.stage ?? null,
+      updatedAt: row?.createdAt?.toISOString() ?? null,
+      estimatedArrivalAt: row?.estimate?.toISOString() ?? null,
+    }
   }
 }
 
@@ -146,7 +163,7 @@ export async function getStorefrontPreorderFacts(
     orderBy: { createdAt: "asc" },
   })
   if (!items.length) return { items: [] }
-  const [facts, counts, plans] = await Promise.all([
+  const [facts, counts, plans, progress] = await Promise.all([
     readStorefrontPurchaseFacts(
       db as unknown as Prisma.TransactionClient,
       scope,
@@ -169,41 +186,50 @@ export async function getStorefrontPreorderFacts(
         },
       },
     }),
+    progressByShipment(
+      db,
+      scope.tenantId,
+      items.map((item) => item.shipmentId),
+    ),
   ])
-  const result = []
-  for (const item of items) {
+  const planById = new Map(plans.map((plan) => [plan.id, plan]))
+  const result = items.flatMap((item) => {
     const fact = facts.get(item.offeringId)
-    const plan = plans.find((p) => p.id === item.currentPlanId)
-    if (!fact?.public || fact.unavailable || !plan) continue
+    const plan = item.currentPlanId && planById.get(item.currentPlanId)
+    if (!fact?.public || fact.unavailable || !plan) return []
     const quota = preorderQuotaView(
       item,
       counts.get(item.id) as NonNullable<ReturnType<typeof counts.get>>,
       now,
     )
-    result.push({
-      preorderItemId: item.id,
-      offeringId: item.offeringId,
-      itemName: fact.itemName,
-      optionName: fact.optionName,
-      currencyCode: item.currencyCode,
-      unitPriceMinor: Number(item.unitPriceMinor),
-      shippingMode: item.shippingMode,
-      unitShippingMinor:
-        item.unitShippingMinor === null ? null : Number(item.unitShippingMinor),
-      shippingDueDate: preorderDateOnly(item.shippingDueAt),
-      paymentMode: item.paymentMode,
-      holdHours: item.holdHours,
-      commitDeadline: item.commitDeadline.toISOString(),
-      state: quota.state,
-      minUnits: item.minUnits,
-      confirmedUnits: item.minUnits === null ? null : quota.confirmedUnits,
-      placesLeft: quota.placesLow ? quota.placesLeft : null,
-      acceptingBookings: quota.acceptingBookings,
-      plan: { id: plan.id, ...preorderPlanOf(plan) },
-      termsText: item.termsText,
-      progress: await latestProgress(db, scope.tenantId, item.shipmentId),
-    })
-  }
+    return [
+      {
+        preorderItemId: item.id,
+        offeringId: item.offeringId,
+        itemName: fact.itemName,
+        optionName: fact.optionName,
+        currencyCode: item.currencyCode,
+        unitPriceMinor: Number(item.unitPriceMinor),
+        shippingMode: item.shippingMode,
+        unitShippingMinor:
+          item.unitShippingMinor === null
+            ? null
+            : Number(item.unitShippingMinor),
+        shippingDueDate: preorderDateOnly(item.shippingDueAt),
+        paymentMode: item.paymentMode,
+        holdHours: item.holdHours,
+        commitDeadline: item.commitDeadline.toISOString(),
+        state: quota.state,
+        minUnits: item.minUnits,
+        confirmedUnits: item.minUnits === null ? null : quota.confirmedUnits,
+        placesLeft: quota.placesLow ? quota.placesLeft : null,
+        acceptingBookings: quota.acceptingBookings,
+        plan: { id: plan.id, ...preorderPlanOf(plan) },
+        termsText: item.termsText,
+        progress: progress(item.shipmentId),
+      },
+    ]
+  })
   return { items: result }
 }
 
@@ -461,7 +487,9 @@ export async function getStorefrontPreorderBooking(
           },
         })
       : null,
-    latestProgress(db, booking.tenantId, item.shipmentId),
+    progressByShipment(db, booking.tenantId, [item.shipmentId]).then((read) =>
+      read(item.shipmentId),
+    ),
   ])
   return {
     businessName: business.businessName,

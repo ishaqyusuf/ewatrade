@@ -226,13 +226,14 @@ export function BusinessChat({
         <div className="wrap split">
           <div>
             <h2>
-              Run your shop
+              Try a sample
               <br />
-              <em>from a chat.</em>
+              <em>shop chat.</em>
             </h2>
             <p>
-              Ask EwaTrade on WhatsApp or Telegram. Check a balance, look up
-              stock or review a sale before you save it.
+              Preview a WhatsApp or Telegram conversation. Check a sample
+              balance, look up stock or review a sale. Nothing here changes your
+              records.
             </p>
             <fieldset
               id="channels"

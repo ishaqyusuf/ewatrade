@@ -37,3 +37,14 @@ test("paid plans remain account-gated when public signup is closed", () => {
   )
   expect(getMarketingPlanCta("free", false).href).toBe("/contact")
 })
+
+test("the landing page labels chat as a demo and qualifies custom domains", () => {
+  const page = renderToStaticMarkup(<Story signupEnabled startHref="/signup" />)
+  expect(page).toContain("WhatsApp and Telegram examples use sample data")
+  expect(page).toContain(
+    "Check your store settings for available domain options",
+  )
+  expect(page).not.toContain(
+    "You can ask the Assistant about your shop on WhatsApp",
+  )
+})

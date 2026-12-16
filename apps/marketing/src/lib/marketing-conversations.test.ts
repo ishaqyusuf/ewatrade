@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { getDashboardRouteUrl } from "@ewatrade/onboarding/lib/signup-navigation"
 import {
   answerConversation,
   confirmConversation,
@@ -55,7 +56,7 @@ test("count-later preserves unknown stock and product pack quantity never become
     ).draft?.rows,
   ).toContainEqual(["Price", "₦4,500"])
 })
-test("simple-sale sample preserves stock semantics; marketing prices do not activate billing", () => {
+test("simple-sale demo preserves stock and paid plans link to dashboard billing", () => {
   const money = startConversation("money")
   expect(money.draft?.rows).toContainEqual(["Stock", "No change"])
   expect(confirmConversation(money).messages.at(-1)?.text).toContain("₦192,000")
@@ -63,7 +64,10 @@ test("simple-sale sample preserves stock semantics; marketing prices do not acti
   expect(MARKETING_OFFERS[0].items).toBe(10)
   expect(MARKETING_OFFERS[0].orders).toBe(50)
   for (const id of ["starter", "growth", "pro"] as const)
-    expect(getMarketingPlanCta(id, true).href).toBe("/contact")
+    expect(getMarketingPlanCta(id, true)).toMatchObject({
+      href: getDashboardRouteUrl("/settings/billing"),
+      kind: "login",
+    })
   expect(getMarketingPlanCta("free", false).href).toBe("/contact")
 })
 

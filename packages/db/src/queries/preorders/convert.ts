@@ -1,4 +1,9 @@
-import type { Prisma, PrismaClient } from "../../../generated/prisma/client"
+import type {
+  PreorderBooking,
+  PreorderItem,
+  Prisma,
+  PrismaClient,
+} from "../../../generated/prisma/client"
 import { CatalogError } from "../catalog-errors"
 import { getConfiguredCatalogOfferingAvailability } from "../catalog-inventory"
 import { createCommercialOrderInTransaction } from "../commercial-orders"
@@ -7,11 +12,7 @@ import { type FinanceActor, assertFinanceManager } from "../finance/access"
 import { runInOwnTransaction } from "../own-transaction"
 import { PreorderError } from "./errors"
 import { effectivePreorderBookingStatus, lockPreorderItem } from "./quota"
-import {
-  type PreorderBookingWithMoney,
-  preorderBookingInclude,
-  preorderBookingMoney,
-} from "./view"
+import { preorderBookingInclude, preorderBookingMoney } from "./view"
 
 /**
  * Arrival → Orders (P5). A shipment receipt (the existing receive flow) is the
@@ -24,7 +25,7 @@ import {
  */
 
 const ZERO = BigInt(0)
-const COMMAND = /^[A-Za-z0-9:_-]{8,100}$/
+const MAX_CONVERSIONS = 200
 
 export type PreorderConversionBlock =
   | "NOT_ACTIVE"
@@ -52,7 +53,9 @@ async function receivedUnits(
   }
 }
 
-function conversionOrder(bookings: PreorderBookingWithMoney[]) {
+function conversionOrder<
+  T extends Pick<PreorderBooking, "activatedAt" | "createdAt" | "id">,
+>(bookings: T[]) {
   return [...bookings].sort(
     (a, b) =>
       (a.activatedAt?.getTime() ?? Number.MAX_SAFE_INTEGER) -
@@ -60,6 +63,48 @@ function conversionOrder(bookings: PreorderBookingWithMoney[]) {
       a.createdAt.getTime() - b.createdAt.getTime() ||
       a.id.localeCompare(b.id),
   )
+}
+
+// The item lock already provides active and converted totals. Only a
+// partial arrival needs an allocation scan. Never reload unrelated plans,
+// payments or converted bookings while creating an individual order.
+async function lockedBlock(
+  tx: Prisma.TransactionClient,
+  item: PreorderItem,
+  booking: PreorderBooking,
+  counts: { activeUnits: number; convertedUnits: number },
+): Promise<PreorderConversionBlock | null> {
+  if (booking.status !== "ACTIVE") return "NOT_ACTIVE"
+  if (item.shippingMode === "LATER" && booking.unitShippingMinor === null)
+    return "SHIPPING_NOT_SET"
+  const arrival = await receivedUnits(tx, item)
+  if (!arrival.mapped) return "STOCK_NOT_MAPPED"
+  if (!booking.customerId) return "NO_CUSTOMER"
+  let left = arrival.units - counts.convertedUnits
+  if (booking.quantity > left) return "NOT_ARRIVED"
+  if (counts.activeUnits <= left) return null
+  const candidates = await tx.preorderBooking.findMany({
+    where: {
+      tenantId: item.tenantId,
+      itemId: item.id,
+      status: "ACTIVE",
+      customerId: { not: null },
+      ...(item.shippingMode === "LATER"
+        ? { unitShippingMinor: { not: null } }
+        : {}),
+      ...(booking.activatedAt
+        ? { activatedAt: { lte: booking.activatedAt } }
+        : {}),
+    },
+    select: { id: true, quantity: true, activatedAt: true, createdAt: true },
+  })
+  for (const candidate of conversionOrder(candidates)) {
+    if (candidate.id === booking.id)
+      return candidate.quantity <= left ? null : "NOT_ARRIVED"
+    if (candidate.quantity <= left) left -= candidate.quantity
+    if (left < booking.quantity) break
+  }
+  return "NOT_ARRIVED"
 }
 
 /**
@@ -72,24 +117,28 @@ async function reviewInTransaction(
   now: Date,
 ) {
   await assertFinanceManager(tx, input)
+  // One snapshot for active rows and converted units, even during a
+  // concurrent conversion.
+  await tx.$queryRaw`SELECT id FROM "PreorderItem" WHERE id = ${input.itemId} AND "tenantId" = ${input.tenantId} FOR SHARE`
   const item = await tx.preorderItem.findFirst({
     where: { id: input.itemId, tenantId: input.tenantId },
   })
   if (!item) throw new PreorderError("NOT_FOUND", "Preorder item not found.")
-  const [arrival, bookings] = await Promise.all([
+  const scope = { tenantId: input.tenantId, itemId: item.id }
+  const [arrival, bookings, converted] = await Promise.all([
     receivedUnits(tx, item),
     tx.preorderBooking.findMany({
-      where: { itemId: item.id, status: { in: ["ACTIVE", "CONVERTED"] } },
+      where: { ...scope, status: "ACTIVE" },
       include: preorderBookingInclude,
     }),
+    tx.preorderBooking.aggregate({
+      where: { ...scope, status: "CONVERTED" },
+      _sum: { quantity: true },
+    }),
   ])
-  const convertedUnits = bookings
-    .filter((b) => b.status === "CONVERTED")
-    .reduce((sum, b) => sum + b.quantity, 0)
+  const convertedUnits = converted._sum.quantity ?? 0
   let unitsLeft = Math.max(0, arrival.units - convertedUnits)
-  const rows = conversionOrder(
-    bookings.filter((b) => b.status === "ACTIVE"),
-  ).map((booking) => {
+  const rows = conversionOrder(bookings).map((booking) => {
     const money = preorderBookingMoney(booking, item, now)
     let block: PreorderConversionBlock | null = null
     if (effectivePreorderBookingStatus(booking, now) !== "ACTIVE")
@@ -135,7 +184,7 @@ export function getPreorderConversionReview(
 
 export type ConvertPreorderBookingsInput = FinanceActor & {
   itemId: string
-  /** Bookings to convert; each must be eligible. Omit for every eligible one. */
+  /** Bookings to convert; each must be eligible. Omit for the first 200 eligible bookings in allocation order. */
   bookingIds?: string[]
 }
 
@@ -156,14 +205,14 @@ async function convertOne(
   now: Date,
 ): Promise<PreorderConversionResult> {
   return runInOwnTransaction(db, async (tx) => {
-    const { item } = await lockPreorderItem(tx, {
+    await assertFinanceManager(tx, input)
+    const { item, counts } = await lockPreorderItem(tx, {
       tenantId: input.tenantId,
       itemId: input.itemId,
       now,
     })
-    const review = await reviewInTransaction(tx, input, now)
     const booking = await tx.preorderBooking.findFirstOrThrow({
-      where: { id: input.bookingId, itemId: item.id },
+      where: { id: input.bookingId, itemId: item.id, tenantId: item.tenantId },
       include: preorderBookingInclude,
     })
     if (booking.status === "CONVERTED" && booking.orderId) {
@@ -181,8 +230,8 @@ async function convertOne(
         message: null,
       }
     }
-    const row = review.bookings.find((b) => b.bookingId === booking.id)
-    if (!row?.eligible)
+    const block = await lockedBlock(tx, item, booking, counts)
+    if (block)
       return {
         bookingId: booking.id,
         reference: booking.reference,
@@ -190,7 +239,7 @@ async function convertOne(
         orderId: null,
         orderNumber: null,
         appliedMinor: "0",
-        message: row?.block ?? "NOT_ACTIVE",
+        message: block,
       }
     const customerId = booking.customerId as string
     const availability = await getConfiguredCatalogOfferingAvailability(tx, {
@@ -279,19 +328,34 @@ export async function convertPreorderBookings(
   input: ConvertPreorderBookingsInput,
   now = new Date(),
 ) {
-  if (input.bookingIds && input.bookingIds.length > 200)
+  if (input.bookingIds && input.bookingIds.length > MAX_CONVERSIONS)
     throw new PreorderError("INVALID", "Convert up to 200 bookings at a time.")
-  const review = await getPreorderConversionReview(db, input, now)
-  const ids = input.bookingIds?.length
-    ? input.bookingIds
-    : review.bookings.filter((b) => b.eligible).map((b) => b.bookingId)
-  const results: PreorderConversionResult[] = []
-  for (const bookingId of ids) {
-    const known = await db.preorderBooking.findFirst({
-      where: { id: bookingId, tenantId: input.tenantId, itemId: input.itemId },
+  const ids = await runInOwnTransaction(db, async (tx) => {
+    if (!input.bookingIds?.length) {
+      const review = await reviewInTransaction(tx, input, now)
+      return review.bookings
+        .filter((row) => row.eligible)
+        .slice(0, MAX_CONVERSIONS)
+        .map((row) => ({ id: row.bookingId, reference: row.reference }))
+    }
+    await assertFinanceManager(tx, input)
+    const rows = await tx.preorderBooking.findMany({
+      where: {
+        tenantId: input.tenantId,
+        itemId: input.itemId,
+        id: { in: input.bookingIds },
+      },
       select: { id: true, reference: true },
     })
-    if (!known) throw new PreorderError("NOT_FOUND", "Booking not found.")
+    const known = new Map(rows.map((row) => [row.id, row]))
+    return input.bookingIds.map((id) => {
+      const row = known.get(id)
+      if (!row) throw new PreorderError("NOT_FOUND", "Booking not found.")
+      return row
+    })
+  })
+  const results: PreorderConversionResult[] = []
+  for (const { id: bookingId, reference } of ids) {
     try {
       results.push(await convertOne(db, { ...input, bookingId }, now))
     } catch (error) {
@@ -299,7 +363,7 @@ export async function convertPreorderBookings(
         throw error
       results.push({
         bookingId,
-        reference: known.reference,
+        reference,
         outcome: "FAILED",
         orderId: null,
         orderNumber: null,
@@ -308,8 +372,13 @@ export async function convertPreorderBookings(
       })
     }
   }
+  const review = await getPreorderConversionReview(db, input, now)
+  const attempted = new Set(ids.map((row) => row.id))
   return {
     results,
-    review: await getPreorderConversionReview(db, input, now),
+    review,
+    hasMore: review.bookings.some(
+      (row) => row.eligible && !attempted.has(row.bookingId),
+    ),
   }
 }
