@@ -58,10 +58,13 @@ name: QA catalog and sale draft
     commands:
       - tapOn: Try again
 # Older signed Preview clients still expose account rows directly.
+# Wait for actual rows after navigation before selecting the directory layout.
+- extendedWaitUntil:
+    visible: "Accounts for .+|Open .+, .+, as .+"
+    timeout: 60000
 - runFlow:
     when:
-      visible:
-        id: qa-business-row
+      visible: "Accounts for .+"
     commands:
       - scrollUntilVisible:
           element: ${BUSINESS_LABEL}
