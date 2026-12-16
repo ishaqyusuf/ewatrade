@@ -1,13 +1,8 @@
-import {
-  additionalFiles,
-  syncEnvVars,
-} from "@trigger.dev/build/extensions/core"
+import { additionalFiles } from "@trigger.dev/build/extensions/core"
 import { defineConfig } from "@trigger.dev/sdk/v3"
-import {
-  syncedTriggerJobEnvironment,
-  triggerProjectForConfigEnv,
-} from "../../scripts/trigger-deploy-profile.mjs"
+import { triggerProjectForConfigEnv } from "../../scripts/trigger-deploy-profile.mjs"
 import { captureTerminalJobError } from "./src/observability/sentry"
+import { jobEnvironmentSync } from "./trigger-sync"
 
 export default defineConfig({
   project: triggerProjectForConfigEnv(process.env),
@@ -36,9 +31,7 @@ export default defineConfig({
           "./src/handlers/manual-receipt-pdf-worker.mjs",
         ],
       }),
-      syncEnvVars(() => syncedTriggerJobEnvironment(process.env), {
-        override: true,
-      }),
+      jobEnvironmentSync(process.env),
     ],
   },
   dirs: ["./src/tasks"],

@@ -281,6 +281,39 @@ Keep the candidate checks and environment isolation gates. Stop on source
 drift or unexpected targets. Verify new deployment IDs and sandbox behavior,
 then run fresh smoke checks. Never use a release mark as deployment evidence.
 
+### Preview without secret replacement or download publication
+
+CI/CD only, after approval for the exact clean candidate. Verify the isolated
+Preview jobs project already has its required credentials and correct database
+binding. Stop if missing or unverified. The Trigger extension updates only
+Preview profile labels and sandbox reader settings. It cannot provision secrets
+or change the schedule. Check installed extension output and paired preflights.
+
+For a web and jobs release with two separate Android artifacts, review the plan
+and use the same restricted selection for the run. Set SHA to the approved full
+commit. Verify the web smoke fixture and connected runtime before rollout.
+
+```sh
+bun run release plan --preview --only dashboard,marketing,storefront,api,jobs --mobile skip
+bun run release --preview --only dashboard,marketing,storefront,api,jobs --mobile skip
+```
+
+After verified server success, run each approved build separately. Scope the
+existing publisher credential to the Play check only. Never include it in an
+artifact. Stop on any failure and reconcile existing build IDs before proceeding.
+
+```sh
+bun run eas:build --preview --platform android --artifact-only --expected-commit "$SHA" --non-interactive
+bun run eas:build --preview --platform android --android-play-test --expected-commit "$SHA" --non-interactive
+```
+
+The first creates the ordinary Preview APK for matched device QA. The second
+creates the Play sandbox AAB with OTA disabled. Neither publishes a download,
+writes the release database, submits to Play or updates installed clients.
+Record distinct EAS IDs, hashes, profiles, packages, signing and source evidence.
+Run matching Android smoke separately. Keep licensed transactions and any
+store delivery outside this scope.
+
 ## One-time smoke setup
 
 The smoke runner reuses existing QA domain entry and exact account selection.

@@ -16,6 +16,7 @@ import {
   appStoreReviewOwnerIds,
   resolveOwnerBillingEnvironment,
 } from "../packages/db/src/queries/owner-billing/review-environment"
+import { jobEnvironmentSync } from "../packages/jobs/trigger-sync"
 import { EWATRADE_TRIGGER_TARGETS } from "./release-trigger-target.mjs"
 import {
   selectedTriggerDeployEnvironment,
@@ -45,6 +46,96 @@ const production = {
 }
 
 describe("Trigger jobs selected deployment profile", () => {
+  test("installed Trigger extension overrides only Preview reader facts", async () => {
+    const selected = {
+      ...preview,
+      OWNER_BILLING_ENABLED: "true",
+      STORE_BILLING_ENABLED: "true",
+      STORE_BILLING_ENVIRONMENT: "sandbox",
+      STORE_BILLING_PRODUCTION_CHECKOUT_ENABLED: "false",
+      APP_STORE_REVIEW_SANDBOX_ENABLED: "false",
+      INTERNAL_API_KEY: "fixture-internal",
+      QA_POLICY_READ_KEY: "fixture-policy",
+      JOB_SCHEDULE_MODE: "prelaunch",
+    }
+    const profile = selectedTriggerDeployEnvironment(
+      preview,
+      selected,
+      production,
+    )
+    async function simulate(
+      env: Record<string, string | undefined>,
+      project = preview.TRIGGER_PROJECT_ID,
+    ) {
+      const hook = jobEnvironmentSync(env).onBuildComplete
+      if (!hook) throw new Error("Missing jobs sync hook")
+      const layers: unknown[] = []
+      const context = {
+        target: "deploy",
+        config: { project },
+        logger: { spinner: () => ({ stop() {} }) },
+        addLayer: (layer: unknown) => layers.push(layer),
+      }
+      const manifest = { deploy: { env: {} }, environment: "prod" }
+      await hook(
+        context as Parameters<typeof hook>[0],
+        manifest as Parameters<typeof hook>[1],
+      )
+      return layers
+    }
+    const payload = {
+      APP_ENV: "preview",
+      DEV_PROFILE: "preview",
+      OWNER_BILLING_ENABLED: "true",
+      STORE_BILLING_ENABLED: "true",
+      STORE_BILLING_ENVIRONMENT: "sandbox",
+      STORE_BILLING_PRODUCTION_CHECKOUT_ENABLED: "false",
+      APP_STORE_REVIEW_SANDBOX_ENABLED: "false",
+      APP_STORE_REVIEW_OWNER_IDS: "[]",
+    }
+    const layer = (env: Record<string, string>) => [
+      {
+        id: "sync-env-vars",
+        deploy: {
+          env,
+          override: true,
+          parentEnv: undefined,
+          secretEnv: undefined,
+          secretParentEnv: undefined,
+        },
+      },
+    ]
+    expect(await simulate(profile)).toStrictEqual(layer(payload))
+    expect(await simulate(preview)).toStrictEqual(
+      layer({
+        ...payload,
+        OWNER_BILLING_ENABLED: "false",
+        STORE_BILLING_ENABLED: "false",
+      }),
+    )
+    expect(
+      await simulate(production, production.TRIGGER_PROJECT_ID),
+    ).toStrictEqual(layer(syncedTriggerJobEnvironment(production)))
+    await expect(
+      simulate(profile, production.TRIGGER_PROJECT_ID),
+    ).rejects.toThrow("project")
+    for (const change of [
+      { STORE_BILLING_ENVIRONMENT: "production" },
+      { STORE_BILLING_PRODUCTION_CHECKOUT_ENABLED: "true" },
+      { APP_STORE_REVIEW_SANDBOX_ENABLED: "true" },
+      { STORE_BILLING_ENABLED: "false" },
+    ])
+      await expect(simulate({ ...profile, ...change })).rejects.toThrow(
+        "sandbox",
+      )
+    const inherited = selectedTriggerDeployEnvironment(
+      { ...preview, STORE_BILLING_PRODUCTION_CHECKOUT_ENABLED: "false" },
+      { ...selected, STORE_BILLING_PRODUCTION_CHECKOUT_ENABLED: undefined },
+      production,
+    )
+    await expect(simulate(inherited)).rejects.toThrow("sandbox")
+  })
+
   test("owner billing readers receive selected profile facts and retain the Apple-only reviewer scope", () => {
     const ownerId = "review-owner-123"
     const selected = {

@@ -32,6 +32,7 @@ for (const [
   artifactOnly,
 ] of [
   [0, "android", "build", "preview_play_test"],
+  [1, "android", "build", "preview_play_test", false, true],
   [1, "ios", "build", "preview_play_test"],
   [1, "android", "update", "preview_play_test"],
   [1, "android", "submit", "preview_play_test"],
@@ -411,7 +412,12 @@ for (const [
         readFile(path.join(root, "preview-publication.txt")),
       ).rejects.toMatchObject({ code: "ENOENT" })
       if (expectedExitCode === 1) {
-        if (platform !== "android" || operation !== "build" || !preview) {
+        if (
+          platform !== "android" ||
+          operation !== "build" ||
+          !preview ||
+          artifactOnly
+        ) {
           for (const file of [
             capturePath,
             authCapturePath,

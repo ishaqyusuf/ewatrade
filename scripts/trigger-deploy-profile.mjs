@@ -309,6 +309,9 @@ export function selectedTriggerDeployEnvironment(env, selected, production) {
   const result = { ...env }
   for (const key of [
     ...TRIGGER_JOB_ENV_KEYS,
+    ...(env.APP_ENV === "preview"
+      ? ["STORE_BILLING_PRODUCTION_CHECKOUT_ENABLED"]
+      : []),
     "TRIGGER_SECRET_KEY",
     "TRIGGER_PROJECT_ID",
     "TRIGGER_PROFILE",

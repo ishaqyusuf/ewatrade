@@ -201,7 +201,7 @@ export default {
       },
     },
     {
-      // Trigger syncs env vars from the env files on every deploy.
+      // Preview syncs only nonsecret billing reader settings and profile labels.
       name: "jobs",
       app: "packages/jobs",
       paths: [
