@@ -34,6 +34,8 @@ for (const [
   [0, "android", "build", "preview_play_test"],
   [0, "android", "build", "preview_play_test_local"],
   [0, "android", "build", "preview_private_local", false, true],
+  [1, "android", "build", "preview_missing_local", false, true],
+  [1, "android", "build", "preview_corrupt_local", false, true],
   [1, "android", "build", "preview_play_test_local_output"],
   [1, "android", "build", "preview_play_test_local_submit"],
   [1, "android", "build", "preview_play_test", false, true],
@@ -215,10 +217,29 @@ for (const [
       path.join(sharedHome, ".expo", "state.json"),
       '{"auth":{"username":"other-app"}}\n',
     )
+    const runner = await readFile(
+      path.join(import.meta.dir, "eas-account-runner.ts"),
+      "utf8",
+    )
+    // Substitute the digest only in the temporary CLI copy. Tests never
+    // fetch a distribution or allow a runtime checksum override.
     await writeFile(
       path.join(root, "scripts", "eas-account-runner.ts"),
-      await readFile(path.join(import.meta.dir, "eas-account-runner.ts")),
+      local
+        ? runner.replace(
+            "bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531",
+            "f16d05ec6b29248d2c61adb1e9263f78e4f7bace1b955014a2d17872cfe4064d",
+          )
+        : runner,
     )
+    if (local && mismatch !== "preview_missing_local") {
+      const cache = path.join(root, ".scratch", "local-android")
+      await mkdir(cache, { recursive: true })
+      await writeFile(
+        path.join(cache, "gradle-8.14.3-bin.zip"),
+        mismatch === "preview_corrupt_local" ? "partial" : "fixture",
+      )
+    }
     await writeFile(
       path.join(root, "scripts", "eas-preview-mobile-target.ts"),
       await readFile(
@@ -258,6 +279,7 @@ for (const [
     await writeFile(
       easBin,
       `#!/usr/bin/env bun\nconst fs = require("node:fs"); const path = require("node:path"); const state = JSON.parse(fs.readFileSync(path.join(process.env.HOME, ".expo", "state.json"), "utf8")); if (process.argv.includes("--local") && (process.env.EAS_PASSWORD || process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.EAS_LOCAL_BUILD_PLUGIN_PATH || process.env.EXPO_NO_DOTENV !== "1")) process.exit(42); const gradleHome = process.env.GRADLE_USER_HOME;
+if (process.argv.includes("--local") && fs.readFileSync(path.join(gradleHome, "wrapper/dists/gradle-8.14.3-bin/cv11ve7ro1n3o1j4so8xd9n66/gradle-8.14.3-bin.zip"),"utf8") !== "fixture") process.exit(43);
 const gradleConfig = process.argv.includes("--local") ? fs.readFileSync(path.join(gradleHome, "gradle.properties"), "utf8") : undefined;
 fs.writeFileSync(${JSON.stringify(capturePath)}, JSON.stringify({ gradleHome, gradleConfig, gradleOpts: process.env.GRADLE_OPTS, home: process.env.HOME, username: state.auth.username, args: process.argv.slice(2), apiUrl: process.env.EXPO_PUBLIC_API_URL, localOnly: process.env.EXPO_PUBLIC_LOCAL_ONLY, profile: process.env.APP_ENV, playTestFlag: process.env.ANDROID_PLAY_TEST })); if (process.argv.includes("build:view")) console.log(JSON.stringify({ id: process.argv.find((arg) => /^[0-9a-f]{8}-/.test(arg)), status: "FINISHED", platform: process.env.EAS_TEST_BUILD_PLATFORM, buildProfile: process.env.EAS_TEST_BUILD_PROFILE || (process.env.IOS_TESTFLIGHT === "1" ? process.env.EAS_BUILD_PROFILE : "production"), distribution: "STORE", channel: process.env.EAS_TEST_BUILD_CHANNEL || (process.env.IOS_TESTFLIGHT === "1" ? process.env.EAS_BUILD_PROFILE : "production"), appBuildVersion: process.env.EAS_TEST_BUILD_VERSION, gitCommitHash: process.env.EAS_TEST_BUILD_COMMIT === "missing" ? undefined : process.env.EAS_TEST_BUILD_COMMIT, isForIosSimulator: false, project: { id: "532f9a55-f4f6-4d4e-b60b-ea6fa8807a3b", ownerAccount: { name: "cipron-startups" } }, artifacts: { buildUrl: "https://secret.example.test/artifact" } })); if (process.argv.includes("env:list")) console.log("EXPO_PUBLIC_API_URL=https://api.example.test\\nEXPO_PUBLIC_LEGAL_ORIGIN=https://ewatrade.com\\nEXPO_PUBLIC_LOGLY_ENABLED=false"); if (process.argv.includes("--local")) fs.writeFileSync(process.argv[process.argv.indexOf("--output")+1], "fixture"); process.exitCode = Number(process.env.EAS_TEST_EXIT_CODE ?? 0);\n`,
     )
@@ -435,6 +457,20 @@ fs.writeFileSync(${JSON.stringify(capturePath)}, JSON.stringify({ gradleHome, gr
         "Local artifact SHA-256: f16d05ec6b29248d2c61adb1e9263f78e4f7bace1b955014a2d17872cfe4064d",
       )
     expect(exitCode, stderr).toBe(expectedExitCode)
+    if (
+      mismatch === "preview_missing_local" ||
+      mismatch === "preview_corrupt_local"
+    ) {
+      expect(stderr).toContain(
+        mismatch === "preview_missing_local"
+          ? "Missing local Gradle ZIP"
+          : "Local Gradle ZIP checksum mismatch",
+      )
+      await expect(readFile(capturePath)).rejects.toMatchObject({
+        code: "ENOENT",
+      })
+      return
+    }
     if (playTest) {
       await expect(
         readFile(path.join(root, "preview-publication.txt")),

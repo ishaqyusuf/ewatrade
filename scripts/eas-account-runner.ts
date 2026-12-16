@@ -777,6 +777,36 @@ function assertExpectedUpdateCommit(args: string[], label = "update"): string {
   return values[0]?.toLowerCase() ?? ""
 }
 
+// Gradle Wrapper keys this directory by the exact services.gradle.org URL.
+// Pin both the binary distribution and its published .sha256 when upgrading.
+async function seedGradleWrapper(gradleHome: string) {
+  const name = "gradle-8.14.3-bin"
+  const sha256 =
+    "bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531"
+  const source = path.join(REPO_DIR, ".scratch", "local-android", `${name}.zip`)
+  const dir = path.join(
+    gradleHome,
+    "wrapper",
+    "dists",
+    name,
+    "cv11ve7ro1n3o1j4so8xd9n66",
+  )
+  const data = await readFile(source).catch(() => {
+    throw new Error(
+      "Missing local Gradle ZIP. Prepare the verified cache per docs/testing.md before building.",
+    )
+  })
+  if (createHash("sha256").update(data).digest("hex") !== sha256)
+    throw new Error(
+      "Local Gradle ZIP checksum mismatch. Stop and refresh the cache per docs/testing.md.",
+    )
+  await mkdir(dir, { recursive: true, mode: 0o700 })
+  await writeFile(path.join(dir, `${name}.zip`), data, {
+    mode: 0o600,
+    flag: "wx",
+  })
+}
+
 // The worker gets the isolated Expo session, toolchain and public client
 // configuration. Never inherit publisher keys, API secrets or plugin overrides.
 async function localAndroidEnv(
@@ -799,6 +829,7 @@ async function localAndroidEnv(
     { mode: 0o600 },
   )
 
+  await seedGradleWrapper(gradleHome)
   const keys = new Set([
     "HOME",
     "PATH",

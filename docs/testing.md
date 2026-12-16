@@ -327,6 +327,21 @@ dependency cache. Ensure the selected profile has local access to
 required build inputs. Stop if a required hosted secret cannot be resolved.
 Keep signing and provider credentials outside source control.
 
+Before either local build, prepare the Gradle ZIP once from the repository
+root. Skip the download if the existing ZIP matches the published digest.
+The runner checks the bytes before invoking EAS build and seeds each
+disposable wrapper home with a private copy. Gradle removes only that copy
+after extraction. A missing or corrupt ZIP stops the build before version
+allocation. Never copy a shared Gradle home or any init scripts.
+
+```sh
+mkdir -p .scratch/local-android
+archive=.scratch/local-android/gradle-8.14.3-bin.zip
+curl --fail --location --proto '=https' --retry 4 --continue-at - --output "$archive.part" https://services.gradle.org/distributions/gradle-8.14.3-bin.zip &&
+  echo "bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531  $archive.part" | shasum -a 256 -c - &&
+  mv "$archive.part" "$archive"
+```
+
 Record the private file under `.scratch/local-android/`, SHA-256, reviewed
 commit, package, actual version code, signer and embedded Preview endpoints.
 Verify Play updates are disabled. Local artifacts have no hosted build ID.
