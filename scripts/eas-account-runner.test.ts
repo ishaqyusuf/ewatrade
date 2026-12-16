@@ -257,7 +257,9 @@ for (const [
     const easBin = path.join(cli, "bin", "run")
     await writeFile(
       easBin,
-      `#!/usr/bin/env bun\nconst fs = require("node:fs"); const path = require("node:path"); const state = JSON.parse(fs.readFileSync(path.join(process.env.HOME, ".expo", "state.json"), "utf8")); if (process.argv.includes("--local") && (process.env.EAS_PASSWORD || process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.EAS_LOCAL_BUILD_PLUGIN_PATH || process.env.EXPO_NO_DOTENV !== "1")) process.exit(42); fs.writeFileSync(${JSON.stringify(capturePath)}, JSON.stringify({ home: process.env.HOME, username: state.auth.username, args: process.argv.slice(2), apiUrl: process.env.EXPO_PUBLIC_API_URL, localOnly: process.env.EXPO_PUBLIC_LOCAL_ONLY, profile: process.env.APP_ENV, playTestFlag: process.env.ANDROID_PLAY_TEST })); if (process.argv.includes("build:view")) console.log(JSON.stringify({ id: process.argv.find((arg) => /^[0-9a-f]{8}-/.test(arg)), status: "FINISHED", platform: process.env.EAS_TEST_BUILD_PLATFORM, buildProfile: process.env.EAS_TEST_BUILD_PROFILE || (process.env.IOS_TESTFLIGHT === "1" ? process.env.EAS_BUILD_PROFILE : "production"), distribution: "STORE", channel: process.env.EAS_TEST_BUILD_CHANNEL || (process.env.IOS_TESTFLIGHT === "1" ? process.env.EAS_BUILD_PROFILE : "production"), appBuildVersion: process.env.EAS_TEST_BUILD_VERSION, gitCommitHash: process.env.EAS_TEST_BUILD_COMMIT === "missing" ? undefined : process.env.EAS_TEST_BUILD_COMMIT, isForIosSimulator: false, project: { id: "532f9a55-f4f6-4d4e-b60b-ea6fa8807a3b", ownerAccount: { name: "cipron-startups" } }, artifacts: { buildUrl: "https://secret.example.test/artifact" } })); if (process.argv.includes("env:list")) console.log("EXPO_PUBLIC_API_URL=https://api.example.test\\nEXPO_PUBLIC_LEGAL_ORIGIN=https://ewatrade.com\\nEXPO_PUBLIC_LOGLY_ENABLED=false"); if (process.argv.includes("--local")) fs.writeFileSync(process.argv[process.argv.indexOf("--output")+1], "fixture"); process.exitCode = Number(process.env.EAS_TEST_EXIT_CODE ?? 0);\n`,
+      `#!/usr/bin/env bun\nconst fs = require("node:fs"); const path = require("node:path"); const state = JSON.parse(fs.readFileSync(path.join(process.env.HOME, ".expo", "state.json"), "utf8")); if (process.argv.includes("--local") && (process.env.EAS_PASSWORD || process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.EAS_LOCAL_BUILD_PLUGIN_PATH || process.env.EXPO_NO_DOTENV !== "1")) process.exit(42); const gradleHome = process.env.GRADLE_USER_HOME;
+const gradleConfig = process.argv.includes("--local") ? fs.readFileSync(path.join(gradleHome, "gradle.properties"), "utf8") : undefined;
+fs.writeFileSync(${JSON.stringify(capturePath)}, JSON.stringify({ gradleHome, gradleConfig, gradleOpts: process.env.GRADLE_OPTS, home: process.env.HOME, username: state.auth.username, args: process.argv.slice(2), apiUrl: process.env.EXPO_PUBLIC_API_URL, localOnly: process.env.EXPO_PUBLIC_LOCAL_ONLY, profile: process.env.APP_ENV, playTestFlag: process.env.ANDROID_PLAY_TEST })); if (process.argv.includes("build:view")) console.log(JSON.stringify({ id: process.argv.find((arg) => /^[0-9a-f]{8}-/.test(arg)), status: "FINISHED", platform: process.env.EAS_TEST_BUILD_PLATFORM, buildProfile: process.env.EAS_TEST_BUILD_PROFILE || (process.env.IOS_TESTFLIGHT === "1" ? process.env.EAS_BUILD_PROFILE : "production"), distribution: "STORE", channel: process.env.EAS_TEST_BUILD_CHANNEL || (process.env.IOS_TESTFLIGHT === "1" ? process.env.EAS_BUILD_PROFILE : "production"), appBuildVersion: process.env.EAS_TEST_BUILD_VERSION, gitCommitHash: process.env.EAS_TEST_BUILD_COMMIT === "missing" ? undefined : process.env.EAS_TEST_BUILD_COMMIT, isForIosSimulator: false, project: { id: "532f9a55-f4f6-4d4e-b60b-ea6fa8807a3b", ownerAccount: { name: "cipron-startups" } }, artifacts: { buildUrl: "https://secret.example.test/artifact" } })); if (process.argv.includes("env:list")) console.log("EXPO_PUBLIC_API_URL=https://api.example.test\\nEXPO_PUBLIC_LEGAL_ORIGIN=https://ewatrade.com\\nEXPO_PUBLIC_LOGLY_ENABLED=false"); if (process.argv.includes("--local")) fs.writeFileSync(process.argv[process.argv.indexOf("--output")+1], "fixture"); process.exitCode = Number(process.env.EAS_TEST_EXIT_CODE ?? 0);\n`,
     )
     await chmod(easBin, 0o755)
     await symlink(easBin, path.join(fakeBin, "eas"))
@@ -341,6 +343,8 @@ for (const [
           ? {
               GOOGLE_APPLICATION_CREDENTIALS: "fixture-private",
               EAS_LOCAL_BUILD_PLUGIN_PATH: "unexpected",
+              GRADLE_USER_HOME: sharedHome,
+              GRADLE_OPTS: "-Dorg.gradle.workers.max=99",
             }
           : {}),
         EAS_TEST_AUTH_CAPTURE: authCapturePath,
@@ -667,6 +671,21 @@ for (const [
       localOnly?: string
       profile: string
       playTestFlag?: string
+      gradleHome?: string
+      gradleConfig?: string
+      gradleOpts?: string
+    }
+    if (local) {
+      expect(capture.gradleHome).toBe(path.join(capture.home, ".gradle"))
+      expect(capture.gradleOpts).toBeUndefined()
+      expect(capture.gradleConfig?.trim().split("\n")).toEqual([
+        "org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=2048m",
+        "org.gradle.workers.max=3",
+        "org.gradle.parallel=false",
+        "org.gradle.daemon=false",
+      ])
+    } else {
+      expect(capture.gradleHome).not.toBe(path.join(capture.home, ".gradle"))
     }
     expect(capture.home).not.toBe(sharedHome)
     expect(capture.username).toBe("fixture-user")

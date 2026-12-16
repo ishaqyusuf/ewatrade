@@ -517,7 +517,9 @@ try {
     }
   }
   let output: string | undefined
+  let commandEnv = env
   if (localAndroid && attachmentReady) {
+    commandEnv = await localAndroidEnv(env, isolatedHome)
     const base = path.join(REPO_DIR, ".scratch", "local-android")
     await mkdir(base, { recursive: true, mode: 0o700 })
     const dir = await mkdtemp(path.join(base, `${expectedNativeBuildCommit}-`))
@@ -597,7 +599,7 @@ try {
                           ],
                           {
                             cwd: APP_DIR,
-                            env: localAndroid ? localAndroidEnv(env) : env,
+                            env: commandEnv,
                             stdio: "inherit",
                           },
                         )
@@ -777,7 +779,26 @@ function assertExpectedUpdateCommit(args: string[], label = "update"): string {
 
 // The worker gets the isolated Expo session, toolchain and public client
 // configuration. Never inherit publisher keys, API secrets or plugin overrides.
-function localAndroidEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+async function localAndroidEnv(
+  env: NodeJS.ProcessEnv,
+  isolatedHome: string,
+): Promise<NodeJS.ProcessEnv> {
+  // User properties take precedence over the generated Expo project defaults.
+  // Keep them and the single-use daemon's files inside the disposable home.
+  const gradleHome = path.join(isolatedHome, ".gradle")
+  await mkdir(gradleHome, { mode: 0o700 })
+  await writeFile(
+    path.join(gradleHome, "gradle.properties"),
+    [
+      "org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=2048m",
+      "org.gradle.workers.max=3",
+      "org.gradle.parallel=false",
+      "org.gradle.daemon=false",
+      "",
+    ].join("\n"),
+    { mode: 0o600 },
+  )
+
   const keys = new Set([
     "HOME",
     "PATH",
@@ -802,6 +823,7 @@ function localAndroidEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
         ([key]) => keys.has(key) || key.startsWith("EXPO_PUBLIC_"),
       ),
     ),
+    GRADLE_USER_HOME: gradleHome,
     EXPO_NO_DOTENV: "1",
     SENTRY_DISABLE_AUTO_UPLOAD: "true",
   }

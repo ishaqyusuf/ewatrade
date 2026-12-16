@@ -320,7 +320,10 @@ With separate CI/CD approval, add `--local` to either non-interactive Android
 command above. Reconcile existing EAS builds and remote version counters first.
 Local compilation still uses Expo authentication, linked environments and
 remote versioning. Set JAVA_HOME (JDK 17) and ANDROID_HOME explicitly because
-the runner isolates HOME. Ensure the selected profile has local access to
+the runner isolates HOME. Private local builds use a disposable Gradle user
+home with a 4 GiB heap, 2 GiB metaspace limit, at most three workers, no
+parallel project execution and no persistent daemon. Allow time for a cold
+dependency cache. Ensure the selected profile has local access to
 required build inputs. Stop if a required hosted secret cannot be resolved.
 Keep signing and provider credentials outside source control.
 
