@@ -92,7 +92,16 @@ name: QA catalog and sale draft
     timeout: 60000
     centerElement: true
 - assertVisible: ${CATALOG_ITEM}
-- tapOn: Home
+# Scrolling the catalog hides the dock. Scroll back until the actual
+# navigation button is visible, including on compact Android displays.
+- scrollUntilVisible:
+    element:
+      id: admin-tab-home
+    direction: UP
+    timeout: 20000
+    centerElement: false
+- tapOn:
+    id: admin-tab-home
 # The owner ledger can put quick actions below the first viewport.
 - scrollUntilVisible:
     element: New sale

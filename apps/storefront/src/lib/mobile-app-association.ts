@@ -1,5 +1,8 @@
-/** Store chat entries (/r) and Shopping access codes (/s). */
-const storeEntryPaths = ["/r/*", "/s/*"] as const
+// The signed iOS release handles chat only. Keep shopping codes on the
+// web for that bundle until signed support and the production gate agree.
+function storeEntryPaths(appID: string) {
+  return appID.endsWith(".app") ? ["/r/*"] : ["/r/*", "/s/*"]
+}
 
 function commaSeparated(value: string | undefined) {
   return (value ?? "")
@@ -16,7 +19,10 @@ export function createAppleAppSiteAssociation(value: string | undefined) {
 
   return {
     applinks: {
-      details: appIDs.map((appID) => ({ appID, paths: [...storeEntryPaths] })),
+      details: appIDs.map((appID) => ({
+        appID,
+        paths: storeEntryPaths(appID),
+      })),
     },
   }
 }

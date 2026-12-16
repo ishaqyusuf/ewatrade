@@ -16,7 +16,7 @@ describe("mobile app association", () => {
         details: [
           {
             appID: "ABCDE12345.com.ewatrade.app",
-            paths: ["/r/*", "/s/*"],
+            paths: ["/r/*"],
           },
           {
             appID: "ABCDE12345.com.ewatrade.dev",
@@ -34,7 +34,9 @@ describe("mobile app association", () => {
   test("fails closed when association evidence is absent or malformed", () => {
     expect(createAppleAppSiteAssociation(undefined)).toBeNull()
     const fingerprint = Array.from({ length: 32 }, () => "AB").join(":")
-    expect(createAndroidAssetLinks("not-a-fingerprint", "com.ewatrade.app")).toBeNull()
+    expect(
+      createAndroidAssetLinks("not-a-fingerprint", "com.ewatrade.app"),
+    ).toBeNull()
     expect(createAndroidAssetLinks(fingerprint, undefined)).toBeNull()
   })
 
@@ -67,7 +69,9 @@ describe("mobile app association", () => {
 
   test("projects the signed Preview package with only its configured fingerprint", () => {
     const fingerprint = Array.from({ length: 32 }, () => "3F").join(":")
-    expect(createAndroidAssetLinks(fingerprint, "com.ewatrade.preview")).toEqual([
+    expect(
+      createAndroidAssetLinks(fingerprint, "com.ewatrade.preview"),
+    ).toEqual([
       {
         relation: ["delegate_permission/common.handle_all_urls"],
         target: {

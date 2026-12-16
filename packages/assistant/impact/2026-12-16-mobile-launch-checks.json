@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "2026-12-16-mobile-launch-checks",
+  "tickets": ["H02"],
+  "summary": "Scope production iOS chat links to the signed client and restore dock navigation during Android QA.",
+  "capabilities": [],
+  "noAssistantImpact": "Customer chat link routing and local QA navigation change no assistant tools, merchant APIs or model permissions.",
+  "procedures": [],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/qa/2026-12-16-codex-launch-fixes.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "scripts/production-ios-universal-links.test.mjs",
+      "executed": true,
+      "result": "Production association generated locally matches the chat-only path policy. Preview and Dev retain shopping links. Hosted verification remains open."
+    }
+  ]
+}
