@@ -9,6 +9,7 @@
   "android": {
     "device": "emulator-5556",
     "appId": "com.ewatrade.dev",
+    "businessName": "Existing QA Business",
     "profileLabel": "Open Existing QA Business, Existing QA Store, as OWNER",
     "catalogItem": "Existing QA item",
     "offeringLabel": "Add Existing QA item",

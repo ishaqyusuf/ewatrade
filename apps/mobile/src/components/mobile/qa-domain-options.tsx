@@ -8,7 +8,7 @@ import { BottomSheetScrollView } from "@gorhom/bottom-sheet"
 import { useEffect, useState } from "react"
 import { QaBuildDetails } from "./qa-build-details"
 
-/** Both chooser sizes use one overflow owner; runtime proof stays visible on demand. */
+/** Runtime proof stays visible on demand from the business directory. */
 export function QaDomainOptions({ onLeave }: { onLeave?: () => void }) {
   const qa = useQaAccelerator()
   const modal = useModal()

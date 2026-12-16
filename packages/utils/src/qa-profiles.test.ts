@@ -5,6 +5,7 @@ import {
   formatQaCount,
   groupQaProfiles,
   qaBusinessNameIdentifiers,
+  qaBusinessSummary,
   qaProfileDisplayName,
   qaProfileKey,
   qaProfileLabel,
@@ -96,4 +97,27 @@ test("visible person fallback does not show QA emails", () => {
       identity: { ...profile.identity, name: profile.identity.email },
     }),
   ).toBe("Tester u1")
+})
+
+test("QA business summaries count each Store once and preserve missing metadata", () => {
+  const owner = {
+    ...profile,
+    business: { ...profile.business, type: "MERCHANT" },
+  }
+  expect(
+    qaBusinessSummary([
+      owner,
+      { ...owner, profileReference: "cashier" },
+      branch,
+    ]),
+  ).toEqual({ orders: 13, items: 4, services: 2, type: "Merchant" })
+  expect(qaBusinessSummary([{ ...profile, counts: undefined }])).toEqual({
+    orders: null,
+    items: null,
+    services: null,
+    type: null,
+  })
+  expect(
+    qaBusinessSummary([owner, { ...branch, counts: undefined }]).orders,
+  ).toBeNull()
 })

@@ -7,46 +7,44 @@ import {
   qaBusinessNameIdentifiers,
 } from "@ewatrade/utils/qa-profiles"
 import { useEffect, useMemo, useState } from "react"
-import { FlatList } from "react-native"
+import { FlatList, Keyboard } from "react-native"
 import { BottomSearchFooter } from "./bottom-search-footer"
 import {
-  QaBusinessGroup,
+  QaAccountSheet,
+  QaBusinessRow,
   QaDomainIntro,
   QaProfilesEmpty,
   qaProfilesState,
 } from "./qa-account-chooser"
 
-/**
- * Full-screen QA business list for domains with more than five businesses:
- * every profile in one scroll, with search docked at the bottom. Selecting a
- * business creates the same ordinary session as the compact sheet.
- */
+/** Search narrows the business directory, never its totals or sign-in choices. */
 export function QaBusinessesScreen({ onClose }: { onClose: () => void }) {
   const qa = useQaAccelerator()
   const [search, setSearch] = useState("")
   const [footerHeight, setFooterHeight] = useState(140)
   const groups = useMemo(() => groupQaProfiles(qa.profiles), [qa.profiles])
-  const directory = useMemo(() => {
-    const identifiers = qaBusinessNameIdentifiers(
-      groups.map(({ business }) => business),
-    )
-    return new Map(
-      groups.map(({ business, profiles }) => [
-        business.id,
-        {
-          identifier: identifiers.get(business.id),
-          singleProfile: profiles.length === 1,
-        },
-      ]),
-    )
-  }, [groups])
-  const profiles = useMemo(
-    () =>
-      search.trim()
-        ? groupQaProfiles(filterQaProfiles(qa.profiles, search))
-        : groups,
-    [groups, qa.profiles, search],
+  const [businessId, setBusinessId] = useState<string | null>(null)
+  const identifiers = useMemo(
+    () => qaBusinessNameIdentifiers(groups.map((group) => group.business)),
+    [groups],
   )
+  const businesses = useMemo(() => {
+    const text = search.trim()
+    if (!text) return groups
+    const matches = new Set(
+      filterQaProfiles(qa.profiles, text).map((profile) => profile.business.id),
+    )
+    const id = text.replace(/^#/, "").toLowerCase()
+    return groups.filter(
+      (group) =>
+        matches.has(group.business.id) ||
+        (id && group.business.id.toLowerCase().endsWith(id)),
+    )
+  }, [search, groups, qa.profiles])
+  const selected = groups.find((group) => group.business.id === businessId)
+  useEffect(() => {
+    if (!selected || qa.profileError) setBusinessId(null)
+  }, [selected, qa.profileError])
 
   // Auth owns navigation after selection (dismiss sign-in screens, then Home).
   // Popping this route on token change races that redirect and can blank the stack.
@@ -64,7 +62,7 @@ export function QaBusinessesScreen({ onClose }: { onClose: () => void }) {
           flexGrow: 1,
           paddingBottom: footerHeight + 24,
         }}
-        data={state ? [] : profiles}
+        data={state ? [] : businesses}
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         keyExtractor={(group) => group.business.id}
@@ -76,19 +74,33 @@ export function QaBusinessesScreen({ onClose }: { onClose: () => void }) {
         }
         ListHeaderComponent={
           <QaDomainIntro
-            directory
             qaDomain={qa.authorization.qaDomain}
             onLeave={onClose}
           />
         }
         renderItem={({ item }) => (
-          <QaBusinessGroup
-            directory={directory.get(item.business.id)}
+          <QaBusinessRow
+            identifier={
+              identifiers.get(item.business.id) ??
+              item.business.id.slice(-6).toUpperCase()
+            }
             profiles={item.profiles}
-            qa={qa}
+            disabled={qa.isSelecting}
+            onPress={() => {
+              Keyboard.dismiss()
+              setBusinessId(item.business.id)
+            }}
           />
         )}
       />
+      {selected && !state ? (
+        <QaAccountSheet
+          key={selected.business.id}
+          profiles={selected.profiles}
+          qa={qa}
+          onClose={() => setBusinessId(null)}
+        />
+      ) : null}
       <BottomSearchFooter
         accessibilityLabel="Search QA businesses"
         alwaysShowSearch
@@ -98,7 +110,7 @@ export function QaBusinessesScreen({ onClose }: { onClose: () => void }) {
         onChangeText={setSearch}
         onHeightChange={setFooterHeight}
         placeholder="Search businesses or people"
-        totalCount={qa.profiles.length}
+        totalCount={groups.length}
         value={search}
       />
     </View>

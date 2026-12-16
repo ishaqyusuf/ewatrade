@@ -126,3 +126,16 @@ test("failed count categories are unavailable, independently of successful zero 
     ),
   ).toEqual({ catalogItems: null, services: null, orders: null })
 })
+
+test("QA directory counts use two grouped reads for one or many accounts", async () => {
+  for (const size of [1, 100]) {
+    const { db, catalog, orders } = fixture()
+    const entries = Array.from({ length: size }, (_, index) =>
+      makeProfile(String(index), "b1", "s1"),
+    )
+    const result = await loadQaProfileCounts(db, entries, "qa.example.test")
+    expect(result.size).toBe(size)
+    expect(catalog).toHaveBeenCalledTimes(1)
+    expect(orders).toHaveBeenCalledTimes(1)
+  }
+})

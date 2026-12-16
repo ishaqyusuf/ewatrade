@@ -48,6 +48,7 @@ type QaProfile = {
     name: string
     slug: string
     timezone: string
+    type?: string
   }
   identity: { email: string; id: string; name: string }
   membership: { role: string }
@@ -330,7 +331,8 @@ export function QaAcceleratorProvider({ children }: { children: ReactNode }) {
       async refreshProfiles() {
         if (!canReadNow() || !authorization || !capability.data?.available)
           return
-        await profilesQuery.refetch()
+        const result = await profilesQuery.refetch()
+        if (result.isSuccess) setProfileError(null)
       },
       async refreshFixtureContext() {
         if (!canReadNow()) return null

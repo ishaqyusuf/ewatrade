@@ -728,6 +728,7 @@ export async function listQaAccessProfiles(
           name: true,
           slug: true,
           timezone: true,
+          type: true,
           stores: {
             where: { status: "ACTIVE" },
             orderBy: { createdAt: "asc" },
@@ -756,7 +757,7 @@ export async function listQaAccessProfiles(
   const profiles: Array<{
     business: Pick<
       Membership["tenant"],
-      "currencyCode" | "id" | "name" | "slug" | "timezone"
+      "currencyCode" | "id" | "name" | "slug" | "timezone" | "type"
     >
     identity: { email: string; id: string; name: string }
     membership: Pick<Membership, "role">
@@ -793,6 +794,7 @@ export async function listQaAccessProfiles(
         name: membership.tenant.name,
         slug: membership.tenant.slug,
         timezone: membership.tenant.timezone,
+        type: membership.tenant.type,
       },
       identity: {
         email: membership.user.email,

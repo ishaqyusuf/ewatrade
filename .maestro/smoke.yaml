@@ -57,12 +57,25 @@ name: QA catalog and sale draft
       visible: Businesses unavailable
     commands:
       - tapOn: Try again
+# Older signed Preview clients still expose account rows directly.
+- runFlow:
+    when:
+      visible:
+        id: qa-business-row
+    commands:
+      - scrollUntilVisible:
+          element: ${BUSINESS_LABEL}
+          direction: DOWN
+          timeout: 60000
+          centerElement: false
+      - tapOn: ${BUSINESS_LABEL}
+      - assertVisible: Choose account
 - scrollUntilVisible:
     element: ${PROFILE_LABEL}
     direction: DOWN
-    # The existing QA directory now spans several screens on the emulator.
+    # Account rows can be inside a short sheet or a legacy directory.
     timeout: 60000
-    centerElement: true
+    centerElement: false
 - tapOn: ${PROFILE_LABEL}
 - assertNotVisible: QA businesses
 # A new member session may ask for notifications. Back leaves consent unchanged.

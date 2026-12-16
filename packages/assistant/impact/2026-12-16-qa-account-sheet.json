@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "2026-12-16-qa-account-sheet",
+  "tickets": ["H02"],
+  "summary": "List QA businesses with counts and choose a Store account in a bottom sheet.",
+  "noAssistantImpact": "The internal QA directory reads the existing tenant type and aggregate counts. Profile selection uses the existing authorization and opaque reference. No assistant authority changes.",
+  "capabilities": [],
+  "procedures": [],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/qa-selector.md"
+    },
+    {
+      "topic": "api",
+      "status": "local_only",
+      "path": ".brain/api/contracts.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "packages/utils/src/qa-profiles.test.ts",
+      "executed": true,
+      "result": "Passed duplicate business IDs and shared Store order counts, including unavailable metadata."
+    },
+    {
+      "kind": "review",
+      "path": "apps/mobile/src/components/mobile/qa-businesses-screen.tsx",
+      "executed": true,
+      "result": "Samsung Dev displayed business summaries, opened a two-account sheet and signed into the selected owner workspace."
+    }
+  ]
+}

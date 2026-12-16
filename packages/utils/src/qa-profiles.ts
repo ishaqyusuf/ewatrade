@@ -6,7 +6,7 @@ export type QaProfileCounts = {
 }
 
 export type QaProfile = {
-  business: { id: string; name: string; slug?: string }
+  business: { id: string; name: string; slug?: string; type?: string }
   identity: { id: string; email: string; name: string }
   membership: { role: string }
   store: { id: string; name: string }
@@ -107,4 +107,29 @@ export function formatQaCount(value: number | null | undefined) {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0
     ? value.toLocaleString("en-US")
     : "—"
+}
+
+/** Catalog totals are tenant-wide. Each listed Store contributes orders once,
+ * regardless of how many QA accounts have access to it. */
+export function qaBusinessSummary(profiles: readonly QaProfile[]) {
+  const stores = new Map<string, number | null>()
+  for (const profile of profiles) {
+    stores.set(profile.store.id, profile.counts?.orders ?? null)
+  }
+  let orders: number | null = 0
+  for (const value of stores.values()) {
+    if (value === null) {
+      orders = null
+      break
+    }
+    orders += value
+  }
+  const first = profiles[0]
+  const type = first?.business.type
+  return {
+    type: type ? type.charAt(0) + type.slice(1).toLowerCase() : null,
+    orders: first ? orders : null,
+    items: first?.counts?.catalogItems ?? null,
+    services: first?.counts?.services ?? null,
+  }
 }

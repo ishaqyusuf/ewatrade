@@ -17,6 +17,7 @@ export type SmokeConfig = {
   android?: {
     device: string
     appId: string
+    businessName?: string
     profileLabel: string
     catalogItem: string
     offeringLabel: string
@@ -597,6 +598,9 @@ async function androidJourney(
     APP_ID: value.appId,
     APP_SCHEME: target === "local" ? "ewatrade-dev" : "ewatrade-preview",
     QA_DOMAIN: config.qaDomain,
+    BUSINESS_LABEL: escapeRegex(
+      `Accounts for ${value.businessName?.trim() || value.profileLabel.replace(/^Open /, "").split(", ")[0]}`,
+    ),
     PROFILE_LABEL: escapeRegex(value.profileLabel),
     CATALOG_ITEM: escapeRegex(value.catalogItem),
     OFFERING_LABEL: escapeRegex(value.offeringLabel),

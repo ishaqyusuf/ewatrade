@@ -5,8 +5,7 @@ import { Redirect, Stack, useRouter } from "expo-router"
 import { useCallback } from "react"
 import { useReducedMotion } from "react-native-reanimated"
 
-// QA tooling only: the full-screen business list when a QA domain has more
-// than five businesses. Uses the same authorized internal-client gate as its entry.
+// The business directory and its account sheet share the authorized QA gate.
 export default function QaBusinessesModalRoute() {
   const qa = useQaAccelerator()
   const router = useRouter()
