@@ -35,6 +35,7 @@ import {
   useState,
 } from "react"
 import { AppState, LogBox, Platform } from "react-native"
+import { isNonStorePreview } from "./preview-billing"
 
 // Devices without Play Billing (an emulator with no Google account) fail to
 // connect. useIAP reports that through onError, but expo-iap also
@@ -537,6 +538,7 @@ export function StoreSubscriptionProvider({
   const businessId = auth.profile?.businessId
   if (
     !releaseScope.softwarePlanPurchases ||
+    isNonStorePreview() ||
     !storeBillingLinked ||
     !auth.isAuthenticated ||
     !businessId ||

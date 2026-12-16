@@ -49,7 +49,7 @@ describe("subscription plan presentation", () => {
       }),
     ).toMatchObject({
       actionLabel: "Request upgrade",
-      badgeLabel: "Free during launch",
+      badgeLabel: "₦15,000/month",
       canSelect: true,
       current: false,
     })
@@ -63,7 +63,7 @@ describe("subscription plan presentation", () => {
     })
   })
 
-  test("never shows a trial end for the launch Starter plan", () => {
+  test("shows monthly pricing without a trial or renewal date", () => {
     const format = (value: string) => value.slice(0, 10)
     expect(
       getSubscriptionTermLabel(
@@ -71,7 +71,7 @@ describe("subscription plan presentation", () => {
         getPlan("starter"),
         format,
       ),
-    ).toBe("Free during launch")
+    ).toBe("₦5,000/month")
     expect(
       getSubscriptionTermLabel({ status: "active" }, getPlan("free"), format),
     ).toBe("Free forever")

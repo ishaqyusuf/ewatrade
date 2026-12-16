@@ -67,6 +67,7 @@ port("components/mobile/action-button", {
     return null
   },
 })
+port("lib/floating-scroll-fade", { noteFloatingScroll: () => {} })
 port("components/ui/text", { Text: leaf })
 port("components/ui/view", { View: pass })
 mock.module("react-native", () => ({

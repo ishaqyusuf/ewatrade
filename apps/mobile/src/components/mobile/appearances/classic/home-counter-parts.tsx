@@ -72,6 +72,9 @@ export function ClassicCounterHeader(props: DashboardHeroProps) {
           className="relative size-12 items-center justify-center rounded-full"
           haptic
           onPress={props.onAlertsPress}
+          allowOverflow
+          noRipple
+          transition
           testID="home-business-alerts"
         >
           <Icon className="size-[22px] text-foreground" name="Bell" />

@@ -168,6 +168,7 @@ const trpc = {
     paymentAccounts: procedure("accounts"),
     create: procedure("create-order"),
     listPage: procedure("orders-page"),
+    listRows: procedure("orders-rows"),
     list: procedure("orders"),
     customerCount: procedure("customer-count"),
   },

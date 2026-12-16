@@ -86,12 +86,17 @@ mock.module("@/lib/public-legal-url", () => ({
     policies ? `https://example.invalid/${path}` : null,
 }))
 mock.module("expo-router", () => ({ useRouter: () => ({ push: () => {} }) }))
+let previewOnly = false
+mock.module("./preview-billing", () => ({
+  isNonStorePreview: () => previewOnly,
+}))
 mock.module("expo-iap", () => ({
   deepLinkToSubscriptions: async () => {
     manageCalls++
   },
 }))
 mock.module("react-native", () => ({
+  Platform: { OS: "android" },
   ActivityIndicator: () => null,
   Linking: { openURL: async () => {} },
   Alert: { alert: () => {} },
@@ -145,6 +150,7 @@ const render = () => renderToStaticMarkup(createElement(Harness))
 const action = () =>
   presses.find((press) => press.label.startsWith("Upgrade to"))
 beforeEach(() => {
+  previewOnly = false
   billing = initial()
   offline = false
   policies = true
@@ -164,6 +170,16 @@ test("selected package uses mapped localized price and separate guarded checkout
   expect(action()?.disabled).toBe(false)
   await action()?.press()
   expect(purchases).toEqual(["starter"])
+})
+test("ordinary Preview explains disabled billing without offering store actions", () => {
+  previewOnly = true
+  billing = null
+  const html = render()
+  expect(html).toContain(
+    "Google Play billing is unavailable in this Preview APK.",
+  )
+  expect(action()?.disabled).toBe(true)
+  expect(presses.some((p) => /^(Restore|Manage)/.test(p.label))).toBe(false)
 })
 test("plan tabs select without starting a purchase", async () => {
   render()

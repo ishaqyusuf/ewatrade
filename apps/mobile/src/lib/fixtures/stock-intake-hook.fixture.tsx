@@ -83,6 +83,7 @@ const trpc = {
   tenant: { featureAvailability: procedure("availability") },
   inventory: {
     balanceReport: procedure("balances"),
+    recordInternalUse: procedure("use"),
     postBalanceOperation: procedure("post"),
     createStockCount: procedure("count"),
     finalizeStockCount: procedure("finalize"),

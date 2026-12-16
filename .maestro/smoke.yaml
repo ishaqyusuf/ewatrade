@@ -164,7 +164,7 @@ name: QA catalog and sale draft
 - assertNotVisible: Restore purchases
 - assertNotVisible: Manage in Google Play
 - extendedWaitUntil:
-    visible: Connect to refresh billing availability[.]|Renews automatically until cancelled in store settings[.]
+    visible: Google Play billing is unavailable in this Preview APK[.]|Connect to refresh billing availability[.]|Renews automatically until cancelled in store settings[.]
     timeout: 15000
 - runFlow:
     when:
@@ -186,7 +186,15 @@ name: QA catalog and sale draft
       - assertVisible:
           text: Upgrade to (Starter|Growth|Pro)
           enabled: true
-- assertVisible: The store is unavailable[.] Reconnect to load prices or restore purchases[.]|Renews automatically until cancelled in store settings[.]
+- runFlow:
+    when:
+      visible: Google Play billing is unavailable in this Preview APK[.]
+    commands:
+      - assertTrue: ${APP_ID == 'com.ewatrade.preview'}
+      - assertVisible:
+          text: Upgrade to (Starter|Growth|Pro)
+          enabled: false
+- assertVisible: Google Play billing is unavailable in this Preview APK[.]|The store is unavailable[.] Reconnect to load prices or restore purchases[.]|Renews automatically until cancelled in store settings[.]
 - assertNotVisible: Subscription availability could not load.*
 - assertNotVisible: Refresh status
 - tapOn: Close plan and billing

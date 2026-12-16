@@ -23,6 +23,7 @@ import {
   recoveryDecisionAccess,
   recoverySummary,
 } from "../../components/mobile/offline-recovery-review-model"
+import { canReadBusinessInForeground } from "../background-query-policy"
 import {
   registerInput,
   replayInput,
@@ -192,6 +193,7 @@ const trpc = {
   orders: {
     list: procedure("orders"),
     listPage: procedure("ordersPage"),
+    listRows: procedure("ordersRows"),
     reportSummary: procedure("summary"),
     customerCount: procedure("customers"),
     paymentAccounts: procedure("paymentAccounts"),
@@ -310,6 +312,8 @@ const bindings = {
     profile: getSession()?.profile,
     isAuthenticated: Boolean(getSession()),
   }),
+  canReadBusinessInForeground,
+  useAppActive: () => true,
   useTRPC: () => trpc,
   useQueryClient: () => queryClient,
   useOfflineCommandStore,
@@ -454,7 +458,8 @@ test("actual reconciler registers, replays and applies one captured current-part
     expect(useOfflineCommandStore.getState().commands[0]?.localStatus).toBe(
       "applied",
     )
-    expect(invalidated).toHaveLength(15)
+    expect(invalidated).toHaveLength(16)
+    expect(invalidated).toContainEqual({ queryKey: ["ordersRows"] })
     expect(activities).toHaveLength(1)
     expect(activities[0]).toMatchObject({
       name: "mobile_sync_result",
@@ -1047,7 +1052,8 @@ test("recovery decision sends the exact original envelope and never changes the 
     })
     expect(decisions).toEqual([input])
     expect(useOfflineCommandStore.getState().commands).toEqual(before)
-    expect(invalidated).toHaveLength(15)
+    expect(invalidated).toHaveLength(16)
+    expect(invalidated).toContainEqual({ queryKey: ["ordersRows"] })
   } finally {
     await ui.close()
   }

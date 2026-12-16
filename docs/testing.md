@@ -361,9 +361,10 @@ exact total displayed by each platform (native may omit `.00`).
    assertion keeps its own timeout. For smoke-only changes, run the checks
    against the existing Preview runtime before requesting a new deployment.
    Use an owner QA business with an upgrade available. The Android flow checks
-   the current plan and subscription settings. It requires either renewal
-   disclosure with an enabled upgrade or an explicit store disconnection with
-   a disabled upgrade. A loading or failed catalog alone cannot pass. The flow
+   the current plan and subscription settings. It requires renewal disclosure
+   with an enabled upgrade, or an explicit store disconnection with a disabled
+   upgrade. Only `com.ewatrade.preview` may show the non-store APK notice
+   instead, with a disabled upgrade. A loading or failed catalog alone cannot pass. The flow
    never initiates a purchase. Signed Play purchase and restore verification
    remains a separate prerequisite for paid release.
 4. Prepare a separate `smoke-preview.json` in that same directory: use

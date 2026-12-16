@@ -19,6 +19,7 @@ let tamperReads = false
 let writeGate: Promise<void> | null = null
 let nonce = 0
 let dataGeneration = 0
+mock.module("react-native", () => ({ Platform: { OS: "android" } }))
 mock.module("expo-crypto", () => ({ randomUUID: () => `uuid-${++nonce}` }))
 mock.module("expo-secure-store", () => ({
   getItem: (key: string) => secure.get(key) ?? null,
@@ -108,6 +109,7 @@ const buttons = new Map<string, Pressable>()
 const fields: Field[] = []
 const box = ({ children }: { children?: unknown }) =>
   createElement("div", null, children as never)
+standIn("components/mobile/full-screen-form", { FullScreenForm: box })
 standIn("components/ui/view", { View: box })
 standIn("components/ui/text", { Text: box })
 standIn("components/mobile/status-banner", {

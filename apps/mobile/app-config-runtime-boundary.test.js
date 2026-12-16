@@ -2,7 +2,10 @@ import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 
 const updatesScreen = readFileSync(
-  new URL("./src/screens/updates-screen.tsx", import.meta.url),
+  new URL(
+    "./src/components/mobile/updates/updates-screen.tsx",
+    import.meta.url,
+  ),
   "utf8",
 )
 

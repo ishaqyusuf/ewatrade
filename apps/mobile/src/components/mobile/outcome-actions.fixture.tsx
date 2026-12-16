@@ -35,8 +35,25 @@ const pressable = (
   })
   return createElement("button", { type: "button" }, props.children)
 }
+for (const asset of ["lagoon-day", "lagoon-night"]) {
+  standIn(`../assets/images/${asset}.png`, { default: 1 })
+}
+mock.module("expo-image", () => ({ Image: () => null }))
 mock.module("react-native", () => ({
+  Platform: {
+    OS: "android",
+    select: (options: Record<string, unknown>) =>
+      options.android ?? options.default,
+  },
+  useWindowDimensions: () => ({
+    height: 780,
+    width: 360,
+    scale: 1,
+    fontScale: 1,
+  }),
+
   Text: text,
+  ScrollView: box,
   View: box,
   StyleSheet: { create: <T,>(styles: T) => styles, absoluteFill: {} },
   ActivityIndicator: () => null,

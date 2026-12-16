@@ -16,6 +16,7 @@ import { deepLinkToSubscriptions } from "expo-iap"
 import { useRouter } from "expo-router"
 import { useEffect, useRef, useState } from "react"
 import { ActivityIndicator, Linking } from "react-native"
+import { isNonStorePreview } from "./preview-billing"
 import { useStoreSubscription } from "./store-subscription-provider"
 import {
   SubscriptionPlanAction,
@@ -329,49 +330,60 @@ export function useSubscriptionPlanPanel({
     if (canPurchase && product && billing && !effectBusy.current && isCurrent())
       void billing.purchase(product)
   }
+  const previewOnly = owner && isNonStorePreview()
   const action =
-    selected && owner && billing
+    selected && previewOnly && options.length
       ? {
-          label: hasPaidPlan
-            ? `Manage in ${providerConflict ? "original store" : storeName}`
-            : `Upgrade to ${selected.name}`,
-          disabled: hasPaidPlan ? unavailable || busy : !canPurchase,
-          onPress: hasPaidPlan ? () => void manage() : purchase,
-          disclosure: hasPaidPlan ? null : disclosure,
-          note: hasPaidPlan
-            ? null
-            : !owner
-              ? "The owner manages this plan."
-              : unavailable
-                ? "Connect to refresh billing availability."
-                : !disclosure
-                  ? "Price and billing terms unavailable."
-                  : !canPurchase
-                    ? "Review subscription availability and policies in Settings."
-                    : "Renews automatically until cancelled in store settings.",
+          label: `Upgrade to ${selected.name}`,
+          disabled: true,
+          onPress: () => {},
+          disclosure: null,
+          note: "Google Play billing is unavailable in this Preview APK.",
         }
-      : null
-  const status = offline
-    ? "Offline · Showing saved billing information. Reconnect to change your plan."
-    : catalog?.isPending
-      ? "Loading subscription availability…"
-      : catalog?.isError
-        ? "Subscription availability could not load. Refresh before changing billing."
-        : billing && !billing.iap.connected
-          ? "The store is unavailable. Reconnect to load prices or restore purchases."
-          : providerConflict
-            ? "An existing subscription is managed through another provider. Use its original store or website."
-            : !legalPages || failedPolicies.size
-              ? "A required policy is unavailable. Retry it in Subscription settings. Restore remains available."
-              : coverage?.reason === "over_business_limit"
-                ? "This business uses Free limits. Review the businesses using your plan. Records and existing staff are kept."
-                : coverage?.reason === "uncovered" &&
-                    coverage.coveredBusinessCount >= coverage.businessLimit &&
-                    coverage.businessLimit > 0
-                  ? "Your plan is in use on other businesses. Review them in Subscription settings."
-                  : !owner || !billing
-                    ? "The owner manages this plan. Staff do not need separate subscriptions."
-                    : null
+      : selected && owner && billing
+        ? {
+            label: hasPaidPlan
+              ? `Manage in ${providerConflict ? "original store" : storeName}`
+              : `Upgrade to ${selected.name}`,
+            disabled: hasPaidPlan ? unavailable || busy : !canPurchase,
+            onPress: hasPaidPlan ? () => void manage() : purchase,
+            disclosure: hasPaidPlan ? null : disclosure,
+            note: hasPaidPlan
+              ? null
+              : !owner
+                ? "The owner manages this plan."
+                : unavailable
+                  ? "Connect to refresh billing availability."
+                  : !disclosure
+                    ? "Price and billing terms unavailable."
+                    : !canPurchase
+                      ? "Review subscription availability and policies in Settings."
+                      : "Renews automatically until cancelled in store settings.",
+          }
+        : null
+  const status = previewOnly
+    ? "Use the Google Play test build to check prices and restore purchases."
+    : offline
+      ? "Offline · Showing saved billing information. Reconnect to change your plan."
+      : catalog?.isPending
+        ? "Loading subscription availability…"
+        : catalog?.isError
+          ? "Subscription availability could not load. Refresh before changing billing."
+          : billing && !billing.iap.connected
+            ? "The store is unavailable. Reconnect to load prices or restore purchases."
+            : providerConflict
+              ? "An existing subscription is managed through another provider. Use its original store or website."
+              : !legalPages || failedPolicies.size
+                ? "A required policy is unavailable. Retry it in Subscription settings. Restore remains available."
+                : coverage?.reason === "over_business_limit"
+                  ? "This business uses Free limits. Review the businesses using your plan. Records and existing staff are kept."
+                  : coverage?.reason === "uncovered" &&
+                      coverage.coveredBusinessCount >= coverage.businessLimit &&
+                      coverage.businessLimit > 0
+                    ? "Your plan is in use on other businesses. Review them in Subscription settings."
+                    : !owner || !billing
+                      ? "The owner manages this plan. Staff do not need separate subscriptions."
+                      : null
   const row = (label: string, press: () => void, disabled = false) => (
     <Pressable
       accessibilityRole="button"

@@ -37,6 +37,18 @@ const pressable = (
   return createElement("button", { type: "button" }, props.children)
 }
 mock.module("react-native", () => ({
+  Platform: {
+    OS: "android",
+    select: (options: Record<string, unknown>) =>
+      options.android ?? options.default,
+  },
+  useWindowDimensions: () => ({
+    height: 780,
+    width: 360,
+    scale: 1,
+    fontScale: 1,
+  }),
+
   Text: text,
   View: box,
   StyleSheet: { create: <T,>(styles: T) => styles, absoluteFill: {} },

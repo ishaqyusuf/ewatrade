@@ -17,7 +17,7 @@ test("disabled billing scope in an isolated native-module fixture", () => {
   )
   if (result.exitCode !== 0)
     throw new Error(new TextDecoder().decode(result.stderr))
-  expect(new TextDecoder().decode(result.stderr)).toContain("1 pass")
+  expect(new TextDecoder().decode(result.stderr)).toContain("2 pass")
   expect(result.exitCode).toBe(0)
 })
 
@@ -103,5 +103,5 @@ test("owner ledger renders real mapped offers and preserves purchase and recover
   )
   if (result.exitCode !== 0)
     throw new Error(new TextDecoder().decode(result.stderr))
-  expect(new TextDecoder().decode(result.stderr)).toContain("11 pass")
+  expect(new TextDecoder().decode(result.stderr)).toContain("12 pass")
 })

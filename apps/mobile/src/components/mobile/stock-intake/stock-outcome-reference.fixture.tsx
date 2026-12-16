@@ -68,6 +68,9 @@ port("components/ui/modal", {
 })
 port("components/ui/pressable", { Pressable: leaf })
 port("components/ui/skeleton", { Skeleton: leaf, SkeletonGroup: leaf })
+port("components/mobile/appearances/classic/catalog-summary", {
+  RecordSummary: leaf,
+})
 port("components/ui/text", { Text: leaf })
 port("components/ui/view", { View: pass })
 port("hooks/use-auth", {
@@ -97,7 +100,10 @@ mock.module("expo-router", () => ({
   useRouter: () => ({}),
 }))
 mock.module("nativewind", () => ({ VariableContextProvider: pass }))
-mock.module("react-native", () => ({ Text: leaf, View: pass }))
+mock.module("react-native", () => ({
+  Text: leaf,
+  View: pass,
+}))
 mock.module("react-native-css/components/FlatList", () => ({ FlatList: leaf }))
 mock.module("react-native-keyboard-controller", () => ({
   KeyboardAwareScrollView: leaf,

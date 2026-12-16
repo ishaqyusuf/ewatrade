@@ -2,8 +2,9 @@ import { expect, mock, test } from "bun:test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 
+const scope = { softwarePlanPurchases: false }
 mock.module("@root/mobile-release-scope.json", () => ({
-  default: { softwarePlanPurchases: false },
+  default: scope,
 }))
 
 const unexpected = () => {
@@ -30,6 +31,9 @@ mock.module("@/lib/session-store", () => ({
   getSessionGeneration: unexpected,
 }))
 mock.module("expo", () => ({ requireOptionalNativeModule: () => ({}) }))
+mock.module("expo-application", () => ({
+  applicationId: "com.ewatrade.preview",
+}))
 mock.module("expo-iap", () => ({
   useIAP: unexpected,
   finishTransaction: unexpected,
@@ -56,4 +60,17 @@ test("disabled billing scope renders an authenticated owner's app without billin
       createElement(StoreSubscriptionProvider, null, createElement(Child)),
     ),
   ).toBe("<span>Business app remains available</span>")
+})
+
+test("ordinary Android Preview skips store initialization even with billing enabled", () => {
+  scope.softwarePlanPurchases = true
+  try {
+    expect(
+      renderToStaticMarkup(
+        createElement(StoreSubscriptionProvider, null, createElement(Child)),
+      ),
+    ).toContain("Business app remains available")
+  } finally {
+    scope.softwarePlanPurchases = false
+  }
 })

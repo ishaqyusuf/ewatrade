@@ -86,6 +86,7 @@ mock.module("@tanstack/react-query", () => ({
   }),
 }))
 mock.module("expo", () => ({ requireOptionalNativeModule: () => ({}) }))
+mock.module("expo-application", () => ({ applicationId: "com.ewatrade.app" }))
 mock.module("expo-iap", () => ({
   deepLinkToSubscriptions: async () => {},
   useIAP: (callbacks: { onPurchaseSuccess: typeof onSuccess }) => {
