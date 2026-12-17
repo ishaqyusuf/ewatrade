@@ -57,22 +57,7 @@ export const metadata: Metadata = {
     ],
   },
   icons: {
-    icon: [
-      { url: "/favicon.ico?v=precision-rise-1", sizes: "16x16 32x32 48x48" },
-      {
-        url: "/brand/ewatrade-mark-precision-rise-v1.svg?v=2",
-        type: "image/svg+xml",
-        sizes: "any",
-        media: "(prefers-color-scheme: light)",
-      },
-      {
-        url: "/brand/ewatrade-mark-precision-rise-v1-reverse.svg?v=2",
-        type: "image/svg+xml",
-        sizes: "any",
-        media: "(prefers-color-scheme: dark)",
-      },
-    ],
-    apple: "/brand/ewatrade-mark-precision-rise-v1.png",
+    apple: "/lagoon/apple-touch-icon.png",
   },
 }
 

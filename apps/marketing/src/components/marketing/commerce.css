@@ -78,17 +78,13 @@
   flex: 1;
   min-width: 0;
 }
-.lagoon .field input,
-.lagoon .suffix select {
+.lagoon .field input {
   font: inherit;
   font-size: clamp(18px, 1.5vw, 22px);
   background: none;
   color: var(--ink);
   letter-spacing: -0.02em;
   border: 0;
-  padding: 0;
-}
-.lagoon .field input {
   width: 100%;
   min-width: 0;
   padding: 0 16px;
@@ -106,26 +102,9 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 14%, transparent);
 }
 .lagoon .suffix {
-  position: relative;
+  flex: none;
   border-left: 1px solid var(--line);
   padding-left: 9px;
-}
-.lagoon .suffix select {
-  font-weight: 650;
-  cursor: pointer;
-  font-size: 18px;
-  appearance: none;
-  margin-right: 4px;
-  padding: 7px 30px 7px 6px;
-}
-.lagoon .suffix select:focus-visible {
-  outline: 2px solid var(--blue);
-  border-radius: 5px;
-}
-.lagoon .suffix i {
-  position: absolute;
-  pointer-events: none;
-  right: 5px;
 }
 .lagoon .searchBox .cta {
   padding: 0 22px;
@@ -555,9 +534,6 @@
     font-size: 17px;
     padding: 0 11px;
   }
-  .lagoon .suffix select {
-    font-size: 16px;
-  }
   .lagoon .pitch > p {
     max-width: 96%;
   }
@@ -729,14 +705,8 @@
   .lagoon .field input {
     padding-left: 5px;
   }
-  .lagoon .suffix select {
-    padding-right: 23px;
-  }
   .lagoon .field input::placeholder {
     font-size: 14px;
-  }
-  .lagoon .suffix i svg {
-    width: 16px;
   }
   .lagoon .pitchLinks {
     gap: 20px;
@@ -774,9 +744,6 @@
   }
 }
 
-.lagoon.dark .suffix select {
-  color-scheme: dark;
-}
 @media (min-width: 881px) and (max-width: 1090px) {
   .lagoon .searchBox .cta i {
     display: none;

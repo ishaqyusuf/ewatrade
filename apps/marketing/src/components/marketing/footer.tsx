@@ -29,7 +29,7 @@ export function Footer({
           <Icon name="arrow-right" size={21} />
         </a>
         <div className="foot">
-          <Logo home={home} />
+          <Logo home={home} dark />
           <SectionLinks
             home={home}
             domainSearchEnabled={domainSearchEnabled}

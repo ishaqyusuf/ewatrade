@@ -58,7 +58,7 @@ export function Header({
 
   return (
     <header className="wrap" ref={header}>
-      <Logo home={home} />
+      <Logo home={home} dark={dark} />
       <nav id="links" aria-label="Main" className={open ? "opened" : undefined}>
         <SectionLinks home={home} domainSearchEnabled={domainSearchEnabled} />
         <a

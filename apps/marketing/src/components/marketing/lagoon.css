@@ -128,12 +128,6 @@
 .lagoon .logo img {
   width: 163px;
   display: block;
-  filter: brightness(0) saturate(100%) invert(11%) sepia(18%) saturate(2115%)
-    hue-rotate(193deg);
-}
-.lagoon.dark .logo img,
-.lagoon footer .logo img {
-  filter: none;
 }
 .lagoon nav,
 .lagoon .buttons,

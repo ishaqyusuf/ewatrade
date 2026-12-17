@@ -19,6 +19,12 @@ export function LagoonShell({ children }: { children: ReactNode }) {
   const engagedInputs = useRef(new WeakSet<Element>())
   return (
     <Theme.Provider value={{ dark, toggle: toggleTheme }}>
+      <link
+        rel="icon"
+        type="image/svg+xml"
+        sizes="any"
+        href={dark ? "/lagoon/favicon-dark.svg" : "/lagoon/favicon-light.svg"}
+      />
       <div
         className={dark ? "lagoon dark" : "lagoon"}
         onClickCapture={(event) => captureMarketingClick(track, event.target)}

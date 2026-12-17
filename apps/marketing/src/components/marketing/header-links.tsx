@@ -8,14 +8,17 @@ export type NavigationProps = {
   loginHref: string
 }
 
-export function Logo({ home }: Pick<NavigationProps, "home">) {
+export function Logo({
+  home,
+  dark,
+}: Pick<NavigationProps, "home"> & { dark: boolean }) {
   return (
     <a href={home ? "#top" : "/#top"} className="logo">
       <Image
-        src="/lagoon/wordmark.svg"
+        src={dark ? "/lagoon/lockup-dark.svg" : "/lagoon/lockup-light.svg"}
         width={548}
         height={120}
-        alt="EwaTrade"
+        alt="ẸwáTrade"
         unoptimized
       />
     </a>

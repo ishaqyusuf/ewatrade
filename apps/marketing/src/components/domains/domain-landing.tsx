@@ -4,12 +4,13 @@ import { Footer } from "@/components/marketing/footer"
 import { Front } from "@/components/marketing/front"
 import { Header } from "@/components/marketing/header"
 import { Icon } from "@/components/marketing/icon"
+import { useLagoonTheme } from "@/components/marketing/theme"
 import { marketingAttrs } from "@/lib/marketing-interactions"
 import { TRPCReactProvider } from "@/trpc/client"
+import { SelectControl } from "@ewatrade/ui"
 import { DomainResults, DomainSetup } from "./domain-results"
 import {
   DOMAIN_TLDS,
-  type DomainTld,
   browserPreview,
   businessName,
   storeTitle,
@@ -18,6 +19,8 @@ import {
 import { HeroPreview, StorePreview } from "./store-preview"
 import { useDomainSearch } from "./use-domain-search"
 import "./domain-landing.css"
+
+const extensions = DOMAIN_TLDS.map((value) => ({ value, label: `.${value}` }))
 
 export type DomainLandingProps = {
   signupEnabled: boolean
@@ -46,6 +49,7 @@ function Landing({
   dedicated,
   ...props
 }: DomainLandingProps & { dedicated: boolean }) {
+  const { dark } = useLagoonTheme()
   const search = useDomainSearch(props)
   const { state, dispatch, runSearch } = search
   const { signupEnabled, startHref, loginHref } = props
@@ -124,24 +128,16 @@ function Landing({
                       onBlur={() => dispatch({ type: "split_ending" })}
                     />
                     <div className="suffix">
-                      <select
+                      <SelectControl
                         id="ending"
                         aria-label="Domain extension"
+                        options={extensions}
                         value={state.tld}
-                        onChange={(event) =>
-                          dispatch({
-                            type: "tld_selected",
-                            tld: event.target.value as DomainTld,
-                          })
+                        popupClassName={dark ? "dark" : undefined}
+                        onValueChange={(tld) =>
+                          dispatch({ type: "tld_selected", tld })
                         }
-                      >
-                        {DOMAIN_TLDS.map((tld) => (
-                          <option key={tld} value={tld}>
-                            .{tld}
-                          </option>
-                        ))}
-                      </select>
-                      <Icon name="caret-down" size={21} />
+                      />
                     </div>
                   </div>
                   <button
