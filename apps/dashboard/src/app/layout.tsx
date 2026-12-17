@@ -20,15 +20,15 @@ export const metadata: Metadata = {
     "Tenant dashboard for operations, catalog, orders, and logistics management.",
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+      { url: "/favicon.ico?v=precision-rise-1", sizes: "16x16 32x32 48x48" },
       {
-        url: "/brand/ewatrade-mark-precision-rise-v1.svg",
+        url: "/brand/ewatrade-mark-precision-rise-v1.svg?v=2",
         type: "image/svg+xml",
         sizes: "any",
         media: "(prefers-color-scheme: light)",
       },
       {
-        url: "/brand/ewatrade-mark-precision-rise-v1-reverse.svg",
+        url: "/brand/ewatrade-mark-precision-rise-v1-reverse.svg?v=2",
         type: "image/svg+xml",
         sizes: "any",
         media: "(prefers-color-scheme: dark)",
