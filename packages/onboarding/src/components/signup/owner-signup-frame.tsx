@@ -95,7 +95,7 @@ export function OwnerSignupFrame({
             <a href={getMarketingUrl()} aria-label="EwaTrade home">
               <img
                 className="owner-ref-logo"
-                src={`/brand/ewatrade-logo-precision-rise-v1-${theme === "dark" ? "reverse" : "mono"}.svg`}
+                src={`/brand/lagoon-lockup-${theme}.svg`}
                 alt="ẸwáTrade"
               />
             </a>
@@ -150,7 +150,7 @@ export function OwnerSignupFrame({
         >
           <img
             className="owner-ref-gp-mark"
-            src="/brand/ewatrade-mark-precision-rise-v1-reverse.svg"
+            src="/brand/lagoon-favicon-dark.svg"
             alt=""
           />
           {wide ? (

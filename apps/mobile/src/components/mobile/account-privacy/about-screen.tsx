@@ -13,7 +13,7 @@ import { QuietGroup, QuietHeader, QuietRow } from "./quiet-settings"
 import { useOpenPolicy } from "./use-open-policy"
 
 const SUPPORT_EMAIL = "support@ewatrade.com"
-const APP_ICON = require("../../../../assets/icons/precision-rise-ios-light.png")
+const APP_ICON = require("../../../../assets/icons/lagoon-ios-light.png")
 
 /** The public site origin, derived from the same configured legal origin. */
 function siteUrl() {

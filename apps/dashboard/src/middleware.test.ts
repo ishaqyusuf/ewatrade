@@ -69,6 +69,11 @@ test("a present session reaches full server-side validation", () => {
 
 test("the versioned login logo and favicon can load without a session", () => {
   for (const path of [
+    "/brand/lagoon-lockup-light.svg",
+    "/brand/lagoon-lockup-dark.svg",
+    "/brand/lagoon-favicon-light.svg",
+    "/brand/lagoon-favicon-dark.svg",
+    "/brand/lagoon-apple-touch-icon.png",
     "/brand/ewatrade-logo-precision-rise-v1.svg",
     "/brand/ewatrade-logo-precision-rise-v1-reverse.svg",
     "/brand/ewatrade-mark-precision-rise-v1.png",
@@ -81,6 +86,7 @@ test("the versioned login logo and favicon can load without a session", () => {
 test("the public logo exception grants no access to other brand paths or writes", () => {
   for (const path of [
     "/brand/customer-receipt.png",
+    "/brand/lagoon-lockup-light.svg/private",
     "/brand/ewatrade-logo-precision-rise-v1.svg/private",
     "/brand/ewatrade-logo-precision-rise-v2.svg",
   ]) {

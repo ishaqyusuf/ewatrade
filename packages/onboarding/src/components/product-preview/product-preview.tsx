@@ -99,12 +99,12 @@ export function ProductPreview({
             <div className="ew-dash-side">
               <img
                 className="ew-logo-light"
-                src="/brand/ewatrade-logo-precision-rise-v1.svg"
+                src="/brand/lagoon-lockup-light.svg"
                 alt=""
               />
               <img
                 className="ew-logo-dark"
-                src="/brand/ewatrade-logo-precision-rise-v1-reverse.svg"
+                src="/brand/lagoon-lockup-dark.svg"
                 alt=""
               />
               {NAV.map(([key, label]) => (

@@ -616,7 +616,6 @@
  .signup-shell {--background:#0c1017;--foreground:#edf1f7;--primary:#9dbbff;--primary-foreground:#0b1530;--muted:#1e2532;--muted-foreground:#9aa6b8;--border:#2a3342;--ring:#9dbbff;color-scheme:dark;}
 
  .signup-age-choice:has(:checked) {background:#1f2b45;border-color:#9dbbff;color:#edf1f7;}
- .signup-header img {filter:brightness(0) invert(1);}
  .signup-select-menu {--foreground:#edf1f7;--popover:#1c2330;--popover-foreground:#edf1f7;--muted-foreground:#9aa6b8;--accent:#2a3342;--accent-foreground:#edf1f7;background:#1c2330;color:#edf1f7;border-color:#2a3342;color-scheme:dark;}
 }
 
@@ -898,5 +897,3 @@
   border-color: var(--border);
 }
 .signup-header a:last-child,.signup-footer,.signup-progress ol,.signup-progress li {font-size:14px;}
-.dark .signup-shell .signup-header img {filter:brightness(0) invert(1);}
-.light .signup-shell .signup-header img {filter:none;}

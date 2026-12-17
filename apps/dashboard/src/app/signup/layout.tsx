@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/brand-logo"
 import { QaWebAccelerator } from "@ewatrade/onboarding/components/qa/qa-web-accelerator"
 import { getMarketingUrl } from "@ewatrade/onboarding/lib/signup-navigation"
 import { isQaAcceleratorClientMode } from "@ewatrade/utils/qa-accelerator"
@@ -24,12 +25,7 @@ export default async function SignupLayout({
     <div className="signup-shell">
       <header className="signup-header">
         <a href={marketingUrl} aria-label="EwaTrade home">
-          <img
-            src="/brand/ewatrade-logo-precision-rise-v1.svg"
-            alt="ẸwáTrade"
-            width={145}
-            height={32}
-          />
+          <BrandLogo width={145} />
         </a>
         <a href={marketingUrl}>Come. Trade. Together.</a>
       </header>

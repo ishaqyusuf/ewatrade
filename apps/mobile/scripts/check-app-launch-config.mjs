@@ -28,7 +28,7 @@ const REQUIRED_MARKERS = [
   "imageWidth: 170",
   'resizeMode: "contain"',
   'userInterfaceStyle: "automatic"',
-  'iconBackgroundColor: "#FFF8E9"',
+  'iconBackgroundColor: "#F4F7FF"',
   'iconBackgroundColor: "#1769B0"',
   'iconBackgroundColor: "#25123B"',
 ]
@@ -43,14 +43,13 @@ const REQUIRED_PNGS = ICON_PREFIXES.flatMap((prefix) =>
     { alpha: true, kind: "splash-logo", size: 640 },
   ].map(({ kind, size, alpha }) => ({
     alpha,
-    file: `${prefix}precision-rise-${kind}.png`,
+    file: `${prefix}lagoon-${kind}.png`,
     height: size,
     width: size,
   })),
 )
 const DISTINCT_ICON_GROUPS = ["loading-icon", "ios-light", "ios-dark"].map(
-  (kind) =>
-    ICON_PREFIXES.map((prefix) => `${prefix}precision-rise-${kind}.png`),
+  (kind) => ICON_PREFIXES.map((prefix) => `${prefix}lagoon-${kind}.png`),
 )
 
 function readPngMetadata(filePath) {

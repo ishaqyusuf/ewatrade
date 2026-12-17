@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/components/brand-logo"
 import Link from "next/link"
 import type { ReactNode } from "react"
 
@@ -65,20 +66,7 @@ export function PublicBrand({
       aria-label={label}
       className="inline-flex rounded-[var(--ui-radius-item)]"
     >
-      <img
-        src="/brand/ewatrade-logo-precision-rise-v1-mono.svg"
-        alt="ẸwáTrade"
-        width={128}
-        height={28}
-        className="block h-7 w-auto dark:hidden"
-      />
-      <img
-        src="/brand/ewatrade-logo-precision-rise-v1-reverse.svg"
-        alt="ẸwáTrade"
-        width={128}
-        height={28}
-        className="hidden h-7 w-auto dark:block"
-      />
+      <BrandLogo width={128} />
     </Link>
   )
 }

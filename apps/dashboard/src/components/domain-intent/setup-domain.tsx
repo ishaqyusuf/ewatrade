@@ -1,5 +1,6 @@
 "use client"
 
+import { BrandLogo } from "@/components/brand-logo"
 import { useTRPC } from "@/trpc/client"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
@@ -17,12 +18,7 @@ export function SetupDomain(props: {
     <div className="dx-standalone">
       <header className="dx dx-brand">
         <a href="/" aria-label="EwaTrade dashboard">
-          <img
-            src="/brand/ewatrade-logo-precision-rise-v1.svg"
-            alt="ẸwáTrade"
-            width={132}
-            height={29}
-          />
+          <BrandLogo width={132} />
         </a>
       </header>
       <SetupDomainContent {...props} />

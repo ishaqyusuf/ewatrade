@@ -89,7 +89,7 @@ function Presentation({ children }: { children: ReactNode }) {
         >
           <img
             className="signup-preview-mark"
-            src="/brand/ewatrade-mark-precision-rise-v1-reverse.svg"
+            src="/brand/lagoon-favicon-dark.svg"
             alt=""
           />
           <PlatformSwitch />

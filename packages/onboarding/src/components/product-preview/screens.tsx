@@ -175,7 +175,7 @@ export const typeIcon: Record<string, ReactNode> = {
 /* -------------------------------------------------------------- */
 /* App screens (faithful to the Green Till mobile workshop)         */
 /* -------------------------------------------------------------- */
-const markSrc = () => asset("brand/ewatrade-mark-precision-rise-v1-reverse.svg")
+const markSrc = () => asset("brand/lagoon-favicon-dark.svg")
 const orderRow = (o: SampleOrder, isNew?: boolean) => (
   <>
     {"\n    "}

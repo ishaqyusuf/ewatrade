@@ -1,5 +1,6 @@
 "use client"
 
+import { BrandLogo } from "@/components/brand-logo"
 import {
   type DashboardNavItem,
   getDashboardRoleLabel,
@@ -56,16 +57,13 @@ export function DashboardSidebar({ navItems, ctx, user }: Props) {
       onMouseLeave={sidebar.pointerLeave}
     >
       <div className="flex h-[var(--header-height)] shrink-0 items-center justify-between px-3">
-        <span
-          role="img"
-          aria-label="ẸwáTrade"
-          className={cn(
-            "block h-8 bg-foreground [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]",
-            sidebar.isOpen
-              ? "ml-3 w-36 [mask-image:url('/brand/ewatrade-logo-precision-rise-v1-mono.svg')]"
-              : "w-full [mask-image:url('/brand/ewatrade-mark-precision-rise-v1-mono.svg')]",
-          )}
-        />
+        <span className={sidebar.isOpen ? "ml-3 w-36" : "w-full"}>
+          <BrandLogo
+            width={sidebar.isOpen ? 144 : 32}
+            compact={!sidebar.isOpen}
+            className="h-8 w-full object-contain"
+          />
+        </span>
         {sidebar.isOpen && sidebar.canPin ? (
           <button
             type="button"

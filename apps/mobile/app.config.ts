@@ -115,12 +115,12 @@ const variantConfig = isDevelopmentBuild
       splashBackgroundColor: "#1769B0",
       splashDarkBackgroundColor: "#082B3B",
       icons: {
-        app: "./assets/icons/dev-precision-rise-loading-icon.png",
-        adaptive: "./assets/icons/dev-precision-rise-adaptive-icon.png",
-        iosDark: "./assets/icons/dev-precision-rise-ios-dark.png",
-        iosLight: "./assets/icons/dev-precision-rise-ios-light.png",
-        splashDark: "./assets/icons/dev-precision-rise-splash-logo-dark.png",
-        splashLight: "./assets/icons/dev-precision-rise-splash-logo.png",
+        app: "./assets/icons/dev-lagoon-loading-icon.png",
+        adaptive: "./assets/icons/dev-lagoon-adaptive-icon.png",
+        iosDark: "./assets/icons/dev-lagoon-ios-dark.png",
+        iosLight: "./assets/icons/dev-lagoon-ios-light.png",
+        splashDark: "./assets/icons/dev-lagoon-splash-logo-dark.png",
+        splashLight: "./assets/icons/dev-lagoon-splash-logo.png",
       },
     }
   : isPreviewBuild
@@ -133,13 +133,12 @@ const variantConfig = isDevelopmentBuild
         splashBackgroundColor: "#25123B",
         splashDarkBackgroundColor: "#170B25",
         icons: {
-          app: "./assets/icons/preview-precision-rise-loading-icon.png",
-          adaptive: "./assets/icons/preview-precision-rise-adaptive-icon.png",
-          iosDark: "./assets/icons/preview-precision-rise-ios-dark.png",
-          iosLight: "./assets/icons/preview-precision-rise-ios-light.png",
-          splashDark:
-            "./assets/icons/preview-precision-rise-splash-logo-dark.png",
-          splashLight: "./assets/icons/preview-precision-rise-splash-logo.png",
+          app: "./assets/icons/preview-lagoon-loading-icon.png",
+          adaptive: "./assets/icons/preview-lagoon-adaptive-icon.png",
+          iosDark: "./assets/icons/preview-lagoon-ios-dark.png",
+          iosLight: "./assets/icons/preview-lagoon-ios-light.png",
+          splashDark: "./assets/icons/preview-lagoon-splash-logo-dark.png",
+          splashLight: "./assets/icons/preview-lagoon-splash-logo.png",
         },
       }
     : {
@@ -151,12 +150,12 @@ const variantConfig = isDevelopmentBuild
         splashBackgroundColor: "#F4F7FF",
         splashDarkBackgroundColor: "#1C2E68",
         icons: {
-          app: "./assets/icons/precision-rise-loading-icon.png",
-          adaptive: "./assets/icons/precision-rise-adaptive-icon.png",
-          iosDark: "./assets/icons/precision-rise-ios-dark.png",
-          iosLight: "./assets/icons/precision-rise-ios-light.png",
-          splashDark: "./assets/icons/precision-rise-splash-logo-dark.png",
-          splashLight: "./assets/icons/precision-rise-splash-logo.png",
+          app: "./assets/icons/lagoon-loading-icon.png",
+          adaptive: "./assets/icons/lagoon-adaptive-icon.png",
+          iosDark: "./assets/icons/lagoon-ios-dark.png",
+          iosLight: "./assets/icons/lagoon-ios-light.png",
+          splashDark: "./assets/icons/lagoon-splash-logo-dark.png",
+          splashLight: "./assets/icons/lagoon-splash-logo.png",
         },
       }
 
@@ -308,7 +307,7 @@ const config: ExpoConfig = {
   },
   web: {
     output: "static",
-    favicon: "./assets/images/precision-rise-favicon.png",
+    favicon: "./assets/images/lagoon-favicon.png",
   },
   plugins: [
     "expo-iap",
