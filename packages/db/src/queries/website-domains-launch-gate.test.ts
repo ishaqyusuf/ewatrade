@@ -40,3 +40,20 @@ describe("Website & domain launch gate", () => {
     expect(isWebsiteDomainsLaunchApproved({ NODE_ENV: "test" })).toBe(true)
   })
 })
+
+test("the hosted API requires explicit domain approval with either production profile", () => {
+  for (const DEV_PROFILE of ["prod", "production"]) {
+    const env = { ...production, DEV_PROFILE }
+    expect(isWebsiteDomainsLaunchApproved(env)).toBe(false)
+    const approved = { ...env, WEBSITE_DOMAINS_LAUNCH_APPROVED: "true" }
+    expect(isWebsiteDomainsLaunchApproved(approved)).toBe(true)
+    for (const override of [
+      { APP_ENV: "preview" },
+      { DEV_PROFILE: "" },
+      { NODE_ENV: "test" },
+    ])
+      expect(isWebsiteDomainsLaunchApproved({ ...approved, ...override })).toBe(
+        false,
+      )
+  }
+})

@@ -17,7 +17,7 @@ export function isPlayRefundReviewSubmissionEnabled(env: NodeJS.ProcessEnv) {
   return (
     env.STORE_BILLING_ENVIRONMENT === "production" &&
     env.APP_ENV === "production" &&
-    env.DEV_PROFILE === "prod" &&
+    (env.DEV_PROFILE === "prod" || env.DEV_PROFILE === "production") &&
     env.PLAY_REFUND_REVIEW_PRODUCTION_SUBMISSION_ENABLED === "true"
   )
 }

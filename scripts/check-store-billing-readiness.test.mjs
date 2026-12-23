@@ -334,3 +334,19 @@ test("production checkout needs active refund-review intake, alert and acknowled
   assert(failures.some((failure) => failure.includes("ALERT_EMAILS")))
   assert(failures.some((failure) => failure.includes("live Resend")))
 })
+
+test("hosted billing preflight accepts either production spelling only in production", () => {
+  const hosted = { ...ready, DEV_PROFILE: "production" }
+  assert.deepEqual(storeBillingReadinessFailures(hosted, fixtureFileExists), [])
+  for (const override of [
+    { APP_ENV: "preview" },
+    { DEV_PROFILE: "preview" },
+    { DEV_PROFILE: "" },
+  ])
+    assert.ok(
+      storeBillingReadinessFailures(
+        { ...hosted, ...override },
+        fixtureFileExists,
+      ).length,
+    )
+})

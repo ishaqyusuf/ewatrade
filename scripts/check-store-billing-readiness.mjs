@@ -94,7 +94,10 @@ export function storeBillingReadinessFailures(
   const failures = []
   if (store !== undefined && store !== "app_store" && store !== "play_store")
     return ["Unknown billing store."]
-  if (config.APP_ENV !== "production" || config.DEV_PROFILE !== "prod")
+  if (
+    config.APP_ENV !== "production" ||
+    !["prod", "production"].includes(config.DEV_PROFILE)
+  )
     failures.push("Run with the production environment profile.")
   if (config.STORE_BILLING_ENABLED !== "true")
     failures.push("STORE_BILLING_ENABLED is not enabled.")
@@ -224,7 +227,10 @@ export function storeReleaseBillingReadinessFailures(
   const failures = []
   if (store !== undefined && store !== "app_store" && store !== "play_store")
     failures.push("Unknown billing store.")
-  if (config.APP_ENV !== "production" || config.DEV_PROFILE !== "prod")
+  if (
+    config.APP_ENV !== "production" ||
+    !["prod", "production"].includes(config.DEV_PROFILE)
+  )
     failures.push("Run with the production environment profile.")
   for (const flag of [
     "STORE_BILLING_ENABLED",

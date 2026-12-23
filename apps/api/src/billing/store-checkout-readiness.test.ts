@@ -439,3 +439,27 @@ test("review-only Apple checkout uses authenticated allowlisted owner without op
     ).toBe(false)
   }
 })
+
+test("Play recognizes both production profiles without skipping refund controls", () => {
+  for (const DEV_PROFILE of ["prod", "production"]) {
+    const env = { ...productionConfig, DEV_PROFILE }
+    const ready = (config: NodeJS.ProcessEnv) =>
+      isNewStoreCheckoutConfigured(
+        products,
+        config,
+        hasFixtureFile,
+        "play_store",
+      )
+    expect(ready(env)).toBe(true)
+    for (const override of [
+      { APP_ENV: "preview" },
+      { DEV_PROFILE: "preview" },
+      { PLAY_REFUND_REVIEW_PRODUCTION_SUBMISSION_ENABLED: "false" },
+      { PLAY_REFUND_REVIEW_SUBMISSION_ENABLED: "false" },
+      { STORE_BILLING_PRODUCTION_CHECKOUT_ENABLED: "false" },
+      { PLAY_REFUND_REVIEW_RESPONSE_POLICY_VERSION: "" },
+    ]) {
+      expect(ready({ ...env, ...override })).toBe(false)
+    }
+  }
+})

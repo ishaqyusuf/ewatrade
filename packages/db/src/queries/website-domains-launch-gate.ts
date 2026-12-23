@@ -19,7 +19,7 @@ export function isWebsiteDomainsLaunchApproved(
   if (production)
     return (
       env.APP_ENV === "production" &&
-      env.DEV_PROFILE === "prod" &&
+      (env.DEV_PROFILE === "prod" || env.DEV_PROFILE === "production") &&
       env.NODE_ENV === "production" &&
       env.WEBSITE_DOMAINS_LAUNCH_APPROVED === "true"
     )
