@@ -45,12 +45,19 @@ type Session = {
 const journal = {
   block: null as null | "app_store" | "play_store" | "subscription",
   session: null as Session | null,
+  bindings: [] as Array<Record<string, unknown>>,
   charges: new Map<string, Record<string, unknown>>(),
   applyCalls: [] as Array<Record<string, unknown>>,
 }
 
 mock.module("@ewatrade/db/owner-billing", () => ({
   ...ownerBilling,
+  bindOwnerWebSubscription: async (
+    _db: unknown,
+    binding: Record<string, unknown>,
+  ) => {
+    journal.bindings.push(binding)
+  },
   getOrCreateOwnerBillingAccount: async () => ({ id: accountId }),
   findOwnerBillingAccount: async () => ({ id: accountId }),
   prepareOwnerWebCheckout: async (
@@ -157,6 +164,21 @@ let domain: "test" | "live" = "test"
 const realFetch = globalThis.fetch
 
 function paystackResponse(path: string, body: Record<string, unknown> | null) {
+  if (path === "/subscription/SUB_legacy")
+    return {
+      subscription_code: "SUB_legacy",
+      customer: { customer_code: "CUS_owner" },
+      authorization: { authorization_code: "AUTH_owner" },
+      status: "active",
+      amount: 3_000_000,
+      plan: {
+        plan_code: "PLN_legacy",
+        amount: 3_000_000,
+        currency: "NGN",
+        interval: "monthly",
+        domain,
+      },
+    }
   if (path === `/plan/${product.productId}`)
     return {
       plan_code: product.productId,
@@ -195,6 +217,7 @@ beforeEach(() => {
   journal.block = null
   journal.session = null
   journal.charges.clear()
+  journal.bindings = []
   journal.applyCalls = []
   paystackCalls = []
   initializeStatus = 200
@@ -232,6 +255,37 @@ function businessDb(dataClassification: "QA" | "LIVE" = "LIVE") {
     },
   } as unknown as PrismaClient
 }
+test("late Pro subscription creation binds the original verified code after repricing", async () => {
+  domain = "test"
+  const legacy = {
+    ...product,
+    planId: "pro",
+    productId: "PLN_legacy",
+    amountMinor: 3_000_000,
+    referenceNgnMinor: 3_000_000,
+  }
+  const current = {
+    ...legacy,
+    productId: "PLN_current",
+    amountMinor: 3_500_000,
+    referenceNgnMinor: 3_500_000,
+  }
+  const event = {
+    event: "subscription.create",
+    data: { subscription_code: "SUB_legacy" },
+  }
+  await processPaystackSubscriptionEvent(businessDb(), event, {
+    ...sandboxEnv,
+    WEB_BILLING_PRODUCTS: JSON.stringify([product, current, legacy]),
+  })
+  expect(journal.bindings).toHaveLength(1)
+  expect(journal.bindings[0]).toMatchObject({
+    productId: legacy.productId,
+    subscriptionCode: "SUB_legacy",
+    customerCode: "CUS_owner",
+  })
+})
+
 const owner = {
   actorUserId: "owner",
   tenantId: "business",

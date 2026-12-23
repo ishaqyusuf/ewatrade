@@ -2,6 +2,7 @@ import type {
   PublicAssistantInput,
   PublicAssistantReply,
 } from "@ewatrade/assistant/public/contracts"
+import { monthlyPlanSummary } from "@ewatrade/utils/subscription-pricing"
 
 /** Anonymous visitors have no server-derived adult declaration. Keep registration
  * guidance provider-free; live AI belongs to the authenticated adult workspace. */
@@ -21,10 +22,19 @@ export async function answerPublicAssistant(
         "Use the registration controls to enter your details, review the terms and verify your email. Eligible accounts can use business tools from age 13; live AI requires an account declared 18 or older.",
       startRegistration: true,
     }
-  if (/\b(?:pric(?:e|es|ing)|plans?|cost|subscriptions?)\b/i.test(question))
+  if (
+    /\b(?:commissions?|platform fees?|transaction fees?|monthly visits?|visit limits?)\b/i.test(
+      question,
+    )
+  )
     return {
       reply:
-        "Monthly owner plans are Starter ₦5,000, Growth ₦15,000 and Pro ₦30,000 in Nigeria. Staff do not need separate owner subscriptions. Local prices may vary by currency and app store.",
+        "Ordinary storefront visits are included. EwaTrade takes no commission on direct sales, including storefront orders, dashboard sales and manually confirmed transfers. Payment providers may charge separately.",
+      startRegistration: false,
+    }
+  if (/\b(?:pric(?:e|es|ing)|plans?|cost|subscriptions?)\b/i.test(question))
+    return {
+      reply: `Monthly owner plans are ${monthlyPlanSummary} in Nigeria. Staff do not need separate owner subscriptions. Local prices may vary by currency and app store.`,
       startRegistration: false,
     }
   if (

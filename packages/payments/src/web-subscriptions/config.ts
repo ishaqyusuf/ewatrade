@@ -20,7 +20,8 @@ const webBillingProductSchema = z
   .strict()
 export type WebBillingProduct = z.infer<typeof webBillingProductSchema>
 
-export function webBillingProducts(env: BillingEnvironment = process.env) {
+// Keep retired plan codes available for late Paystack subscription callbacks.
+function configuredProducts(env: BillingEnvironment) {
   let raw: unknown
   try {
     raw = JSON.parse(env.WEB_BILLING_PRODUCTS ?? "")
@@ -41,10 +42,14 @@ export function webBillingProducts(env: BillingEnvironment = process.env) {
     ids.add(identity)
     for (const country of product.countries) {
       const reference = webMonthlyPriceReference(product.planId, country)
-      const key = `${country}:${product.planId}`
+      const legacyPro =
+        product.planId === "pro" &&
+        product.referenceNgnMinor ===
+          (reference?.region === "africa" ? 3_000_000 : 3_600_000)
+      const key = `${country}:${product.planId}:${product.referenceNgnMinor}`
       if (
         !reference ||
-        product.referenceNgnMinor !== reference.amountMinor ||
+        (!legacyPro && product.referenceNgnMinor !== reference.amountMinor) ||
         countryPlans.has(key)
       )
         return []
@@ -64,6 +69,24 @@ export function webBillingProducts(env: BillingEnvironment = process.env) {
       return []
   }
   return parsed.data
+}
+
+/** Only current prices may be listed or sent to checkout. */
+export function webBillingProducts(env: BillingEnvironment = process.env) {
+  return configuredProducts(env).filter(
+    (product) =>
+      webMonthlyPriceReference(product.planId, product.countries[0] ?? null)
+        ?.amountMinor === product.referenceNgnMinor,
+  )
+}
+
+export function webBillingProductForReceipt(
+  planCode: unknown,
+  env: BillingEnvironment,
+) {
+  return configuredProducts(env).find(
+    (product) => product.productId === planCode,
+  )
 }
 
 export function webBillingEnvironment(

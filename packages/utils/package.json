@@ -4,6 +4,7 @@
   "private": true,
   "main": "src/index.ts",
   "exports": {
+    "./subscription-pricing": "./src/subscription-pricing.ts",
     "./business-day": "./src/business-day.ts",
     "./catalog-image-editor": "./src/catalog-image-editor.ts",
     "./catalog-ai-images": "./src/catalog-ai-images.ts",

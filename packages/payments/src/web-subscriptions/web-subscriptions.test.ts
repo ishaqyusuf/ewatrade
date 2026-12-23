@@ -9,6 +9,7 @@ import {
   webBillingCountry,
   webBillingOwnerCountry,
   webBillingProduct,
+  webBillingProductForReceipt,
   webBillingProducts,
 } from "./config"
 import { webMonthlyPriceReference } from "./pricing"
@@ -56,7 +57,7 @@ test("reuses the approved monthly Africa baseline and 20% reference elsewhere", 
   for (const [plan, base] of [
     ["starter", 500_000],
     ["growth", 1_500_000],
-    ["pro", 3_000_000],
+    ["pro", 3_500_000],
   ] as const) {
     for (const country of ["NG", "KE", "GH", "ZA"])
       expect(webMonthlyPriceReference(plan, country)?.amountMinor).toBe(base)
@@ -67,6 +68,63 @@ test("reuses the approved monthly Africa baseline and 20% reference elsewhere", 
   }
   for (const country of [null, "", "ZZ", "ng"])
     expect(webMonthlyPriceReference("starter", country)).toBeNull()
+})
+
+test("retired Pro codes reconcile without disabling other plans or authorizing checkout", async () => {
+  const fake = transport([])
+  const client = new WebSubscriptionClient(
+    "paystack",
+    "sandbox",
+    "sk_test_fixture",
+    fake.fetcher,
+  )
+  for (const [starter, oldAmount, newAmount] of [
+    [paystack, 3_000_000, 3_500_000],
+    [international, 3_600_000, 4_200_000],
+  ] as const) {
+    const old: WebBillingProduct = {
+      ...starter,
+      planId: "pro",
+      productId: "PLN_old",
+      amountMinor: oldAmount,
+      referenceNgnMinor: oldAmount,
+    }
+    const current = {
+      ...old,
+      productId: "PLN_new",
+      amountMinor: newAmount,
+      referenceNgnMinor: newAmount,
+    }
+    const country = starter.countries[0] ?? null
+    const before = { WEB_BILLING_PRODUCTS: JSON.stringify([starter, old]) }
+    expect(webBillingProducts(before)).toEqual([starter])
+    expect(webBillingProduct("pro", country, before)).toBeNull()
+    const mixed = {
+      WEB_BILLING_PRODUCTS: JSON.stringify([old, starter, current]),
+    }
+    expect(webBillingProduct("pro", country, mixed)).toEqual(current)
+    expect(webBillingProductForReceipt(old.productId, mixed)).toEqual(old)
+    expect(webBillingProductForReceipt(current.productId, mixed)).toEqual(
+      current,
+    )
+    expect(webBillingProductForReceipt("PLN_unknown", mixed)).toBeUndefined()
+    await expect(
+      client.createCheckout({ ...args, product: old }),
+    ).rejects.toThrow("pricing policy")
+    for (const invalid of [
+      { ...old, productId: current.productId },
+      { ...old, productId: "PLN_duplicate" },
+      { ...current, productId: "PLN_duplicate" },
+      { ...old, productId: "PLN_other", amountMinor: 1, referenceNgnMinor: 1 },
+    ]) {
+      const bad = {
+        WEB_BILLING_PRODUCTS: JSON.stringify([starter, old, current, invalid]),
+      }
+      expect(webBillingProducts(bad)).toEqual([])
+      expect(webBillingProductForReceipt(old.productId, bad)).toBeUndefined()
+    }
+  }
+  expect(fake.calls).toHaveLength(0)
 })
 
 test("Paystack serves explicitly mapped Nigeria and international territories", () => {

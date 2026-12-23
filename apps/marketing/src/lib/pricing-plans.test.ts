@@ -108,7 +108,7 @@ test("pricing copy uses the approved monthly baseline from the shared catalogue"
     "Free forever",
     "₦5,000/month",
     "₦15,000/month",
-    "₦30,000/month",
+    "₦35,000/month",
   ])
   expect(plans.find((plan) => plan.id === "free")?.notIncluded).toContain(
     "Invoices",

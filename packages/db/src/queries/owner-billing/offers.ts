@@ -1,3 +1,4 @@
+import { MONTHLY_PRICE_MINOR } from "@ewatrade/utils/subscription-pricing"
 import type { RetailOpsPlanId } from "../retail-ops-subscription-plans"
 
 /** Approved paid-launch offer. Not the active legacy catalog or a cutover flag. */
@@ -10,21 +11,21 @@ export const OWNER_BILLING_OFFERS = {
     staff: 0,
   },
   starter: {
-    monthlyPriceMinor: 500_000,
+    monthlyPriceMinor: MONTHLY_PRICE_MINOR.starter,
     businesses: 1,
     products: 100,
     ordersPerMonth: null,
     staff: 2,
   },
   growth: {
-    monthlyPriceMinor: 1_500_000,
+    monthlyPriceMinor: MONTHLY_PRICE_MINOR.growth,
     businesses: 3,
     products: 1_000,
     ordersPerMonth: null,
     staff: 10,
   },
   pro: {
-    monthlyPriceMinor: 3_000_000,
+    monthlyPriceMinor: MONTHLY_PRICE_MINOR.pro,
     businesses: 10,
     products: null,
     ordersPerMonth: null,

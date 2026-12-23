@@ -12,7 +12,7 @@ not enable billing, deploy a service or configure Play products.
 
 Shared and mobile catalogs agree. Pro products use JSON/TypeScript `null` for
 unlimited; no arbitrary large number or legacy cap is substituted. Monthly
-NGN 5,000/15,000/30,000 labels are the approved reference baseline; native checkout
+[NGN 5,000/15,000/35,000 labels](2026-12-23-pricing-and-scale.md) are the new reference baseline. Native checkout
 still displays actual store-returned territory prices and renewal terms.
 
 ## Versioned signup and grant preservation

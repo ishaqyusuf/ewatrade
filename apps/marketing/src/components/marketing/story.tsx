@@ -79,8 +79,9 @@ function Pricing({ startHref, signupEnabled }: StoryProps) {
           <em>first ten items.</em>
         </h2>
         <p>
-          Try your first {free.orders} orders a month for free. Choose a larger
-          plan as your catalog or team grows.
+          Get {free.orders} orders a month free. All plans include unlimited
+          ordinary storefront visits. EwaTrade takes no commission on direct
+          sales or bank transfers.
         </p>
       </div>
       <div id="offers">

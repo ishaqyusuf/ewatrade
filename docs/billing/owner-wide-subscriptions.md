@@ -38,7 +38,7 @@ basis of local checks.
 
 ## Commercial contract
 
-Prices are NGN per month: Starter 5,000, Growth 15,000 and Pro 30,000. Store offers
+[Monthly NGN references](2026-12-23-pricing-and-scale.md) are Starter 5,000, Growth 15,000 and Pro 35,000. Store offers
 must still use the actual localized price/renewal/offer token returned by Play.
 `OWNER_BILLING_OFFERS` stages these approved quantities independently of the legacy
 catalog; it is not a new default or activation switch.

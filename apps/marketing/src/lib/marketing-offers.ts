@@ -1,4 +1,5 @@
 import { getDashboardRouteUrl } from "@ewatrade/onboarding/lib/signup-navigation"
+import { MONTHLY_PRICE_MINOR } from "@ewatrade/utils/subscription-pricing"
 import { getCreateStoreCta } from "./create-store-url"
 
 // Approved marketing offer. Runtime entitlements/billing are owned by the separately reviewed pricing rollout.
@@ -23,7 +24,7 @@ export const MARKETING_OFFERS = [
   {
     id: "starter",
     name: "Starter",
-    price: 5000,
+    price: MONTHLY_PRICE_MINOR.starter / 100,
     description: "For one shop with a small team.",
     businesses: 1,
     items: 100,
@@ -42,7 +43,7 @@ export const MARKETING_OFFERS = [
   {
     id: "growth",
     name: "Growth",
-    price: 15000,
+    price: MONTHLY_PRICE_MINOR.growth / 100,
     description: "For growing teams and more than one business.",
     businesses: 3,
     items: 1000,
@@ -57,7 +58,7 @@ export const MARKETING_OFFERS = [
   {
     id: "pro",
     name: "Pro",
-    price: 30000,
+    price: MONTHLY_PRICE_MINOR.pro / 100,
     description: "For multi-branch businesses with heavier operations.",
     businesses: 10,
     items: null,

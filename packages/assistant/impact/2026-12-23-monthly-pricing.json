@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "2026-12-23-monthly-pricing",
+  "tickets": ["H02"],
+  "summary": "Publish the revised monthly reference and direct-sales commission policy in public answers. Keep prior Pro products eligible for reconciliation only.",
+  "noAssistantImpact": "Public plan and fee guidance changes. No new tool, permission or merchant procedure. Checkout, verification and subscription management remain form-only.",
+  "capabilities": [],
+  "procedures": [],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/retail-ops-subscription-packaging.md"
+    },
+    {
+      "topic": "capability",
+      "status": "not_applicable",
+      "note": "Anonymous pricing copy and receipt lookup do not change the merchant capability snapshot."
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "apps/api/src/assistant/public-chat-service.test.ts",
+      "executed": true,
+      "result": "Four public answer tests passed, including Nigerian prices and the zero-commission policy."
+    },
+    {
+      "kind": "test",
+      "path": "apps/api/src/billing/web-subscriptions-flow.test.ts",
+      "executed": true,
+      "result": "Nine mocked billing flow tests passed, including late binding to the historical Pro code."
+    }
+  ]
+}

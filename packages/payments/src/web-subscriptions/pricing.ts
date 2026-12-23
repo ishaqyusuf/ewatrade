@@ -1,4 +1,5 @@
 import { findCountry } from "@ewatrade/utils/countries"
+import { MONTHLY_PRICE_MINOR } from "@ewatrade/utils/subscription-pricing"
 
 export type WebPlanId = "starter" | "growth" | "pro"
 // ISO alpha-2 countries/areas in UN M49 Africa.
@@ -8,11 +9,7 @@ const africa = new Set(
   ),
 )
 
-export const WEB_MONTHLY_BASE_PRICE_MINOR = {
-  starter: 500_000,
-  growth: 1_500_000,
-  pro: 3_000_000,
-} as const
+export const WEB_MONTHLY_BASE_PRICE_MINOR = MONTHLY_PRICE_MINOR
 
 /** Approved NGN reference, not a foreign exchange quote or a customer charge. */
 export function webMonthlyPriceReference(

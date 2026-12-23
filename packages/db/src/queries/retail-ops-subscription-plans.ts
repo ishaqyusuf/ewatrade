@@ -1,6 +1,8 @@
 // Plan catalogue shared by the API, dashboard, mobile and marketing pricing.
 // Pure data: safe to import from client components (no Prisma imports).
 
+import { monthlyPriceLabel } from "@ewatrade/utils/subscription-pricing"
+
 export type RetailOpsPlanId = "free" | "starter" | "growth" | "pro"
 
 /** Plans that can be bought through the App Store or Google Play; never Free. */
@@ -83,7 +85,7 @@ export const RETAIL_OPS_SUBSCRIPTION_PLANS: RetailOpsSubscriptionPlan[] = [
       staff: 2,
     },
     name: "Starter",
-    priceLabel: "₦5,000/month",
+    priceLabel: monthlyPriceLabel("starter"),
     supportLabel: "Standard support",
   },
   {
@@ -100,7 +102,7 @@ export const RETAIL_OPS_SUBSCRIPTION_PLANS: RetailOpsSubscriptionPlan[] = [
       staff: 10,
     },
     name: "Growth",
-    priceLabel: "₦15,000/month",
+    priceLabel: monthlyPriceLabel("growth"),
     supportLabel: "Priority support",
   },
   {
@@ -117,7 +119,7 @@ export const RETAIL_OPS_SUBSCRIPTION_PLANS: RetailOpsSubscriptionPlan[] = [
       staff: 50,
     },
     name: "Pro",
-    priceLabel: "₦30,000/month",
+    priceLabel: monthlyPriceLabel("pro"),
     supportLabel: "Dedicated support",
   },
 ]

@@ -60,7 +60,7 @@ test("simple-sale demo preserves stock and paid plans link to dashboard billing"
   const money = startConversation("money")
   expect(money.draft?.rows).toContainEqual(["Stock", "No change"])
   expect(confirmConversation(money).messages.at(-1)?.text).toContain("₦192,000")
-  expect(MARKETING_OFFERS.map((p) => p.price)).toEqual([0, 5000, 15000, 30000])
+  expect(MARKETING_OFFERS.map((p) => p.price)).toEqual([0, 5000, 15000, 35000])
   expect(MARKETING_OFFERS[0].items).toBe(10)
   expect(MARKETING_OFFERS[0].orders).toBe(50)
   for (const id of ["starter", "growth", "pro"] as const)

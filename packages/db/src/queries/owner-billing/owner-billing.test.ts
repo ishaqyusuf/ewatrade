@@ -196,7 +196,7 @@ describe("owner-wide effective business coverage", () => {
   test("approved prices and business allowances do not activate the legacy catalog", () => {
     expect(OWNER_BILLING_OFFERS.starter.monthlyPriceMinor).toBe(500_000)
     expect(OWNER_BILLING_OFFERS.growth.monthlyPriceMinor).toBe(1_500_000)
-    expect(OWNER_BILLING_OFFERS.pro.monthlyPriceMinor).toBe(3_000_000)
+    expect(OWNER_BILLING_OFFERS.pro.monthlyPriceMinor).toBe(3_500_000)
     expect(OWNER_BILLING_OFFERS.pro.products).toBeNull()
     expect(OWNER_BILLING_OFFERS.free.ordersPerMonth).toBe(50)
   })

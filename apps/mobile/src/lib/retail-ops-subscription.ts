@@ -2,6 +2,8 @@
 // bundle cannot import @ewatrade/db). retail-ops-subscription.test.ts asserts
 // both catalogues stay identical, so change them together.
 
+import { monthlyPriceLabel } from "@ewatrade/utils/subscription-pricing"
+
 export type RetailOpsPlanId = "free" | "starter" | "growth" | "pro"
 
 export type RetailOpsPlanLimits = {
@@ -89,7 +91,7 @@ export const RETAIL_OPS_PLANS: RetailOpsPlan[] = [
       staff: 2,
     },
     name: "Starter",
-    priceLabel: "₦5,000/month",
+    priceLabel: monthlyPriceLabel("starter"),
     supportLabel: "Standard support",
   },
   {
@@ -106,7 +108,7 @@ export const RETAIL_OPS_PLANS: RetailOpsPlan[] = [
       staff: 10,
     },
     name: "Growth",
-    priceLabel: "₦15,000/month",
+    priceLabel: monthlyPriceLabel("growth"),
     supportLabel: "Priority support",
   },
   {
@@ -123,7 +125,7 @@ export const RETAIL_OPS_PLANS: RetailOpsPlan[] = [
       staff: 50,
     },
     name: "Pro",
-    priceLabel: "₦30,000/month",
+    priceLabel: monthlyPriceLabel("pro"),
     supportLabel: "Dedicated support",
   },
 ]

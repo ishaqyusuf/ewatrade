@@ -40,6 +40,10 @@ test("paid plans remain account-gated when public signup is closed", () => {
 
 test("the landing page labels chat as a demo and qualifies custom domains", () => {
   const page = renderToStaticMarkup(<Story signupEnabled startHref="/signup" />)
+  expect(page).toContain("unlimited ordinary storefront visits")
+  expect(page).toContain("no commission on direct sales or bank transfers")
+  expect(page).toContain("₦35,000")
+  expect(page).not.toContain("₦30,000")
   expect(page).toContain("WhatsApp and Telegram examples use sample data")
   expect(page).toContain(
     "Check your store settings for available domain options",

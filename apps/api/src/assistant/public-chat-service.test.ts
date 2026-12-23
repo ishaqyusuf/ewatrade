@@ -37,9 +37,26 @@ test("public feature and price questions use authored answers without an AI prov
     signal,
   )
   expect(prices?.reply).toContain(
-    "Starter ₦5,000, Growth ₦15,000 and Pro ₦30,000",
+    "Starter ₦5,000, Growth ₦15,000 and Pro ₦35,000",
   )
   expect(prices?.startRegistration).toBe(false)
+})
+
+test("ordinary visits and manually confirmed sales carry no platform fee", async () => {
+  for (const content of [
+    "Are monthly visits limited?",
+    "Is there a platform fee on sales?",
+    "Do you take commission?",
+  ]) {
+    const answer = await answerPublicAssistant(
+      { messages: [{ role: "user", content }] },
+      new AbortController().signal,
+    )
+    expect(answer?.reply).toContain("storefront visits are included")
+    expect(answer?.reply).toContain("no commission")
+    expect(answer?.reply).toContain("manually confirmed transfers")
+    expect(answer?.startRegistration).toBe(false)
+  }
 })
 
 test("a cancelled public request cannot continue", async () => {

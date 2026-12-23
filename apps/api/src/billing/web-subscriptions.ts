@@ -36,6 +36,7 @@ import {
   webBillingCountry,
   webBillingEnvironment,
   webBillingProduct,
+  webBillingProductForReceipt,
   webBillingProducts,
 } from "@ewatrade/payments/web-subscriptions"
 import { TRPCError } from "@trpc/server"
@@ -391,9 +392,7 @@ export async function processPaystackSubscriptionEvent(
       `/subscription/${encodeURIComponent(code)}`,
     )
     const plan = paystackRecord(remote.plan)
-    const product = webBillingProducts(env).find(
-      (p) => p.productId === plan.plan_code,
-    )
+    const product = webBillingProductForReceipt(plan.plan_code, env)
     if (!product) return
     const environment = webBillingEnvironment(env)
     if (!environment) throw new Error("Payment environment missing.")

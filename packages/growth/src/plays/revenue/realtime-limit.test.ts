@@ -217,8 +217,8 @@ describe("real-time P08 billing account", () => {
       planId,
       countries: ["NG"],
       currency: "NGN",
-      amountMinor: [500_000, 1_500_000, 3_000_000][index],
-      referenceNgnMinor: [500_000, 1_500_000, 3_000_000][index],
+      amountMinor: [500_000, 1_500_000, 3_500_000][index],
+      referenceNgnMinor: [500_000, 1_500_000, 3_500_000][index],
     })),
   )
   const env = {
@@ -262,8 +262,8 @@ describe("checkout availability", () => {
       planId,
       countries: ["NG"],
       currency: "NGN",
-      amountMinor: [500_000, 1_500_000, 3_000_000][index],
-      referenceNgnMinor: [500_000, 1_500_000, 3_000_000][index],
+      amountMinor: [500_000, 1_500_000, 3_500_000][index],
+      referenceNgnMinor: [500_000, 1_500_000, 3_500_000][index],
     })),
   )
   const live = {
