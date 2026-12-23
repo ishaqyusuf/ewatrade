@@ -27,9 +27,8 @@
   },
   "android": {
     "platformClassification": {
-      "status": "open",
-      "evidence": "Play Console showed a pending 13+ target and 165 countries on 23 Dec. The queued release still references rejected build 37.",
-      "open": "Reconcile IARC, target audience, messaging, digital purchases and territory-specific age controls with the signed candidate before submitting."
+      "status": "pass",
+      "evidence": "Owner authorized IARC terms accepted on 23 Dec 2026. Play Console confirmed Completed and Submitted for the questionnaire. ESRB Everyone and PEGI 3 with Users Interact and In-App Purchases. Ages 13–15, 16–17 and 18+. Draft Production scope 164 countries excluding Brazil. No changes sent for app review or distribution. Rejected 37 must stay out of rollout. Signed build 42 acceptance tracked separately."
     },
     "signedPathAcceptance": {
       "status": "open",
