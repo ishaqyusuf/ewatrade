@@ -9,15 +9,21 @@ before making changes. The owner wants each business to see visitors today,
 live visitors, cart contents, when items were added, quantities, checkout
 activity and actual product sales in **Reports → Storefront**.
 
-The [three Workshop designs](https://workshop.localhost/ewatrade/dashboard/web-app/reports/storefront-analytics)
-are Daily overview, Live shopping and Product performance. All use sample
-data. No selection is recorded in this handoff. No implementation, delegation,
-provider change, deployment or production collection is authorized here.
+**Owner selected [Design 01 · Daily overview v1](https://workshop.localhost/ewatrade/dashboard/web-app/reports/storefront-analytics/directions/01?rev=a5732b95-0417-47a1-82ce-db39a7b8e98b) on 23 December 2026.**
+Keep the sales strip, traffic trend and live carts together on the first
+screen. Date filters affect historical results only. Workshop uses sample data.
+
+- Workshop status **Picked**, implementation pending
+- Revision ID `a5732b95-0417-47a1-82ce-db39a7b8e98b`
+- Target event ID `05a0bc56-8b77-417a-967d-53129eb28cc9`
 
 **First response when engaged** — Report the checkout and current source
-coverage. List any selection or approval evidence, missing decisions and
-the first safe slice. Stop before edits until the owner approves implementation
-and the exact Workshop revision. Keep the existing design history.
+coverage. Verify both IDs against Workshop before implementation. If the target
+has changed, reconcile the latest owner decision before proceeding. Keep the
+recorded choice in place. Report remaining LSA-01 decisions on metrics, access,
+privacy and infrastructure. Wait for explicit implementation authorization
+before edits. This handoff grants no delegation, provider changes, deployment
+or production collection.
 
 ## Working agreement
 

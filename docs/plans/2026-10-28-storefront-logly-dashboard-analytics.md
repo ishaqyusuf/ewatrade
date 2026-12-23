@@ -2,7 +2,10 @@
 
 Revised 23 December 2026 · Written plan · 0/7 delivery phases accepted
 
-[Review three designs in Workshop](https://workshop.localhost/ewatrade/dashboard/web-app/reports/storefront-analytics) · [Gemini handoff](2026-12-23-storefront-analytics-gemini-handoff.md)
+**Owner selected [Design 01 · Daily overview v1](https://workshop.localhost/ewatrade/dashboard/web-app/reports/storefront-analytics/directions/01?rev=a5732b95-0417-47a1-82ce-db39a7b8e98b)** · [Gemini handoff](2026-12-23-storefront-analytics-gemini-handoff.md)
+
+Workshop recorded the pick on 23 December 2026 under target event
+`05a0bc56-8b77-417a-967d-53129eb28cc9`. Implementation remains pending.
 
 Give owners one place to answer four questions. How many people visited today?
 Who is shopping right now, in aggregate? What's in their carts? Which products
@@ -291,10 +294,11 @@ work. LSA-02, 03 and 04 can proceed independently against the agreed contracts.
 Verify the full read path before accepting LSA-05. LSA-06 covers integration.
 Keep LSA-07 separate from implementation. Workshop uses simulated data.
 
-### LSA-01 · Confirm scope and choose a design
+### LSA-01 · Confirm scope for Daily overview
 
-- [ ] Record the owner's exact Workshop direction and immutable revision.
-  Review cart timestamps, unit breakdowns and action trends against that
+- [x] Record the owner's choice of 01 · Daily overview, revision
+  `a5732b95-0417-47a1-82ce-db39a7b8e98b`.
+- [ ] Review cart timestamps, unit breakdowns and action trends against that
   revision. For a missing interaction, revise the same Workshop design and
   obtain a selection before implementing it.
 - [ ] Confirm business-wide OWNER/ADMIN access, five-minute live window,
@@ -359,7 +363,8 @@ Verify two server instances agree. Expiry never generates a sale or abandonment.
 
 ### LSA-05 · Build Reports → Storefront
 
-- [ ] Follow the selected revision within the existing report shell and add
+- [ ] Preserve Design 01's first screen with the sales strip, traffic trend
+  and live carts together. Keep the existing report shell and add
   the Online store shortcut. Keep sales, service and inventory reports intact.
   Label business-wide scope even when an individual store is selected.
 - [ ] Connect independent traffic, live and sales panels. Include anonymous
