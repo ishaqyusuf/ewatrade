@@ -37,6 +37,7 @@ export function requiredSmokeSurfaces(components: string[]): SmokeSurface[] {
         "dashboard",
         "marketing",
         "storefront",
+        "storefront-production",
         "jobs",
         "database",
       ].includes(name),

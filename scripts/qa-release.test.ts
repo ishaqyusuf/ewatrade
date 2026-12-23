@@ -155,6 +155,7 @@ test("release verification selects only required surfaces and never treats iOS a
     "web",
     "android",
   ])
+  expect(requiredSmokeSurfaces(["storefront-production"])).toEqual(["web"])
   expect(requiredSmokeSurfaces([])).toEqual([])
 })
 test("source evidence must be clean, successful, fresh and exactly the candidate", () => {

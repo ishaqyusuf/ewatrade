@@ -147,8 +147,7 @@ export default {
       },
     },
     {
-      // Isolated Preview is CLI-managed (no Git link). Production stays outside
-      // this pilot component until its own explicit rollout is prepared.
+      // Each CLI-managed project has its own target and release history.
       name: "storefront",
       app: "apps/storefront",
       environments: ["preview"],
@@ -173,6 +172,20 @@ export default {
           "VERCEL_API_TOKEN",
         ],
         ignoreIn: { preview: previewOnly },
+      },
+    },
+    {
+      name: "storefront-production",
+      app: "apps/storefront",
+      environments: ["production"],
+      paths: ["scripts/deploy-storefront-production.mjs"],
+      vercel: {
+        team,
+        projects: ["prj_TyMj7dDShzxw0qIRgRjFXoXV0UNU"],
+        gitDeploy: false,
+      },
+      deploy: {
+        production: "node scripts/deploy-storefront-production.mjs",
       },
     },
     {

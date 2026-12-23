@@ -19,8 +19,10 @@ export function jobEnvironmentSync(
       if (context.config.project !== target.projectRef)
         throw new Error("Jobs sync target does not match the selected project.")
       const profile = syncedTriggerJobEnvironment(env)
-      const payload =
-        env.APP_ENV === "preview" ? previewReaders(profile, env) : profile
+      // Production owns its runtime settings. Emit no sync layer, even for
+      // missing keys. Keep profile validation above for both environments.
+      if (env.APP_ENV === "production") return
+      const payload = previewReaders(profile, env)
       const extension = syncEnvVars(() => payload, { override: true })
       if (!extension.onBuildComplete)
         throw new Error("Missing Trigger sync hook.")

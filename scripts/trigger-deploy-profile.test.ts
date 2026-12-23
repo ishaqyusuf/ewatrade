@@ -115,7 +115,10 @@ describe("Trigger jobs selected deployment profile", () => {
     )
     expect(
       await simulate(production, production.TRIGGER_PROJECT_ID),
-    ).toStrictEqual(layer(syncedTriggerJobEnvironment(production)))
+    ).toStrictEqual([])
+    await expect(
+      simulate(production, preview.TRIGGER_PROJECT_ID),
+    ).rejects.toThrow("project")
     await expect(
       simulate(profile, production.TRIGGER_PROJECT_ID),
     ).rejects.toThrow("project")
