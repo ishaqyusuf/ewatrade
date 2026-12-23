@@ -7,7 +7,6 @@ import { pendingProductAnalyticsEvents } from "@ewatrade/db/product-analytics"
 import {
   dispatchStorefrontMerchantAlerts,
   hasDomainIntentsDueForRecheck,
-  isWebsiteDomainsLaunchApproved,
   purgeExpiredAccountPrivacyVerification,
   purgeExpiredPhoneOtpChallenges,
   pushUnsentBusinessAlerts,
@@ -21,6 +20,7 @@ import {
   recoverAssistantWhatsAppTurns,
 } from "../assistant-whatsapp"
 import { recoverCatalogAiImages } from "../catalog-ai-images"
+import { domainJobsApproved } from "../domain-launch"
 import { runBusinessActivityFanout } from "../handlers/business-activity-fanout"
 import { isCommercialOrderDigestWindow } from "../handlers/commercial-order-reminder-digest"
 import { runConnectedPayoutObservationRecovery } from "../handlers/connected-payout-recovery"
@@ -198,8 +198,7 @@ export const SCHEDULED_CADENCES = {
       start(
         domainIntentRecheck,
         async () =>
-          isWebsiteDomainsLaunchApproved() &&
-          (await hasDomainIntentsDueForRecheck(prisma)),
+          domainJobsApproved() && (await hasDomainIntentsDueForRecheck(prisma)),
       ),
       // Invitations dispatch on save and retries reschedule themselves; this
       // only recovers lost dispatches (prelaunch folds it into the 30-min tick).
@@ -232,7 +231,7 @@ export const SCHEDULED_CADENCES = {
           (await listActiveTenantPhotoErasureRuns(prisma)).length > 0,
       ),
       start(commercialOrderReminders, anyTenantInOrderDigestWindow),
-      start(domainReconciliation, isWebsiteDomainsLaunchApproved),
+      start(domainReconciliation, domainJobsApproved),
       start(playRefundReviewAlert, () =>
         env("PLAY_REFUND_REVIEW_ALERTS_ENABLED"),
       ),

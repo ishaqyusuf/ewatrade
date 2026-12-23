@@ -49,6 +49,7 @@ const ownerBillingReaderKeys = [
 // reconciliation and connection checks call the registrars and Vercel and
 // decrypt the saved owner details.
 const domainJobKeys = [
+  "DOMAIN_PAYSTACK_SECRET_KEY",
   "DOMAIN_SEARCH_SERVICE_URL",
   "DOMAIN_SEARCH_SERVICE_SECRET",
   "DOMAIN_DATA_ENCRYPTION_KEY",
@@ -176,6 +177,7 @@ const isolatedPreviewKeys = new Set([
   TRIGGER_SECRET_KEY_ENV,
   "WEBSITE_DOMAINS_LAUNCH_APPROVED",
   "WHATSAPP_WEBHOOK_VERIFY_TOKEN",
+  "DOMAIN_PAYSTACK_SECRET_KEY",
   // Preview jobs must never buy names or change DNS with Production accounts.
   "DOMAIN_DATA_ENCRYPTION_KEY",
   "GO54_API_KEY",

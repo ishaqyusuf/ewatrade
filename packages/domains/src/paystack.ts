@@ -2,6 +2,30 @@ import { createHmac, timingSafeEqual } from "node:crypto"
 
 type Fetch = typeof fetch
 
+// A shared merchant key could route payments or refunds to the wrong account.
+export function domainPaystackKey(
+  env: Record<string, string | undefined> = process.env,
+): string | null {
+  const key = env.DOMAIN_PAYSTACK_SECRET_KEY?.trim()
+  if (
+    !key ||
+    key === env.PAYSTACK_SECRET_KEY?.trim() ||
+    key === env.PAYSTACK_SUBSCRIPTION_SECRET_KEY?.trim() ||
+    key === env.PAYSTACK_SUBSCRIPTION_WEBHOOK_SECRET?.trim()
+  )
+    return null
+  if (env.APP_ENV === "production" && env.NODE_ENV === "production")
+    return /^sk_live_[a-zA-Z0-9]+$/.test(key) ? key : null
+  if (
+    env.NODE_ENV !== "production" &&
+    (env.APP_ENV === "local" ||
+      env.APP_ENV === "dev" ||
+      (!env.APP_ENV && env.NODE_ENV === "test"))
+  )
+    return /^sk_test_[a-zA-Z0-9]+$/.test(key) ? key : null
+  return null
+}
+
 export type PaystackCheckout = {
   accessCode: string
   authorizationUrl: string

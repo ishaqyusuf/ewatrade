@@ -676,6 +676,7 @@ describe("Trigger jobs selected deployment profile", () => {
     const domains = {
       DOMAIN_SEARCH_SERVICE_URL: "https://domain-search.example.test",
       DOMAIN_SEARCH_SERVICE_SECRET: "fixture-search-secret-not-real",
+      DOMAIN_PAYSTACK_SECRET_KEY: "sk_test_fixture",
       DOMAIN_DATA_ENCRYPTION_KEY: "fixture-domain-key-not-real",
       GO54_API_USERNAME: "fixture-go54",
       GO54_API_KEY: "fixture-go54-key-not-real",
@@ -701,6 +702,7 @@ describe("Trigger jobs selected deployment profile", () => {
       "DYNADOT_API_KEY",
       "VERCEL_API_TOKEN",
       "DOMAIN_DATA_ENCRYPTION_KEY",
+      "DOMAIN_PAYSTACK_SECRET_KEY",
     ] as const) {
       expect(() =>
         selectedTriggerDeployEnvironment(

@@ -9,7 +9,11 @@ import {
   reconcileManagedDomain,
   touchDomainRefundRetry,
 } from "@ewatrade/db/queries"
-import { PaystackClient, createDomainProvider } from "@ewatrade/domains"
+import {
+  PaystackClient,
+  createDomainProvider,
+  domainPaystackKey,
+} from "@ewatrade/domains"
 
 import { domainConnectionVerificationHandler } from "./domain-connection-verification"
 
@@ -120,7 +124,7 @@ export async function domainReconciliationHandler(
       .catch(() => null)
   }
 
-  const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY?.trim()
+  const paystackSecretKey = domainPaystackKey()
   const retriedRefunds = paystackSecretKey
     ? await retryStalledDomainRefunds(
         prisma,

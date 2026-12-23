@@ -6,6 +6,7 @@ import {
   PaystackClient,
   createDomainProvider,
   decryptRegistrant,
+  domainPaystackKey,
 } from "@ewatrade/domains"
 import { runProviderOperation } from "@ewatrade/errors"
 import { TRPCError } from "@trpc/server"
@@ -30,9 +31,13 @@ export function requireDomainEnv(name: string) {
 }
 
 export function paystackFromEnv(): PaystackInitializer {
-  return new PaystackClient({
-    secretKey: requireDomainEnv("PAYSTACK_SECRET_KEY"),
-  })
+  const secretKey = domainPaystackKey()
+  if (!secretKey)
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: "Domain payments are unavailable.",
+    })
+  return new PaystackClient({ secretKey })
 }
 
 export function assertDomainRegistrationReady(

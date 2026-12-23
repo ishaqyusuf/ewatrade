@@ -7,6 +7,7 @@ import {
   recordDomainRefundEvent,
 } from "@ewatrade/db/queries"
 import {
+  domainPaystackKey,
   parsePaystackRefundEvent,
   verifyPaystackSignature,
 } from "@ewatrade/domains"
@@ -32,7 +33,7 @@ export function registerDomainPaystackWebhook(app: OpenAPIHono) {
       return c.json({ error: "Domain purchases are unavailable." }, 503)
     }
 
-    const secretKey = process.env.PAYSTACK_SECRET_KEY?.trim()
+    const secretKey = domainPaystackKey()
 
     if (!secretKey) {
       return c.json({ error: "Paystack is not configured." }, 503)
