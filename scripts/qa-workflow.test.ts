@@ -367,6 +367,26 @@ describe("readiness boundaries", () => {
       ),
     ).toBe(true)
   })
+  test("probes the neutral storefront manifest and rejects unrelated responses", async () => {
+    const options = parseDoctorArgs(["--services", "storefront"])
+    const headers = { "content-type": "application/manifest+json" }
+    const neutral = { start_url: "/", display: "browser" }
+    for (const [response, status] of [
+      [Response.json(neutral, { headers }), "pass"],
+      [Response.json(neutral, { headers, status: 404 }), "fail"],
+      [Response.json(neutral), "fail"],
+      [Response.json({}, { headers }), "fail"],
+      [new Response("bad", { headers }), "fail"],
+    ] as const) {
+      const seen: string[] = []
+      const checks = await inspectDoctorServices(options, {}, async (url) => {
+        seen.push(url)
+        return response
+      })
+      expect(seen).toEqual(["https://ewatrade-storefront.localhost/manifest.webmanifest"])
+      expect(checks[0]?.status).toBe(status)
+    }
+  })
   test("rejects healthy HTTP with stale or production QA capability and never follows hosted login", async () => {
     const options = parseDoctorArgs([
       "--services",

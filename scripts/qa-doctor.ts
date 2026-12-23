@@ -221,6 +221,17 @@ export async function inspectDoctorServices(
             return false
           },
         )
+      } else if (name === "storefront") {
+        // The root needs a tenant. The neutral host serves a fallback manifest.
+        await probe(name, `${origins.storefront}/manifest.webmanifest`, async (r) => {
+          if (
+            r.status !== 200 ||
+            !r.headers.get("content-type")?.startsWith("application/manifest+json")
+          )
+            return false
+          const manifest = await r.json()
+          return manifest?.start_url === "/" && manifest.display === "browser"
+        })
       } else {
         await probe(
           name,
