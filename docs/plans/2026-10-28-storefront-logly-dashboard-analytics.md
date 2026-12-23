@@ -1,6 +1,8 @@
 # Storefront analytics for business owners
 
-Revised 23 December 2026 · Decision pending · [Review three designs in Workshop](https://workshop.localhost/ewatrade/dashboard/web-app/reports/storefront-analytics)
+Revised 23 December 2026 · Written plan · 0/7 delivery phases accepted
+
+[Review three designs in Workshop](https://workshop.localhost/ewatrade/dashboard/web-app/reports/storefront-analytics) · [Gemini handoff](2026-12-23-storefront-analytics-gemini-handoff.md)
 
 Give owners one place to answer four questions. How many people visited today?
 Who is shopping right now, in aggregate? What's in their carts? Which products
@@ -10,8 +12,10 @@ all-store scope, local time and last update. Default to Today.
 
 ## What exists
 
-The October plan (commit `0622283e2`) described a traffic report. The checked
-EwaTrade source at `adb6e0961` has no merchant storefront report or protected
+The October plan (`0622283e2`) described traffic. The December revision
+(`4de0faef8`) added live carts and linked sales. This revision adds timestamped
+cart actions, counts and coverage criteria. The source reviewed at
+`c47bfccff` has no merchant storefront report or protected
 `storefrontAnalytics.summary` read. No live capture or deployment is assumed.
 
 | Source | Reuse | Gap |
@@ -36,15 +40,83 @@ count of identified people.
 | Visitors today / in range | Count distinct eligible, non-null browser keys for this business across the whole interval. Never sum daily or hourly uniques. Trend shows cumulative unique visitors within each window. Include a readable data table. |
 | Live visitors | Distinct browsers active on a visible public storefront in the preceding five minutes. Show the window and update time. Deduplicate tabs. Exclude previews, QA, known bots and owner previews. |
 | Active carts / checking out | Latest nonempty, unsubmitted bag per scoped cart active in the same five minutes. Checkout is a subset. Show anonymous cart numbers, age, stage, product, option, quantity and estimated subtotal. No names, contact, addresses, notes or links to visitor histories. Counts and estimates expire. |
+| Products in carts | Show distinct catalog products, distinct offering lines and total quantity by selling unit. Count the same product once across the live set for unique products. Count each cart containing it once for product reach. Sum its quantities across eligible carts by compatible unit. |
+| Shopping actions | Count accepted, deduplicated additions, edits, removals, manual clears, cart opens and checkout starts in each time bucket. A shopper can take many actions. Show when actions happened in business time and when the active cart last changed. |
 | Products selling / units sold | Distinct catalog products sold and quantities of sale lines by product, variant and selling unit. Rank by units within comparable units, expose value and in-cart quantities separately. Keep incompatible measures separate. Use order-time labels for archived items. |
 | Storefront orders / sales | Count qualifying linked orders once by order creation time. Exclude draft, cancelled and refunded orders per Reports. Use canonical order value by currency, independent of payment status. Product values use canonical line amounts. Explain delivery, discounts and rounding differences. Never mix POS sales, request subtotals, cart estimates or cash received into this measure. |
 | Other activity | Secondary counts of page and item views, WhatsApp clicks, shares and request starts/submissions from existing scoped events. Clicks indicate intent. Browser-observed submissions can differ from accepted orders. |
 
-Defer visitor-level paths, abandoned-cart outreach, funnel percentages,
-campaigns and per-store traffic until attribution and permission rules support
-them. The current event group identifies the whole business. No retrospective
+Defer visitor-level paths, abandonment estimates and outreach, funnel percentages,
+per-product browsing history, campaigns and per-store traffic until attribution
+and permission rules support them. The event group identifies the whole business. No retrospective
 cart history or invented per-product views. Do not infer lost revenue from
 unsubmitted bags. Only report sales history with verified source links.
+
+## What happens when a shopper adds an item
+
+At 10:02 someone adds two small shirts. At 10:04 they add another small
+shirt, then a large shirt at 10:05. The dashboard should show **three adds,
+one active cart, one product, two lines and four pieces**. At 10:06 the
+shopper changes the small quantity from three to one. That is one edit.
+Two pieces remain. At 10:07 they remove the large shirt. One line and
+one piece remain. At 10:08 they open checkout. The single cart moves into
+the checkout subset. A successful request clears it without counting a
+manual removal or a sale. Only a qualifying linked order contributes to sales.
+
+After five minutes of inactivity the live view forgets the cart. Historical
+action counts remain subject to Logly retention. A returning shopper's restored
+bag can reappear with unknown add times. Restoration never creates new adds.
+Use the first and last observed add times for each current line while it is
+live. Keep these unchanged on quantity edits. Removing and re-adding starts a
+new line lifetime. Display “first seen” if the original add was unobserved.
+Historical charts answer **when shoppers added items** in aggregate.
+Reconstructing an individual cart after expiry is outside this scope.
+
+## Event contract
+
+Keep the eight existing names. Verify each template's call sites against
+the table. The storefront currently allows only `/`, `/about` and
+`/service-request`. Add exact `/shop`, `/services` and `/checkout` support
+in both storefront gates and the shared route sanitizer (`/shop` currently
+becomes `/other`). Reject private paths before normalization, including
+tokenized children of allowed paths. Never forward query strings, item
+parameters, fragments, receipts, account screens or preview routes.
+
+| Existing event | Meaning and limits |
+| --- | --- |
+| `site_visit` | First eligible observation per stored browser per UTC day, tagged new or returning. Use distinct browser keys across eligible events for local-day totals. |
+| `page_view` | Eligible public navigation. Guard against duplicate policy refreshes and rerenders. |
+| `storefront_item_viewed` | Opened detail. Deduplicate within a mounted route. Only product or service category survives. |
+| `storefront_whatsapp_clicked` | Outbound click. Message delivery is unknown. |
+| `storefront_request_started` / `storefront_request_submitted` | Existing request CTA and observed service-request success. Keep commerce submissions separate. |
+| `storefront_link_shared` / `storefront_backlink_clicked` | Successful share or copy, and click on the EwaTrade attribution link. |
+
+Proposed additions use the literal prefix `storefront_` shown below. Emit a
+single event per successful transition, with the existing event ID, version,
+UTC occurrence time and normalized route. Keep historical metadata minimal.
+Allow only reviewed scalars such as `item_count` (post-change distinct eligible
+products, omitted if uncertain) and fixed outcome codes. Suppress sensitive
+actions at source. Require the same schema in the client, shared policy,
+storefront server and collector. Reject out-of-bounds counts and unknown values.
+
+| Proposed event | Exact trigger | Exclude |
+| --- | --- | --- |
+| `storefront_cart_opened` | Closed to visible, including an empty bag | Renders while open |
+| `storefront_cart_item_added` | Successful add, including a merge into an existing offering | Rejected adds, hydration, tab sync |
+| `storefront_cart_quantity_changed` | Explicit quantity edit with a real positive delta or decrease | Merge via Add, unchanged value, zero removal |
+| `storefront_cart_item_removed` | Explicit removal, including quantity reduced to zero | Clearing all or completing a request |
+| `storefront_cart_cleared` | Shopper explicitly empties a nonempty bag | Submit cleanup, expiry, removing the final line individually |
+| `storefront_checkout_started` | First visible, nonempty checkout entry per attempt | Refresh, rerender, another tab observing that attempt |
+| `storefront_checkout_failed` | Submitted attempt ends with a known rejection | Free text, network uncertainty, retries of that attempt |
+| `storefront_order_request_submitted` | Browser observes accepted commerce request once per stable submission | Replayed response, service request, payment or sale |
+
+On returning to shopping, keep the cart but leave checkout. A deliberate
+new entry after leaving starts another attempt. Keep a short-lived dedupe
+key for submit retries in the browser. Never expose submission IDs to Logly.
+A timeout is an unknown outcome. Reconcile through the existing idempotent
+request flow. Count accepted requests independently from persisted records.
+Use server-side orders for sales and handle later cancellations and refunds at
+read time. Never derive a conversion rate by dividing unrelated event totals.
 
 ## Live and commerce contracts
 
@@ -54,14 +126,30 @@ unsubmitted bags. Only report sales history with verified source links.
   storefront resolver. Respect the same collection controls, privacy preferences
   and QA exclusions. Require a privacy review before capture, including
   suppression of sensitive catalog lines and small-group disclosure risks.
-- Send activity from visible, recently used pages at most once per minute per
-  browser and business, coalescing tabs. Stop when hidden or idle. Coalesce
-  add, edit, remove and checkout changes into versioned snapshots. Deduplicate
+- Send presence heartbeats from visible, recently used pages at most once per
+  minute per browser and business, coalescing tabs. Stop when hidden or idle.
+  Send changed state promptly on add, edit, remove or checkout. Coalesce rapid
+  snapshots separately from individual historical events. Deduplicate
   retries, ignore older revisions and clear on empty bag or successful request.
   Enforce five-minute expiry even on disconnect. Expire tombstones after the
   replay window. Discard malformed, stale or cross-tenant input and rate-limit
   writes. Validate item ownership, quantities and price estimates server-side.
   Cap payloads and label partial results. Never block shopping on telemetry.
+- Use a shared expiring store across instances. Decide the implementation and
+  cost before adding infrastructure. Key by resolved business, site and opaque
+  cart generation. Use server time for freshness and an increasing revision
+  across tabs. A heartbeat cannot overwrite lines or advance last-change time.
+  A terminal update closes that generation. A delayed write cannot reopen it.
+  Never use an in-process map for production or write every heartbeat into
+  the order database. Verify physical deletion separately from read expiry.
+- Send only an allowlisted projection to a same-origin storefront handler.
+  Resolve offerings in one bounded lookup against the current published
+  catalog. Derive product, option, eligible labels, unit and price there.
+  Reuse decimal quantity rules, integer minor units and currency separation.
+  Never serialize a whole bag, checkout draft, preferred date or form.
+  Suppress sensitive lines before transmission and rendering. Exclude them
+  from derived counts and label partial totals without revealing the reason.
+  If safe classification is unavailable, disable detail capture.
 - Proposed protected reads are `summary` for traffic, `sales` for products
   and orders, and `live` for presence, limited cart summaries and item totals.
   Authorize each. Use rotating, business-scoped cart handles with no durable
@@ -196,21 +284,126 @@ rotation. Never respond to a mismatch by broadening the query scope.
   and coverage only if backed by provider/release evidence; no invented history.
   A zero previous denominator displays “No comparison”, not infinity.
 
-## Delivery sequence after review
+## Implementation phases
 
-| ID | Deliverable | Acceptance |
-| --- | --- | --- |
-| LSA-01 | Owner reviews Workshop, metric rules, access and privacy. Record the chosen revision only after explicit selection. | Confirm live window, cart detail, business-wide visibility and sales basis. Review real collection configuration read-only. |
-| LSA-02 | Verify or extend Logly group-scoped reads and add the protected traffic adapter. | Ingest/read identity fixtures, business isolation, exact periods, partial coverage and provider failures pass. |
-| LSA-03 | Add canonical storefront order and product aggregates. | Reconcile totals with eligible linked orders. Repeated requests, voids, refunds, mixed units/currencies and POS orders tested. |
-| LSA-04 | Instrument bag and visibility changes behind a separate flag. Build expiring live reads. | Test duplicate tabs, expiry, late updates, clear, submit, back navigation, privacy refusal, offline recovery and load. |
-| LSA-05 | Implement the approved responsive report and Online store shortcut. | Independent panels, dates, comparisons, accessible charts, cart and product detail, retry and business switch work on real authorized data. |
-| LSA-06 | Verify contracts, performance, permissions and merchant flows. Update assistant coverage and Brain. | Record query counts, plan evidence where needed, browser and source checks, and limits. No invented traffic. |
-| LSA-07 | Separately authorized CI/CD rollout and observation. | Verify existing eligible traffic and orders end to end. Disable reads, presence writes and collection independently for rollback. |
+Use the existing LSA IDs for commits and evidence. LSA-01 gates all product
+work. LSA-02, 03 and 04 can proceed independently against the agreed contracts.
+Verify the full read path before accepting LSA-05. LSA-06 covers integration.
+Keep LSA-07 separate from implementation. Workshop uses simulated data.
 
-LSA-02 through LSA-04 can proceed independently after LSA-01. The workshop
-uses simulated data only. No option is selected and no implementation, provider
-configuration or deployment is authorized by this plan.
+### LSA-01 · Confirm scope and choose a design
+
+- [ ] Record the owner's exact Workshop direction and immutable revision.
+  Review cart timestamps, unit breakdowns and action trends against that
+  revision. For a missing interaction, revise the same Workshop design and
+  obtain a selection before implementing it.
+- [ ] Confirm business-wide OWNER/ADMIN access, five-minute live window,
+  sensitive-product rules, retention, time comparisons, linked-order sales,
+  and the boundary between action history and short-lived cart details.
+- [ ] Inventory public route and template coverage, storefront requests and
+  other order paths. Check current Logly project readiness and group-scoped
+  reads with authorized read-only evidence. Record unknowns explicitly.
+  Agree on the expiring store, maximum payload, write rate and cost budget.
+
+**Exit** — Record the design, metric dictionary, approved privacy rules,
+contracts and explicit implementation authorization. Escalate missing decisions.
+
+### LSA-02 · Measure traffic and shopping actions
+
+- [ ] Share the public route policy, audit existing eight events and add the
+  eight actions above behind an independent switch. Emit from shared commerce
+  operations and checkout outcomes. Ensure a failed analytics call never
+  changes shopping state. Deduplicate by event ID on retries before aggregation.
+- [ ] Verify the Logly contract below the EwaTrade read boundary. If the
+  required scope is unavailable, document the Logly-side work separately.
+  Keep traffic unavailable until it passes. Sales and live work can continue.
+- [ ] Implement protected `storefrontAnalytics.summary` with event totals,
+  distinct visitors, business-time series, comparable windows, coverage dates
+  and freshness. Use hourly buckets for Today and daily buckets for ranges.
+  Keep prior counts independent when new events begin partway through a range.
+
+**Exit** — Test every allowed route and event, denial paths and duplicate
+delivery. Two merchants sharing a project see only their own counts, including
+trends and prior periods. No customer, item or cart identifier reaches Logly.
+
+### LSA-03 · Reconcile storefront orders and product sales
+
+- [ ] Implement protected `storefrontAnalytics.sales`. Share date and access
+  checks with summary. Group accepted commerce requests by submission time.
+  Resolve linked commercial orders by business and store, counting each once
+  by creation time. Requests and orders can fall in different periods.
+- [ ] Aggregate order totals separately from lines to prevent join inflation.
+  Include top products, option and unit detail, quantities, line values,
+  currencies, distinct product count and order count. Use a stable cursor and
+  correct full-set totals. Flag gaps in historical source links.
+
+**Exit** — Reconcile against known eligible orders and lines. Cover multiple
+stores, duplicate submission, later confirmation, edited quantities, discounts,
+partial payments, cancelled/refunded orders, archived products and unrelated POS.
+
+### LSA-04 · Show live visitors and carts
+
+- [ ] Add a separately controlled same-origin presence writer and an expiring
+  store. Project successful bag mutations from the same hooks as LSA-02.
+  Keep activity, last change and line-add times separate. Enforce visibility,
+  consent, origin, host, site, version, rate, replay and expiry rules.
+- [ ] Implement protected `storefrontAnalytics.live` for visitors, active carts,
+  checkout subset, product totals, cart pages and detail. Return a server
+  as-of time and expiry. Recheck scope for every detail or cursor request.
+  Keep live data out of shared caches, permanent histories and exports.
+
+**Exit** — Replay the shirt example above. Also test a fractional unit,
+rejected 21st line, two tabs, memory-only cart, restored bag, out-of-order
+delivery, sensitive goods, expiry, a successful submission and a failed one.
+Verify two server instances agree. Expiry never generates a sale or abandonment.
+
+### LSA-05 · Build Reports → Storefront
+
+- [ ] Follow the selected revision within the existing report shell and add
+  the Online store shortcut. Keep sales, service and inventory reports intact.
+  Label business-wide scope even when an individual store is selected.
+- [ ] Connect independent traffic, live and sales panels. Include anonymous
+  cart inspection with last addition, quantities and estimated subtotal,
+  product performance, action trends, dates, comparison windows and freshness.
+  Keep live counts separate from historical action counts.
+- [ ] Cover unpublished, setup, empty, partial, stale, retry and denied states.
+  Clear sensitive detail immediately on expiry, loss of access or scope change.
+  Verify keyboard navigation, readable chart alternatives and mobile layout.
+
+**Exit** — Owner/admin can explain what changed, what is in carts now and
+what actually sold. Losing one source leaves the others usable. Switching
+business never flashes another merchant's data.
+
+### LSA-06 · Validate the end-to-end result
+
+- [ ] Run the focused checks below and attach a receipt per source, including
+  contract versions, role matrix, denied data flows, isolated failure results,
+  query counts and costs. Compare the public client, collector and report
+  against one deterministic timeline with retries and a business-day boundary.
+- [ ] Verify build dependencies, assistant coverage and impact, update Brain
+  and record the exact candidate, selected design and outstanding hosted gates.
+
+**Exit** — Record local acceptance and limitations. A simulated report or local
+smoke cannot establish customer traffic, provider delivery or release approval.
+
+### LSA-07 · Release only with separate owner authorization
+
+- [ ] Check in-flight work and use project release tools directly from the
+  originating conversation while CI/CD routing is paused. Verify the same
+  candidate in Preview with production collection disabled. Preserve the last
+  known good candidate and apply existing release gates.
+- [ ] With explicit target approval, enable in stages. Verify eligible
+  production ingest and business-scoped aggregates, then presence expiry and
+  linked sales, then expose the report to the agreed audience. Observe existing
+  activity only. Record first verified coverage, normalized route volume,
+  CPU per 1,000 requests, latency, errors, stale panels and provider cost.
+- [ ] On scope leakage disable affected reads and writes immediately, purge
+  affected live state and investigate. For load or delivery regressions,
+  disable the affected panel, polling, presence writes or new event capture
+  independently. Revert the candidate if necessary. Preserve orders and bags.
+
+**Exit** — Record target-specific evidence, rollback controls and owner
+acceptance. No hosted work is authorized by this document.
 
 ## Focused verification and release criteria
 
