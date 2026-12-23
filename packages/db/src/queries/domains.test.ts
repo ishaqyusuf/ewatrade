@@ -3,8 +3,8 @@ import { describe, expect, test } from "bun:test"
 import {
   createDomainOrder,
   createDomainQuote,
-  dispatchPaidDomainRegistration,
   createExternalDomainConnection,
+  dispatchPaidDomainRegistration,
   markDomainOrderPaid,
   markDomainOrderRefunded,
   reconcileManagedDomain,

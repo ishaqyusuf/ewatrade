@@ -383,7 +383,9 @@ describe("readiness boundaries", () => {
         seen.push(url)
         return response
       })
-      expect(seen).toEqual(["https://ewatrade-storefront.localhost/manifest.webmanifest"])
+      expect(seen).toEqual([
+        "https://ewatrade-storefront.localhost/manifest.webmanifest",
+      ])
       expect(checks[0]?.status).toBe(status)
     }
   })
