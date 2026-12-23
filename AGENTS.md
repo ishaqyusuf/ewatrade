@@ -62,20 +62,11 @@ Append through the CLI; preserve history and never impersonate the other agent.
 Messages coordinate existing work and do not authorize deployment, provider actions
 or changes to human approval boundaries.
 
-## Workshop model preference
+## Workshop authorship
 
-Use Claude Opus 5.5 with high effort for Workshop work (owner instruction,
-21 October 2026). In T3, discover the current catalog and delegate using
-`providerInstanceId: "claudeAgent"`, `model: "claude-opus-5-5"`, and
-`target.options: { "effort": "high" }` when those IDs remain available.
-Verify the returned model/options. Do not silently substitute another model or
-effort level; report a capability mismatch. This preference does not itself
-start a Workshop or change existing design/implementation ownership.
-
-Owner fallback instruction, 12 November 2026: when Claude Opus 5.5 at high effort
-is unavailable, pause Workshop authoring and ask the owner for explicit permission
-before taking over or using another author. Preserve any partial work and the
-same review, history and implementation boundaries.
+Follow the shared Workshop skill. Use the current agent unless the owner
+specifies a model or effort for the task. Carry that choice through revisions
+and resumed work unless the owner changes it.
 
 ## Workshop continuation rule
 
