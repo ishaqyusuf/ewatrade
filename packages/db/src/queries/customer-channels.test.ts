@@ -621,12 +621,33 @@ describe("stable customer entry point", () => {
     })
   })
 
-  test("public projection is digest-scoped and leaks no Tenant, Store or provider ids", async () => {
+  test("a fresh isolated invitation resolves only its published token and leaks no internal IDs", async () => {
+    const issuer = createDb()
+    const invitation = await publishCustomerEntryPoint(issuer.client, {
+      actorUserId: "manager_1",
+      storeId: "store_1",
+      tenantId: "tenant_1",
+    })
+    const created = findCall(issuer.calls, "entry.upsert").args.create as {
+      publicTokenDigest: string
+      status: string
+    }
+    let published = created.status
+    expect(invitation.publicToken).toMatch(/^[A-Za-z0-9_-]{43}$/)
     const calls: Call[] = []
     const transaction = {
       customerEntryPoint: {
         findFirst: async (args: Record<string, unknown>) => {
           calls.push({ args, name: "entry.findFirst" })
+          const where = args.where as {
+            publicTokenDigest: string
+            status: string
+          }
+          if (
+            where.publicTokenDigest !== created.publicTokenDigest ||
+            where.status !== published
+          )
+            return null
           return {
             status: "PUBLISHED",
             store: { name: "Main Store" },
@@ -672,11 +693,11 @@ describe("stable customer entry point", () => {
     } as unknown as PrismaClient
 
     const result = await getPublicCustomerEntryPoint(db, {
-      publicToken: "opaque-public-token-with-enough-entropy",
+      publicToken: invitation.publicToken,
     })
     expect(findCall(calls, "entry.findFirst").args).toMatchObject({
       where: {
-        publicTokenDigest: expect.any(String),
+        publicTokenDigest: created.publicTokenDigest,
         status: "PUBLISHED",
       },
     })
@@ -705,6 +726,16 @@ describe("stable customer entry point", () => {
     })
     expect(JSON.stringify(result)).not.toContain("tenant_1")
     expect(JSON.stringify(result)).not.toContain("store_1")
+    expect(JSON.stringify(result)).not.toContain(invitation.publicToken)
+    const token = invitation.publicToken
+    const changed = (token[0] === "A" ? "B" : "A") + token.slice(1)
+    await expect(
+      getPublicCustomerEntryPoint(db, { publicToken: changed }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" })
+    published = "REVOKED"
+    await expect(
+      getPublicCustomerEntryPoint(db, { publicToken: token }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" })
   })
 
   test("rejects unavailable entry classes before policy, customer, request, media or provider writes", async () => {
