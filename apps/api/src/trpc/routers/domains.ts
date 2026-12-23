@@ -1,6 +1,10 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto"
 import { resolveTxt } from "node:dns/promises"
 import { domainPricing, quoteExpiry } from "../../domains/exchange-rate"
+import {
+  domainOrderForSurface,
+  requireWebsiteDomainPurchase,
+} from "./domain-purchase-surface"
 
 import {
   type EwaTradeRole,
@@ -69,19 +73,6 @@ function requireEnv(name: string) {
   return value
 }
 
-function callbackUrl(surface: "dashboard" | "mobile", domainOrderId: string) {
-  const baseUrl =
-    surface === "mobile"
-      ? (process.env.DOMAIN_MOBILE_CALLBACK_URL?.trim() ??
-        "ewatrade://domain-management-modal")
-      : requireEnv("DOMAIN_DASHBOARD_CALLBACK_URL")
-  return buildDomainCheckoutCallbackUrl({
-    baseUrl,
-    domainOrderId,
-    surface,
-  })
-}
-
 function storefrontProjectId() {
   return requireEnv("VERCEL_STOREFRONT_PROJECT_ID")
 }
@@ -95,6 +86,11 @@ const domainsProcedure = protectedProcedure.use(({ next }) => {
       message: "Website & domain isn’t available yet.",
     })
   }
+  return next()
+})
+
+const purchaseProcedure = domainsProcedure.use(({ ctx, next }) => {
+  requireWebsiteDomainPurchase(ctx.requestHeaders)
   return next()
 })
 
@@ -114,7 +110,7 @@ export const domainsRouter = createTRPCRouter({
       })
     }),
 
-  registrantProfile: domainsProcedure.query(async ({ ctx }) => {
+  registrantProfile: purchaseProcedure.query(async ({ ctx }) => {
     assertCanManageDomains(ctx.tenantContext.membership.role)
     const profile = await getDomainRegistrantProfile(ctx.db, {
       tenantId: ctx.tenantContext.tenant.id,
@@ -133,7 +129,7 @@ export const domainsRouter = createTRPCRouter({
       : null
   }),
 
-  saveRegistrantProfile: domainsProcedure
+  saveRegistrantProfile: purchaseProcedure
     .input(domainRegistrantSchema)
     .mutation(async ({ ctx, input }) => {
       assertCanManageDomains(ctx.tenantContext.membership.role)
@@ -145,7 +141,7 @@ export const domainsRouter = createTRPCRouter({
    * `status: "offline"` ("Waiting for check") and never calls providers
    * directly. Quotes are still created here, server-side only.
    */
-  checkAvailability: domainsProcedure
+  checkAvailability: purchaseProcedure
     .input(domainAvailabilitySchema)
     .mutation(async ({ ctx, input }) => {
       assertCanManageDomains(ctx.tenantContext.membership.role)
@@ -229,7 +225,7 @@ export const domainsRouter = createTRPCRouter({
       }
     }),
 
-  createCheckout: domainsProcedure
+  createCheckout: purchaseProcedure
     .input(createDomainCheckoutSchema)
     .mutation(async ({ ctx, input }) => {
       assertCanManageDomains(ctx.tenantContext.membership.role)
@@ -248,7 +244,12 @@ export const domainsRouter = createTRPCRouter({
       // A retry with the same key reuses the checkout already started:
       // Paystack refuses a second initialize with the same reference.
       return initializeDomainOrderCheckout(ctx.db, {
-        callbackUrl: (orderId) => callbackUrl(input.surface, orderId),
+        callbackUrl: (orderId) =>
+          buildDomainCheckoutCallbackUrl({
+            baseUrl: requireEnv("DOMAIN_DASHBOARD_CALLBACK_URL"),
+            domainOrderId: orderId,
+            surface: input.surface,
+          }),
         order,
         tenantId,
       })
@@ -258,10 +259,11 @@ export const domainsRouter = createTRPCRouter({
     .input(domainOrderSchema)
     .query(async ({ ctx, input }) => {
       assertCanManageDomains(ctx.tenantContext.membership.role)
-      return getDomainOrder(ctx.db, {
+      const order = await getDomainOrder(ctx.db, {
         orderId: input.orderId,
         tenantId: ctx.tenantContext.tenant.id,
       })
+      return domainOrderForSurface(ctx.requestHeaders, order)
     }),
 
   connectExternal: domainsProcedure

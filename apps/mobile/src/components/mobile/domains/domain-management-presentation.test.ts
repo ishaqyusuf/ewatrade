@@ -8,8 +8,6 @@ import {
   resolveDomainBusinessId,
   shouldLoadDomainList,
   shouldLoadDomainOrder,
-  shouldLoadRegistrantProfile,
-  unpaidDomainCheckoutUrl,
 } from "./domain-management-presentation"
 
 describe("domain management presentation", () => {
@@ -34,7 +32,6 @@ describe("domain management presentation", () => {
       "Free ẸwáTrade address",
     )
     expect(DOMAIN_MANAGEMENT_COPY.emptyTitle).toBe("No custom domain yet")
-    expect(DOMAIN_MANAGEMENT_COPY.findAction).toBe("Find a domain")
     expect(DOMAIN_MANAGEMENT_COPY.connectAction).toBe(
       "Connect a domain you own",
     )
@@ -43,25 +40,24 @@ describe("domain management presentation", () => {
   test("does not read domain data without a resolved business", () => {
     expect(shouldLoadDomainList(null)).toBe(false)
     expect(shouldLoadDomainList("production-business")).toBe(true)
-    expect(shouldLoadRegistrantProfile(null, "search")).toBe(false)
   })
 
-  test("loads registrant details only inside the purchase path", () => {
-    expect(shouldLoadRegistrantProfile("production-business", "list")).toBe(
-      false,
+  test("keeps existing domain controls and old order links read-only for payments", async () => {
+    const source = await Bun.file(
+      new URL("./domain-management-content.tsx", import.meta.url),
+    ).text()
+    expect(source).not.toMatch(
+      /createCheckout|checkoutUrl|openURL|checkAvailability|registrantProfile|Go to payment/i,
     )
-    expect(shouldLoadRegistrantProfile("production-business", "details")).toBe(
-      false,
-    )
-    expect(shouldLoadRegistrantProfile("production-business", "search")).toBe(
-      true,
-    )
-    expect(shouldLoadRegistrantProfile("production-business", "owner")).toBe(
-      true,
-    )
-    expect(shouldLoadRegistrantProfile("production-business", "review")).toBe(
-      true,
-    )
+    for (const action of [
+      "list",
+      "connectExternal",
+      "verifyConnection",
+      "disconnect",
+      "order",
+    ]) {
+      expect(source).toContain(`trpc.domains.${action}.`)
+    }
   })
 
   test("loads order progress only with business scope and an order id", () => {
@@ -107,19 +103,6 @@ describe("domain management presentation", () => {
     ]) {
       expect(DOMAIN_REGISTRATION_LABEL[status]).toBeString()
     }
-  })
-
-  test("offers the checkout again only while the order is unpaid", () => {
-    const checkoutUrl = "https://checkout.paystack.com/abc"
-    expect(
-      unpaidDomainCheckoutUrl({ checkoutUrl, paymentStatus: "PENDING" }),
-    ).toBe(checkoutUrl)
-    expect(
-      unpaidDomainCheckoutUrl({ checkoutUrl, paymentStatus: "PAID" }),
-    ).toBeNull()
-    expect(
-      unpaidDomainCheckoutUrl({ checkoutUrl: null, paymentStatus: "CREATED" }),
-    ).toBeNull()
   })
 
   test("names what disconnecting keeps for bought and outside domains", () => {

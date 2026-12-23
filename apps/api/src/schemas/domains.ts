@@ -54,7 +54,7 @@ export const createDomainCheckoutSchema = z.object({
   idempotencyKey: z.string().trim().min(8).max(160),
   quoteId: z.string().trim().min(1),
   registrantProfileId: z.string().trim().min(1),
-  surface: z.enum(["dashboard", "mobile"]).default("dashboard"),
+  surface: z.literal("dashboard").default("dashboard"),
   termsVersion: z.literal(DOMAIN_TERMS_VERSION),
 })
 

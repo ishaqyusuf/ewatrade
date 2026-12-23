@@ -17,8 +17,7 @@ import { useTRPC } from "@/trpc/client"
 import { BottomSheetView } from "@gorhom/bottom-sheet"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import * as Clipboard from "expo-clipboard"
-import * as Linking from "expo-linking"
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { RefreshControl } from "react-native"
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller"
 import { SettingsScreen } from "../settings-screen"
@@ -32,32 +31,16 @@ import {
   resolveDomainBusinessId,
   shouldLoadDomainList,
   shouldLoadDomainOrder,
-  shouldLoadRegistrantProfile,
-  unpaidDomainCheckoutUrl,
 } from "./domain-management-presentation"
-import {
-  DomainOwnerForm,
-  type MobileDomainRegistrant,
-} from "./domain-owner-form"
 
 /** Step order for the shared step motion: drill-ins move forward. */
 const DOMAIN_STEPS: readonly DomainManagementStep[] = [
   "list",
   "details",
-  "search",
-  "owner",
-  "review",
   "progress",
   "connect",
   "verify",
 ]
-
-function formatMoney(amountMinor: number, currencyCode: string) {
-  return new Intl.NumberFormat("en-NG", {
-    currency: currencyCode,
-    style: "currency",
-  }).format(amountMinor / 100)
-}
 
 export function DomainManagementContent({
   initialOrderId = null,
@@ -78,15 +61,6 @@ export function DomainManagementContent({
   )
   const [domain, setDomain] = useState("")
   const [error, setError] = useState<string | null>(null)
-  const [quote, setQuote] = useState<{
-    id: string
-    normalizedDomain: string
-    provider: "EXTERNAL" | "GO54" | "OPENPROVIDER"
-    retailCurrencyCode: string
-    retailPriceMinor: number
-  } | null>(null)
-  const [termsAccepted, setTermsAccepted] = useState(false)
-  const [profileId, setProfileId] = useState<string | null>(null)
   const [orderId, setOrderId] = useState<string | null>(initialOrderId)
   const [selectedConnectionId, setSelectedConnectionId] = useState<
     string | null
@@ -96,9 +70,6 @@ export function DomainManagementContent({
     name: string | null
     value: string | null
   } | null>(null)
-  const checkoutKey = useRef(
-    `mobile-domain-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-  )
   const domains = useQuery(
     trpc.domains.list.queryOptions(
       {},
@@ -108,19 +79,16 @@ export function DomainManagementContent({
       },
     ),
   )
-  const profile = useQuery(
-    trpc.domains.registrantProfile.queryOptions(undefined, {
-      enabled: !offline && shouldLoadRegistrantProfile(domainBusinessId, step),
-      retry: false,
-    }),
-  )
   const order = useQuery({
     ...trpc.domains.order.queryOptions({ orderId: orderId ?? "" }),
     enabled: !offline && shouldLoadDomainOrder(domainBusinessId, step, orderId),
     refetchInterval: (query) => {
       const current = query.state.data
       if (
-        current?.registrationStatus === "REGISTERED" ||
+        !current ||
+        current.paymentStatus === "CREATED" ||
+        current.paymentStatus === "FAILED" ||
+        current.registrationStatus === "REGISTERED" ||
         current?.paymentStatus === "REFUNDED"
       ) {
         return false
@@ -128,55 +96,6 @@ export function DomainManagementContent({
       return current?.registrationStatus === "UNCERTAIN" ? 30_000 : 5_000
     },
   })
-  const availability = useMutation(
-    trpc.domains.checkAvailability.mutationOptions({
-      onError: (mutationError) => setError(mutationError.message),
-      onSuccess: (result) => {
-        if (result.status === "premium") {
-          setError("Premium domains are unavailable. Try another name.")
-          return
-        }
-        if (
-          !result.available ||
-          !result.quote ||
-          result.quote.provider === "EXTERNAL"
-        ) {
-          setError("That domain is unavailable. Try another name.")
-          return
-        }
-        setQuote(result.quote)
-        setTermsAccepted(false)
-        if (profile.data) {
-          setProfileId(profile.data.id)
-          setStep("review")
-        } else {
-          setStep("owner")
-        }
-      },
-    }),
-  )
-  const saveOwner = useMutation(
-    trpc.domains.saveRegistrantProfile.mutationOptions({
-      onError: (mutationError) => setError(mutationError.message),
-      onSuccess: async (result) => {
-        setProfileId(result.id)
-        await queryClient.invalidateQueries(
-          trpc.domains.registrantProfile.queryFilter(),
-        )
-        setStep("review")
-      },
-    }),
-  )
-  const checkout = useMutation(
-    trpc.domains.createCheckout.mutationOptions({
-      onError: (mutationError) => setError(mutationError.message),
-      onSuccess: async (result) => {
-        setOrderId(result.id)
-        setStep("progress")
-        if (result.checkoutUrl) await Linking.openURL(result.checkoutUrl)
-      },
-    }),
-  )
   const connect = useMutation(
     trpc.domains.connectExternal.mutationOptions({
       onError: (mutationError) => setError(mutationError.message),
@@ -214,7 +133,6 @@ export function DomainManagementContent({
   )
   const selectedConnection =
     domains.data?.find((item) => item.id === selectedConnectionId) ?? null
-  const unpaidCheckoutUrl = unpaidDomainCheckoutUrl(order.data)
   const registrationComplete = order.data?.registrationStatus === "REGISTERED"
   const registrationFailed = order.data?.registrationStatus === "FAILED"
   const registrationUncertain = order.data?.registrationStatus === "UNCERTAIN"
@@ -223,9 +141,7 @@ export function DomainManagementContent({
     setDomain("")
     setError(null)
     setOrderId(null)
-    setQuote(null)
     setSelectedConnectionId(null)
-    setTermsAccepted(false)
     setVerification(null)
     setStep("list")
   }
@@ -391,15 +307,8 @@ export function DomainManagementContent({
                 >
                   <View className="w-full gap-3">
                     <ActionButton
-                      icon="Globe"
-                      onPress={() => setStep("search")}
-                    >
-                      {DOMAIN_MANAGEMENT_COPY.findAction}
-                    </ActionButton>
-                    <ActionButton
                       onPress={() => setStep("connect")}
                       trailingIcon="ArrowRight"
-                      variant="outline"
                     >
                       {DOMAIN_MANAGEMENT_COPY.connectAction}
                     </ActionButton>
@@ -409,13 +318,9 @@ export function DomainManagementContent({
 
               {domains.data?.length ? (
                 <View className="gap-3 pt-3">
-                  <ActionButton icon="Globe" onPress={() => setStep("search")}>
-                    {DOMAIN_MANAGEMENT_COPY.findAction}
-                  </ActionButton>
                   <ActionButton
                     onPress={() => setStep("connect")}
                     trailingIcon="ArrowRight"
-                    variant="outline"
                   >
                     {DOMAIN_MANAGEMENT_COPY.connectAction}
                   </ActionButton>
@@ -508,147 +413,6 @@ export function DomainManagementContent({
                 Disconnect
               </ActionButton>
             ) : null}
-          </View>
-        ) : null}
-
-        {step === "search" ? (
-          <View className="gap-5">
-            <View className="gap-1">
-              <Text className="text-lg font-extrabold text-foreground">
-                Find your domain
-              </Text>
-              <Text className="text-sm [-rn-line-height:22] text-muted-foreground">
-                Search .com.ng or .com. Prices are final and displayed in NGN.
-              </Text>
-            </View>
-            <Input
-              autoCapitalize="none"
-              autoCorrect={false}
-              onChangeText={setDomain}
-              placeholder="yourbusiness.com.ng"
-              value={domain}
-            />
-            {error ? (
-              <Text className="text-sm text-destructive">{error}</Text>
-            ) : null}
-            <ActionButton
-              disabled={!domain.trim()}
-              isLoading={availability.isPending}
-              loadingLabel="Checking"
-              onPress={() => {
-                setError(null)
-                availability.mutate({
-                  domain,
-                  storeId: domainBusinessId,
-                })
-              }}
-            >
-              Check availability
-            </ActionButton>
-          </View>
-        ) : null}
-
-        {step === "owner" ? (
-          <DomainOwnerForm
-            businessName={auth.profile?.businessName}
-            email={auth.profile?.email}
-            fullName={auth.profile?.name}
-            isSaving={saveOwner.isPending}
-            onBack={() => setStep("search")}
-            onSave={(registrant: MobileDomainRegistrant) => {
-              setError(null)
-              saveOwner.mutate(registrant)
-            }}
-          />
-        ) : null}
-
-        {step === "review" && quote ? (
-          <View className="gap-5">
-            <View className="gap-1 border-b border-border pb-5">
-              <Text className="text-sm text-muted-foreground">Domain</Text>
-              <Text className="text-2xl font-extrabold text-foreground">
-                {quote.normalizedDomain}
-              </Text>
-            </View>
-            <View className="flex-row items-end justify-between gap-4 border-b border-border pb-5">
-              <Text className="text-sm text-muted-foreground">One year</Text>
-              <Text className="text-2xl font-extrabold text-foreground">
-                {formatMoney(quote.retailPriceMinor, quote.retailCurrencyCode)}
-              </Text>
-            </View>
-            <Text className="text-sm [-rn-line-height:22] text-muted-foreground">
-              By paying, you authorize ẸwáTrade to register this domain using
-              the saved legal owner details. Setup continues even if you close
-              the app.
-            </Text>
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: termsAccepted }}
-              className="flex-row items-start gap-3 border-y border-border py-4"
-              haptic
-              onPress={() => setTermsAccepted((current) => !current)}
-            >
-              <View
-                className={
-                  termsAccepted
-                    ? "mt-0.5 h-6 w-6 items-center justify-center rounded-md border border-primary bg-primary"
-                    : "mt-0.5 h-6 w-6 items-center justify-center rounded-md border border-border bg-background"
-                }
-              >
-                {termsAccepted ? (
-                  <Text className="font-bold text-primary-foreground">✓</Text>
-                ) : null}
-              </View>
-              <View className="min-w-0 flex-1 gap-1">
-                <Text className="font-semibold text-foreground">
-                  Accept domain registration terms
-                </Text>
-                <Text className="text-sm [-rn-line-height:22] text-muted-foreground">
-                  I am authorized by the owner and accept the registrar’s
-                  registration, privacy, and applicable ICANN or NiRA dispute
-                  policies.
-                </Text>
-              </View>
-            </Pressable>
-            <Pressable
-              accessibilityRole="link"
-              className="min-h-11 self-start justify-center rounded-xl px-3 active:bg-muted/60"
-              haptic
-              onPress={() =>
-                Linking.openURL(
-                  quote.provider === "GO54"
-                    ? "https://go54.com/domain-registrant-agreement"
-                    : "https://www.openprovider.com/company/policies",
-                )
-              }
-              transition
-            >
-              <Text className="font-semibold text-primary">
-                View registrar policies
-              </Text>
-            </Pressable>
-            {error ? (
-              <Text className="text-sm text-destructive">{error}</Text>
-            ) : null}
-            <ActionButton
-              disabled={!profileId || !termsAccepted}
-              isLoading={checkout.isPending}
-              loadingLabel="Opening checkout"
-              onPress={() => {
-                if (!profileId) return
-                checkout.mutate({
-                  // One key per quote: a retry reuses its checkout, a new search
-                  // gets its own.
-                  idempotencyKey: `${checkoutKey.current}:${quote.id}`,
-                  quoteId: quote.id,
-                  registrantProfileId: profileId,
-                  surface: "mobile",
-                  termsVersion: "2026-07-24",
-                })
-              }}
-            >
-              Pay securely
-            </ActionButton>
           </View>
         ) : null}
 
@@ -755,7 +519,7 @@ export function DomainManagementContent({
                       ? order.data?.paymentStatus === "REFUNDED"
                         ? "Registration failed and your payment was refunded."
                         : "Registration failed. Your refund is being processed or reviewed."
-                      : "Payment and registration continue safely in the background."
+                      : "Registration starts once payment is confirmed."
               }
               title={
                 registrationComplete
@@ -764,7 +528,7 @@ export function DomainManagementContent({
                     ? "Confirming registrar result"
                     : registrationFailed
                       ? "Registration failed"
-                      : "Setting up your domain"
+                      : "Domain order status"
               }
               tone={
                 registrationComplete
@@ -799,13 +563,6 @@ export function DomainManagementContent({
                 </Text>
               </View>
             </View>
-            {unpaidCheckoutUrl ? (
-              <ActionButton
-                onPress={() => void Linking.openURL(unpaidCheckoutUrl)}
-              >
-                Go to payment
-              </ActionButton>
-            ) : null}
             <ActionButton onPress={reset} variant="outline">
               Back to domains
             </ActionButton>

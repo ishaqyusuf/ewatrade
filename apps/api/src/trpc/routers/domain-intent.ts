@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto"
 import { quoteExpiry } from "../../domains/exchange-rate"
+import { requireWebsiteDomainPurchase } from "./domain-purchase-surface"
 
 import {
   type EwaTradeRole,
@@ -119,34 +120,25 @@ export function domainIntentView(intent: DomainIntentRecord) {
 
 export type DomainIntentView = ReturnType<typeof domainIntentView>
 
-function intentCallbackUrl(
-  surface: "dashboard" | "mobile",
-  intentId: string,
-  domainOrderId: string,
-) {
+function intentCallbackUrl(intentId: string, domainOrderId: string) {
   let base: string
-  if (surface === "mobile") {
-    base =
-      process.env.DOMAIN_MOBILE_CALLBACK_URL?.trim() ||
-      "ewatrade://domain-management-modal"
-  } else {
-    const configured = process.env.DOMAIN_INTENT_CALLBACK_URL?.trim()
-    const dashboard = process.env.DOMAIN_DASHBOARD_CALLBACK_URL?.trim()
-    if (configured) base = configured
-    else if (dashboard) base = new URL("/setup/domain", dashboard).href
-    else
-      throw new TRPCError({
-        code: "PRECONDITION_FAILED",
-        message: "DOMAIN_INTENT_CALLBACK_URL is not configured.",
-      })
-  }
+  const configured = process.env.DOMAIN_INTENT_CALLBACK_URL?.trim()
+  const dashboard = process.env.DOMAIN_DASHBOARD_CALLBACK_URL?.trim()
+  if (configured) base = configured
+  else if (dashboard) base = new URL("/setup/domain", dashboard).href
+  else
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: "DOMAIN_INTENT_CALLBACK_URL is not configured.",
+    })
   const url = new URL(base)
   url.searchParams.set("intent", intentId)
   url.searchParams.set("domainOrderId", domainOrderId)
   return url.toString()
 }
 
-const gatedProtected = protectedProcedure.use(({ next }) => {
+const gatedProtected = protectedProcedure.use(({ ctx, next }) => {
+  requireWebsiteDomainPurchase(ctx.requestHeaders)
   if (!isWebsiteDomainsLaunchApproved()) {
     throw new TRPCError({
       code: "NOT_FOUND",
@@ -156,7 +148,8 @@ const gatedProtected = protectedProcedure.use(({ next }) => {
   return next()
 })
 
-const gatedAuthenticated = authenticatedProcedure.use(({ next }) => {
+const gatedAuthenticated = authenticatedProcedure.use(({ ctx, next }) => {
+  requireWebsiteDomainPurchase(ctx.requestHeaders)
   if (!isWebsiteDomainsLaunchApproved()) {
     throw new TRPCError({
       code: "NOT_FOUND",
@@ -389,7 +382,7 @@ export const domainIntentRouter = createTRPCRouter({
         initializeCheckout: (order) =>
           initializeDomainOrderCheckout(ctx.db, {
             callbackUrl: (orderId) =>
-              intentCallbackUrl(input.surface, input.intentId, orderId),
+              intentCallbackUrl(input.intentId, orderId),
             metadata: { domainIntentId: input.intentId },
             order,
             tenantId,

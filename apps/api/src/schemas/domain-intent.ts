@@ -40,7 +40,7 @@ export const startDomainIntentCheckoutSchema = z
   .object({
     intentId: z.string().trim().min(1).max(64),
     termsVersion: z.literal(DOMAIN_TERMS_VERSION),
-    surface: z.enum(["dashboard", "mobile"]).default("dashboard"),
+    surface: z.literal("dashboard").default("dashboard"),
   })
   .strict()
 

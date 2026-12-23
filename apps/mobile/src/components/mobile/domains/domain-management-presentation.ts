@@ -1,21 +1,15 @@
 export const DOMAIN_MANAGEMENT_COPY = {
   connectAction: "Connect a domain you own",
-  emptyMessage:
-    "Find a new .com.ng or .com, or connect a domain you already own.",
+  emptyMessage: "Connect a domain you already own to your online store.",
   emptyTitle: "No custom domain yet",
-  findAction: "Find a domain",
   includedAddressMessage:
-    "Your included Storefront address remains available while you choose a custom domain.",
+    "Your included Storefront address remains available when you connect a custom domain.",
   includedAddressTitle: "Free ẸwáTrade address",
-  purpose:
-    "Use the included Storefront address, find a new domain, or connect one you own.",
+  purpose: "Manage your store address and check domain connections.",
 } as const
 
 export type DomainManagementStep =
   | "list"
-  | "search"
-  | "owner"
-  | "review"
   | "details"
   | "connect"
   | "verify"
@@ -31,16 +25,6 @@ export function shouldLoadDomainOrder(
   orderId: string | null | undefined,
 ) {
   return Boolean(businessId) && step === "progress" && Boolean(orderId)
-}
-
-export function shouldLoadRegistrantProfile(
-  businessId: string | null | undefined,
-  step: DomainManagementStep,
-) {
-  return (
-    Boolean(businessId) &&
-    (step === "search" || step === "owner" || step === "review")
-  )
 }
 
 export function resolveDomainBusinessId(
@@ -75,19 +59,6 @@ export const DOMAIN_REGISTRATION_LABEL: Record<string, string> = {
   REGISTERED: "Done",
   REGISTERING: "In progress",
   UNCERTAIN: "Being reviewed",
-}
-
-/** Left checkout before paying: the same checkout opens again. */
-export function unpaidDomainCheckoutUrl(
-  order:
-    | { checkoutUrl: string | null; paymentStatus: string }
-    | null
-    | undefined,
-) {
-  if (!order?.checkoutUrl) return null
-  return order.paymentStatus === "CREATED" || order.paymentStatus === "PENDING"
-    ? order.checkoutUrl
-    : null
 }
 
 /** What disconnecting does, named before the owner confirms. */
