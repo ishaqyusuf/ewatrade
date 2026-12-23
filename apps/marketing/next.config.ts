@@ -33,14 +33,26 @@ const nextConfig: NextConfig = {
   // Open Graph tags past WhatsApp's 300KB head limit and broke link previews.
   logging: { incomingRequests: { ignore: onboardingRequestLogIgnore } },
   async rewrites() {
-    return [
-      // Platform catalog photos (`/b/<slug>`): exactly the public photo route;
-      // the API re-checks review, listing and Store availability per request.
-      {
-        source: "/api/catalog/public/stores/:storeId/photos/:assetId",
-        destination: `${getApiOrigin()}/api/catalog/public/stores/:storeId/photos/:assetId`,
-      },
-    ]
+    const api = getApiOrigin()
+    return {
+      // The local tRPC catch-all has no registrar credentials. Keep both
+      // public domain operations on the API, including the signup recheck.
+      beforeFiles: ["domainSearch.search", "domainIntent.create"].map(
+        (procedure) => ({
+          source: `/api/trpc/${procedure}`,
+          destination: `${api}/api/trpc/${procedure}`,
+        }),
+      ),
+      afterFiles: [
+        // Platform catalog photos (`/b/<slug>`): exactly the public photo route;
+        // the API re-checks review, listing and Store availability per request.
+        {
+          source: "/api/catalog/public/stores/:storeId/photos/:assetId",
+          destination: `${api}/api/catalog/public/stores/:storeId/photos/:assetId`,
+        },
+      ],
+      fallback: [],
+    }
   },
   async headers() {
     return [

@@ -3,7 +3,13 @@
 import type { AppRouter } from "@ewatrade/api/trpc/routers/_app"
 import { resolveTenantDomain } from "@ewatrade/utils"
 import { QueryClientProvider, isServer } from "@tanstack/react-query"
-import { createTRPCClient, httpBatchLink, loggerLink } from "@trpc/client"
+import {
+  createTRPCClient,
+  httpBatchLink,
+  httpLink,
+  loggerLink,
+  splitLink,
+} from "@trpc/client"
 import { createTRPCContext } from "@trpc/tanstack-react-query"
 import { useState } from "react"
 import superjson from "superjson"
@@ -42,17 +48,28 @@ export function TRPCReactProvider({
   const [trpcClient] = useState(() =>
     createTRPCClient<AppRouter>({
       links: [
-        httpBatchLink({
-          url: "/api/trpc",
-          transformer: superjson,
-          async headers() {
-            const tenantSlug = getTenantSlugFromBrowserHost()
+        splitLink({
+          // A mixed batch would miss the two exact API rewrites.
+          condition: (op) =>
+            op.path === "domainSearch.search" ||
+            op.path === "domainIntent.create",
+          true: httpLink({
+            url: "/api/trpc",
+            transformer: superjson,
+            headers: { "x-trpc-source": "react" },
+          }),
+          false: httpBatchLink({
+            url: "/api/trpc",
+            transformer: superjson,
+            async headers() {
+              const tenantSlug = getTenantSlugFromBrowserHost()
 
-            return {
-              "x-trpc-source": "react",
-              ...(tenantSlug ? { "x-tenant-slug": tenantSlug } : {}),
-            }
-          },
+              return {
+                "x-trpc-source": "react",
+                ...(tenantSlug ? { "x-tenant-slug": tenantSlug } : {}),
+              }
+            },
+          }),
         }),
         loggerLink({
           enabled: (opts) =>
