@@ -248,7 +248,6 @@ export const domainsRouter = createTRPCRouter({
           buildDomainCheckoutCallbackUrl({
             baseUrl: requireEnv("DOMAIN_DASHBOARD_CALLBACK_URL"),
             domainOrderId: orderId,
-            surface: input.surface,
           }),
         order,
         tenantId,

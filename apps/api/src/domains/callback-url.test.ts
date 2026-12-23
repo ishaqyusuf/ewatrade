@@ -8,20 +8,34 @@ describe("domain checkout callback URLs", () => {
       buildDomainCheckoutCallbackUrl({
         baseUrl: "https://app.ewatrade.com/settings/domains",
         domainOrderId: "order_1",
-        surface: "dashboard",
       }),
     ).toBe(
       "https://app.ewatrade.com/settings/domains?domainOrderId=order_1&domainMode=progress",
     )
   })
 
-  test("restores mobile registration progress through the deep link", () => {
-    expect(
+  test("keeps onboarding checkout on the website with its intent", () => {
+    const url = new URL(
       buildDomainCheckoutCallbackUrl({
-        baseUrl: "ewatrade://domain-management-modal",
+        baseUrl: "https://dash.ewatrade.com/setup/domain",
         domainOrderId: "order_1",
-        surface: "mobile",
+        intentId: "intent_1",
       }),
-    ).toBe("ewatrade://domain-management-modal?domainOrderId=order_1")
+    )
+    expect(url.searchParams.get("domainOrderId")).toBe("order_1")
+    expect(url.searchParams.get("intent")).toBe("intent_1")
+    expect(url.searchParams.has("domainMode")).toBe(false)
+  })
+
+  test("rejects an app callback even if supplied by old configuration", () => {
+    for (const intentId of [undefined, "intent_1"]) {
+      expect(() =>
+        buildDomainCheckoutCallbackUrl({
+          baseUrl: "ewatrade://domain-management-modal",
+          domainOrderId: "order_1",
+          intentId,
+        }),
+      ).toThrow("website callback")
+    }
   })
 })

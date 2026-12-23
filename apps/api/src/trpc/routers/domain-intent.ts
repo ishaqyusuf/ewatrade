@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto"
+import { buildDomainCheckoutCallbackUrl } from "../../domains/callback-url"
 import { quoteExpiry } from "../../domains/exchange-rate"
 import { requireWebsiteDomainPurchase } from "./domain-purchase-surface"
 
@@ -131,10 +132,11 @@ function intentCallbackUrl(intentId: string, domainOrderId: string) {
       code: "PRECONDITION_FAILED",
       message: "DOMAIN_INTENT_CALLBACK_URL is not configured.",
     })
-  const url = new URL(base)
-  url.searchParams.set("intent", intentId)
-  url.searchParams.set("domainOrderId", domainOrderId)
-  return url.toString()
+  return buildDomainCheckoutCallbackUrl({
+    baseUrl: base,
+    domainOrderId,
+    intentId,
+  })
 }
 
 const gatedProtected = protectedProcedure.use(({ ctx, next }) => {
