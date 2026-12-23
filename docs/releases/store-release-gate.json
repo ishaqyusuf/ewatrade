@@ -7,7 +7,7 @@
     },
     "legalNotices": {
       "status": "pass",
-      "evidence": "Production legal preflight passed 23 Dec for approved publication 2026-12-07-ai-image-library-1. The public support, privacy, billing, terms and deletion pages responded. This verifies publication only. Confirm mailbox coverage and remove the pending-launch wording through the legal approval workflow."
+      "evidence": "Owner approved 2026-12-23-support-1. Production legal preflight passed at 3ec1efa2d. Marketing and Dashboard matched the approved digest, Storefront advertised the same effective version, and Support and Contact no longer include the launch placeholder. Owner-confirmed support monitoring and October forwarding receipt are historical evidence. No new delivery test."
     },
     "mediaSafeguards": {
       "status": "pass",
@@ -22,7 +22,7 @@
     "signedPathAcceptance": {
       "status": "open",
       "evidence": "Build 14 (ca79160d9) passed private IPA, share extension and link association checks. Installed TestFlight build 10 is historical evidence only.",
-      "open": "Verify signed TestFlight 1.0.0 (14) on device, including reviewer login, 18+ chat controls, share extension, Universal Links, sandbox purchase and restore on the authorized account."
+      "open": "Verify signed TestFlight 1.0.0 (14) on device, including reviewer login, 18+ chat controls, share extension, Universal Links, sandbox purchase and restore on the authorized account. Confirm isolated reviewer data and premium access, screenshots and privacy disclosures including business-level plan taps."
     }
   },
   "android": {
@@ -32,8 +32,8 @@
     },
     "signedPathAcceptance": {
       "status": "open",
-      "evidence": "AAB 42 (ca79160d9) passed upload signature and static link checks. Samsung has Play 37. Google test notification reached Preview only.",
-      "open": "Verify Play-signed 1.0.0 (42) on a clean tester profile, including fresh and repeat reviewer sign-in, age controls and /r/ and /s/ links. Verify license purchases separately against Preview. Production rejects test purchases."
+      "evidence": "AAB 42 (ca79160d9) passed upload signature and static link checks. Samsung has Play 37. Both Google webhook receivers returned 200 in the test window. No licensed Play purchase or lifecycle acceptance. The draft still queues rejected 37. Do not send it.",
+      "open": "Verify Play-signed 1.0.0 (42) on a clean tester profile, including fresh and repeat reviewer sign-in, age controls and /r/ and /s/ links. Verify license purchases separately against Preview. Production rejects test purchases. Confirm isolated reviewer data and premium access, screenshots and privacy disclosures including business-level plan taps."
     }
   }
 }
