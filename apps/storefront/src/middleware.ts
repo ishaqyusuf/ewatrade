@@ -28,7 +28,18 @@ const CUSTOMER_CHAT_ORIGIN = resolveCustomerChatOrigin({
 export function middleware(request: NextRequest) {
   const hostname = request.headers.get("host") ?? ""
 
-  if (isCustomerChatRequestHost(hostname, CUSTOMER_CHAT_ORIGIN)) {
+  // The mobile Preview alias and the canonical deployment share one chat surface.
+  const mobilePreview =
+    process.env.APP_ENV === "preview" &&
+    process.env.VERCEL_ENV === "preview" &&
+    isCustomerChatRequestHost(
+      hostname,
+      "https://preview-storefront.ewatrade.com",
+    )
+  if (
+    mobilePreview ||
+    isCustomerChatRequestHost(hostname, CUSTOMER_CHAT_ORIGIN)
+  ) {
     const response = NextResponse.next()
     response.headers.set("x-tenant-surface", "customer-chat")
     response.headers.set("X-Robots-Tag", "noindex, nofollow")

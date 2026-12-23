@@ -17,6 +17,7 @@ import { readEnvironmentFile } from "./environment-profile.mjs"
 import { parseVercelDeploymentOutput } from "./release-vercel-deployment-output.mjs"
 import {
   STOREFRONT_PREVIEW,
+  assertMobileChatPreview,
   assertStorefrontPreviewAlias,
   assertStorefrontPreviewAsset,
   assertStorefrontPreviewDeployment,
@@ -207,6 +208,44 @@ function assertNoSecrets(stage) {
   inspectFile(stage)
 }
 
+function verifyMobileAlias(cwd, id, revision) {
+  const origin = `https://${STOREFRONT_PREVIEW.mobileAlias}`
+  assertStorefrontPreviewAlias(inspect(origin, cwd), id, revision)
+  assertMobileChatPreview(
+    run(
+      "curl",
+      [
+        "--disable",
+        "--silent",
+        "--show-error",
+        "--include",
+        "--max-time",
+        "20",
+        `${origin}/r/invalid-preview-safety-token`,
+      ],
+      cwd,
+      "Public Preview chat request",
+    ),
+  )
+}
+
+function moveMobileAlias(url, cwd, id, revision) {
+  run(
+    "vercel",
+    [
+      "alias",
+      "set",
+      url,
+      STOREFRONT_PREVIEW.mobileAlias,
+      "--scope",
+      STOREFRONT_PREVIEW.scope,
+    ],
+    cwd,
+    "Preview mobile chat alias move",
+  )
+  verifyMobileAlias(cwd, id, revision)
+}
+
 /** Published Preview stores (`<slug>-qa.ewatrade.com` project domains) follow the new build. */
 function moveQaStoreHosts(url, cwd) {
   const { domains = [] } = JSON.parse(
@@ -318,6 +357,8 @@ if (
         ? `https://${STOREFRONT_PREVIEW.alias}`
         : assertStorefrontPreviewUrl(process.argv[3])
     const id = verify(url, linked, expectedRevision)
+    if (mode === "--verify-only" && expectedRevision)
+      verifyMobileAlias(linked, id, expectedRevision)
     if (mode === "--promote-existing") {
       exactReleaseSource()
       run(
@@ -339,6 +380,7 @@ if (
         expectedRevision,
       )
       verify(`https://${STOREFRONT_PREVIEW.alias}`, linked, expectedRevision)
+      moveMobileAlias(url, linked, id, expectedRevision)
       moveQaStoreHosts(url, linked)
       console.log(
         `Storefront Preview ${id} passed checks and serves the alias.`,
@@ -433,6 +475,7 @@ if (
         expectedRevision,
       )
       verify(`https://${STOREFRONT_PREVIEW.alias}`, stage, expectedRevision)
+      moveMobileAlias(url, stage, id, expectedRevision)
       moveQaStoreHosts(url, stage)
       console.log(
         `Storefront Preview ${id} passed checks and serves the alias.`,

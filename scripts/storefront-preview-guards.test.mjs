@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test"
 import {
   STOREFRONT_PREVIEW,
+  assertMobileChatPreview,
   assertStorefrontPreviewAlias,
   assertStorefrontPreviewAsset,
   assertStorefrontPreviewDeployment,
@@ -262,4 +263,20 @@ test("CLI refuses implicit or Production operations before running commands", ()
   expect(assertStorefrontPreviewMode(["--prepare-only"], {})).toBe(
     "--prepare-only",
   )
+})
+
+test("mobile chat refuses invalid invites privately without sign-in redirects", () => {
+  const response =
+    "HTTP/2 404\r\nx-tenant-surface: customer-chat\r\ncache-control: private, no-store\r\nreferrer-policy: no-referrer\r\n\r\n"
+  expect(() => assertMobileChatPreview(response)).not.toThrow()
+  for (const invalid of [
+    response.replace("404", "302"),
+    response.replace("customer-chat", "storefront"),
+    response.replace("no-store", "public"),
+    response.replace("no-referrer", "origin"),
+    response.replace("referrer-policy", "\r\nreferrer-policy"),
+  ])
+    expect(() => assertMobileChatPreview(invalid)).toThrow(
+      "MOBILE_CHAT_MISMATCH",
+    )
 })

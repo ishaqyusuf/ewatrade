@@ -1,4 +1,5 @@
 export const STOREFRONT_PREVIEW = Object.freeze({
+  mobileAlias: "preview-storefront.ewatrade.com",
   alias: "ewatrade-storefront-preview-ishaqyusufs-projects.vercel.app",
   orgId: "team_BV5rgKHJH4fMyFL1YfscZIZK",
   projectId: "prj_jkmPCKSdIpnGYQnFS32WcNgBni2a",
@@ -207,4 +208,16 @@ export function assertStorefrontPreviewSmoke({
       STOREFRONT_PREVIEW.androidCertificateSha256
   )
     throw new Error("STOREFRONT_PREVIEW_ANDROID_ASSOCIATION_MISMATCH")
+}
+
+/** Probe the public mobile hostname without any deployment protection bypass. */
+export function assertMobileChatPreview(response) {
+  const headers = response.split(/\r?\n\r?\n/, 1)[0]
+  if (
+    !/^HTTP\/[\d.]+ 404\b/.test(headers) ||
+    !/^x-tenant-surface:[ \t]*customer-chat[ \t]*$/im.test(headers) ||
+    !/^referrer-policy:[ \t]*no-referrer[ \t]*$/im.test(headers) ||
+    !/^cache-control:[^\r\n]*\bno-store\b/im.test(headers)
+  )
+    throw new Error("STOREFRONT_PREVIEW_MOBILE_CHAT_MISMATCH")
 }
