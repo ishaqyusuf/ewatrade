@@ -132,6 +132,10 @@ export function DomainManagementContent({
     trpc.domains.checkAvailability.mutationOptions({
       onError: (mutationError) => setError(mutationError.message),
       onSuccess: (result) => {
+        if (result.status === "premium") {
+          setError("Premium domains are unavailable. Try another name.")
+          return
+        }
         if (
           !result.available ||
           !result.quote ||

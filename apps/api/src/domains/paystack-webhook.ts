@@ -1,5 +1,6 @@
 import { type Prisma, prisma } from "@ewatrade/db"
 import {
+  dispatchPaidDomainRegistration,
   isWebsiteDomainsLaunchApproved,
   markDomainOrderPaid,
   markDomainOrderRefunded,
@@ -101,9 +102,11 @@ export function registerDomainPaystackWebhook(app: OpenAPIHono) {
       rawEvent: parsed.data as Prisma.InputJsonValue,
     })
 
-    if (result.newlyPaid) {
-      await enqueueDomainRegistration({ orderId: result.order.id })
-    }
+    await dispatchPaidDomainRegistration(
+      prisma,
+      result.order,
+      enqueueDomainRegistration,
+    )
 
     return c.json({ received: true }, 200)
   })

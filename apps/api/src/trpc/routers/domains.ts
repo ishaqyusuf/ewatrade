@@ -168,6 +168,16 @@ export const domainsRouter = createTRPCRouter({
 
       const availability = check.availability
 
+      if (availability.isPremium) {
+        return {
+          available: false,
+          domain: parsed.normalizedDomain,
+          provider: providerName,
+          quote: null,
+          status: "premium" as const,
+        }
+      }
+
       if (!availability.available) {
         return {
           available: false,

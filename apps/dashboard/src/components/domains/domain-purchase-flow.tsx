@@ -44,6 +44,10 @@ export function DomainPurchaseFlow({ store }: { store: Store }) {
           )
           return
         }
+        if (result.status === "premium") {
+          setError("Premium domains are unavailable. Try another name.")
+          return
+        }
         if (
           !result.available ||
           !result.quote ||

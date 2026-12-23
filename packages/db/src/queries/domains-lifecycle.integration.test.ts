@@ -7,6 +7,7 @@ import {
   createDomainQuote,
   disconnectDomainConnection,
   disconnectLapsedManagedDomain,
+  dispatchPaidDomainRegistration,
   failDomainRegistrationAttempt,
   listDueManagedDomains,
   listStalledDomainRefunds,
@@ -209,24 +210,46 @@ describeWithDatabase("managed domain lifecycle on the dev database", () => {
         }),
       ).rejects.toThrow("amount or currency does not match")
 
-      const paid = await markDomainOrderPaid(prisma, {
-        amountMinor: 1_200_000,
-        currencyCode: "ngn",
-        paymentReference: order.paymentReference,
-        providerEventId: `charge.success:${order.paymentReference}`,
-        rawEvent: {},
-      })
-      expect(paid.newlyPaid).toBe(true)
-      const replay = await markDomainOrderPaid(prisma, {
-        amountMinor: 1_200_000,
-        currencyCode: "NGN",
-        paymentReference: order.paymentReference,
-        providerEventId: `charge.success:${order.paymentReference}`,
-        rawEvent: {},
-      })
-      expect(replay.newlyPaid).toBe(false)
+      const charge = (currencyCode: string) =>
+        markDomainOrderPaid(prisma, {
+          amountMinor: 1_200_000,
+          currencyCode,
+          paymentReference: order.paymentReference,
+          providerEventId: `charge.success:${order.paymentReference}`,
+          rawEvent: {},
+        })
+      const results = await Promise.all([charge("ngn"), charge("NGN")])
+      expect(results.filter((result) => result.newlyPaid)).toHaveLength(1)
+      expect((await charge("NGN")).newlyPaid).toBe(false)
 
-      // One running attempt: a parallel claim gets the same attempt back.
+      // A queue outage leaves the paid order eligible for signed redelivery.
+      const dispatch = (
+        enqueue: (input: { orderId: string }) => Promise<void>,
+      ) => dispatchPaidDomainRegistration(prisma, results[0].order, enqueue)
+      await expect(
+        dispatch(async () => {
+          throw new Error("queue unavailable")
+        }),
+      ).rejects.toThrow("queue unavailable")
+      const accepted = new Set<string>()
+      const enqueue = async ({ orderId }: { orderId: string }) => {
+        accepted.add(orderId)
+      }
+      await Promise.all([dispatch(enqueue), dispatch(enqueue)])
+      expect([...accepted]).toEqual([order.id])
+      await dispatch(async () => {
+        throw new Error("receipt missed")
+      })
+      expect(
+        await prisma.domainEvent.count({
+          where: {
+            orderId: order.id,
+            providerEventId: `registration-dispatch:${order.id}`,
+          },
+        }),
+      ).toBe(1)
+
+      // Only the first worker owns the running attempt.
       const claim = await startDomainRegistrationAttempt(prisma, {
         orderId: order.id,
       })
@@ -234,7 +257,7 @@ describeWithDatabase("managed domain lifecycle on the dev database", () => {
       const parallel = await startDomainRegistrationAttempt(prisma, {
         orderId: order.id,
       })
-      expect(parallel.attempt?.id).toBe(claim.attempt?.id)
+      expect(parallel.attempt).toBeNull()
 
       // A registrar timeout is held as uncertain, never refunded.
       await failDomainRegistrationAttempt(prisma, {
@@ -456,11 +479,17 @@ describeWithDatabase("managed domain lifecycle on the dev database", () => {
       ).toBe(2)
 
       // Paystack's refund webhook takes it out of the stalled list.
-      await markDomainOrderRefunded(prisma, {
-        paymentReference: failed.order.paymentReference,
-        providerEventId: `refund.processed:${failed.order.id}`,
-        rawEvent: {},
-      })
+      const refund = () =>
+        markDomainOrderRefunded(prisma, {
+          paymentReference: failed.order.paymentReference,
+          providerEventId: `refund.processed:${failed.order.id}`,
+          rawEvent: {},
+        })
+      const refunds = await Promise.all([refund(), refund()])
+      expect(refunds.map((row) => row.paymentStatus)).toEqual([
+        "REFUNDED",
+        "REFUNDED",
+      ])
       const done = await listStalledDomainRefunds(prisma, {
         limit: 500,
         olderThan: later,

@@ -58,6 +58,7 @@ function serializeDate(value: Date | null | undefined) {
 }
 
 function serializeDomainOrder(order: {
+  tenantId: string
   amountMinor: number
   checkoutUrl: string | null
   createdAt: Date
@@ -165,6 +166,7 @@ export async function createDomainQuote(
   db: PrismaClient,
   input: CreateDomainQuoteInput,
 ) {
+  if (input.isPremium) throw new Error("Premium domains are unavailable.")
   return db.$transaction(async (tx) => {
     await assertDomainStoreAccess(tx, input)
     await tx.domainQuote.updateMany({
@@ -220,6 +222,7 @@ export async function createDomainOrder(
 ) {
   return db.$transaction(async (tx) => {
     const existing = await tx.domainOrder.findUnique({
+      include: { quote: { select: { isPremium: true } } },
       where: {
         tenantId_idempotencyKey: {
           idempotencyKey: input.idempotencyKey,
@@ -237,7 +240,9 @@ export async function createDomainOrder(
           "This checkout key was already used for a different domain order.",
         )
       }
-      return serializeDomainOrder(existing)
+      const { quote, ...order } = existing
+      if (quote.isPremium) throw new Error("Premium domains are unavailable.")
+      return serializeDomainOrder(order)
     }
 
     const quote = await tx.domainQuote.findFirst({
@@ -252,6 +257,8 @@ export async function createDomainOrder(
     if (!quote) {
       throw new Error("This domain quote has expired. Search again.")
     }
+
+    if (quote.isPremium) throw new Error("Premium domains are unavailable.")
 
     const registrant = await tx.domainRegistrantProfile.findFirst({
       select: { id: true },
@@ -367,13 +374,24 @@ export async function markDomainOrderPaid(
       return { order: serializeDomainOrder(order), newlyPaid: false }
     }
 
-    const updated = await tx.domainOrder.update({
+    // Only the winner settles the intent and inserts the payment event.
+    // PostgreSQL rechecks this predicate after waiting for a concurrent writer.
+    const [updated] = await tx.domainOrder.updateManyAndReturn({
       data: {
         paidAt: new Date(),
         paymentStatus: DomainPaymentStatus.PAID,
       },
-      where: { id: order.id },
+      where: {
+        id: order.id,
+        paymentStatus: { in: ["CREATED", "PENDING", "FAILED"] },
+      },
     })
+    if (!updated) {
+      const current = await tx.domainOrder.findUniqueOrThrow({
+        where: { id: order.id },
+      })
+      return { order: serializeDomainOrder(current), newlyPaid: false }
+    }
     // Domain-first signup: the intent this order paid for is settled too.
     await settleDomainIntentForPaidOrder(tx, order)
     await tx.domainEvent.create({
@@ -389,6 +407,35 @@ export async function markDomainOrderPaid(
     })
 
     return { order: serializeDomainOrder(updated), newlyPaid: true }
+  })
+}
+
+// Payment commits before queue delivery. Record acceptance separately so a
+// signed replay can recover an outage without replaying a completed handoff.
+export async function dispatchPaidDomainRegistration(
+  db: DbClient,
+  order: Awaited<ReturnType<typeof markDomainOrderPaid>>["order"],
+  enqueue: (payload: { orderId: string }) => Promise<void>,
+) {
+  if (order.paymentStatus !== "PAID" || order.registrationStatus !== "PENDING")
+    return
+  const key = {
+    provider: order.provider,
+    providerEventId: `registration-dispatch:${order.id}`,
+  }
+  const where = { provider_providerEventId: key }
+  if (await db.domainEvent.findUnique({ where, select: { id: true } })) return
+  // Concurrent deliveries and a crash before the receipt share a Trigger key.
+  await enqueue({ orderId: order.id })
+  await db.domainEvent.createMany({
+    skipDuplicates: true,
+    data: {
+      ...key,
+      orderId: order.id,
+      tenantId: order.tenantId,
+      kind: DomainOperationKind.REGISTER,
+      status: "SUCCEEDED",
+    },
   })
 }
 
@@ -431,7 +478,7 @@ export async function startDomainRegistrationAttempt(
       throw new Error("A paid domain order is required for registration.")
     }
 
-    if (order.registrationStatus === DomainRegistrationStatus.REGISTERED) {
+    if (order.registrationStatus !== DomainRegistrationStatus.PENDING) {
       return { attempt: null, order }
     }
 
@@ -449,7 +496,7 @@ export async function startDomainRegistrationAttempt(
       existing &&
       (existing.status === "RUNNING" || existing.status === "SUCCEEDED")
     ) {
-      return { attempt: existing, order }
+      return { attempt: null, order }
     }
 
     const attempt = existing
@@ -692,10 +739,16 @@ export async function markDomainOrderRefunded(
       return serializeDomainOrder(order)
     }
 
-    const updated = await tx.domainOrder.update({
+    const [updated] = await tx.domainOrder.updateManyAndReturn({
       data: { paymentStatus: DomainPaymentStatus.REFUNDED },
-      where: { id: order.id },
+      where: { id: order.id, paymentStatus: { not: "REFUNDED" } },
     })
+    if (!updated) {
+      const current = await tx.domainOrder.findUniqueOrThrow({
+        where: { id: order.id },
+      })
+      return serializeDomainOrder(current)
+    }
     await tx.domainEvent.create({
       data: {
         kind: DomainOperationKind.REFUND,

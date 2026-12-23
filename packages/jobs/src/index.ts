@@ -103,7 +103,7 @@ import {
   whatsappConnectionTestHandler,
 } from "./handlers/whatsapp-connection-test"
 import { jobIds } from "./job-ids"
-import { triggerJob, triggerJobAt } from "./trigger"
+import { triggerJob, triggerJobAt, triggerTaskOnce } from "./trigger"
 
 export { jobIds } from "./job-ids"
 
@@ -400,12 +400,12 @@ export async function enqueuePrescriptionPrivacyRequest(
 export async function enqueueDomainRegistration(
   input: DomainRegistrationPayload,
 ) {
-  await triggerJob(
-    jobIds.domainRegistration,
-    domainRegistrationHandler,
-    input,
-    { maxAttempts: 3 },
-  )
+  const accepted = await triggerTaskOnce(jobIds.domainRegistration, input, {
+    idempotencyKey: `domain-registration:${input.orderId}`,
+    idempotencyKeyTTL: "24h",
+  })
+  // An in-process timer cannot acknowledge a paid handoff on a serverless host.
+  if (!accepted) throw new Error("Domain registration queue unavailable.")
 }
 
 export async function enqueueDomainConnectionVerification(

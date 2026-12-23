@@ -1,8 +1,12 @@
 import { describe, expect, test } from "bun:test"
 
 import {
+  createDomainOrder,
+  createDomainQuote,
+  dispatchPaidDomainRegistration,
   createExternalDomainConnection,
   markDomainOrderPaid,
+  markDomainOrderRefunded,
   reconcileManagedDomain,
   recordDomainRefundEvent,
 } from "./domains"
@@ -174,5 +178,134 @@ describe("managed domain queries", () => {
         },
       },
     })
+  })
+})
+
+describe("domain purchase protections", () => {
+  test("blocks premium quotes, stale orders and checkout retries before payment", async () => {
+    const quote = { isPremium: true }
+    const input = {
+      tenantId: "tenant",
+      quoteId: "quote",
+      registrantProfileId: "owner",
+      idempotencyKey: "retry",
+      termsAcceptedAt: new Date(),
+      termsVersion: "1",
+      paymentReference: "payment",
+    }
+    await expect(
+      createDomainQuote({} as never, quote as never),
+    ).rejects.toThrow("Premium domains")
+    for (const existing of [null, { ...input, quote }]) {
+      const tx = {
+        domainOrder: { findUnique: async () => existing },
+        domainQuote: { findFirst: async () => quote },
+      }
+      const db = { $transaction: (fn: (arg: typeof tx) => unknown) => fn(tx) }
+      await expect(createDomainOrder(db as never, input)).rejects.toThrow(
+        "Premium domains",
+      )
+    }
+  })
+
+  test("a concurrent payment winner is reloaded without another ledger write", async () => {
+    const order = {
+      id: "order",
+      amountMinor: 100,
+      currencyCode: "NGN",
+      paymentStatus: "PENDING",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }
+    const tx = {
+      domainOrder: {
+        findUnique: async () => order,
+        updateManyAndReturn: async ({ where }: { where: unknown }) => {
+          expect(where).toEqual({
+            id: order.id,
+            paymentStatus: { in: ["CREATED", "PENDING", "FAILED"] },
+          })
+          return []
+        },
+        findUniqueOrThrow: async () => ({ ...order, paymentStatus: "PAID" }),
+      },
+    }
+    const db = { $transaction: (fn: (arg: typeof tx) => unknown) => fn(tx) }
+    const result = await markDomainOrderPaid(db as never, {
+      amountMinor: 100,
+      currencyCode: "NGN",
+      paymentReference: "payment",
+      providerEventId: "charge.success:payment",
+      rawEvent: {},
+    })
+    expect(result.newlyPaid).toBe(false)
+    expect(result.order.paymentStatus).toBe("PAID")
+  })
+
+  test("concurrent refund delivery returns the winning refund without another event", async () => {
+    let reads = 0
+    const tx = {
+      domainOrder: {
+        findUniqueOrThrow: async () => ({
+          id: "order",
+          paymentStatus: ++reads === 1 ? "REFUND_PENDING" : "REFUNDED",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        }),
+        updateManyAndReturn: async ({ where }: { where: unknown }) => {
+          expect(where).toEqual({
+            id: "order",
+            paymentStatus: { not: "REFUNDED" },
+          })
+          return []
+        },
+      },
+    }
+    const db = { $transaction: (fn: (arg: typeof tx) => unknown) => fn(tx) }
+    const result = await markDomainOrderRefunded(db as never, {
+      paymentReference: "payment",
+      providerEventId: "refund.processed:payment",
+      rawEvent: {},
+    })
+    expect(result.paymentStatus).toBe("REFUNDED")
+  })
+
+  test("a failed dispatch can recover on replay without repeating accepted work", async () => {
+    let receipt = false
+    let calls = 0
+    const db = {
+      domainEvent: {
+        findUnique: async () => (receipt ? { id: "receipt" } : null),
+        createMany: async ({ skipDuplicates }: { skipDuplicates: boolean }) => {
+          expect(skipDuplicates).toBe(true)
+          receipt = true
+        },
+      },
+    } as unknown as DbClient
+    const dispatch = (paymentStatus = "PAID", registrationStatus = "PENDING") =>
+      dispatchPaidDomainRegistration(
+        db,
+        {
+          id: "order",
+          tenantId: "tenant",
+          provider: "GO54",
+          paymentStatus,
+          registrationStatus,
+        } as never,
+        async () => {
+          if (++calls === 1) throw new Error("offline")
+        },
+      )
+    await dispatch("REFUNDED")
+    await dispatch("REFUND_PENDING")
+    await dispatch("PAID", "UNCERTAIN")
+    await dispatch("PAID", "REGISTERING")
+    expect(calls).toBe(0)
+    await expect(dispatch()).rejects.toThrow("offline")
+    expect(receipt).toBe(false)
+    await dispatch()
+    await dispatch()
+    expect(calls).toBe(2)
+    expect(receipt).toBe(true)
   })
 })
