@@ -3,6 +3,7 @@ import type { WebBillingProduct } from "./config"
 import {
   paidMonthlyPeriod,
   paystackDigest,
+  paystackRefundTransactionReference,
   verifiedPaystackCharge,
   verifiedPaystackSubscription,
 } from "./paystack-receipts"
@@ -134,4 +135,29 @@ test("subscription state verifies its saved monthly offer and cannot itself gran
         subscription: { ...subscription, ...mismatch },
       }),
     ).toThrow()
+})
+
+test("refunds use the original payment reference across Paystack receipt shapes", () => {
+  const reference = "ewasub-example"
+  const flat = {
+    transaction: 123,
+    transaction_reference: reference,
+    reference: "refund_id",
+  }
+  expect(paystackRefundTransactionReference(flat)).toBe(reference)
+  expect(
+    paystackRefundTransactionReference({ transaction: { reference } }),
+  ).toBe(reference)
+  expect(
+    paystackRefundTransactionReference({
+      transaction: 123,
+      reference: "refund_id",
+    }),
+  ).toBeUndefined()
+  expect(() =>
+    paystackRefundTransactionReference({
+      ...flat,
+      transaction: { reference: "domain_other" },
+    }),
+  ).toThrow("Conflicting payment references")
 })

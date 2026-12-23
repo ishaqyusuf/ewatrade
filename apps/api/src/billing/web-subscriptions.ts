@@ -30,6 +30,7 @@ import {
   isWebProviderConfigured,
   isWebReconciliationConfigured,
   paystackRecord,
+  paystackRefundTransactionReference,
   verifiedPaystackCharge,
   verifiedPaystackSubscription,
   webBillingCountry,
@@ -471,8 +472,15 @@ export async function processPaystackSubscriptionEvent(
     )
     if (refund.status !== "processed")
       throw new Error("Refund is not confirmed.")
-    const transaction = paystackRecord(refund.transaction)
-    const reference = z.string().min(1).parse(transaction.reference)
+    const reference = paystackRefundTransactionReference(refund)
+    const signedReference = paystackRefundTransactionReference(data)
+    if (
+      !reference ||
+      String(refund.id) !== String(refundId) ||
+      (signedReference && reference !== signedReference) ||
+      reference.startsWith("domain_")
+    )
+      throw new Error("Refund transaction mismatch.")
     await recordWebRefund(db, reference, new Date())
     const checkout = await findWebChargeCheckout(db, reference)
     if (!checkout) return

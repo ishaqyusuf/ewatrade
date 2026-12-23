@@ -2,6 +2,7 @@ import { isWebsiteDomainsLaunchApproved } from "@ewatrade/db/website-domains-lau
 import { domainPaystackKey } from "@ewatrade/domains"
 import {
   WebSubscriptionClient,
+  paystackRefundTransactionReference,
   webBillingEnvironment,
 } from "@ewatrade/payments/web-subscriptions"
 import { z } from "zod"
@@ -20,15 +21,6 @@ const refundTypes = new Set([
   "refund.failed",
   "refund.processed",
 ])
-
-function refundReference(data: Record<string, unknown>) {
-  const nested = record.safeParse(data.transaction).data?.reference
-  const flat = data.transaction_reference
-  if (flat != null && nested != null && flat !== nested)
-    throw Error("Conflicting payment references.")
-  const reference = flat ?? nested
-  return reference == null ? undefined : z.string().min(1).parse(reference)
-}
 
 type Routing = {
   approved: () => boolean
@@ -65,7 +57,7 @@ export async function routeSharedPaystackEvent(
   const data = record.parse(envelope.data)
   let reference = charge
     ? z.string().min(1).parse(data.reference)
-    : refundReference(data)
+    : paystackRefundTransactionReference(data)
   if (reference && !reference.startsWith("domain_")) return false
   if (reference && !domainReference.test(reference))
     throw Error("Malformed domain reference.")
@@ -80,7 +72,7 @@ export async function routeSharedPaystackEvent(
     verified = await deps.retrieve(`/refund/${encodeURIComponent(String(id))}`)
     if (String(verified.id) !== String(id) && verified.refund_reference !== id)
       throw Error("Refund identity mismatch.")
-    const original = refundReference(verified)
+    const original = paystackRefundTransactionReference(verified)
     if (!original || (reference && original !== reference))
       throw Error("Refund transaction mismatch.")
     if (!original.startsWith("domain_")) return false

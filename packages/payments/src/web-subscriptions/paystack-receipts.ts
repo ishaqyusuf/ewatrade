@@ -6,6 +6,17 @@ const object = z.record(z.string(), z.unknown())
 export function paystackRecord(value: unknown) {
   return object.parse(value)
 }
+export function paystackRefundTransactionReference(
+  data: Record<string, unknown>,
+) {
+  const nested = object.safeParse(data.transaction).data?.reference
+  const flat = data.transaction_reference
+  if (flat != null && nested != null && flat !== nested)
+    throw Error("Conflicting payment references.")
+  const reference = flat ?? nested
+  return reference == null ? undefined : z.string().min(1).parse(reference)
+}
+
 export function paystackDigest(value: string) {
   return createHash("sha256").update(`owner-paystack:${value}`).digest("hex")
 }
