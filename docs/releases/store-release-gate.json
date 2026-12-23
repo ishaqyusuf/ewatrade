@@ -1,5 +1,5 @@
 {
-  "checkedOn": "2026-11-30",
+  "checkedOn": "2026-12-23",
   "shared": {
     "chatScopeRollout": {
       "status": "pass",
@@ -7,7 +7,7 @@
     },
     "legalNotices": {
       "status": "pass",
-      "evidence": "Terms/Privacy 2026-11-30-mobile-subscriptions-1 (owner-approved, commit 6c190e7f1 on origin/main) is live: https://www.ewatrade.com/api/legal-publication returns approved=true, effectiveDate 2026-11-30, hash 0d6152a4…586a. scripts/check-production-legal-live.mjs passed on 30 Nov. Privacy Notice covers Store messages/attachments, OpenAI text moderation, App Store/Play subscriptions and deletion."
+      "evidence": "Production legal preflight passed 23 Dec for approved publication 2026-12-07-ai-image-library-1. The public support, privacy, billing, terms and deletion pages responded. This verifies publication only. Confirm mailbox coverage and remove the pending-launch wording through the legal approval workflow."
     },
     "mediaSafeguards": {
       "status": "pass",
@@ -21,20 +21,20 @@
     },
     "signedPathAcceptance": {
       "status": "open",
-      "evidence": "",
-      "open": "Owner TestFlight run on build 1.0.0 (10): sign in, 18+ chat, purchase and restore a subscription."
+      "evidence": "Build 14 (ca79160d9) passed private IPA, share extension and link association checks. Installed TestFlight build 10 is historical evidence only.",
+      "open": "Verify signed TestFlight 1.0.0 (14) on device, including reviewer login, 18+ chat controls, share extension, Universal Links, sandbox purchase and restore on the authorized account."
     }
   },
   "android": {
     "platformClassification": {
       "status": "open",
-      "evidence": "",
-      "open": "Play IARC content rating and target audience, handled by the EwaTrade Android session."
+      "evidence": "Play Console showed a pending 13+ target and 165 countries on 23 Dec. The queued release still references rejected build 37.",
+      "open": "Reconcile IARC, target audience, messaging, digital purchases and territory-specific age controls with the signed candidate before submitting."
     },
     "signedPathAcceptance": {
       "status": "open",
-      "evidence": "",
-      "open": "Signed Production AAB accepted on a device through Play."
+      "evidence": "AAB 42 (ca79160d9) passed upload signature and static link checks. Samsung has Play 37. Google test notification reached Preview only.",
+      "open": "Verify Play-signed 1.0.0 (42) on a clean tester profile, including fresh and repeat reviewer sign-in, age controls and /r/ and /s/ links. Verify license purchases separately against Preview. Production rejects test purchases."
     }
   }
 }
