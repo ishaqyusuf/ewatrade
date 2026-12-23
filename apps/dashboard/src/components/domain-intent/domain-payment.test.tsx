@@ -145,20 +145,33 @@ describe("domain payment page", () => {
     expect(html).toContain("Continue to dashboard")
   })
 
-  test("review shows the name, price per year, one year and the total", () => {
+  test("review shows the domain, term, renewal and total", () => {
     const html = render({ intent: intent(), search: searchOk() })
-    expect(html).toContain("Get mamaputkitchen.com.ng")
-    expect(html).toContain("Price per year")
+    expect(html).toContain("Review your domain")
+    expect(html).toContain("Registration</dt>")
     expect(html).toContain("1 year")
     expect(html).toContain("Total today")
     expect(html).toMatch(/₦\s?9,400/)
-    expect(html).toMatch(/Renews at ₦\s?10,400/)
+    expect(html).toMatch(/Renewal after 1 year<\/dt><dd>₦\s?10,400/)
     expect(html).toContain("Pay later")
     // No owner yet → Continue (to owner details), not Pay.
-    expect(html).toContain(">Continue<")
-    // Store preview at the new address.
+    expect(html).toContain(">Continue to owner details<")
+    expect(html).toContain("mamaputkitchen.com.ng")
+    expect(html).not.toContain("Sample items")
+    expect(html).toContain("All fees included")
     expect(html).toContain("Mama Put Kitchen")
     expect(html).toContain("Available")
+  })
+
+  test("an unavailable quote never claims the domain is available", () => {
+    const html = render({
+      intent: intent(),
+      search: { status: "offline", domain: "mamaputkitchen.com.ng" },
+    })
+    expect(html).not.toContain("> Available")
+    expect(html).toContain("Can’t check now")
+    expect(html).toContain("Price unconfirmed")
+    expect(html).toContain("Checked before you pay")
   })
 
   test("saved owner skips straight to Pay", () => {
@@ -167,6 +180,7 @@ describe("domain payment page", () => {
       search: searchOk(),
       profile: { id: "p1", displayName: "Ada Obi", maskedEmail: "a***@x.ng" },
     })
+    expect(html).not.toContain("Owner details")
     expect(html).toContain("Owner: <b>Ada Obi</b>")
     expect(html).toMatch(/Pay ₦\s?9,400 securely/)
   })
@@ -184,6 +198,7 @@ describe("domain payment page", () => {
         },
       } as Partial<DomainIntent>),
     })
+    expect(html).toContain("Payment pending")
     expect(html).toMatch(/₦\s?9,500/)
   })
 
@@ -373,6 +388,6 @@ describe("closed domain request", () => {
     })
     expect(html).toContain("This domain request was closed")
     expect(html).not.toContain("securely")
-    expect(html).not.toContain("Price per year")
+    expect(html).not.toContain("Registration</dt>")
   })
 })

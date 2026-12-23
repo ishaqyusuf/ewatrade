@@ -3,7 +3,7 @@
 import { useTRPC } from "@/trpc/client"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { type FormEvent, useState } from "react"
-import { type BrowserMode, DomainBrowser } from "./domain-browser"
+import { type BrowserMode, DomainBrowser, DxIcon } from "./domain-browser"
 import {
   type CheckoutView,
   DOMAIN_YEARS,
@@ -368,31 +368,9 @@ export function DomainPayment({
     )
 
   const hasOwner = Boolean(profile.data)
-  const steps = ["Review", "Owner details", "Pay"]
-  const at = step === "owner" ? 1 : 0
   return (
-    <Frame surface={surface} domain={domain} storeName={storeName} mode={mode}>
-      {surface === "page" ? <p className="dx-eyebrow">Last step</p> : null}
-      <h1 className="dx-title">
-        {step === "owner" ? "Who owns this domain?" : `Get ${domain}`}
-      </h1>
-      <p className="dx-lede">
-        {step === "owner"
-          ? "The registry needs a real person or registered business. We only use this for the domain."
-          : "Pay now and we’ll register it, point it to your store and turn on HTTPS for you."}
-      </p>
-      <ol className="dx-steps" aria-label="Payment steps">
-        {steps.map((label, index) => (
-          <li
-            key={label}
-            className={index < at ? "is-done" : index === at ? "is-now" : ""}
-            aria-current={index === at ? "step" : undefined}
-          >
-            {label}
-          </li>
-        ))}
-      </ol>
-      <div className="dx-panel">
+    <CheckoutFrame step={step} hasOwner={hasOwner} surface={surface}>
+      <div className={step === "review" ? "dx-panel dx-review" : "dx-panel"}>
         {error ? (
           <p className="dx-error" role="alert">
             {error}
@@ -401,17 +379,82 @@ export function DomainPayment({
         {step === "review" ? (
           <>
             <div className="dx-summary">
-              <span className="dx-summary-name">{domain}</span>
-              {storeName ? (
-                <span className="dx-help" style={{ margin: 0 }}>
-                  For {storeName}
-                </span>
-              ) : null}
+              <output
+                className="dx-availability"
+                data-ready={Boolean(
+                  searched?.purchasable && !priceSearch.isFetching,
+                )}
+              >
+                {priceSearch.isFetching ? (
+                  <>
+                    <span className="dx-spin" /> Checking availability
+                  </>
+                ) : intent.order ? (
+                  "Payment pending"
+                ) : searched?.purchasable ? (
+                  <>
+                    <DxIcon name="check" /> Available
+                  </>
+                ) : searchOffline ? (
+                  "Can’t check now"
+                ) : (
+                  "Availability unconfirmed"
+                )}
+              </output>
+              <h2 className="dx-summary-name">{domain}</h2>
+              {storeName ? <p>For {storeName}</p> : null}
+              <svg
+                className="dx-orbit"
+                aria-hidden="true"
+                viewBox="0 0 144 120"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+              >
+                <g transform="rotate(22 72 60)">
+                  <circle
+                    cx="72"
+                    cy="60"
+                    r="42"
+                    fill="currentColor"
+                    fillOpacity=".07"
+                  />
+                  <ellipse cx="72" cy="60" rx="21" ry="42" />
+                  <path d="M72 18v84M30 60h84M37 37q35 14 70 0M37 83q35-14 70 0" />
+                </g>
+                <path
+                  d="M31 58C-24 110 45 98 86 77S159 12 110 34"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+                <circle cx="119" cy="55" r="5" fill="currentColor" />
+                <path
+                  fill="#ff9b45"
+                  stroke="none"
+                  d="M23 13q0 12 12 12-12 0-12 12 0-12-12-12 12 0 12-12M116 87q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9"
+                />
+              </svg>
             </div>
             <dl className="dx-rows">
               <div>
-                <dt>Price per year</dt>
+                <dt>Registration</dt>
+                <dd>{DOMAIN_YEARS} year</dd>
+              </div>
+              <div>
+                <dt>Renewal after {DOMAIN_YEARS} year</dt>
                 <dd>
+                  {renewal
+                    ? formatMoney(renewal)
+                    : priceSearch.isFetching
+                      ? "Checking…"
+                      : "Price unconfirmed"}
+                </dd>
+              </div>
+              <div className="dx-total" aria-live="polite">
+                <dt>
+                  Total today <small>All fees included</small>
+                </dt>
+                <dd className={price ? "dx-amount" : undefined}>
                   {price
                     ? formatMoney(price)
                     : priceSearch.isFetching
@@ -419,28 +462,12 @@ export function DomainPayment({
                       : "Checked before you pay"}
                 </dd>
               </div>
-              <div>
-                <dt>Years</dt>
-                <dd>
-                  <span className="dx-years">
-                    <span>{DOMAIN_YEARS} year</span>
-                  </span>
-                </dd>
-              </div>
-              <div className="dx-total">
-                <dt>Total today</dt>
-                <dd>{price ? formatMoney(price) : "—"}</dd>
-              </div>
             </dl>
-            <p className="dx-help">
-              {renewal
-                ? `Renews at ${formatMoney(renewal)} a year. `
-                : "Renews yearly. "}
-              The price includes all fees.
-              {searchOffline
-                ? " Domain search is offline, so we’ll check the name when you pay."
-                : ""}
-            </p>
+            {searchOffline ? (
+              <p className="dx-help">
+                Domain search is offline. We’ll check the name before payment.
+              </p>
+            ) : null}
             {hasOwner ? (
               <div className="dx-owner-saved">
                 <span>
@@ -493,7 +520,7 @@ export function DomainPayment({
                         "  ",
                         " ",
                       )
-                    : "Continue"}
+                    : "Continue to owner details"}
               </button>
               <button
                 type="button"
@@ -619,7 +646,54 @@ export function DomainPayment({
           </form>
         )}
       </div>
-    </Frame>
+    </CheckoutFrame>
+  )
+}
+
+function CheckoutFrame({
+  surface,
+  step,
+  hasOwner,
+  children,
+}: {
+  surface: "page" | "sheet"
+  step: Step
+  hasOwner: boolean
+  children: React.ReactNode
+}) {
+  const steps =
+    hasOwner && step === "review"
+      ? ["Review", "Pay"]
+      : ["Review", "Owner details", "Pay"]
+  const at = step === "owner" ? 1 : 0
+  return (
+    <div className={`dx dx-checkout${surface === "sheet" ? " dx-sheet" : ""}`}>
+      <section className="dx-page">
+        <ol className="dx-steps" aria-label="Payment steps">
+          {steps.map((label, index) => (
+            <li
+              key={label}
+              className={index < at ? "is-done" : index === at ? "is-now" : ""}
+              aria-current={index === at ? "step" : undefined}
+            >
+              <span aria-hidden="true">
+                {index < at ? <DxIcon name="check" /> : index + 1}
+              </span>
+              {label}
+            </li>
+          ))}
+        </ol>
+        <h1 className="dx-title">
+          {step === "owner" ? "Who owns this domain?" : "Review your domain"}
+        </h1>
+        <p className="dx-lede">
+          {step === "owner"
+            ? "The registry needs a real person or registered business. We only use this for the domain."
+            : "After payment, we’ll register your domain, connect it to your store and enable HTTPS."}
+        </p>
+        {children}
+      </section>
+    </div>
   )
 }
 

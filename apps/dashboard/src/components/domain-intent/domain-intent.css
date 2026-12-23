@@ -69,40 +69,75 @@
   max-width: 46ch;
 }
 
-/* Step rail */
+/* Review and owner details share a single checkout column. */
+.dx-checkout {
+  --dx-accent: #3446d8;
+}
+.dark .dx-checkout {
+  --dx-accent: #abb4ff;
+}
+.dx-checkout .dx-page {
+  display: block;
+  max-width: 662px;
+  margin-top: 10px;
+}
+.dx-checkout .dx-title {
+  text-align: center;
+  font-size: clamp(26px, 4vw, 34px);
+  line-height: 1.15;
+  font-weight: 700;
+}
+.dx-checkout .dx-lede {
+  font-size: 15px;
+  max-width: 48ch;
+  text-align: center;
+  margin: 0 auto 22px;
+  text-wrap: balance;
+}
 .dx-steps {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 0 0 20px;
+  justify-content: center;
+  margin: 0 auto 24px;
   padding: 0;
-  list-style: none;
   font-size: 13px;
-  font-weight: 600;
   color: var(--dx-muted);
-  opacity: 0.9;
+  font-weight: 600;
 }
 .dx-steps li {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  opacity: 0.6;
+  gap: 6px;
 }
 .dx-steps li + li::before {
   content: "";
-  width: 14px;
-  height: 1.5px;
+  height: 1px;
   background: var(--dx-line);
+  width: clamp(10px, 5vw, 52px);
+  margin: 0 4px 0 10px;
 }
+.dx-steps span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--dx-paper);
+  font-size: 12px;
+}
+.dx-steps .is-now,
 .dx-steps .is-done {
-  opacity: 0.85;
+  color: var(--dx-accent);
 }
-.dx-steps .is-now {
-  opacity: 1;
-  color: var(--dx-ink);
+.dx-steps :is(.is-now, .is-done) span {
+  background: #3446d8;
+  color: white;
 }
-
+.dx-steps svg,
+.dx-availability svg {
+  width: 15px;
+  height: 15px;
+}
 /* Panels */
 .dx-panel {
   padding: 22px;
@@ -126,26 +161,78 @@
     transform: none;
   }
 }
-.dx-summary {
-  display: grid;
-  gap: 4px;
-  padding-bottom: 16px;
-  margin-bottom: 16px;
-  border-bottom: 1px solid var(--dx-line);
+.dx-panel.dx-review {
+  --review-space: clamp(18px, 4vw, 30px);
+  padding: 0 var(--review-space) var(--review-space);
+  overflow: hidden;
 }
-.dx-summary-name {
-  font-size: 22px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+.dx-sheet .dx-review {
+  padding: 0;
+  overflow: visible;
+}
+.dx-sheet .dx-summary {
+  margin: 0;
+  border-radius: 14px;
+}
+.dx-review > .dx-error {
+  margin: 16px 0;
+}
+.dx-summary {
+  position: relative;
+  margin: 0 calc(-1 * var(--review-space));
+  padding: 22px 150px 22px var(--review-space);
+  background: linear-gradient(
+    112deg,
+    color-mix(in srgb, var(--dx-accent) 4%, var(--dx-surface)),
+    color-mix(in srgb, var(--dx-accent) 11%, var(--dx-surface))
+  );
+  border-bottom: 1px solid var(--dx-line);
   overflow-wrap: anywhere;
+}
+.dx-orbit {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 132px;
+  transform: translateY(-50%);
+  color: var(--dx-accent);
+}
+.dx-availability {
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--dx-muted);
+}
+.dx-availability[data-ready="true"] {
+  padding: 3px 9px 3px 6px;
+  color: var(--dx-green-ink);
+  background: var(--dx-green-bg);
+  border-radius: 20px;
+}
+.dx-summary .dx-summary-name {
+  margin: 8px 0 3px;
+  font-size: clamp(19px, 3vw, 24px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+.dx-summary p {
+  font-size: 14px;
+  color: var(--dx-muted);
+  margin: 0;
 }
 .dx-rows {
   display: grid;
-  gap: 10px;
-  margin: 0 0 16px;
+  gap: 12px;
+  margin: 22px 0 20px;
+  font-size: 15px;
 }
 .dx-rows div {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   font-variant-numeric: tabular-nums;
@@ -159,28 +246,101 @@
   text-align: right;
 }
 .dx-rows .dx-total {
-  padding-top: 10px;
-  border-top: 1px solid var(--dx-line);
-  font-size: 18px;
+  margin-top: 5px;
+  padding-top: 17px;
+  border-top: 1px dashed var(--dx-line);
 }
-.dx-rows .dx-total dt {
+.dx-total dt {
+  font-size: 17px;
+  font-weight: 700;
   color: var(--dx-ink);
-  font-weight: 600;
 }
-.dx-years {
-  display: inline-flex;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--dx-paper);
-}
-.dx-years span {
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: var(--dx-surface);
+.dx-total small {
+  display: block;
   font-size: 13px;
-  font-weight: 650;
-  box-shadow: 0 1px 2px rgba(21, 27, 40, 0.12);
+  color: var(--dx-muted);
+  font-weight: 400;
+}
+.dx-total .dx-amount {
+  font-size: clamp(20px, 4vw, 28px);
+  letter-spacing: -.03em;
+  font-weight: 700;
+}
+.dx-review .dx-consent {
+  margin-bottom: 22px;
+  font-size: 14px;
+}
+.dx-review .dx-consent input {
+  accent-color: #3446d8;
+  width: 18px;
+  height: 18px;
+}
+.dx-review .dx-consent a {
+  color: var(--dx-accent);
+}
+.dx-review .dx-cta {
+  flex: 1;
+  background: #3446d8;
+  color: white;
+  box-shadow: none;
+  border-radius: 12px;
+}
+.dx-review .dx-cta:disabled {
+  opacity: 1;
+  background: var(--dx-paper);
+  color: var(--dx-muted);
+}
+.dx-review .dx-line {
+  min-height: 50px;
+  padding-inline: 24px;
+}
+@media (max-width: 560px) {
+  .dx-steps {
+    margin: 20px auto;
+    font-size: 12px;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .dx-steps li {
+    gap: 4px;
+  }
+  .dx-steps li + li::before {
+    width: 10px;
+    margin: 0 1px;
+  }
+  .dx-steps span {
+    width: 20px;
+    height: 20px;
+  }
+  .dx-checkout .dx-lede {
+    font-size: 14px;
+    margin-bottom: 18px;
+  }
+  .dx-summary {
+    padding: 16px var(--review-space);
+  }
+  .dx-availability {
+    max-width: calc(100% - 50px);
+  }
+  .dx-orbit {
+    width: 54px;
+    right: 12px;
+    top: 27px;
+  }
+  .dx-summary .dx-summary-name {
+    margin-top: 12px;
+  }
+  .dx-review .dx-actions {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .dx-review .dx-actions .dx-line {
+    box-shadow: none;
+    min-height: 44px;
+  }
+  .dx-review .dx-cta {
+    font-size: 15px;
+  }
 }
 .dx-help {
   margin: 0 0 14px;
@@ -1018,7 +1178,7 @@ button.dx-card:hover {
     margin-top: 16px;
     gap: 18px;
   }
-  .dx-panel {
+  .dx-panel:not(.dx-review) {
     padding: 18px;
   }
   .dx-cards {
