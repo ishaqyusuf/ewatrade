@@ -1,5 +1,5 @@
 /** Source versions stay immutable once approved and used for acceptance. */
-export const LEGAL_DOCUMENT_VERSION = "2026-12-07-ai-image-library-1"
+export const LEGAL_DOCUMENT_VERSION = "2026-12-23-support-1"
 export const LEGAL_DOCUMENT_STATUS: "draft" | "approved" = "approved"
 
 export type LegalDocumentKey =
@@ -109,7 +109,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentKey, LegalDocument> = {
       },
       {
         title: "Merchant support",
-        text: "For an order, delivery, pickup, refund or appointment, contact the seller shown in your transaction. The seller’s policies govern those services. For platform access or abuse concerns, use EwaTrade general support. A monitored privacy and deletion request channel must be confirmed before launch.",
+        text: "For an order, delivery, pickup, refund or appointment, contact the seller shown in your transaction. The seller’s policies govern those services. For platform access or abuse concerns, use EwaTrade general support.",
       },
       {
         title: "Privacy and account requests",

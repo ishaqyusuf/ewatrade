@@ -141,8 +141,8 @@ test("requires the source-matched legal policy, surface and invalid-token/app-li
     legal: {
       effective: true,
       signupAvailable: true,
-      version: "2026-12-07-ai-image-library-1",
-      effectiveDate: "2026-12-07",
+      version: "2026-12-23-support-1",
+      effectiveDate: "2026-12-23",
     },
     rootMode: "factory-unavailable",
     rootResponse:

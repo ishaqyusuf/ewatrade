@@ -10,8 +10,8 @@ test("production storefront advertises the approved legal publication without ca
     expect(await response.json()).toEqual({
       effective: true,
       signupAvailable: true,
-      version: "2026-12-07-ai-image-library-1",
-      effectiveDate: "2026-12-07",
+      version: "2026-12-23-support-1",
+      effectiveDate: "2026-12-23",
     })
   } finally {
     process.env.APP_ENV = previousAppEnv ?? ""
