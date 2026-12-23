@@ -442,8 +442,33 @@ describe("payment and hosting adapters", () => {
     expect(JSON.parse(requestBody)).toEqual({
       amount: 250_000,
       currency: "NGN",
+      reference: "refund_domain_ref",
       transaction: "domain_ref",
     })
+  })
+
+  test("a lost refund response reuses the reference for just that domain", async () => {
+    const references: string[] = []
+    const paystack = new PaystackClient({
+      fetch: (async (_input, init) => {
+        references.push(JSON.parse(String(init?.body)).reference)
+        if (references.length === 1) throw new Error("Response lost")
+        return Response.json({ status: true, data: { id: 42 } })
+      }) as typeof fetch,
+      secretKey: "fixture",
+    })
+    const refund = (suffix: string) =>
+      paystack.refundTransaction({
+        amountMinor: 250_000,
+        currencyCode: "NGN",
+        reference: `domain_${suffix.repeat(32)}`,
+      })
+    await expect(refund("a")).rejects.toThrow("Response lost")
+    await refund("a")
+    await refund("b")
+    expect(references[1]).toBe(references[0])
+    expect(references[2]).not.toBe(references[0])
+    for (const ref of references) expect(ref).toMatch(/^[a-z0-9_-]{8,64}$/)
   })
 
   test("treats an already attached Vercel domain as idempotent", async () => {

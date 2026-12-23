@@ -137,6 +137,9 @@ export class PaystackClient {
       body: JSON.stringify({
         amount: params.amountMinor,
         currency: params.currencyCode,
+        // Exactly one full refund per domain order. Preserve the same
+        // provider reference if a worker loses the response and retries.
+        reference: `refund_${params.reference}`,
         transaction: params.reference,
       }),
       headers: {
