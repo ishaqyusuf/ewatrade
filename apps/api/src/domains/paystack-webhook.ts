@@ -9,6 +9,7 @@ import {
 import {
   domainPaystackKey,
   parsePaystackRefundEvent,
+  sharedDomainPaystack,
   verifyPaystackSignature,
 } from "@ewatrade/domains"
 import { enqueueDomainRegistration } from "@ewatrade/jobs"
@@ -29,7 +30,7 @@ const paystackEventSchema = z.object({
 export function registerDomainPaystackWebhook(app: OpenAPIHono) {
   app.post("/api/domains/webhooks/paystack", async (c) => {
     // Held back until launch; 503 lets the provider retry after approval.
-    if (!isWebsiteDomainsLaunchApproved()) {
+    if (sharedDomainPaystack() || !isWebsiteDomainsLaunchApproved()) {
       return c.json({ error: "Domain purchases are unavailable." }, 503)
     }
 
@@ -57,58 +58,74 @@ export function registerDomainPaystackWebhook(app: OpenAPIHono) {
       return c.json({ error: "Invalid Paystack event." }, 400)
     }
 
-    const refundEvent = parsePaystackRefundEvent(payload)
-
-    if (
-      refundEvent &&
-      refundEvent.event === "refund.processed" &&
-      ["processed", "success"].includes(refundEvent.status)
-    ) {
-      await markDomainOrderRefunded(prisma, {
-        paymentReference: refundEvent.paymentReference,
-        providerEventId: refundEvent.providerEventId,
-        rawEvent: payload as Prisma.InputJsonValue,
-      })
+    try {
+      await processDomainPaystackEvent(payload)
       return c.json({ received: true }, 200)
+    } catch {
+      return c.json(
+        { error: "Domain payment is awaiting reconciliation." },
+        503,
+      )
     }
-
-    if (refundEvent) {
-      await recordDomainRefundEvent(prisma, {
-        paymentReference: refundEvent.paymentReference,
-        providerEventId: refundEvent.providerEventId,
-        rawEvent: payload as Prisma.InputJsonValue,
-        status: refundEvent.event === "refund.failed" ? "FAILED" : "PENDING",
-      })
-      return c.json({ received: true }, 200)
-    }
-
-    const parsed = paystackEventSchema.safeParse(payload)
-
-    if (!parsed.success) {
-      return c.json({ error: "Invalid Paystack event." }, 400)
-    }
-
-    if (
-      parsed.data.event !== "charge.success" ||
-      parsed.data.data.status !== "success"
-    ) {
-      return c.json({ received: true }, 200)
-    }
-
-    const result = await markDomainOrderPaid(prisma, {
-      amountMinor: parsed.data.data.amount,
-      currencyCode: parsed.data.data.currency,
-      paymentReference: parsed.data.data.reference,
-      providerEventId: `${parsed.data.event}:${parsed.data.data.reference}`,
-      rawEvent: parsed.data as Prisma.InputJsonValue,
-    })
-
-    await dispatchPaidDomainRegistration(
-      prisma,
-      result.order,
-      enqueueDomainRegistration,
-    )
-
-    return c.json({ received: true }, 200)
   })
+}
+
+// Only called after signature verification. Shared mode also verifies the
+// provider receipt before passing the minimal payment facts here.
+export async function processDomainPaystackEvent(
+  payload: unknown,
+  verifiedRefund?: { amount: number; currency: string },
+) {
+  const refundEvent = parsePaystackRefundEvent(payload)
+
+  if (
+    refundEvent &&
+    refundEvent.event === "refund.processed" &&
+    ["processed", "success"].includes(refundEvent.status)
+  ) {
+    await markDomainOrderRefunded(prisma, {
+      paymentReference: refundEvent.paymentReference,
+      providerEventId: refundEvent.providerEventId,
+      rawEvent: payload as Prisma.InputJsonValue,
+      verifiedRefund,
+    })
+    return
+  }
+
+  if (refundEvent) {
+    await recordDomainRefundEvent(prisma, {
+      paymentReference: refundEvent.paymentReference,
+      providerEventId: refundEvent.providerEventId,
+      rawEvent: payload as Prisma.InputJsonValue,
+      status: refundEvent.event === "refund.failed" ? "FAILED" : "PENDING",
+    })
+    return
+  }
+
+  const parsed = paystackEventSchema.safeParse(payload)
+
+  if (!parsed.success) {
+    throw new Error("Invalid payment facts.")
+  }
+
+  if (
+    parsed.data.event !== "charge.success" ||
+    parsed.data.data.status !== "success"
+  ) {
+    return
+  }
+
+  const result = await markDomainOrderPaid(prisma, {
+    amountMinor: parsed.data.data.amount,
+    currencyCode: parsed.data.data.currency,
+    paymentReference: parsed.data.data.reference,
+    providerEventId: `${parsed.data.event}:${parsed.data.data.reference}`,
+    rawEvent: parsed.data as Prisma.InputJsonValue,
+  })
+
+  await dispatchPaidDomainRegistration(
+    prisma,
+    result.order,
+    enqueueDomainRegistration,
+  )
 }

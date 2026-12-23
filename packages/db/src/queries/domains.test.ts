@@ -242,6 +242,32 @@ describe("domain purchase protections", () => {
     expect(result.order.paymentStatus).toBe("PAID")
   })
 
+  test("shared refunds must match the entire order before any write", async () => {
+    const tx = {
+      domainOrder: {
+        findUniqueOrThrow: async () => ({
+          paymentStatus: "REFUND_PENDING",
+          amountMinor: 500000,
+          currencyCode: "NGN",
+        }),
+      },
+    }
+    const db = { $transaction: (fn: (arg: typeof tx) => unknown) => fn(tx) }
+    for (const verifiedRefund of [
+      { amount: 499999, currency: "NGN" },
+      { amount: 500000, currency: "USD" },
+    ]) {
+      await expect(
+        markDomainOrderRefunded(db as never, {
+          verifiedRefund,
+          paymentReference: "payment",
+          providerEventId: "refund.processed:payment",
+          rawEvent: {},
+        }),
+      ).rejects.toThrow("Domain refund amount or currency does not match.")
+    }
+  })
+
   test("concurrent refund delivery returns the winning refund without another event", async () => {
     let reads = 0
     const tx = {

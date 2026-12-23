@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { createHmac } from "node:crypto"
 
 import {
+  PaystackClient,
   domainPaystackKey,
   parsePaystackRefundEvent,
   verifyPaystackSignature,
@@ -107,4 +108,63 @@ describe("domain merchant isolation", () => {
       ).toBeNull()
     }
   })
+})
+
+test("shared mode needs explicit selection, supports restricted merchant keys and isolates environments", () => {
+  const env = {
+    APP_ENV: "production",
+    NODE_ENV: "production",
+    PAYSTACK_SUBSCRIPTION_SECRET_KEY: "rk_live_merchant",
+  }
+  expect(domainPaystackKey(env)).toBeNull()
+  const shared = { ...env, DOMAIN_PAYSTACK_MODE: "shared" }
+  expect(domainPaystackKey(shared)).toBe("rk_live_merchant")
+  expect(
+    domainPaystackKey({
+      ...shared,
+      PAYSTACK_SUBSCRIPTION_SECRET_KEY: undefined,
+      DOMAIN_PAYSTACK_SECRET_KEY: "rk_live_jobs",
+    }),
+  ).toBe("rk_live_jobs")
+  for (const key of [
+    "rk_test_other",
+    "pk_live_other",
+    "whsec_other",
+    "rk_live_",
+    "rk_live_a b",
+  ])
+    expect(
+      domainPaystackKey({ ...shared, PAYSTACK_SUBSCRIPTION_SECRET_KEY: key }),
+    ).toBeNull()
+  expect(domainPaystackKey({ ...shared, APP_ENV: "preview" })).toBeNull()
+  expect(
+    domainPaystackKey({ ...shared, DOMAIN_PAYSTACK_MODE: "typo" }),
+  ).toBeNull()
+})
+
+test("checkout cannot switch to another payment reference", async () => {
+  const client = new PaystackClient({
+    secretKey: "sk_test_fixture",
+    fetch: (async (_url, options) => {
+      expect(options?.redirect).toBe("error")
+      return Response.json({
+        status: true,
+        data: {
+          access_code: "code",
+          authorization_url: "https://example.invalid/pay",
+          reference: "other",
+        },
+      })
+    }) as typeof fetch,
+  })
+  await expect(
+    client.initializeTransaction({
+      amountMinor: 500000,
+      currencyCode: "NGN",
+      callbackUrl: "https://example.invalid/",
+      reference: "domain_fixture",
+      email: "demo@example.invalid",
+      metadata: {},
+    }),
+  ).rejects.toThrow("different checkout reference")
 })

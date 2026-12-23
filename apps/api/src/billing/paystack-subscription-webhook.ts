@@ -1,4 +1,5 @@
 import { prisma } from "@ewatrade/db"
+import { sharedDomainPaystack } from "@ewatrade/domains"
 import {
   isWebReconciliationConfigured,
   paystackWebhookSecrets,
@@ -7,6 +8,7 @@ import {
 } from "@ewatrade/payments/web-subscriptions"
 import type { OpenAPIHono } from "@hono/zod-openapi"
 import { bodyLimit } from "hono/body-limit"
+import { routeSharedPaystackEvent } from "./paystack-domain-routing"
 import { processPaystackSubscriptionEvent } from "./web-subscriptions"
 
 export function registerPaystackSubscriptionWebhook(
@@ -14,10 +16,15 @@ export function registerPaystackSubscriptionWebhook(
   dependencies: {
     configured: () => boolean
     secrets: () => Array<{ kind: "signing" | "legacy"; secret: string }>
+    routeDomain?: (payload: unknown) => Promise<boolean>
     process: (payload: unknown) => Promise<void>
   } = {
     configured: () => isWebReconciliationConfigured(),
     secrets: () => paystackWebhookSecrets(),
+    routeDomain: (payload) =>
+      sharedDomainPaystack()
+        ? routeSharedPaystackEvent(payload)
+        : Promise.resolve(false),
     process: (payload) => processPaystackSubscriptionEvent(prisma, payload),
   },
 ) {
@@ -52,12 +59,13 @@ export function registerPaystackSubscriptionWebhook(
         return c.json({ error: "Invalid event." }, 400)
       }
       try {
-        await dependencies.process(payload)
+        if (!(await dependencies.routeDomain?.(payload)))
+          await dependencies.process(payload)
         return c.json({ received: true }, 200)
       } catch {
         // No provider payload/card/authorization or secret is emitted to logs.
         return c.json(
-          { error: "Subscription event is awaiting reconciliation." },
+          { error: "Payment event is awaiting reconciliation." },
           503,
         )
       }

@@ -2,10 +2,40 @@ import { createHmac, timingSafeEqual } from "node:crypto"
 
 type Fetch = typeof fetch
 
-// A shared merchant key could route payments or refunds to the wrong account.
+// Dedicated mode is the default. Shared mode uses the existing merchant's
+// authenticated billing endpoint. Jobs only receive a scoped domain refund key.
+export function sharedDomainPaystack(
+  env: Record<string, string | undefined> = process.env,
+) {
+  return env.DOMAIN_PAYSTACK_MODE === "shared"
+}
+
 export function domainPaystackKey(
   env: Record<string, string | undefined> = process.env,
 ): string | null {
+  if (sharedDomainPaystack(env)) {
+    const key = (
+      env.PAYSTACK_SUBSCRIPTION_SECRET_KEY ?? env.DOMAIN_PAYSTACK_SECRET_KEY
+    )?.trim()
+    if (
+      !key ||
+      key === env.PAYSTACK_SECRET_KEY?.trim() ||
+      key === env.PAYSTACK_SUBSCRIPTION_WEBHOOK_SECRET?.trim()
+    )
+      return null
+    if (env.APP_ENV === "production" && env.NODE_ENV === "production")
+      return /^(sk|rk)_live_[a-zA-Z0-9]+$/.test(key) ? key : null
+    if (
+      env.NODE_ENV !== "production" &&
+      (env.APP_ENV === "dev" ||
+        env.APP_ENV === "local" ||
+        (!env.APP_ENV && env.NODE_ENV === "test"))
+    )
+      return /^(sk|rk)_test_[a-zA-Z0-9]+$/.test(key) ? key : null
+    return null
+  }
+  if (env.DOMAIN_PAYSTACK_MODE && env.DOMAIN_PAYSTACK_MODE !== "dedicated")
+    return null
   const key = env.DOMAIN_PAYSTACK_SECRET_KEY?.trim()
   if (
     !key ||
@@ -65,6 +95,7 @@ export class PaystackClient {
           "Content-Type": "application/json",
         },
         method: "POST",
+        redirect: "error",
       },
     )
     const payload = (await response.json().catch(() => ({}))) as {
@@ -92,6 +123,8 @@ export class PaystackClient {
       throw new Error("Paystack returned an incomplete checkout session.")
     }
 
+    if (reference !== params.reference)
+      throw new Error("Paystack returned a different checkout reference.")
     return { accessCode, authorizationUrl, reference }
   }
 
@@ -111,6 +144,7 @@ export class PaystackClient {
         "Content-Type": "application/json",
       },
       method: "POST",
+      redirect: "error",
     })
     const payload = (await response.json().catch(() => ({}))) as {
       data?: { id?: number; status?: string }

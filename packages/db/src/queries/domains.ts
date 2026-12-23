@@ -725,6 +725,7 @@ export async function markDomainOrderRefundPending(
 export async function markDomainOrderRefunded(
   db: PrismaClient,
   input: {
+    verifiedRefund?: { amount: number; currency: string }
     paymentReference: string
     providerEventId: string
     rawEvent: Prisma.InputJsonValue
@@ -735,6 +736,13 @@ export async function markDomainOrderRefunded(
       where: { paymentReference: input.paymentReference },
     })
 
+    if (
+      input.verifiedRefund &&
+      (input.verifiedRefund.amount !== order.amountMinor ||
+        input.verifiedRefund.currency.toUpperCase() !== order.currencyCode)
+    ) {
+      throw new Error("Domain refund amount or currency does not match.")
+    }
     if (order.paymentStatus === DomainPaymentStatus.REFUNDED) {
       return serializeDomainOrder(order)
     }

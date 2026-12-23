@@ -7,8 +7,10 @@ import {
   createDomainProvider,
   decryptRegistrant,
   domainPaystackKey,
+  sharedDomainPaystack,
 } from "@ewatrade/domains"
 import { runProviderOperation } from "@ewatrade/errors"
+import { isWebReconciliationConfigured } from "@ewatrade/payments/web-subscriptions"
 import { TRPCError } from "@trpc/server"
 
 import { isDomainCheckoutStarted } from "./checkout-reuse"
@@ -32,7 +34,12 @@ export function requireDomainEnv(name: string) {
 
 export function paystackFromEnv(): PaystackInitializer {
   const secretKey = domainPaystackKey()
-  if (!secretKey)
+  if (
+    !secretKey ||
+    (sharedDomainPaystack() &&
+      (!isWebReconciliationConfigured() ||
+        secretKey !== process.env.PAYSTACK_SUBSCRIPTION_SECRET_KEY?.trim()))
+  )
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
       message: "Domain payments are unavailable.",
