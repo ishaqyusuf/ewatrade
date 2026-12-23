@@ -24,37 +24,32 @@ const fraunces = Fraunces({
   axes: ["SOFT", "WONK"],
 })
 
+const title = "EwaTrade — From first sale to closing time."
+const description =
+  "Open an online store, track sales and stock, and try sample business chats for WhatsApp and Telegram."
+const shareImage = {
+  url: "/lagoon/social-preview-sunrise-v1.jpg",
+  width: 1200,
+  height: 630,
+  alt: "ẸwáTrade — From first sale to closing time. Sunrise over the lagoon.",
+}
+
 export const metadata: Metadata = {
-  title: "EwaTrade — Come. Trade. Together.",
-  description:
-    "The products you sell, the orders you take, and the work that follows. One connected place to keep your business moving.",
+  title,
+  description,
   // Canonical host: the apex 308-redirects here, and WhatsApp drops
   // og:image URLs that redirect.
   metadataBase: new URL("https://www.ewatrade.com"),
   openGraph: {
-    title: "EwaTrade — Come. Trade. Together.",
-    description:
-      "One connected place for the products you sell, the orders you take, and the work that follows.",
-    images: [
-      {
-        url: "/brand/ewatrade-social-preview-v4.png",
-        width: 1200,
-        height: 630,
-        alt: "ẸwáTrade — Come. Trade. Together. Products. Orders. What’s next.",
-      },
-    ],
+    title,
+    description,
+    images: [shareImage],
   },
   twitter: {
     card: "summary_large_image",
-    title: "EwaTrade — Come. Trade. Together.",
-    description:
-      "One connected place for the products you sell, the orders you take, and the work that follows.",
-    images: [
-      {
-        url: "/brand/ewatrade-social-preview-v4.png",
-        alt: "ẸwáTrade — Come. Trade. Together. Products. Orders. What’s next.",
-      },
-    ],
+    title,
+    description,
+    images: [shareImage],
   },
   icons: {
     apple: "/lagoon/apple-touch-icon.png",
