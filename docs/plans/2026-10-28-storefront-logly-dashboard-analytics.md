@@ -1,63 +1,90 @@
-# Storefront analytics in the business dashboard
+# Storefront analytics for business owners
 
-28 October 2026 · Proposed implementation plan · Planning complete **3/3**;
-implementation **0/7**. EwaTrade audit baseline: `4f88d0091` plus inspected source.
-Logly findings refer to the sibling checkout, not verified hosted behavior.
+Revised 23 December 2026 · Decision pending · [Review three designs in Workshop](https://workshop.localhost/ewatrade/dashboard/web-app/reports/storefront-analytics)
 
-## Outcome and current state
+Give owners one place to answer four questions. How many people visited today?
+Who is shopping right now, in aggregate? What's in their carts? Which products
+actually sold? Open **Reports → Storefront** from the business dashboard or a
+shortcut in Online store. Keep operational Reports intact. Show the business name,
+all-store scope, local time and last update. Default to Today.
 
-Each authorized business manager can open **Dashboard → Reports → Storefront**
-to see that business's public storefront traffic and customer actions, using
-Logly's API without a separate Logly login. Add a link from Storefront Studio to
-the same report. Preserve the existing operational reports.
+## What exists
 
-The foundation exists, but this report does not:
+The October plan (commit `0622283e2`) described a traffic report. The checked
+EwaTrade source at `adb6e0961` has no merchant storefront report or protected
+`storefrontAnalytics.summary` read. No live capture or deployment is assumed.
 
-| Existing capability | Source inspected | Remaining work |
+| Source | Reuse | Gap |
 | --- | --- | --- |
-| Dedicated `ewatrade-storefront` collection, fixed events and server-derived business attribution | `packages/events/src/storefront-server.ts`, `storefront-client.tsx`; `apps/storefront/src/components/storefront/storefront-analytics.tsx` | Reuse; source presence does not establish live collection. The 23 October Brain record explicitly leaves provisioning/activation unperformed. |
-| Reports at `/analytics` | `apps/dashboard/src/app/(shell)/analytics/page.tsx`, `components/dashboard/operations-reports.tsx`, `hooks/use-operations-report-params.ts` | Current queries read orders, inventory and service reports, not Logly. |
-| Generic groups and typed event metadata | Local Brain `plans/2026-10-01-logly-generic-analytics-contract.md` | That plan explicitly leaves merchant-authorized analytics UI/API as future work. |
-| Logly project read credentials and filtered summaries | Sibling `logly/packages/collector/src/index.ts`, `packages/db/src/queries/index.ts` | Reuse authentication/query foundations; add the bounded aggregate contract below. |
+| `apps/dashboard/src/app/(shell)/analytics/page.tsx` and OperationsReports | Business timezone, date control, headline strip, charts, isolated errors | Sales, inventory and service reads today. Add an independent business-wide report with narrower permissions. |
+| `packages/events/src/storefront-server.ts` and storefront analytics handlers | Live-site attribution, privacy and QA exclusions, views, clicks and request signals | Item IDs stripped. Verify deployed coverage and tenant-filtered Logly reads. No presence or cart event in the allowed set. |
+| `packages/storefront-runtime/src/commerce/provider.tsx` and checkout | Successful changes to the browser bag and checkout state | No merchant live cart feed. Observe changes centrally across template families. |
+| `packages/db/prisma/models/storefront-commerce.prisma` and `packages/db/src/queries/commercial-order-sales-report.ts` | StorefrontOrderRequest.confirmedOrderId links to a CommercialOrder. Sales exclusions and business dates exist. | Aggregate the linked sales and their canonical product lines across eligible stores. Never substitute the selected store's entire sales report. |
 
-This task prepares a plan only. Product implementation, Logly changes, credential
-issuance, collection activation and deployment are future work. No new Workshop
-was started. Brain documents remain local-only under repository policy; this
-tracked plan is the durable handoff.
+## First release and definitions
 
-## First release
+Use the tenant timezone with the same UTC fallback as Reports. Show Today,
+7 days, 30 days and a custom range up to 90 local dates. Today compares midnight
+through the last update with the same elapsed local time yesterday. For 7 and
+30 days use complete days ending yesterday and the immediately preceding equal
+window. Label both windows. Keep **Live now** and **Visitors today** independent
+of historical filters. Visitors are estimates of distinct browsers, never a
+count of identified people.
 
-Show 7-day and 30-day presets, a bounded custom range up to 90 days, and an
-equal-duration previous-period comparison. Use an explicit `Africa/Lagos`
-reporting timezone initially; display it beside the dates. Keep the timezone
-explicit so future business timezone support does not silently reinterpret data.
-
-| Metric or chart | Definition and limit |
+| What the merchant sees | Calculation and behavior |
 | --- | --- |
-| Visitors | Distinct non-null stored visitor keys across eligible public events in the entire period. Browser identifiers, not unique people. Do not sum daily distinct counts. |
-| Recorded visits | Count of `site_visit` events under the current adapter semantics. Do not describe this as a session count. |
-| Page views | Count of `page_view` events, including the adapter's existing refresh observations; not guaranteed distinct navigations. |
-| Item views | Count of `storefront_item_viewed`; current capture deduplicates each item per mounted public route. Product/Service category breakdown only. |
-| WhatsApp clicks | Count of `storefront_whatsapp_clicked`; intent, not a sent message or sale. |
-| Request starts / observed submissions | Counts of `storefront_request_started` / `storefront_request_submitted`. Submission means the browser observed success, not durable delivery, fulfillment or revenue. |
-| Shares / EwaTrade attribution clicks | Counts of `storefront_link_shared` / `storefront_backlink_clicked`; shares may break down by existing `shared`/`copied` status. |
-| Traffic over time / popular public pages | Daily visitors and page views; `/`, `/about`, `/service-request` page-view counts under the same scope and range. |
+| Visitors today / in range | Count distinct eligible, non-null browser keys for this business across the whole interval. Never sum daily or hourly uniques. Trend shows cumulative unique visitors within each window. Include a readable data table. |
+| Live visitors | Distinct browsers active on a visible public storefront in the preceding five minutes. Show the window and update time. Deduplicate tabs. Exclude previews, QA, known bots and owner previews. |
+| Active carts / checking out | Latest nonempty, unsubmitted bag per scoped cart active in the same five minutes. Checkout is a subset. Show anonymous cart numbers, age, stage, product, option, quantity and estimated subtotal. No names, contact, addresses, notes or links to visitor histories. Counts and estimates expire. |
+| Products selling / units sold | Distinct catalog products sold and quantities of sale lines by product, variant and selling unit. Rank by units within comparable units, expose value and in-cart quantities separately. Keep incompatible measures separate. Use order-time labels for archived items. |
+| Storefront orders / sales | Count qualifying linked orders once by order creation time. Exclude draft, cancelled and refunded orders per Reports. Use canonical order value by currency, independent of payment status. Product values use canonical line amounts. Explain delivery, discounts and rounding differences. Never mix POS sales, request subtotals, cart estimates or cash received into this measure. |
+| Other activity | Secondary counts of page and item views, WhatsApp clicks, shares and request starts/submissions from existing scoped events. Clicks indicate intent. Browser-observed submissions can differ from accepted orders. |
 
-Never label a ratio of unrelated event counts as a conversion funnel. Verified
-orders, payments and revenue remain in canonical commerce reporting. Defer
-per-product leaderboards, referrer/campaign attribution, branch/site/domain
-breakdowns, exports, raw event inspection and visitor-level drill-down. Existing
-collection intentionally strips item IDs, referrers and campaign values.
+Defer visitor-level paths, abandoned-cart outreach, funnel percentages,
+campaigns and per-store traffic until attribution and permission rules support
+them. The current event group identifies the whole business. No retrospective
+cart history or invented per-product views. Do not infer lost revenue from
+unsubmitted bags. Only report sales history with verified source links.
 
-Existing `groups.business` uses the Tenant, not Store/Site/Host. Therefore v1
-reports **all storefront activity attributed to this business**, regardless of
-the Dashboard's selected Store. Label that scope visibly. Do not pretend the
-active Store filters historic events. Per-Store analytics requires a separate
-versioned capture design and cannot be backfilled from current payloads.
+## Live and commerce contracts
+
+- Keep Logly for historical traffic. Use a separate, short-lived EwaTrade
+  presence store for active browsers and carts. Never send bag contents to
+  Logly. Derive business and published site on the server using the existing
+  storefront resolver. Respect the same collection controls, privacy preferences
+  and QA exclusions. Require a privacy review before capture, including
+  suppression of sensitive catalog lines and small-group disclosure risks.
+- Send activity from visible, recently used pages at most once per minute per
+  browser and business, coalescing tabs. Stop when hidden or idle. Coalesce
+  add, edit, remove and checkout changes into versioned snapshots. Deduplicate
+  retries, ignore older revisions and clear on empty bag or successful request.
+  Enforce five-minute expiry even on disconnect. Expire tombstones after the
+  replay window. Discard malformed, stale or cross-tenant input and rate-limit
+  writes. Validate item ownership, quantities and price estimates server-side.
+  Cap payloads and label partial results. Never block shopping on telemetry.
+- Proposed protected reads are `summary` for traffic, `sales` for products
+  and orders, and `live` for presence, limited cart summaries and item totals.
+  Authorize each. Use rotating, business-scoped cart handles with no durable
+  customer linkage. Return at most 20 carts or products per page, stable cursor
+  and tie-break order, up to 20 lines per detail page. Compute totals over the
+  full authorized set. No raw visitor keys in responses or logs.
+- Poll live only while the report is visible, every 30 seconds, one in flight
+  with pause, manual refresh and bounded backoff. Show stale time on failure,
+  drop expired carts, stop on permission loss. Never report an outage as zero.
+  A reporting outage must leave the other panels usable. Show an explicit
+  starting date if tracking began within a window. Show setup guidance when
+  unpublished, and a quiet state for verified zero activity.
+- Trace middleware, membership, tenant, site, joins and nested loaders. Use
+  grouped reads and batch product metadata. Verify constant DB calls at 1 and
+  20 rows. Check existing tenant/store/status/date and order-link indexes
+  against actual business-wide predicates. For slow reads or proposed indexes
+  compare EXPLAIN ANALYZE and endpoint timings on representative data before
+  and after, identical parameters. Record write/storage cost, retained scans,
+  polling load and accuracy. Profile writes only on disposable data.
 
 ## Read architecture and isolation
 
-Flow: authenticated Dashboard → protected EwaTrade tRPC query → reusable
+Historical traffic flow: authenticated Dashboard → protected EwaTrade tRPC query → reusable
 server-only Logly reporting adapter → Logly aggregate API → safe report DTO.
 Routes remain thin. Reuse the existing reporting components, date controls,
 URL-state conventions and error boundaries rather than a second analytics app.
@@ -104,7 +131,7 @@ as `groupKey` cannot reliably select those rows. Do not scan `/groups`, match
 business display names, share Logly's hashing secret or add a dedicated business
 database column to work around this.
 
-Propose a generic aggregate endpoint, provisionally
+Verify current Logly support first. If missing, add a generic aggregate endpoint, provisionally
 `POST /v1/dashboard/group-summary`, authenticated by a project read credential.
 This is a non-mutating read using a JSON body so group references stay out of URLs:
 
@@ -123,7 +150,7 @@ This is a non-mutating read using a JSON body so group references stay out of UR
 - Return aggregate event counts, whole-window distinct visitor count, daily
   buckets, permitted breakdowns and equivalent previous-period aggregates.
   Calculate timezone buckets in SQL; UTC daily totals cannot be shifted later
-  into correct Lagos calendar-day totals. No arbitrary SQL or raw event pages.
+  into correct local calendar-day totals. No arbitrary SQL or raw event pages.
 - Use half-open `[start, before)` intervals for current and previous periods.
   Existing event queries use inclusive `end`; do not silently reuse that
   behavior for adjacent comparison windows.
@@ -132,7 +159,7 @@ This is a non-mutating read using a JSON body so group references stay out of UR
   last-event timestamp. No event exists does not prove collection is healthy.
 - Check query plans for group predicates and period aggregates using existing
   indexes first. Add a migration only if measured query evidence requires one;
-  no EwaTrade analytics mirror/outbox or new scheduler is needed for v1.
+  historical traffic needs no mirror in EwaTrade.
 
 These are proposed additions, not claims about currently available API fields.
 Recheck the target Logly version and contract at implementation time. Extract
@@ -146,14 +173,14 @@ rotation. Never respond to a mismatch by broadening the query scope.
 ## Dashboard behavior and reliability
 
 - Add a Storefront report section/tab at `/analytics` while retaining existing
-  URLs and reports. Load its data only for an eligible manager who opens it.
+  URLs and reports. Load its data only for an eligible owner or admin who opens it.
   Changing business cancels old requests, clears prior results and shows the new
   business's loading state. Old responses must never populate the new context.
-- Keep server cache entries scoped to project, Tenant/group identity version,
+- Keep private historical cache entries scoped to project, Tenant/group identity version,
   timezone and exact range, with a proposed 60-second TTL. Browser query keys
   include authenticated business/context lifetime and range. Recheck authority
   even on a cache hit; clear data on logout, business switch or lost membership.
-- Use no interval polling. Query on opening/range change and explicit Refresh,
+- For historical data use no interval polling. Query on opening/range change and explicit Refresh,
   with request deduplication, bounded upstream timeout and no unbounded retry.
   Avoid duplicating the collector's previous-period work in the browser.
 - Return a discriminated DTO: `available`, `empty`, `not_configured`,
@@ -169,36 +196,29 @@ rotation. Never respond to a mismatch by broadening the query scope.
   and coverage only if backed by provider/release evidence; no invented history.
   A zero previous denominator displays “No comparison”, not infinity.
 
-## Ordered implementation roadmap
+## Delivery sequence after review
 
 | ID | Deliverable | Acceptance |
 | --- | --- | --- |
-| LSA-01 | Freeze metric definitions, business-wide scope, DTO, permission and date contracts; inspect actual target configuration read-only | Approved contract with no invented item/session/conversion data; current source and live state recorded separately. |
-| LSA-02 | Add Logly's generic scoped aggregate endpoint using existing credential/hash/query modules | Ingest-to-read digest compatibility, complete-window aggregates, timezone/period boundaries and project/group isolation pass; endpoint rejects missing scope/demo fallback. |
-| LSA-03 | Add EwaTrade server adapter and protected query; register router/env mapping and assistant impact | Fresh OWNER/ADMIN authority, strict dates, fixed upstream scope, scoped cache and safe DTO; no client credential/identity leak. No database schema change expected. |
-| LSA-04 | Preview the report in Workshop with real metric/empty/error/scope states and record the exact owner-approved revision | Canonical `ewatrade/storefront/template-library` space, stable report direction and immutable revisions; preserve existing template selections/history. Follow exact Opus 5.5/high author preference and documented Codex takeover if unavailable. This plan does not start a Workshop or select a design. |
-| LSA-05 | Implement approved report and Studio link using shared reports UI | Dates/history, visible business scope, loading/empty/error/retry and business-switch behavior work without replacing operational reports. |
-| LSA-06 | Complete focused source, permission, aggregate and representative UI verification; update Brain and assistant evidence; commit owned source | Pass the relevant checks below; document actual platform/source/target and remaining hosted limits in one receipt. |
-| LSA-07 | Separately authorized provisioning and coordinated release, then actual eligible-business ingest/read acceptance | Scoped read credential, dedicated project/origins/collection readiness and exact Preview/Production candidate proven; rollback documented. No synthetic production event or merchant fixture to manufacture acceptance. |
+| LSA-01 | Owner reviews Workshop, metric rules, access and privacy. Record the chosen revision only after explicit selection. | Confirm live window, cart detail, business-wide visibility and sales basis. Review real collection configuration read-only. |
+| LSA-02 | Verify or extend Logly group-scoped reads and add the protected traffic adapter. | Ingest/read identity fixtures, business isolation, exact periods, partial coverage and provider failures pass. |
+| LSA-03 | Add canonical storefront order and product aggregates. | Reconcile totals with eligible linked orders. Repeated requests, voids, refunds, mixed units/currencies and POS orders tested. |
+| LSA-04 | Instrument bag and visibility changes behind a separate flag. Build expiring live reads. | Test duplicate tabs, expiry, late updates, clear, submit, back navigation, privacy refusal, offline recovery and load. |
+| LSA-05 | Implement the approved responsive report and Online store shortcut. | Independent panels, dates, comparisons, accessible charts, cart and product detail, retry and business switch work on real authorized data. |
+| LSA-06 | Verify contracts, performance, permissions and merchant flows. Update assistant coverage and Brain. | Record query counts, plan evidence where needed, browser and source checks, and limits. No invented traffic. |
+| LSA-07 | Separately authorized CI/CD rollout and observation. | Verify existing eligible traffic and orders end to end. Disable reads, presence writes and collection independently for rollback. |
 
-Dependency order: LSA-01 → LSA-02 → LSA-03; LSA-04 can follow the frozen contract;
-LSA-03 + LSA-04 → LSA-05 → LSA-06 → LSA-07. Implementation is **0/7**;
-the seven milestones include eventual rollout, so local source completion alone
-must not be reported as end-to-end completion.
-
-Likely EwaTrade changes: `packages/events` server reference/reporting modules and
-exports, `apps/api/src/schemas` and `trpc/routers` plus router registration,
-Dashboard report components/hooks, Reports route and Studio navigation. Logly work
-belongs in its collector, shared contracts and DB query modules. Keep all changes
-in their respective existing checkouts; this task edits neither runtime.
+LSA-02 through LSA-04 can proceed independently after LSA-01. The workshop
+uses simulated data only. No option is selected and no implementation, provider
+configuration or deployment is authorized by this plan.
 
 ## Focused verification and release criteria
 
-- **Isolation:** two businesses and two projects; a manager of A gets no B data,
+- **Isolation:** two businesses and two projects; an owner of A gets no B data,
   counts or breakdown labels. Forged extra scope fields, revoked membership,
   staff, anonymous and QA requests fail before production provider access.
 - **Correct aggregates:** data exceeding one event page, duplicate event IDs,
-  missing visitor keys, repeated visitors across days, empty groups, Lagos day
+  missing visitor keys, repeated visitors across days, empty groups, tenant-local day
   boundaries, adjacent periods and zero denominators. Assert exact totals and
   distinct counts without reading a page and summing it.
 - **Identity compatibility:** original capture reference → Logly stored digest →
@@ -239,27 +259,4 @@ authorized by this plan. At implementation, classify the procedure explicitly in
 assistant coverage and record why conversational access is deferred. Never expose
 Logly keys, visitor-level data or a broader read endpoint to the model.
 
-Local Brain updates for this planning delivery: `features/storefront-analytics-seo.md`
-and `tasks/backlog.md`. Runtime API/database contracts and accepted architecture
-decisions are unchanged; update relevant API/feature/task/assistant records when
-implementation is actually delivered. Do not force-add ignored Brain files.
-
-Planning checklist: [x] audit EwaTrade and earlier plans; [x] inspect Logly read
-and hashing boundaries; [x] prepare scope, roadmap and acceptance criteria.
-Documentation validation is recorded in the delivery response; it does not
-establish runtime, collection, feature or release acceptance.
-
-## Planning verification receipt
-
-- `qa:doctor --offline`: pass; no runtime or database probes.
-- `test:quick --plan --files <this plan>`: maps to core with no unknown paths.
-- Scoped `test:quick`: blocked at unchanged QA tooling
-  `scripts/qa-web-smoke.mjs:129` (`shell` possibly null, TS18047). No green fast
-  workflow/typecheck claim. The four selected core suites were then executed
-  directly using the runner's own `quickEnvironment`: **47 pass, 193 assertions**.
-- Assistant H01 check reports a stale shared coverage snapshot; H02 reports
-  client/domain changes without an impact record in the concurrent checkout.
-  This delivery changes only this plan and ignored Brain notes; those runtime
-  files were not edited or regenerated to manufacture passing gates.
-- Seven roadmap milestones, scope/progress declarations, whitespace and both
-  local Brain pointers checked. No runtime/browser/provider acceptance attempted.
+The original October verification receipt is preserved in Git at `0622283e2`.
