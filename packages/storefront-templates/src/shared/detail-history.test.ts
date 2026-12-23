@@ -1,5 +1,10 @@
 import { expect, test } from "bun:test"
-import { detailUrl, historyDetail, knownDetail } from "./detail-history"
+import {
+  detailCloseAction,
+  detailUrl,
+  historyDetail,
+  knownDetail,
+} from "./detail-history"
 
 const items = [
   { id: "p1", name: "Raffia basket" },
@@ -35,4 +40,20 @@ test("Back/Forward closes or reopens the detail and ignores listing-only entries
   expect(historyDetail("p2", `${listing}&item=p2`, items)).toBeUndefined()
   // A history entry naming an item outside this load stays closed.
   expect(historyDetail(null, `${listing}&item=forged`, items)).toBeNull()
+})
+
+test("closing a direct or pre-hydration item link fetches its listing", () => {
+  const href = detailUrl(`${listing}#collection`, "p1").href
+  for (const mode of ["push", "replace"] as const) {
+    expect(detailCloseAction(mode, false, "p1", href)).toBe("load-listing")
+    expect(detailUrl(href, null).href).toBe(`${listing}#collection`)
+    expect(detailCloseAction(mode, false, "p1", listing)).toBe("replace")
+  }
+})
+
+test("normal card selection and embedded previews stay client-side", () => {
+  const href = detailUrl(listing, "p1").href
+  expect(detailCloseAction("push", true, undefined, href)).toBe("back")
+  expect(detailCloseAction("replace", false, undefined, href)).toBe("replace")
+  expect(detailCloseAction("none", false, "p1", "")).toBe("embedded")
 })

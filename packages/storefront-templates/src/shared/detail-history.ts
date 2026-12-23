@@ -47,6 +47,21 @@ export function historyDetail<T extends { id: string }>(
   return knownDetail(items, id)
 }
 
+/** A server-rendered deep link contains only the highlighted product.
+ * Replacing the URL in memory cannot restore a listing that was never loaded.
+ */
+export function detailCloseAction(
+  history: DetailHistory,
+  pushed: boolean,
+  initialId: string | undefined,
+  href: string,
+) {
+  if (history === "none") return "embedded"
+  if (pushed) return "back"
+  if (initialId && new URL(href).searchParams.has("item")) return "load-listing"
+  return "replace"
+}
+
 /** Return focus once to the card that opened the detail, never to a stale one later. */
 function restoreFocus(opener: RefObject<HTMLElement | null>) {
   const trigger = opener.current
@@ -121,11 +136,21 @@ export function useDetailHistory<T extends { id: string; name: string }>({
     } else window.history.replaceState(null, "", url)
   }
   const close = () => {
+    const action = detailCloseAction(
+      history,
+      pushed.current,
+      initial?.id,
+      history === "none" ? "" : window.location.href,
+    )
+    if (action === "load-listing") {
+      window.location.replace(detailUrl(window.location.href, null).href)
+      return
+    }
     openId.current = null
     setSelected(null)
-    if (history !== "none") {
+    if (action !== "embedded") {
       document.title = `${siteName} | ẸwáTrade`
-      if (pushed.current) {
+      if (action === "back") {
         pushed.current = false
         window.history.back()
       } else
