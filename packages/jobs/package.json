@@ -38,10 +38,10 @@
     "@ewatrade/prescriptions": "workspace:*",
     "@ewatrade/service-commerce": "workspace:*",
     "@ewatrade/utils": "workspace:*",
-    "@trigger.dev/build": "4.5.16",
-    "@trigger.dev/core": "4.5.16",
+    "@trigger.dev/build": "4.9.10",
+    "@trigger.dev/core": "4.9.10",
     "@sentry/node": "^10.78.0",
-    "@trigger.dev/sdk": "4.5.16",
+    "@trigger.dev/sdk": "4.9.10",
     "sharp": "0.35.5",
     "libheif-js": "1.23.2",
     "@ewatrade/ai": "workspace:*",
@@ -59,7 +59,7 @@
     "@ewatrade/tsconfig": "workspace:*",
     "@types/bun": "latest",
     "@types/node": "^24.6.0",
-    "trigger.dev": "4.5.16",
+    "trigger.dev": "4.9.10",
     "typescript": "catalog:"
   }
 }
