@@ -73,6 +73,7 @@ for (const [
   [1, "android", "build", "short_expected_commit"],
   [1, "android", "build", "duplicate_expected_commit"],
   [1, "android", "build", "profile_override"],
+  [0, "android", "build", "validation_local", true],
   [1, "android", "build", "local_override"],
   [1, "android", "build", "auto_submit"],
   [1, "android", "build", "revision"],
@@ -801,7 +802,7 @@ fs.writeFileSync(${JSON.stringify(capturePath)}, JSON.stringify({ gradleHome, gr
                         "--output",
                         expect.stringMatching(
                           new RegExp(
-                            `/\\.scratch/local-android/${reviewedCommit}-[^/]+/${playTest ? "play-preview\\.aab" : "preview\\.apk"}$`,
+                            `/\\.scratch/local-android/${reviewedCommit}-[^/]+/${validationOnly ? "production-validation\\.aab" : playTest ? "play-preview\\.aab" : "preview\\.apk"}$`,
                           ),
                         ),
                       ]

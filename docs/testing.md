@@ -327,7 +327,13 @@ dependency cache. Ensure the selected profile has local access to
 required build inputs. Stop if a required hosted secret cannot be resolved.
 Keep signing and provider credentials outside source control.
 
-Before either local build, prepare the Gradle ZIP once from the repository
+For a private Production validation bundle, use
+`bun run eas:build --prod --platform android --validation-only --expected-commit <full-sha> --local --non-interactive`.
+The runner writes `production-validation.aab` under a private per-run directory.
+Verify its signature, package, version and production origins before device QA.
+This path cannot submit to Play or publish an update. Public release checks still apply.
+
+Before any local build, prepare the Gradle ZIP once from the repository
 root. Skip the download if the existing ZIP matches the published digest.
 The runner checks the bytes before invoking EAS build and seeds each
 disposable wrapper home with a private copy. Gradle removes only that copy

@@ -209,12 +209,12 @@ const localAndroid = forwardedArgs.includes("--local")
 if (localAndroid) {
   if (
     !expectedNativeBuildCommit ||
-    !(androidPlayTest || artifactOnly) ||
+    !(androidPlayTest || artifactOnly || validationOnly) ||
     forwardedArgs.length !== 2 ||
     !forwardedArgs.includes("--non-interactive")
   ) {
     throw new Error(
-      "Local builds require a private Preview Android artifact and only --local --non-interactive.",
+      "Local builds require a private Android artifact and only --local --non-interactive.",
     )
   }
 } else if (expectedNativeBuildCommit) {
@@ -525,7 +525,11 @@ try {
     const dir = await mkdtemp(path.join(base, `${expectedNativeBuildCommit}-`))
     output = path.join(
       dir,
-      androidPlayTest ? "play-preview.aab" : "preview.apk",
+      validationOnly
+        ? "production-validation.aab"
+        : androidPlayTest
+          ? "play-preview.aab"
+          : "preview.apk",
     )
     forwardedArgs.push("--output", output)
     console.log(`Private local Android destination: ${output}`)
@@ -1196,7 +1200,7 @@ function getUsage(): string {
     "Usage:",
     "  bun run eas:build --preview --platform android --artifact-only --expected-commit <full-sha> (signed artifact only; no download publication)",
     "  bun run eas:build --prod --platform android --validation-only --expected-commit <full-sha> (artifact only; no store submission)",
-    "  Add --local --non-interactive only to private Preview Android --artifact-only or --android-play-test builds.",
+    "  Add --local --non-interactive only for Android Preview --artifact-only or --android-play-test, or Production --validation-only.",
     "  bun run eas:build --preview --platform android --android-play-test --expected-commit <full-sha> (private registered-package AAB only; no submit or OTA)",
     "  bun run eas:build --preview --platform ios --ios-testflight --expected-commit <full-sha>",
     "  bun run eas:build --prod --platform ios --ios-testflight --expected-commit <full-sha> (private TestFlight target; no OTA or public review)",
