@@ -4,7 +4,22 @@ export const PRODUCTION_IOS_UNIVERSAL_LINK = Object.freeze({
   paths: ["/r/*"],
 })
 
-export function validateProductionIosUniversalLinks(input) {
+export const PRODUCTION_IOS_DASHBOARD_LINK = Object.freeze({
+  url: "https://dash.ewatrade.com/.well-known/apple-app-site-association",
+  appID: PRODUCTION_IOS_UNIVERSAL_LINK.appID,
+  paths: [
+    "/signup",
+    "/api/early-access/verify",
+    "/open/catalog-item/*",
+    "/open/assistant-response/*",
+    "/open/receipt-approval/*",
+  ],
+})
+
+export function validateProductionIosUniversalLinks(
+  input,
+  expected = PRODUCTION_IOS_UNIVERSAL_LINK,
+) {
   if (input.redirected || (input.status >= 300 && input.status < 400))
     return "PRODUCTION_IOS_UNIVERSAL_LINK_REDIRECT"
   if (input.status !== 200) return "PRODUCTION_IOS_UNIVERSAL_LINK_UNAVAILABLE"
@@ -37,10 +52,10 @@ export function validateProductionIosUniversalLinks(input) {
     typeof app !== "object" ||
     Array.isArray(app) ||
     Object.keys(app).length !== 2 ||
-    app?.appID !== PRODUCTION_IOS_UNIVERSAL_LINK.appID ||
+    app?.appID !== expected.appID ||
     !Array.isArray(app.paths) ||
-    app.paths.length !== 1 ||
-    app.paths[0] !== PRODUCTION_IOS_UNIVERSAL_LINK.paths[0]
+    app.paths.length !== expected.paths.length ||
+    expected.paths.some((path, index) => app.paths[index] !== path)
   )
     return "PRODUCTION_IOS_UNIVERSAL_LINK_APP_MISMATCH"
 

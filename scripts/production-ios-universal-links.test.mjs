@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test"
+import { onboardingAppAssociations } from "../apps/dashboard/src/lib/onboarding-app-association.ts"
 import { createAppleAppSiteAssociation } from "../apps/storefront/src/lib/mobile-app-association.ts"
 import {
+  PRODUCTION_IOS_DASHBOARD_LINK,
   PRODUCTION_IOS_UNIVERSAL_LINK,
   validateProductionIosUniversalLinks,
 } from "./production-ios-universal-links.mjs"
@@ -74,4 +76,23 @@ describe("Production iOS Universal Link association", () => {
       }),
     ).toBe("PRODUCTION_IOS_UNIVERSAL_LINK_APP_MISMATCH")
   })
+})
+
+test("Dashboard requires its own exact production association", () => {
+  const expected = PRODUCTION_IOS_DASHBOARD_LINK
+  const dashboard = onboardingAppAssociations({
+    APP_ENV: "production",
+    EWATRADE_APPLE_APP_SITE_ASSOCIATION_APP_IDS: expected.appID,
+  }).apple
+  const verify = (body, status = 200) =>
+    validateProductionIosUniversalLinks(
+      { status, contentType: "application/json", body },
+      expected,
+    )
+  expect(verify(JSON.stringify(dashboard))).toBeNull()
+  expect(verify(validBody)).toBe("PRODUCTION_IOS_UNIVERSAL_LINK_APP_MISMATCH")
+  expect(verify("{}", 503)).toBe("PRODUCTION_IOS_UNIVERSAL_LINK_UNAVAILABLE")
+  expect(check({ body: JSON.stringify(dashboard) })).toBe(
+    "PRODUCTION_IOS_UNIVERSAL_LINK_APP_MISMATCH",
+  )
 })
