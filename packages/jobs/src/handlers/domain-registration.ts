@@ -12,9 +12,9 @@ import {
   VercelDomainClient,
   createDomainProvider,
   decryptRegistrant,
-  domainPaystackKey,
 } from "@ewatrade/domains"
 import { assertQaJobProviderAllowed } from "../qa-provider-guard"
+import { refundWorkerKey } from "./domain-refund-access"
 
 export type DomainRegistrationPayload = { orderId: string }
 
@@ -155,7 +155,7 @@ export async function domainRegistrationHandler(
       reason:
         error instanceof Error ? error.message : "Domain registration failed",
     })
-    const secretKey = domainPaystackKey()
+    const secretKey = refundWorkerKey()
     if (!secretKey) throw new Error("Domain refund credentials unavailable.")
     await new PaystackClient({ secretKey })
       .refundTransaction({
