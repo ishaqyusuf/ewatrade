@@ -1,4 +1,6 @@
 "use client"
+import { publicCartOfferingIds } from "@ewatrade/events/policy"
+import { useMemo as useOfferingMemo } from "react"
 
 import type { StorefrontCommerceAdapter } from "@ewatrade/storefront-contracts/commerce"
 
@@ -49,9 +51,12 @@ export function StorefrontShell({
     setPresentation(data)
   }
   const pathname = usePathname() ?? "/"
+  const items = presentation.snapshot.resources.catalog.items
+  const allowed = useOfferingMemo(() => publicCartOfferingIds(items), [items])
   const observeCommerce = useStorefrontLiveTelemetry(
     presentation.snapshot.resources.business.slug || "storefront",
     pathname,
+    allowed,
   )
   const routeKind = pathname.startsWith("/receipt/")
     ? "receipt"

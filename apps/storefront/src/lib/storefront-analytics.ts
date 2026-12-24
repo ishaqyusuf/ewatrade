@@ -11,19 +11,7 @@ export const storefrontAnalytics = createStorefrontAnalyticsHandlers({
       request.headers.get("host") ?? "",
     )
     if (load.status !== "ready" || load.scope.mode !== "live") return null
-    const session = await auth.api.getSession({ headers: request.headers })
-    const stored = session
-      ? await prisma.session.findUnique({
-          where: { id: session.session.id },
-          select: { qaAuthorizationId: true },
-        })
-      : null
-    if (
-      isQaAnalyticsPrincipal({
-        email: session?.user.email,
-        qaSession: Boolean(stored?.qaAuthorizationId),
-      })
-    )
+    if (!(await analyticsVisitorAllowed(request, load.scope.tenantId)))
       return null
     return {
       tenantId: load.scope.tenantId,
@@ -31,3 +19,47 @@ export const storefrontAnalytics = createStorefrontAnalyticsHandlers({
     }
   },
 })
+
+export async function analyticsVisitorAllowed(
+  request: Request,
+  tenantId: string,
+) {
+  if (
+    /bot\b|crawler|spider|headlesschrome|lighthouse|facebookexternalhit|whatsapp\//i.test(
+      request.headers.get("user-agent") ?? "",
+    )
+  )
+    return false
+  const session = await auth.api.getSession({ headers: request.headers })
+  if (isQaAnalyticsPrincipal({ email: session?.user.email })) return false
+  const [tenant, stored] = await Promise.all([
+    prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: {
+        isActive: true,
+        dataClassification: true,
+        ...(session
+          ? {
+              users: {
+                where: { userId: session.user.id, status: "ACTIVE" as const },
+                take: 1,
+                select: { userId: true },
+              },
+            }
+          : {}),
+      },
+    }),
+    session
+      ? prisma.session.findUnique({
+          where: { id: session.session.id },
+          select: { qaAuthorizationId: true },
+        })
+      : null,
+  ])
+  return Boolean(
+    tenant?.isActive &&
+      tenant.dataClassification === "LIVE" &&
+      (!session ||
+        (stored && !stored.qaAuthorizationId && tenant.users?.length === 0)),
+  )
+}

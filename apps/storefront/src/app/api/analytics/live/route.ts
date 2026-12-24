@@ -1,7 +1,7 @@
+import { analyticsVisitorAllowed } from "@/lib/storefront-analytics"
 import { loadFactoryStorefront } from "@/lib/storefront-factory"
-import { auth } from "@ewatrade/auth"
 import { prisma } from "@ewatrade/db"
-import { isQaAnalyticsPrincipal } from "@ewatrade/events/qa-policy-server"
+import { publicCartOfferingIds } from "@ewatrade/events/policy"
 import { storefrontVisitorKey } from "@ewatrade/events/storefront-identity"
 import {
   type StorefrontLiveLineInput,
@@ -96,24 +96,11 @@ async function ingest(request: Request) {
     return new Response(null, { status: 204, headers })
   }
 
-  const session = await auth.api.getSession({ headers: request.headers })
-  const stored = session
-    ? await prisma.session.findUnique({
-        where: { id: session.session.id },
-        select: { qaAuthorizationId: true },
-      })
-    : null
-  if (
-    isQaAnalyticsPrincipal({
-      email: session?.user.email,
-      qaSession: Boolean(stored?.qaAuthorizationId),
-    })
-  ) {
+  if (!(await analyticsVisitorAllowed(request, load.scope.tenantId)))
     return new Response(null, { status: 204, headers })
-  }
-
   const secret =
-    process.env.LOGLY_IDENTITY_SECRET ?? "ewatrade-local-live-visitor-secret"
+    process.env.LOGLY_STOREFRONT_IDENTITY_SECRET ??
+    "ewatrade-local-live-visitor-secret"
   const visitorKey = storefrontVisitorKey(
     secret,
     load.scope.tenantId,
@@ -179,11 +166,12 @@ async function ingest(request: Request) {
       sensitive: boolean
     }
   >()
+  const allowedIds = publicCartOfferingIds(
+    load.snapshot.resources.catalog.items,
+  )
+  if (parsed.data.lines.some((l) => !allowedIds.has(l.offeringId)))
+    return new Response(null, { status: 204, headers })
   for (const item of load.snapshot.resources.catalog.items) {
-    const isSensitive = Boolean(
-      item.category?.name &&
-        /prescription|pharmacy|controlled/i.test(item.category.name),
-    )
     for (const option of item.options) {
       offeringLookup.set(option.id, {
         catalogItemId: item.id,
@@ -192,7 +180,7 @@ async function ingest(request: Request) {
         unitLabel: option.unit?.label ?? null,
         unitPriceMinor: option.priceMinor,
         currencyCode: option.currencyCode,
-        sensitive: isSensitive,
+        sensitive: false,
       })
     }
   }

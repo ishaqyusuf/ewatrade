@@ -9,7 +9,8 @@ const baseEnv = {
   LOGLY_STOREFRONT_REPORTING_ENABLED: "true",
   LOGLY_COLLECTOR_URL: "https://collector.example",
   LOGLY_STOREFRONT_READ_KEY: "read-secret-key",
-  LOGLY_IDENTITY_SECRET: "fixture-only-secret-at-least-32-characters",
+  LOGLY_STOREFRONT_IDENTITY_SECRET:
+    "fixture-only-secret-at-least-32-characters",
 }
 
 const baseInput = {
@@ -84,9 +85,12 @@ test("derives exact ingest-compatible business group key, caches per tenant, and
     )
     const isAlpha =
       body.groupInputKey ===
-      storefrontBusinessGroupKey(baseEnv.LOGLY_IDENTITY_SECRET, "tenant-alpha")
+      storefrontBusinessGroupKey(
+        baseEnv.LOGLY_STOREFRONT_IDENTITY_SECRET,
+        "tenant-alpha",
+      )
     return Response.json({
-      groupInputKey: body.groupInputKey,
+      requestId: body.requestId,
       project: "ewatrade-storefront",
       visitors: isAlpha ? 42 : 9,
       previousVisitors: isAlpha ? 30 : 4,
@@ -142,7 +146,10 @@ test("derives exact ingest-compatible business group key, caches per tenant, and
   })
   expect(requests).toHaveLength(2)
   expect(requests[1]?.body.groupInputKey).toBe(
-    storefrontBusinessGroupKey(baseEnv.LOGLY_IDENTITY_SECRET, "tenant-beta"),
+    storefrontBusinessGroupKey(
+      baseEnv.LOGLY_STOREFRONT_IDENTITY_SECRET,
+      "tenant-beta",
+    ),
   )
   expect(beta.status).toBe("available")
   if (beta.status === "available") {
@@ -173,15 +180,12 @@ test("fails closed for cross-business responses or non-deduplicated series", asy
     const result = await fetchStorefrontTrafficSummary({
       ...baseInput,
       environment: () => baseEnv,
-      fetchImpl: async () =>
+      fetchImpl: async (_, init) =>
         Response.json({
           project: "ewatrade-storefront",
-          groupInputKey: mismatch
-            ? "wrong"
-            : storefrontBusinessGroupKey(
-                baseEnv.LOGLY_IDENTITY_SECRET,
-                "tenant-alpha",
-              ),
+          requestId: mismatch
+            ? crypto.randomUUID()
+            : JSON.parse(String(init.body)).requestId,
           visitors: 1,
           series: mismatch ? [] : [{ bucket: "09", visitors: 1 }],
         }),

@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { publicCartOfferingIds } from "./policy"
 import {
   InMemoryLiveBackingStore,
   STOREFRONT_LIVE_WINDOW_MS,
@@ -279,4 +280,32 @@ test("live detail requires exact tenant approval in addition to enablement", () 
       LOGLY_STOREFRONT_LIVE_ENABLED: "false",
     }),
   ).toBe(false)
+})
+
+test("global enablement needs both flags and private items never qualify", () => {
+  const global = {
+    LOGLY_STOREFRONT_LIVE_ENABLED: "true",
+    STOREFRONT_LIVE_APPROVED_TENANTS: "*",
+  }
+  expect(liveTenantApproved("a", global)).toBe(true)
+  expect(liveTenantApproved("", global)).toBe(false)
+  expect(
+    liveTenantApproved("a", {
+      ...global,
+      LOGLY_STOREFRONT_LIVE_ENABLED: "false",
+    }),
+  ).toBe(false)
+  expect(
+    liveTenantApproved("a", {
+      ...global,
+      STOREFRONT_LIVE_APPROVED_TENANTS: "*,b",
+    }),
+  ).toBe(false)
+  expect([
+    ...publicCartOfferingIds([
+      { name: "Tea", options: [{ id: "1" }, { id: "2", name: "Rx" }] },
+      { name: "Medical tests", options: [{ id: "3" }] },
+      { name: "Item", category: { name: "Pharmacy" }, options: [{ id: "4" }] },
+    ]),
+  ]).toEqual(["1"])
 })

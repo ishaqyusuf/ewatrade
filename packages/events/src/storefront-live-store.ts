@@ -258,7 +258,7 @@ export class StorefrontLiveStore {
     this.#now = options.now ?? (() => Date.now())
     this.#handleSecret =
       options.handleSecret ??
-      process.env.LOGLY_IDENTITY_SECRET ??
+      process.env.LOGLY_STOREFRONT_IDENTITY_SECRET ??
       "ewatrade-local-live-handle-secret"
   }
 
@@ -743,7 +743,7 @@ let singletonLiveStore: StorefrontLiveStore | null = null
 
 /**
  * Shared live store instance. Uses in-memory expiry in non-production when
- * `REDIS_URL` is absent; returns `null` in production if `REDIS_URL` is absent
+ * `STOREFRONT_REDIS_URL` is absent; returns `null` in production if `STOREFRONT_REDIS_URL` is absent
  * (fail closed, never using an in-process map in production).
  */
 export function getSharedStorefrontLiveStore(options?: {
@@ -754,12 +754,15 @@ export function getSharedStorefrontLiveStore(options?: {
   }
   if (
     process.env.NODE_ENV === "production" &&
-    (process.env.LOGLY_IDENTITY_SECRET?.trim().length ?? 0) < 32
+    (process.env.LOGLY_STOREFRONT_IDENTITY_SECRET?.trim().length ?? 0) < 32
   )
     return null
   if (singletonLiveStore) return singletonLiveStore
-  const redisUrl = process.env.REDIS_URL?.trim()
-  if (redisUrl) {
+  const redisUrl = process.env.STOREFRONT_REDIS_URL?.trim()
+  if (
+    redisUrl &&
+    (process.env.NODE_ENV !== "production" || redisUrl.startsWith("rediss://"))
+  ) {
     // Lazy Redis client using the existing `redis` dependency when configured.
     const backing = createLazyRedisBackingStore(redisUrl)
     singletonLiveStore = new StorefrontLiveStore({ store: backing })
@@ -858,7 +861,7 @@ function createLazyRedisBackingStore(
 }
 
 // Never infer privacy approval from the presence of a project credential.
-// The allowlist is for reviewed non-sensitive catalogs only.
+// An explicit sole wildcard selects all eligible published businesses.
 export function liveTenantApproved(
   tenantId: string,
   env: Record<string, string | undefined> = process.env,
@@ -866,8 +869,9 @@ export function liveTenantApproved(
   return (
     env.LOGLY_STOREFRONT_LIVE_ENABLED === "true" &&
     Boolean(tenantId) &&
-    (env.STOREFRONT_LIVE_APPROVED_TENANTS ?? "")
-      .split(",")
-      .some((id) => id.trim() === tenantId)
+    (env.STOREFRONT_LIVE_APPROVED_TENANTS?.trim() === "*" ||
+      (env.STOREFRONT_LIVE_APPROVED_TENANTS ?? "")
+        .split(",")
+        .some((id) => id.trim() === tenantId))
   )
 }

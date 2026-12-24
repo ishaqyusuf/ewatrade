@@ -11,7 +11,7 @@ const MAX_CACHE_ENTRIES = 500
 export type StorefrontReportingEnvironment = {
   LOGLY_COLLECTOR_URL?: string
   LOGLY_STOREFRONT_READ_KEY?: string
-  LOGLY_IDENTITY_SECRET?: string
+  LOGLY_STOREFRONT_IDENTITY_SECRET?: string
   LOGLY_STOREFRONT_REPORTING_ENABLED?: string
   LOGLY_STOREFRONT_ENABLED?: string
   NEXT_PUBLIC_LOGLY_STOREFRONT_ENABLED?: string
@@ -94,7 +94,7 @@ const bucketPayloadSchema = z.object({
 
 const upstreamGroupSummarySchema = z.object({
   project: z.literal(storefrontProject),
-  groupInputKey: z.string(),
+  requestId: z.string().uuid(),
   visitors: z.number().int().nonnegative(),
   previousVisitors: z.number().int().nonnegative().default(0),
   events: countsPayloadSchema,
@@ -181,8 +181,8 @@ export function storefrontReportingConfigured(
   return Boolean(
     env.LOGLY_COLLECTOR_URL?.trim() &&
       env.LOGLY_STOREFRONT_READ_KEY?.trim() &&
-      env.LOGLY_IDENTITY_SECRET &&
-      env.LOGLY_IDENTITY_SECRET.length >= 32,
+      env.LOGLY_STOREFRONT_IDENTITY_SECRET &&
+      env.LOGLY_STOREFRONT_IDENTITY_SECRET.length >= 32,
   )
 }
 
@@ -220,7 +220,7 @@ export async function fetchStorefrontTrafficSummary(input: {
   const prevFromIso = input.previousFrom.toISOString()
   const prevBeforeIso = input.previousBefore.toISOString()
   const groupInputKey = storefrontBusinessGroupKey(
-    env.LOGLY_IDENTITY_SECRET ?? "",
+    env.LOGLY_STOREFRONT_IDENTITY_SECRET ?? "",
     input.tenantId,
   )
   const cacheKey = `${storefrontProject}:${groupInputKey}:${prevFromIso}:${prevBeforeIso}:v1:${input.timeZone}:${input.granularity}:${fromIso}:${beforeIso}`
@@ -230,6 +230,7 @@ export async function fetchStorefrontTrafficSummary(input: {
     if (cached) return cached
   }
 
+  const requestId = crypto.randomUUID()
   const baseUrl = (env.LOGLY_COLLECTOR_URL ?? "").replace(/\/$/, "")
 
   try {
@@ -246,6 +247,7 @@ export async function fetchStorefrontTrafficSummary(input: {
           project: storefrontProject,
           groupType: "business",
           groupInputKey,
+          requestId,
           start: fromIso,
           before: beforeIso,
           previousStart: prevFromIso,
@@ -261,7 +263,7 @@ export async function fetchStorefrontTrafficSummary(input: {
     }
     const rawJson: unknown = await response.json()
     const parsed = upstreamGroupSummarySchema.safeParse(rawJson)
-    if (!parsed.success || parsed.data.groupInputKey !== groupInputKey) {
+    if (!parsed.success || parsed.data.requestId !== requestId) {
       return { status: "unavailable", retryable: true }
     }
     const data = parsed.data

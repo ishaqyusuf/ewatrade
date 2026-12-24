@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto"
 import { attributedBatchSchema } from "./attributed-contract"
 import { isStorefrontPublicRoute, safeBatch } from "./policy"
 import { readBatchBody } from "./read-batch-body"
@@ -55,7 +56,7 @@ type Environment = {
   LOGLY_STOREFRONT_COMMERCE_EVENTS_ENABLED?: string
   LOGLY_STOREFRONT_PROJECT_KEY?: string
   LOGLY_COLLECTOR_URL?: string
-  LOGLY_IDENTITY_SECRET?: string
+  LOGLY_STOREFRONT_IDENTITY_SECRET?: string
 }
 
 /** Local/Preview must never reach the collector, even with inherited credentials. */
@@ -70,8 +71,8 @@ export function storefrontCollectionEnabled(env: Environment) {
     Boolean(
       env.LOGLY_STOREFRONT_PROJECT_KEY &&
         env.LOGLY_COLLECTOR_URL &&
-        env.LOGLY_IDENTITY_SECRET &&
-        env.LOGLY_IDENTITY_SECRET.length >= 32,
+        env.LOGLY_STOREFRONT_IDENTITY_SECRET &&
+        env.LOGLY_STOREFRONT_IDENTITY_SECRET.length >= 32,
     )
   )
 }
@@ -188,7 +189,7 @@ export function createStorefrontAnalyticsHandlers(options: {
           { status: 400, headers },
         )
       const commerceAllowed = storefrontCommerceEventsEnabled(env)
-      const secret = env.LOGLY_IDENTITY_SECRET ?? ""
+      const secret = env.LOGLY_STOREFRONT_IDENTITY_SECRET ?? ""
       // Reject private/tokenized routes before safeBatch normalizes segments.
       const eligibleRaw = {
         ...parsed.data,
@@ -234,19 +235,25 @@ export function createStorefrontAnalyticsHandlers(options: {
       if (!batch.events.length)
         return Response.json({ accepted: 0 }, { status: 202, headers })
       try {
+        const body = JSON.stringify(batch)
+        const key = env.LOGLY_STOREFRONT_PROJECT_KEY ?? ""
         const response = await (options.send ?? fetch)(
           `${(env.LOGLY_COLLECTOR_URL ?? "").replace(/\/$/, "")}/v1/events`,
           {
             method: "POST",
             headers: {
               "content-type": "application/json",
-              "x-logly-project-key": env.LOGLY_STOREFRONT_PROJECT_KEY ?? "",
-              "x-logly-origin": origin,
+              authorization: `Bearer ${key}`,
+              "x-logly-signature": createHmac("sha256", key)
+                .update(body)
+                .digest("hex"),
             },
-            body: JSON.stringify(batch),
+            redirect: "error",
+            body,
             signal: AbortSignal.timeout(4000),
           },
         )
+        if (!response.ok) return new Response(null, { status: 502, headers })
         return new Response(response.body, {
           status: response.status,
           headers: { ...headers, "content-type": "application/json" },

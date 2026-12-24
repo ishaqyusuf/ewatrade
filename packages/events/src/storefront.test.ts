@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { createHmac } from "node:crypto"
 import { createAttributedBrowserAnalytics } from "./browser-attribution"
 import {
   createStorefrontAnalyticsHandlers,
@@ -14,7 +15,8 @@ const production = {
   LOGLY_STOREFRONT_ENABLED: "true",
   LOGLY_STOREFRONT_PROJECT_KEY: "fixture-storefront-key",
   LOGLY_COLLECTOR_URL: "https://collector.example",
-  LOGLY_IDENTITY_SECRET: "fixture-only-secret-at-least-32-characters",
+  LOGLY_STOREFRONT_IDENTITY_SECRET:
+    "fixture-only-secret-at-least-32-characters",
 }
 const merchant = { tenantId: "private-tenant-id", name: "Public shop" }
 function request(origin = "https://merchant.example", event = {}) {
@@ -83,12 +85,15 @@ test("verified merchant overrides client identity; custom origins stay exact and
       resolveMerchant: async () => tenant,
       send: async (url, init) => {
         expect(url).toBe("https://collector.example/v1/events")
-        expect(new Headers(init.headers).get("x-logly-project-key")).toBe(
-          "fixture-storefront-key",
+        expect(new Headers(init.headers).get("authorization")).toBe(
+          "Bearer fixture-storefront-key",
         )
-        expect(new Headers(init.headers).get("x-logly-origin")).toBe(
-          "https://merchant.example",
+        expect(new Headers(init.headers).get("x-logly-signature")).toBe(
+          createHmac("sha256", "fixture-storefront-key")
+            .update(String(init.body))
+            .digest("hex"),
         )
+        expect(init.redirect).toBe("error")
         sent = JSON.parse(String(init.body)).events
         return Response.json({ accepted: 1 })
       },

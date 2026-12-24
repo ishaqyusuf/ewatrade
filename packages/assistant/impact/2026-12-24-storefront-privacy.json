@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "2026-12-24-storefront-privacy",
+  "tickets": ["G01", "H01", "H02"],
+  "summary": "Enforce visitor eligibility and scoped anonymous reporting on published storefronts.",
+  "noAssistantImpact": "Storefront telemetry and server-side aggregate transport only. No assistant capabilities, commands or access rules change.",
+  "capabilities": [],
+  "procedures": [],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/storefront-analytics-seo.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "packages/events/src/storefront-live-store.test.ts",
+      "executed": true,
+      "result": "Global eligibility requires explicit activation. Private products are excluded."
+    }
+  ]
+}

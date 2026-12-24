@@ -38,7 +38,11 @@ function postLive(payload: Record<string, unknown>) {
   }
 }
 
-export function useStorefrontLiveTelemetry(scope: string, pathname: string) {
+export function useStorefrontLiveTelemetry(
+  scope: string,
+  pathname: string,
+  allowed: ReadonlySet<string>,
+) {
   const events = useStorefrontEvents()
 
   const lastActivity = useRef(0)
@@ -170,7 +174,9 @@ export function useStorefrontLiveTelemetry(scope: string, pathname: string) {
       if (
         o.type === "order_request_submitted" ||
         o.type === "cart_cleared" ||
-        !o.lines.length
+        !o.lines.length ||
+        o.lines.length > 20 ||
+        o.lines.some((l) => !allowed.has(l.offeringId))
       ) {
         stage.current = "browsing"
         pending.current = null
@@ -211,6 +217,6 @@ export function useStorefrontLiveTelemetry(scope: string, pathname: string) {
       pending.current = events.canCollect() ? null : snapshot
       if (!pending.current) send(snapshot)
     },
-    [events, send],
+    [events, send, allowed],
   )
 }

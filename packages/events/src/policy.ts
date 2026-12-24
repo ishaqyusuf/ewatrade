@@ -148,3 +148,27 @@ export function isProductOrigin(
     return false
   }
 }
+
+// Apply before serializing live cart lines and again against the published
+// snapshot on the server. Omit the whole cart if any line is private.
+export function publicCartOfferingIds(
+  items: readonly {
+    name: string
+    category?: { name: string } | null
+    options: readonly { id: string; name?: string | null }[]
+  }[],
+) {
+  const allowed = new Set<string>()
+  const sensitive =
+    /prescription|pharma|controlled|medication|medicine|medical|health|fertility|contracept|pregnan|sexual|adult only|diagnostic|treatment|\brx\b|\bhiv\b/i
+  for (const item of items)
+    for (const option of item.options) {
+      if (
+        !item.name?.trim() ||
+        sensitive.test([item.category?.name, item.name, option.name].join(" "))
+      )
+        continue
+      allowed.add(option.id)
+    }
+  return allowed
+}
