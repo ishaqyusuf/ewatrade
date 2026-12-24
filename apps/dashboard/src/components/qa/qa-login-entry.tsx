@@ -260,6 +260,7 @@ export function QaLoginEntry(props: {
               <FieldLabel htmlFor="qa-login-domain">QA domain</FieldLabel>
               <Input
                 id="qa-login-domain"
+                aria-label="QA domain"
                 value={domain}
                 onChange={(event) => setDomain(event.target.value)}
                 autoCapitalize="none"

@@ -210,6 +210,18 @@ export function StorefrontAnalyticsReport({
   const traffic = trafficQuery.data
   const sales = salesQuery.data
   const live = liveQuery.data
+  const liveAvailable =
+    !liveQuery.isError &&
+    (live?.status === "available" || live?.status === "empty")
+  const liveLabel = liveQuery.isLoading
+    ? "Checking"
+    : liveQuery.isError || live?.status === "unavailable"
+      ? "Unavailable"
+      : !liveAvailable
+        ? "Live off"
+        : paused
+          ? "Paused"
+          : "Live now"
   const nowMs = Date.now()
 
   const noStorefront =
@@ -489,10 +501,11 @@ export function StorefrontAnalyticsReport({
           </Button>
           <div className="flex items-center gap-2">
             <span className="text-xs font-medium text-muted-foreground">
-              {paused ? "Paused" : "Live · Last 5 min"}
+              {liveAvailable && !paused ? "Live · Last 5 min" : liveLabel}
             </span>
             <Button
               aria-label={paused ? "Resume live updates" : "Pause live updates"}
+              disabled={!liveAvailable && !paused}
               onClick={() => setPaused((p) => !p)}
               size="icon-sm"
               type="button"
@@ -1026,17 +1039,18 @@ export function StorefrontAnalyticsReport({
               <span
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
-                  paused
+                  paused || !liveAvailable
                     ? "bg-muted text-muted-foreground"
                     : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
                 )}
               >
-                {paused ? "Paused" : "Live now"}
+                {liveLabel}
               </span>
               <Button
                 aria-label={
                   paused ? "Resume live updates" : "Pause live updates"
                 }
+                disabled={!liveAvailable && !paused}
                 onClick={() => setPaused((p) => !p)}
                 size="icon-sm"
                 type="button"
@@ -1087,7 +1101,7 @@ export function StorefrontAnalyticsReport({
           ) : live?.status === "not_configured" ||
             live?.status === "collection_disabled" ? (
             <p className="text-sm text-muted-foreground">
-              Live presence store is not active in this environment.
+              Live tracking is off for this workspace.
             </p>
           ) : live?.status === "no_storefront" ? (
             <p className="text-sm text-muted-foreground">
