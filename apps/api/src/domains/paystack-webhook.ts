@@ -16,6 +16,7 @@ import { enqueueDomainRegistration } from "@ewatrade/jobs"
 import type { OpenAPIHono } from "@hono/zod-openapi"
 import { z } from "zod"
 import { getRequestTrace } from "../utils/request-trace"
+import { notifyDomainPaid } from "./domain-paid-alert"
 
 const paystackEventSchema = z.object({
   data: z.object({
@@ -123,9 +124,12 @@ export async function processDomainPaystackEvent(
     rawEvent: parsed.data as Prisma.InputJsonValue,
   })
 
-  await dispatchPaidDomainRegistration(
-    prisma,
-    result.order,
-    enqueueDomainRegistration,
-  )
+  await Promise.all([
+    dispatchPaidDomainRegistration(
+      prisma,
+      result.order,
+      enqueueDomainRegistration,
+    ),
+    result.newlyPaid ? notifyDomainPaid(result.order.id) : undefined,
+  ])
 }
