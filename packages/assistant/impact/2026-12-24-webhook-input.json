@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "2026-12-24-webhook-input",
+  "tickets": ["H02"],
+  "summary": "Reject unsigned domain callbacks and malformed Apple envelopes before provider processing.",
+  "noAssistantImpact": "Provider-only callback input validation has no assistant tools or merchant actions. Signed delivery failures remain retryable.",
+  "capabilities": [],
+  "procedures": [],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/retail-ops-subscription-packaging.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "apps/api/src/billing/webhook-input.test.ts",
+      "executed": true,
+      "result": "Unsigned probes returned 401, malformed Apple envelopes returned 400 and disabled signed routes returned 503."
+    }
+  ]
+}

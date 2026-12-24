@@ -46,10 +46,13 @@ export function registerStoreNotificationRoutes(
   app.post("/webhooks/store/apple", async (c) => {
     if (process.env.STORE_BILLING_ENABLED !== "true")
       return c.json({ received: false }, 503)
+    const envelope = z
+      .object({ signedPayload: z.string().min(1).max(250_000) })
+      .safeParse(await c.req.json().catch(() => null))
+    if (!envelope.success || !envelope.data.signedPayload.trim())
+      return c.json({ received: false }, 400)
+    const body = envelope.data
     try {
-      const body = z
-        .object({ signedPayload: z.string().min(1).max(250_000) })
-        .parse(await c.req.json())
       const { environment, notification, transaction } = await (
         dependencies.verifyAppleNotification ?? verifyAppleNotification
       )(body.signedPayload)

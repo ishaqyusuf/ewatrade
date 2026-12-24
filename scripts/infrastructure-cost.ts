@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process"
 import { z } from "zod"
+import { providerUsage } from "./provider-usage"
 
 const scope = "ishaqyusufs-projects"
 const cost = z.object({ effectiveCost: z.number(), billedCost: z.number() })
@@ -165,10 +166,14 @@ if (import.meta.main) {
     amount("EWA_OTHER_INFRA_USD"),
   )
   const runtime = production(now)
-  console.log(JSON.stringify({ costs, runtime }, null, 2))
+  const providers = process.argv.includes("--providers")
+    ? await providerUsage(costs.period)
+    : null
+  console.log(JSON.stringify({ costs, runtime, providers }, null, 2))
   if (
     runtime.missing.length ||
     runtime.alert ||
+    (providers && Object.values(providers).some((v) => "unavailable" in v)) ||
     !Object.keys(runtime.projects).length ||
     costs.status === "review"
   )

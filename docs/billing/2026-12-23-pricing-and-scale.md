@@ -59,6 +59,8 @@ Only consider 0.5% for a future, explicitly enabled managed collection service u
 
 ### M1 · Release new offers · Billing and operations · before publishing prices
 
+- [x] 24 December · Marketing released from the previous public source 861a309b6 with only the marketing and utils pricing files from d547fa7cd. Direct Preview dpl_72n1ZxYNfiSrHNMjEqhcXrjSzwnh and staged Production dpl_EG6Sj5c7YuyUDbwhHaWn4bMXu1dK returned all three prices. Both public hosts verified after promotion. Rollback dpl_4TV1AgLERGDvK5HU5svLvEQRNt6M. Production homepage prerendered. Verification was specific to the marketing page. No dashboard or mobile release.
+
 **23 December provider readback**
 
 - [x] Google Play Nigeria monthly plans active at ₦5,000, ₦15,000 and ₦35,000. Changed only Nigeria on `com.ewatrade.owner.pro.monthly` via Play Console. Confirmed new subscribers only and read all three prices back via Android Publisher. Do not migrate legacy cohorts. The November CSV is historical.
@@ -74,6 +76,12 @@ Only consider 0.5% for a future, explicitly enabled managed collection service u
 - [ ] Deploy a compatible API before adding the new codes. Switch sales and public copy together after acceptance. If a price differs or reconciliation fails, pause new checkout, preserve callbacks and both product mappings, restore prior public copy and investigate. Never roll back to an old parser against a mixed catalogue. Retire old IDs only after all obligations and late events clear.
 
 ### M2 · Measure costs and traffic · Engineering and finance · before growth campaigns
+
+- [x] Sentry mobile usage is grouped by category and outcome using two read-only calls. An empty usage response does not establish a zero invoice. Check each provider independently when a reading is unavailable.
+
+- [x] 24 December · Daily 10:15 device check now runs `bun --env-file=/dev/null scripts/infrastructure-cost.ts --providers`. Keep the plain command for Vercel only. Provider mode reads the local production profile, queries Trigger.dev by creation time for the same 30 days (100 pages maximum, 100 runs each), reads DeepSeek balance and runs one aggregate read-only query on pooled Neon with a five-second statement timeout. The database read may wake a suspended compute. A missing source stays unknown. Exit 2 can mean a valid report with an alert.
+- [x] The same scheduled check reads the [Neon console](https://console.neon.tech/app/projects/dark-scene-17205889/branches/br-quiet-union-b7m230zk) via the signed-in browser. Verify the billing start and plan each time. On 24 December the Free project showed 59.13 CU-hours since December 1, 68.7 MB storage, 4.25 MB history and 113.3 MB transfer. Track the daily increase against the remaining allowance. Report missing access and never reuse a stale reading as current.
+- [x] Keep Trigger compute and base charges separate from invoice totals. DeepSeek is a balance. Catalog and voice amounts are recorded micro-unit sums with missing costs counted separately. Assistant and storefront email activity are partial usage indicators. The Resend key allows sends only. Check account usage in an authenticated dashboard. Do not send a test email or change credentials. Shared subscriptions, charges outside application records and FX still require reconciliation. Avoid adding a vendor to the numerator twice.
 
 - [x] Run `bun --env-file=/dev/null scripts/infrastructure-cost.ts`. Daily device-only Codex check at 10:15 local time. Requires signed-in Vercel CLI. One usage query and six production metric queries, each limited to 45 seconds. No application requests or database reads. Project costs include preview, builds and production. Runtime metrics cover production only. Missing project metric fields are unreported. Inspect missing queries before interpreting zeros. Exit 2 signals missing metrics, a 5xx alert or the cost target reached.
 - [x] Baseline from 23 Nov through 22 Dec 2026, Pacific billing days. Six EwaTrade projects, $8.6786 effective and $0.1440 billed. Excludes unattributed team charges. Build CPU led five projects. For the 24 hours ending 23 Dec 20:00 UTC, 21 of 3,121 requests returned 5xx (0.673%). API 8/344, storefront 8/346 and dashboard 5/850. Investigate by normalized route and deployment before campaigns. Function p95 includes cold starts and downstream time.
