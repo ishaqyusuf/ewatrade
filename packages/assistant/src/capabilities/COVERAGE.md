@@ -6,11 +6,11 @@ Tickets refer to the Brain plan `.brain/plans/2026-10-09-assistant-business-oper
 
 ## Summary
 
-- Router procedures: 1019 (782 merchant, 237 public/account/internal)
+- Router procedures: 1023 (786 merchant, 237 public/account/internal)
 - Merchant supported by a capability: 190
-- Merchant planned: 143
+- Merchant planned: 145
 - Merchant form-only: 335
-- Merchant excluded: 114
+- Merchant excluded: 116
 - Capabilities: 175 (90 read, 1 draft, 84 write)
 
 ## Capabilities
@@ -401,7 +401,7 @@ track conversational evaluation separately from these source test links.
 | E03 | 3 |
 | E04 | 1 |
 | E05 | 2 |
-| G01 | 7 |
+| G01 | 9 |
 | G02 | 4 |
 | G03 | 31 |
 | G04 | 4 |
@@ -1157,6 +1157,10 @@ track conversational evaluation separately from these source test links.
 | `storefront.rollback` | mutation | Owner/Admin only | platform | form_only | Storefront preview/edit/cancel/publish/rollback use the studio. Only the registered dashboard design read/generate/accept capabilities use shared commands and explicit confirmation. |
 | `storefront.saveDraft` | mutation | Owner/Admin only | platform | form_only | Storefront preview/edit/cancel/publish/rollback use the studio. Only the registered dashboard design read/generate/accept capabilities use shared commands and explicit confirmation. |
 | `storefront.status` | query | Owner/Admin only | platform | form_only | Storefront preview/edit/cancel/publish/rollback use the studio. Only the registered dashboard design read/generate/accept capabilities use shared commands and explicit confirmation. |
+| `storefrontAnalytics.live` | query | Owner/Admin only | platform | excluded | Live storefront visitor presence and anonymous active cart detail are short-lived Dashboard-only Owner/Admin reads; no model tool or conversational access. |
+| `storefrontAnalytics.liveCart` | query | Owner/Admin only | platform | excluded | Live storefront visitor presence and anonymous active cart detail are short-lived Dashboard-only Owner/Admin reads; no model tool or conversational access. |
+| `storefrontAnalytics.sales` | query | Owner/Admin only | sales | planned | G01 |
+| `storefrontAnalytics.summary` | query | Owner/Admin only | sales | planned | G01 |
 | `storefrontRequests.cancel` | mutation | Owner/Admin only | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
 | `storefrontRequests.complete` | mutation | Owner/Admin only | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |
 | `storefrontRequests.confirmOrder` | mutation | orders | sales | form_only | Website requests inbox: staff review of customer-submitted storefront order and service requests. Confirmation composes the canonical Commercial Order writer with the authenticated staff actor; quotes reuse canonical service quote commands. Customer intent comes only from the storefront form; no model authority. |

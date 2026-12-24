@@ -7,6 +7,7 @@ import {
   ArrowRight01Icon,
   ArrowUpRight01Icon,
   BankIcon,
+  ChartHistogramIcon,
   Globe02Icon,
   InboxIcon,
   PackageIcon,
@@ -152,6 +153,12 @@ export function OnlineStore({
             attention={reviews.toAnswer > 0}
           />
         ) : null}
+        <Row
+          href="/analytics?operationsReportTab=storefront"
+          icon={ChartHistogramIcon}
+          title="Storefront analytics"
+          detail="Visitors, live carts, and online sales"
+        />
         {domainsEnabled ? (
           <Row
             href={

@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "id": "2026-12-23-storefront-analytics",
+  "tickets": ["G01", "H01", "H02"],
+  "summary": "Owner-approved Storefront analytics (Design 01 · Daily overview v1): 8 shopping events, shared public route policy, Logly group-summary adapter, business-wide linked storefront sales reconciliation, expiring live visitors/carts store, protected OWNER/ADMIN storefrontAnalytics router, and Reports → Storefront UI.",
+  "capabilities": [],
+  "procedures": [
+    {
+      "path": "storefrontAnalytics.live",
+      "status": "excluded",
+      "reason": "Short-lived 5-minute operational live visitor and cart summary for Dashboard Owner/Admin only; no assistant tool."
+    },
+    {
+      "path": "storefrontAnalytics.liveCart",
+      "status": "excluded",
+      "reason": "Short-lived anonymous cart detail for Dashboard Owner/Admin only; never exposed to model inputs."
+    },
+    {
+      "path": "storefrontAnalytics.sales",
+      "status": "planned",
+      "reason": "Future canonical storefront sales read under G01 with fresh OWNER/ADMIN scope; v1 ships Dashboard report only."
+    },
+    {
+      "path": "storefrontAnalytics.summary",
+      "status": "planned",
+      "reason": "Future canonical storefront traffic read under G01 with fresh OWNER/ADMIN scope; v1 ships Dashboard report only."
+    }
+  ],
+  "docs": [
+    {
+      "topic": "feature",
+      "status": "local_only",
+      "path": ".brain/features/storefront-analytics-seo.md",
+      "note": "Records LSA-01 through LSA-06 local implementation, verified Workshop revision, contracts, tests, and remaining hosted/Logly gates."
+    },
+    {
+      "topic": "api",
+      "status": "local_only",
+      "path": ".brain/api/endpoints.md",
+      "note": "Protected storefrontAnalytics tRPC router (summary, sales, live, liveCart) and same-origin /api/analytics/live route."
+    },
+    {
+      "topic": "capability",
+      "status": "updated",
+      "path": "packages/assistant/src/capabilities/COVERAGE.md"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "test",
+      "path": "packages/events/src/storefront.test.ts",
+      "executed": true,
+      "result": "Verifies /shop, /services, /checkout route gates, tokenized-child rejection, 8 shopping events, independent kill switch, and batch eventId dedupe."
+    },
+    {
+      "kind": "test",
+      "path": "packages/events/src/storefront-reporting.test.ts",
+      "executed": true,
+      "result": "Verifies ingest-compatible group key derivation, tenant-isolated 60s cache, discriminated DTO states, and secret redaction."
+    },
+    {
+      "kind": "test",
+      "path": "packages/events/src/storefront-live-store.test.ts",
+      "executed": true,
+      "result": "Replays worked shirt example, fractional units, 20-line cap, sensitive suppression, restored bag timestamps, tombstones, tenant isolation, and 5-minute expiry."
+    },
+    {
+      "kind": "test",
+      "path": "packages/db/src/queries/storefront-analytics-sales.test.ts",
+      "executed": true,
+      "result": "Verifies multi-store linked CommercialOrder aggregation without join inflation, status exclusions, order-time snapshot labels, mixed units, and cursor pagination."
+    },
+    {
+      "kind": "test",
+      "path": "apps/api/src/trpc/routers/storefront-analytics.test.ts",
+      "executed": true,
+      "result": "Verifies OWNER/ADMIN access, MANAGER/STAFF FORBIDDEN, strict input validation, >90-day range refusal, and no_storefront state."
+    }
+  ]
+}

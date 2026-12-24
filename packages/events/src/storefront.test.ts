@@ -196,3 +196,116 @@ test("storefront browser uses separate storage/project and drops denied queued w
   expect(batches).toHaveLength(count)
   expect(memory.size).toBe(0)
 })
+
+test("supports /shop, /services, /checkout, rejects tokenized children, and enforces commerce switch + dedupe", async () => {
+  const sent: Record<string, unknown>[] = []
+  const handler = (envOverrides: Record<string, string> = {}) =>
+    createStorefrontAnalyticsHandlers({
+      environment: () => ({
+        ...production,
+        LOGLY_STOREFRONT_COMMERCE_EVENTS_ENABLED: "true",
+        ...envOverrides,
+      }),
+      resolveMerchant: async () => merchant,
+      send: async (_url, init) => {
+        sent.push(...JSON.parse(String(init.body)).events)
+        return Response.json({ accepted: 1 })
+      },
+    })
+
+  const sharedId = crypto.randomUUID()
+  const batchReq = new Request("https://merchant.example/api/analytics", {
+    method: "POST",
+    headers: {
+      host: "merchant.example",
+      origin: "https://merchant.example",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      sentAt: new Date().toISOString(),
+      sdk: { name: "@ishaqyusuf/logly-core", version: "0.2.0" },
+      events: [
+        {
+          eventId: sharedId,
+          project: "ewatrade-storefront",
+          name: "storefront_cart_item_added",
+          version: 1,
+          source: "browser",
+          occurredAt: new Date().toISOString(),
+          visitorId: "fixture-visitor",
+          route: "/shop?category=eggs",
+          properties: { item_count: 2 },
+        },
+        // Duplicate eventId in same batch should be deduplicated
+        {
+          eventId: sharedId,
+          project: "ewatrade-storefront",
+          name: "storefront_cart_item_added",
+          version: 1,
+          source: "browser",
+          occurredAt: new Date().toISOString(),
+          visitorId: "fixture-visitor",
+          route: "/shop",
+          properties: { item_count: 2 },
+        },
+        // Tokenized child of allowed path must be rejected before normalization
+        {
+          eventId: crypto.randomUUID(),
+          project: "ewatrade-storefront",
+          name: "page_view",
+          version: 1,
+          source: "browser",
+          occurredAt: new Date().toISOString(),
+          visitorId: "fixture-visitor",
+          route: "/service-request/secret-token-123",
+          properties: {},
+        },
+        {
+          eventId: crypto.randomUUID(),
+          project: "ewatrade-storefront",
+          name: "storefront_checkout_failed",
+          version: 1,
+          source: "browser",
+          occurredAt: new Date().toISOString(),
+          visitorId: "fixture-visitor",
+          route: "/checkout",
+          properties: { status: "stock", item_count: 99 },
+        },
+      ],
+    }),
+  })
+
+  expect((await handler().POST(batchReq)).status).toBe(200)
+  expect(sent).toHaveLength(2)
+  expect(sent[0]).toMatchObject({
+    name: "storefront_cart_item_added",
+    route: "/shop",
+    properties: { surface: "storefront", audience: "anonymous", item_count: 2 },
+  })
+  expect(sent[1]).toMatchObject({
+    name: "storefront_checkout_failed",
+    route: "/checkout",
+    properties: {
+      surface: "storefront",
+      audience: "anonymous",
+      status: "stock",
+    },
+  })
+  // Out-of-bounds item_count (99 > 20) must be omitted
+  expect(
+    (sent[1]?.properties as Record<string, unknown>).item_count,
+  ).toBeUndefined()
+
+  // Independent kill switch blocks commerce events while keeping base events
+  sent.length = 0
+  const blockedRes = await handler({
+    LOGLY_STOREFRONT_COMMERCE_EVENTS_ENABLED: "false",
+  }).POST(
+    request("https://merchant.example", {
+      name: "storefront_cart_item_added",
+      route: "/shop",
+    }),
+  )
+  expect(blockedRes.status).toBe(202)
+  expect(sent).toHaveLength(0)
+})

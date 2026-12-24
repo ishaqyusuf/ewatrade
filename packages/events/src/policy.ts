@@ -40,10 +40,36 @@ const routeNames = new Set([
   "finance",
   "services",
   "service-request",
+  "shop",
   "conversations",
   "prescriptions",
   "onboarding",
 ])
+
+/** Exact public storefront routes eligible for analytics collection. */
+export const STOREFRONT_PUBLIC_ROUTES = [
+  "/",
+  "/about",
+  "/shop",
+  "/services",
+  "/checkout",
+  "/service-request",
+] as const
+
+const storefrontPublicRouteSet = new Set<string>(STOREFRONT_PUBLIC_ROUTES)
+
+/**
+ * Checks raw pathname before normalization so tokenized children such as
+ * `/service-request/<token>` or `/shop/<private>` are rejected instead of
+ * collapsing into `/service-request` or `/shop`.
+ */
+export function isStorefrontPublicRoute(route?: string): boolean {
+  if (!route) return false
+  const rawPath = route.split(/[?#]/)[0] ?? ""
+  const normalized =
+    rawPath.length > 1 && rawPath.endsWith("/") ? rawPath.slice(0, -1) : rawPath
+  return storefrontPublicRouteSet.has(normalized)
+}
 export function safeRoute(route?: string) {
   const first = route?.split(/[?#]/)[0]?.split("/").filter(Boolean)[0] ?? ""
   if (!routeNames.has(first)) return "/other"

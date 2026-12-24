@@ -13,6 +13,7 @@ import { watchBrowserPolicy } from "./browser-policy-refresh"
 import { createBrowserStorage } from "./browser-storage"
 import type { EventMetadata } from "./event-metadata"
 import { EventsContext, useEvents } from "./events-context"
+import { isStorefrontPublicRoute } from "./policy"
 
 const clickEvents = new Set([
   "storefront_item_viewed",
@@ -20,7 +21,6 @@ const clickEvents = new Set([
   "storefront_request_started",
   "storefront_backlink_clicked",
 ])
-const publicRoutes = new Set(["/", "/about", "/service-request"])
 const ItemViewContext = createContext<(id: string, kind?: string) => void>(
   () => {},
 )
@@ -65,7 +65,7 @@ export function StorefrontEventsRuntime({
     [],
   )
   useEffect(() => {
-    if (!enabled || !publicRoutes.has(pathname)) return
+    if (!enabled || !isStorefrontPublicRoute(pathname)) return
     let ready = false
     let disposed = false
     let sequence = 0

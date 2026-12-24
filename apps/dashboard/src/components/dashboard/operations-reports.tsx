@@ -57,6 +57,7 @@ import {
   paymentMethodLabel,
 } from "./operations-report-sections"
 import { SalesByDayCard, TopSellersCard } from "./operations-sales-charts"
+import { StorefrontAnalyticsReport } from "./storefront-analytics-report"
 
 type Store = { currencyCode: string; id: string; name: string }
 
@@ -417,61 +418,115 @@ function RightNowPanel({
   return null
 }
 
-export function OperationsReports({ store }: { store: Store }) {
+export function OperationsReports({
+  store,
+  businessName,
+  tenantId,
+  canViewStorefrontAnalytics = false,
+}: {
+  store: Store
+  businessName?: string
+  tenantId?: string
+  canViewStorefrontAnalytics?: boolean
+}) {
   const params = useOperationsReportParams(useReportTimeZone())
   const { range } = params
   // A period change keeps the current figures on screen, dimmed, until the new ones load.
   const [refreshing, startTransition] = useTransition()
   const setRange = (next: ReportRange) =>
     void params.setRange(next, startTransition)
+  const showingStorefront =
+    canViewStorefrontAnalytics && params.tab === "storefront"
+
   return (
     <ScrollableContent>
       <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-5 pt-6 pb-10">
-        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <ReportDateControl onChange={setRange} range={range} />
-          <ShareReportButton range={range} store={store} />
-        </div>
-        <div
-          aria-busy={refreshing}
-          className={cn(
-            "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 transition-opacity",
-            refreshing && "opacity-60",
-          )}
-        >
-          {refreshing ? (
-            <output className="text-sm text-muted-foreground">
-              Updating figures…
-            </output>
-          ) : null}
-          <IsolatedReport
-            fallback={<ReportHeadlineStripSkeleton count={4} />}
-            title="Sales"
-          >
-            <SalesHeadlines range={range} store={store} />
-          </IsolatedReport>
-          <IsolatedReport fallback={chartsSkeleton} title="Sales by day">
-            <SalesCharts onRange={setRange} range={range} store={store} />
-          </IsolatedReport>
-        </div>
-        <div
-          className={cn(
-            reportColumns,
-            "border-t border-border pt-7 lg:items-start",
-          )}
-        >
+        {canViewStorefrontAnalytics ? (
           <div
-            className={cn(
-              "min-w-0 transition-opacity",
-              refreshing && "opacity-60",
-            )}
+            aria-label="Report section"
+            className="flex items-center gap-1 border-b border-border pb-3"
+            role="tablist"
           >
-            <IsolatedReport fallback={panelSkeleton} title="How customers paid">
-              <MoneyInCard range={range} store={store} />
-            </IsolatedReport>
+            <Button
+              aria-selected={!showingStorefront}
+              onClick={() => params.setTab(null)}
+              role="tab"
+              size="sm"
+              type="button"
+              variant={!showingStorefront ? "default" : "ghost"}
+            >
+              Sales &amp; operations
+            </Button>
+            <Button
+              aria-selected={showingStorefront}
+              onClick={() => params.setTab("storefront")}
+              role="tab"
+              size="sm"
+              type="button"
+              variant={showingStorefront ? "default" : "ghost"}
+            >
+              Storefront
+            </Button>
           </div>
-          <RightNowCard onTab={params.setTab} tab={params.tab} />
-        </div>
-        <RightNowPanel store={store} tab={params.tab} />
+        ) : null}
+
+        {showingStorefront ? (
+          <StorefrontAnalyticsReport
+            key={tenantId ?? store.id}
+            businessName={businessName ?? store.name}
+          />
+        ) : (
+          <>
+            <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <ReportDateControl onChange={setRange} range={range} />
+              <ShareReportButton range={range} store={store} />
+            </div>
+            <div
+              aria-busy={refreshing}
+              className={cn(
+                "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 transition-opacity",
+                refreshing && "opacity-60",
+              )}
+            >
+              {refreshing ? (
+                <output className="text-sm text-muted-foreground">
+                  Updating figures…
+                </output>
+              ) : null}
+              <IsolatedReport
+                fallback={<ReportHeadlineStripSkeleton count={4} />}
+                title="Sales"
+              >
+                <SalesHeadlines range={range} store={store} />
+              </IsolatedReport>
+              <IsolatedReport fallback={chartsSkeleton} title="Sales by day">
+                <SalesCharts onRange={setRange} range={range} store={store} />
+              </IsolatedReport>
+            </div>
+            <div
+              className={cn(
+                reportColumns,
+                "border-t border-border pt-7 lg:items-start",
+              )}
+            >
+              <div
+                className={cn(
+                  "min-w-0 transition-opacity",
+                  refreshing && "opacity-60",
+                )}
+              >
+                <IsolatedReport
+                  fallback={panelSkeleton}
+                  title="How customers paid"
+                >
+                  <MoneyInCard range={range} store={store} />
+                </IsolatedReport>
+              </div>
+              <RightNowCard onTab={params.setTab} tab={params.tab} />
+            </div>
+            <RightNowPanel store={store} tab={params.tab} />
+          </>
+        )}
       </div>
     </ScrollableContent>
   )

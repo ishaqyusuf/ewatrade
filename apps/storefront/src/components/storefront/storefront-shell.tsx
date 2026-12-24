@@ -22,6 +22,7 @@ import {
   useState,
 } from "react"
 import { StorefrontLoading } from "./storefront-loading"
+import { useStorefrontLiveTelemetry } from "./use-storefront-live-telemetry"
 
 const PresentationContext = createContext<{
   revision: string
@@ -48,6 +49,10 @@ export function StorefrontShell({
     setPresentation(data)
   }
   const pathname = usePathname() ?? "/"
+  const observeCommerce = useStorefrontLiveTelemetry(
+    presentation.snapshot.resources.business.slug || "storefront",
+    pathname,
+  )
   const routeKind = pathname.startsWith("/receipt/")
     ? "receipt"
     : pathname === "/checkout"
@@ -91,6 +96,7 @@ export function StorefrontShell({
           adapter={adapter}
           preview={false}
           receiptRoute={routeKind === "receipt"}
+          onObserve={observeCommerce}
           presentation={storefrontFeaturePresentation(presentation.snapshot)}
         >
           {featurePage ? (

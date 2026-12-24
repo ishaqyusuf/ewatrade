@@ -6,6 +6,7 @@ import { canManageSalesReports } from "@/lib/sales-operations"
 import { getServerSession } from "@/lib/session"
 import { getActiveTenant } from "@/lib/tenant"
 import { HydrateClient, prefetch, trpc } from "@/trpc/server"
+import { canManageTenant, normalizeRole } from "@ewatrade/auth/roles"
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { Suspense } from "react"
@@ -76,6 +77,7 @@ export default async function AnalyticsPage({ searchParams }: Props) {
           ]
         : []),
   ])
+  const normalizedRole = normalizeRole(ctx.membership.role)
   return (
     <HydrateClient>
       <Suspense
@@ -91,7 +93,14 @@ export default async function AnalyticsPage({ searchParams }: Props) {
         }
       >
         <ReportTimeZoneProvider timeZone={timeZone}>
-          <OperationsReports store={store} />
+          <OperationsReports
+            businessName={ctx.tenant.name}
+            canViewStorefrontAnalytics={Boolean(
+              normalizedRole && canManageTenant(normalizedRole),
+            )}
+            store={store}
+            tenantId={ctx.tenant.id}
+          />
         </ReportTimeZoneProvider>
       </Suspense>
     </HydrateClient>

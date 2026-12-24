@@ -638,7 +638,17 @@ excluded(
 
 planned("services", "D04", ["serviceAssistantIntake.receipt"])
 
-planned("sales", "G01", ["businessReporting.read", "orders.salesReport"])
+planned("sales", "G01", [
+  "businessReporting.read",
+  "orders.salesReport",
+  "storefrontAnalytics.summary",
+  "storefrontAnalytics.sales",
+])
+excluded(
+  "platform",
+  "Live storefront visitor presence and anonymous active cart detail are short-lived Dashboard-only Owner/Admin reads; no model tool or conversational access.",
+  ["storefrontAnalytics.live", "storefrontAnalytics.liveCart"],
+)
 
 formOnly(
   "platform",

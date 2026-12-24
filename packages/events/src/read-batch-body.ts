@@ -3,6 +3,7 @@ const MAX_BYTES = 48 * 1024
 // Enforce the limit while reading, including requests without Content-Length.
 export async function readBatchBody(
   request: Request,
+  maxBytes = MAX_BYTES,
 ): Promise<{ ok: true; body: unknown } | { ok: false; status: 400 | 413 }> {
   if (!request.body) return { ok: false, status: 400 }
   const reader = request.body.getReader()
@@ -14,7 +15,7 @@ export async function readBatchBody(
       const chunk = await reader.read()
       if (chunk.done) break
       bytes += chunk.value.byteLength
-      if (bytes > MAX_BYTES) {
+      if (bytes > maxBytes) {
         await reader.cancel().catch(() => {})
         return { ok: false, status: 413 }
       }

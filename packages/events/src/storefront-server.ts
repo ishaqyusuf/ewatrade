@@ -1,10 +1,15 @@
-import { createHmac } from "node:crypto"
 import { attributedBatchSchema } from "./attributed-contract"
-import { safeBatch } from "./policy"
+import { isStorefrontPublicRoute, safeBatch } from "./policy"
 import { readBatchBody } from "./read-batch-body"
+import {
+  storefrontBusinessGroupKey,
+  storefrontProject,
+  storefrontVisitorKey,
+} from "./storefront-identity"
 
-export const storefrontProject = "ewatrade-storefront"
-export const storefrontEvents = new Set([
+export { storefrontProject }
+
+export const storefrontBaseEvents = new Set([
   "site_visit",
   "page_view",
   "storefront_item_viewed",
@@ -15,6 +20,30 @@ export const storefrontEvents = new Set([
   "storefront_backlink_clicked",
 ])
 
+export const storefrontCommerceEvents = new Set([
+  "storefront_cart_opened",
+  "storefront_cart_item_added",
+  "storefront_cart_quantity_changed",
+  "storefront_cart_item_removed",
+  "storefront_cart_cleared",
+  "storefront_checkout_started",
+  "storefront_checkout_failed",
+  "storefront_order_request_submitted",
+])
+
+export const storefrontEvents = new Set([
+  ...storefrontBaseEvents,
+  ...storefrontCommerceEvents,
+])
+
+const checkoutFailureCodes = new Set([
+  "validation",
+  "unavailable",
+  "price_changed",
+  "stock",
+  "rejected",
+])
+
 export type StorefrontAnalyticsMerchant = { tenantId: string; name: string }
 type Environment = {
   NODE_ENV?: string
@@ -23,6 +52,7 @@ type Environment = {
   VERCEL_ENV?: string
   NEXT_PUBLIC_LOGLY_STOREFRONT_ENABLED?: string
   LOGLY_STOREFRONT_ENABLED?: string
+  LOGLY_STOREFRONT_COMMERCE_EVENTS_ENABLED?: string
   LOGLY_STOREFRONT_PROJECT_KEY?: string
   LOGLY_COLLECTOR_URL?: string
   LOGLY_IDENTITY_SECRET?: string
@@ -46,11 +76,34 @@ export function storefrontCollectionEnabled(env: Environment) {
   )
 }
 
+/** Independent kill switch for the 8 shopping/cart action events. */
+export function storefrontCommerceEventsEnabled(env: Environment) {
+  return (
+    storefrontCollectionEnabled(env) &&
+    env.LOGLY_STOREFRONT_COMMERCE_EVENTS_ENABLED === "true"
+  )
+}
+
+function boundedItemCount(value: unknown): number | undefined {
+  if (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 20
+  ) {
+    return value
+  }
+  return undefined
+}
+
 export function storefrontEventProperties(input: {
   name: string
   properties?: Record<string, unknown>
 }) {
   const properties = input.properties ?? {}
+  const itemCount = storefrontCommerceEvents.has(input.name)
+    ? boundedItemCount(properties.item_count)
+    : undefined
   return {
     surface: "storefront",
     ...(properties.category === "PRODUCT" || properties.category === "SERVICE"
@@ -60,7 +113,20 @@ export function storefrontEventProperties(input: {
     (properties.status === "shared" || properties.status === "copied")
       ? { status: properties.status }
       : {}),
-    ...(input.name === "storefront_request_submitted" ? { success: true } : {}),
+    ...(input.name === "storefront_checkout_failed" &&
+    typeof properties.status === "string" &&
+    checkoutFailureCodes.has(properties.status)
+      ? { status: properties.status }
+      : {}),
+    ...(input.name === "storefront_cart_quantity_changed" &&
+    (properties.action === "increase" || properties.action === "decrease")
+      ? { action: properties.action }
+      : {}),
+    ...(itemCount !== undefined ? { item_count: itemCount } : {}),
+    ...(input.name === "storefront_request_submitted" ||
+    input.name === "storefront_order_request_submitted"
+      ? { success: true }
+      : {}),
   }
 }
 
@@ -121,27 +187,42 @@ export function createStorefrontAnalyticsHandlers(options: {
           { error: "Invalid batch" },
           { status: 400, headers },
         )
-      const reference = (kind: string, value: string) =>
-        createHmac("sha256", env.LOGLY_IDENTITY_SECRET ?? "")
-          .update(
-            JSON.stringify([storefrontProject, merchant.tenantId, kind, value]),
-          )
-          .digest("hex")
-      const batch = safeBatch(parsed.data, storefrontProject)
+      const commerceAllowed = storefrontCommerceEventsEnabled(env)
+      const secret = env.LOGLY_IDENTITY_SECRET ?? ""
+      // Reject private/tokenized routes before safeBatch normalizes segments.
+      const eligibleRaw = {
+        ...parsed.data,
+        events: parsed.data.events.filter((event) => {
+          if (!isStorefrontPublicRoute(event.route)) return false
+          if (storefrontBaseEvents.has(event.name)) return true
+          return commerceAllowed && storefrontCommerceEvents.has(event.name)
+        }),
+      }
+      const batch = safeBatch(eligibleRaw, storefrontProject)
+      // Deduplicate by eventId within the batch.
+      const seenEventIds = new Set<string>()
       batch.events = batch.events
-        .filter(
-          (event) =>
-            storefrontEvents.has(event.name) &&
-            ["/", "/about", "/service-request"].includes(event.route ?? ""),
-        )
+        .filter((event) => {
+          if (!storefrontEvents.has(event.name)) return false
+          if (!isStorefrontPublicRoute(event.route)) return false
+          if (seenEventIds.has(event.eventId)) return false
+          seenEventIds.add(event.eventId)
+          return true
+        })
         .map((event) => ({
           ...event,
           ...(event.visitorId
-            ? { visitorId: `vis_${reference("visitor", event.visitorId)}` }
+            ? {
+                visitorId: storefrontVisitorKey(
+                  secret,
+                  merchant.tenantId,
+                  event.visitorId,
+                ),
+              }
             : {}),
           groups: {
             business: {
-              key: `grp_${reference("business", merchant.tenantId)}`,
+              key: storefrontBusinessGroupKey(secret, merchant.tenantId),
               properties: { name: merchant.name.slice(0, 120) },
             },
           },
@@ -179,3 +260,5 @@ export function createStorefrontAnalyticsHandlers(options: {
     },
   }
 }
+
+export { readBatchBody }

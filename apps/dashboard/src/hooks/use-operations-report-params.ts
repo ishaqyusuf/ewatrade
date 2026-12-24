@@ -2,8 +2,12 @@ import { type ReportRange, resolveReportRange } from "@/lib/report-range"
 import { useQueryStates } from "nuqs"
 import { createLoader, parseAsIsoDate, parseAsStringEnum } from "nuqs/server"
 
-/** URL values stay "inventory" and "service" so earlier links keep working. */
-export const OPERATIONS_REPORT_TABS = ["inventory", "service"] as const
+/** URL values stay "inventory", "service", and "storefront" so earlier links keep working. */
+export const OPERATIONS_REPORT_TABS = [
+  "inventory",
+  "service",
+  "storefront",
+] as const
 
 export type OperationsReportTab = (typeof OPERATIONS_REPORT_TABS)[number]
 

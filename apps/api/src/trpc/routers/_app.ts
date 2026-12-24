@@ -51,6 +51,7 @@ import { shopRouter } from "./shop"
 import { shoppingRouter } from "./shopping"
 import { storeSubscriptionsRouter } from "./store-subscriptions"
 import { storefrontRouter } from "./storefront"
+import { storefrontAnalyticsRouter } from "./storefront-analytics"
 import { storefrontRequestsRouter } from "./storefront-requests"
 import { storesRouter } from "./stores"
 import { tenantRouter } from "./tenant"
@@ -114,6 +115,7 @@ export const appRouter = createTRPCRouter({
   shopping: shoppingRouter,
   stores: storesRouter,
   storefront: storefrontRouter,
+  storefrontAnalytics: storefrontAnalyticsRouter,
   productReviews: productReviewsRouter,
 })
 

@@ -30,6 +30,52 @@ import {
 import { useCommerceNavigation } from "./navigation"
 import { previewCommerceAdapter } from "./preview"
 
+export type StorefrontCheckoutFailureCode =
+  | "validation"
+  | "unavailable"
+  | "price_changed"
+  | "stock"
+  | "rejected"
+
+export type StorefrontCommerceObservation =
+  | { type: "cart_opened"; itemCount: number }
+  | {
+      type: "cart_item_added"
+      offeringId: string
+      catalogItemId: string
+      itemCount: number
+      lines: BagLine[]
+    }
+  | {
+      type: "cart_quantity_changed"
+      offeringId: string
+      catalogItemId: string
+      direction: "increase" | "decrease"
+      itemCount: number
+      lines: BagLine[]
+    }
+  | {
+      type: "cart_item_removed"
+      offeringId: string
+      catalogItemId: string
+      itemCount: number
+      lines: BagLine[]
+    }
+  | { type: "cart_cleared"; previousItemCount: number }
+  | { type: "cart_restored"; itemCount: number; lines: BagLine[] }
+  | { type: "checkout_started"; itemCount: number; lines: BagLine[] }
+  | { type: "checkout_left"; itemCount: number; lines: BagLine[] }
+  | {
+      type: "checkout_failed"
+      status: StorefrontCheckoutFailureCode
+      itemCount: number
+    }
+  | {
+      type: "order_request_submitted"
+      clientRequestId: string
+      itemCount: number
+    }
+
 export type StorefrontCommerceContext = {
   snapshot: StorefrontClientSnapshot
   themeStyle: CSSProperties
@@ -49,6 +95,19 @@ export type StorefrontCommerceContext = {
   updateLine(offeringId: string, patch: Partial<BagLine>): void
   removeLine(offeringId: string): void
   clearBag(): void
+  clearBagSilently?(): void
+  observeCheckout?(
+    event: Extract<
+      StorefrontCommerceObservation,
+      {
+        type:
+          | "checkout_started"
+          | "checkout_left"
+          | "checkout_failed"
+          | "order_request_submitted"
+      }
+    >,
+  ): void
   bagOpen: boolean
   setBagOpen(open: boolean): void
   openItem(itemId: string): void
@@ -107,6 +166,10 @@ export function StorefrontCommercePageProvider({
   return <Context.Provider value={value}>{children}</Context.Provider>
 }
 
+function distinctProductCount(lines: BagLine[]) {
+  return new Set(lines.map((line) => line.itemId)).size
+}
+
 function safeStorage() {
   try {
     const storage = window.localStorage
@@ -126,6 +189,7 @@ export function StorefrontCommerceProvider({
   preview,
   onPageChange,
   onOpenItem,
+  onObserve,
   children,
   presentation,
   receiptRoute = false,
@@ -142,6 +206,7 @@ export function StorefrontCommerceProvider({
   preview: boolean
   onPageChange?: (key: string) => void
   onOpenItem?: (itemId: string) => void
+  onObserve?: (observation: StorefrontCommerceObservation) => void
   children: ReactNode
   presentation: StorefrontFeaturePresentation
 }) {
@@ -183,6 +248,18 @@ export function StorefrontCommerceProvider({
   })
   const [bagReady, setBagReady] = useState(false)
   const [bagOpen, setBagOpen] = useState(false)
+  const emitObserve = useCallback(
+    (observation: StorefrontCommerceObservation) => {
+      if (preview || !onObserve) return
+      try {
+        onObserve(observation)
+      } catch {
+        // Telemetry must never break shopping state.
+      }
+    },
+    [preview, onObserve],
+  )
+
   useEffect(() => {
     if (preview) {
       setBag({ lines: [], persistence: "memory", recovered: false })
@@ -190,15 +267,23 @@ export function StorefrontCommerceProvider({
       return
     }
     storage.current = safeStorage()
-    setBag(readBag(storage.current, scope))
+    const initial = readBag(storage.current, scope)
+    setBag(initial)
     setBagReady(true)
+    if (initial.lines.length > 0) {
+      emitObserve({
+        type: "cart_restored",
+        itemCount: distinctProductCount(initial.lines),
+        lines: initial.lines,
+      })
+    }
     const sync = (event: StorageEvent) => {
       if (event.key?.endsWith(`:${scope}`))
         setBag(readBag(storage.current, scope))
     }
     window.addEventListener("storage", sync)
     return () => window.removeEventListener("storage", sync)
-  }, [scope, preview])
+  }, [scope, preview, emitObserve])
   const commit = useCallback(
     (lines: BagLine[]) => {
       const persistence = preview
@@ -211,13 +296,35 @@ export function StorefrontCommerceProvider({
   const addToBag = useCallback(
     (line: BagLine) => {
       try {
-        commit(addBagLine(bag.lines, line))
+        const nextLines = addBagLine(bag.lines, line)
+        commit(nextLines)
+        emitObserve({
+          type: "cart_item_added",
+          offeringId: line.offeringId,
+          catalogItemId: line.itemId,
+          itemCount: distinctProductCount(nextLines),
+          lines: nextLines,
+        })
         return null
       } catch (error) {
         return error instanceof Error ? error.message : "Couldn't add this."
       }
     },
-    [bag.lines, commit],
+    [bag.lines, commit, emitObserve],
+  )
+  const handleSetBagOpen = useCallback(
+    (open: boolean) => {
+      setBagOpen((prev) => {
+        if (!prev && open) {
+          emitObserve({
+            type: "cart_opened",
+            itemCount: distinctProductCount(bag.lines),
+          })
+        }
+        return open
+      })
+    },
+    [bag.lines, emitObserve],
   )
   const value = useMemo<StorefrontCommerceContext>(
     () => ({
@@ -233,23 +340,84 @@ export function StorefrontCommerceProvider({
       bag,
       bagReady,
       addToBag,
-      setQuantity: (offeringId, quantity) =>
-        commit(
-          bag.lines.map((line) =>
-            line.offeringId === offeringId ? { ...line, quantity } : line,
-          ),
-        ),
+      setQuantity: (offeringId, quantity) => {
+        const current = bag.lines.find((line) => line.offeringId === offeringId)
+        if (!current) return
+        const trimmed = quantity.trim()
+        const numeric = Number(trimmed)
+        if (trimmed === "0" || numeric === 0) {
+          const nextLines = bag.lines.filter(
+            (line) => line.offeringId !== offeringId,
+          )
+          commit(nextLines)
+          emitObserve({
+            type: "cart_item_removed",
+            offeringId,
+            catalogItemId: current.itemId,
+            itemCount: distinctProductCount(nextLines),
+            lines: nextLines,
+          })
+          return
+        }
+        const nextLines = bag.lines.map((line) =>
+          line.offeringId === offeringId ? { ...line, quantity } : line,
+        )
+        commit(nextLines)
+        const prevNumeric = Number(current.quantity)
+        if (
+          Number.isFinite(numeric) &&
+          Number.isFinite(prevNumeric) &&
+          numeric > 0 &&
+          numeric !== prevNumeric
+        ) {
+          emitObserve({
+            type: "cart_quantity_changed",
+            offeringId,
+            catalogItemId: current.itemId,
+            direction: numeric > prevNumeric ? "increase" : "decrease",
+            itemCount: distinctProductCount(nextLines),
+            lines: nextLines,
+          })
+        }
+      },
       updateLine: (offeringId, patch) =>
         commit(
           bag.lines.map((line) =>
             line.offeringId === offeringId ? { ...line, ...patch } : line,
           ),
         ),
-      removeLine: (offeringId) =>
-        commit(bag.lines.filter((line) => line.offeringId !== offeringId)),
-      clearBag: () => commit([]),
+      removeLine: (offeringId) => {
+        const removed = bag.lines.find((line) => line.offeringId === offeringId)
+        const nextLines = bag.lines.filter(
+          (line) => line.offeringId !== offeringId,
+        )
+        commit(nextLines)
+        if (removed) {
+          emitObserve({
+            type: "cart_item_removed",
+            offeringId,
+            catalogItemId: removed.itemId,
+            itemCount: distinctProductCount(nextLines),
+            lines: nextLines,
+          })
+        }
+      },
+      clearBag: () => {
+        const previousCount = distinctProductCount(bag.lines)
+        commit([])
+        if (previousCount > 0) {
+          emitObserve({
+            type: "cart_cleared",
+            previousItemCount: previousCount,
+          })
+        }
+      },
+      clearBagSilently: () => {
+        commit([])
+      },
+      observeCheckout: emitObserve,
       bagOpen,
-      setBagOpen,
+      setBagOpen: handleSetBagOpen,
       openItem: (itemId) => {
         if (preview) {
           onOpenItem?.(itemId)
@@ -287,6 +455,8 @@ export function StorefrontCommerceProvider({
       bagReady,
       addToBag,
       commit,
+      emitObserve,
+      handleSetBagOpen,
       bagOpen,
       onPageChange,
       onOpenItem,

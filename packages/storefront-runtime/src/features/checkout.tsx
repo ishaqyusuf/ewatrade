@@ -114,6 +114,8 @@ function CheckoutBody() {
     ordering,
     href,
     clearBag,
+    clearBagSilently,
+    observeCheckout,
     updateLine,
     removeLine,
     preview,
@@ -176,8 +178,47 @@ function CheckoutBody() {
     if (window.matchMedia("(min-width: 900px)").matches) setSummaryOpen(true)
   }, [])
   const busy = useRef(false)
+  const checkoutStartedRef = useRef(false)
+  const submittedRequestIdsRef = useRef(new Set<string>())
+  const failedAttemptKeysRef = useRef(new Set<string>())
   const summaryRef = useRef<HTMLDivElement>(null)
   const errorRef = useRef<HTMLDivElement>(null)
+
+  // Emit checkout_started once per visible nonempty checkout entry, and checkout_left on exit.
+  const latestBagLinesRef = useRef(bag.lines)
+  latestBagLinesRef.current = bag.lines
+  useEffect(() => {
+    if (
+      preview ||
+      !ordering ||
+      !bagReady ||
+      bag.lines.length === 0 ||
+      receiptPath
+    )
+      return
+    if (!checkoutStartedRef.current) {
+      checkoutStartedRef.current = true
+      observeCheckout?.({
+        type: "checkout_started",
+        itemCount: new Set(bag.lines.map((line) => line.itemId)).size,
+        lines: bag.lines,
+      })
+    }
+  }, [preview, ordering, bagReady, bag.lines, receiptPath, observeCheckout])
+
+  useEffect(() => {
+    return () => {
+      if (checkoutStartedRef.current && latestBagLinesRef.current.length > 0) {
+        observeCheckout?.({
+          type: "checkout_left",
+          itemCount: new Set(
+            latestBagLinesRef.current.map((line) => line.itemId),
+          ).size,
+          lines: latestBagLinesRef.current,
+        })
+      }
+    }
+  }, [observeCheckout])
   const ids = {
     name: useId(),
     phone: useId(),
@@ -513,13 +554,48 @@ function CheckoutBody() {
     try {
       const result = await adapter.submitOrder({ clientRequestId, ...payload })
       if (result.ok) {
+        const distinctItems = new Set(bag.lines.map((line) => line.itemId)).size
+        if (!submittedRequestIdsRef.current.has(clientRequestId)) {
+          checkoutStartedRef.current = false
+          submittedRequestIdsRef.current.add(clientRequestId)
+          observeCheckout?.({
+            type: "order_request_submitted",
+            clientRequestId,
+            itemCount: distinctItems,
+          })
+        }
         forgetRequestId()
         clearCheckoutDraft(sessionStore(), scope)
-        clearBag()
+        if (clearBagSilently) clearBagSilently()
+        else clearBag()
         completed = true
         setReceiptPath(result.receiptPath)
         navigate(result.receiptPath)
         return
+      }
+      const failureCode = result.issues?.some(
+        (issue) => issue.reason === "price_changed",
+      )
+        ? "price_changed"
+        : result.issues?.some(
+              (issue) =>
+                issue.reason === "out_of_stock" ||
+                issue.reason === "insufficient_stock",
+            )
+          ? "stock"
+          : result.issues?.length
+            ? "unavailable"
+            : result.fields || result.field
+              ? "validation"
+              : "rejected"
+      const attemptKey = `${clientRequestId}:${failureCode}`
+      if (!failedAttemptKeysRef.current.has(attemptKey)) {
+        failedAttemptKeysRef.current.add(attemptKey)
+        observeCheckout?.({
+          type: "checkout_failed",
+          status: failureCode,
+          itemCount: new Set(bag.lines.map((line) => line.itemId)).size,
+        })
       }
       if (result.fields)
         setErrors(result.fields as Partial<Record<keyof Fields, string>>)
