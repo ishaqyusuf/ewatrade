@@ -30,9 +30,11 @@ const paystackEventSchema = z.object({
 
 export function registerDomainPaystackWebhook(app: OpenAPIHono) {
   app.post("/api/domains/webhooks/paystack", async (c) => {
-    const signature = c.req.header("x-paystack-signature")
-    if (!signature?.trim() && !c.req.header("paystack-signature")?.trim())
-      return c.json({ error: "Invalid Paystack signature." }, 401)
+    const signature =
+      c.req.header("x-paystack-signature")?.trim() ||
+      c.req.header("paystack-signature")?.trim() ||
+      null
+    if (!signature) return c.json({ error: "Invalid Paystack signature." }, 401)
 
     // Held back until launch; 503 lets the provider retry after approval.
     if (sharedDomainPaystack() || !isWebsiteDomainsLaunchApproved()) {
